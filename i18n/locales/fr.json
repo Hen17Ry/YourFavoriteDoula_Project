@@ -3,5 +3,16 @@
     "title": "YourFavouriteDoula",
     "promise": "Prépare ton après-naissance et ne le traverse pas seule.",
     "status": "Le site est en cours de construction."
+  },
+  "error": {
+    "notFound": {
+      "title": "Cette page n’existe pas",
+      "text": "L’adresse est peut-être incomplète, ou la page a été déplacée."
+    },
+    "unexpected": {
+      "title": "La page n’a pas pu s’afficher",
+      "text": "Le problème vient de notre côté. Recharge la page dans quelques instants."
+    },
+    "home": "Revenir à l’accueil"
   }
 }

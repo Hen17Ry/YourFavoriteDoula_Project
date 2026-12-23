@@ -1,0 +1,28 @@
+/* Base commune aux trois maquettes. Chaque direction fixe ses couleurs et ses polices. */
+.dev-design { min-height: 100dvh; font-family: var(--texte); color: var(--encre); background: var(--fond); font-size: 1.0625rem; line-height: 1.55; overflow-wrap: break-word; }
+.dev-design :is(h1, h2, h3) { font-family: var(--titre); text-wrap: balance; }
+.dev-design :is(p, h1, h2, h3, ul) { margin: 0; }
+.dev-design ul { list-style: none; padding: 0; }
+.dev-design :is(a, button, input):focus-visible { outline: 3px solid var(--focus, var(--encre)); outline-offset: 3px; }
+.dev-design :is(a, button) { min-height: 2.75rem; }
+
+/* Le récit : deux scènes empilées par défaut (sans JavaScript ou en version calme). */
+.story { position: relative; }
+.stage { position: relative; overflow: clip; display: grid; gap: 2rem; padding: 6rem 1.5rem 7rem; }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .story { height: 320svh; }
+  .stage { position: sticky; top: 0; height: 100svh; display: block; padding: 0; }
+  .scene { position: absolute; }
+  .scene-2 { opacity: 0; }
+}
+
+/* Icônes Phosphor (licence MIT), colorées par le texte. */
+.icon { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+.icon-today { --icon: url('@phosphor-icons/core/assets/regular/sun-horizon.svg'); }
+.icon-program { --icon: url('@phosphor-icons/core/assets/regular/headphones.svg'); }
+.icon-plans { --icon: url('@phosphor-icons/core/assets/regular/note-pencil.svg'); }
+.icon-messages { --icon: url('@phosphor-icons/core/assets/regular/chat-teardrop-text.svg'); }
+.icon-alert { --icon: url('@phosphor-icons/core/assets/regular/first-aid-kit.svg'); }
+
+.mock { position: relative; z-index: 9; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; padding: .5rem 1.5rem; font-size: .875rem; background: var(--encre); color: #fff; }
+.mock a { display: inline-flex; align-items: center; min-height: 1.75rem; text-decoration: underline; text-underline-offset: 3px; --focus: #fff; }

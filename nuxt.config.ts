@@ -1,6 +1,8 @@
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
+  // Maquettes visibles seulement avec « pnpm dev » : absentes de la version de production.
+  extends: process.env.NODE_ENV === 'development' ? ['./design'] : [],
   modules: ['@nuxt/eslint', '@nuxtjs/i18n'],
   devtools: { enabled: true },
   app: {
@@ -22,6 +24,12 @@ export default defineNuxtConfig({
     },
   },
   telemetry: false,
+  hooks: {
+    'nitro:config': (config) => {
+      // Le nôtre d'abord, puis celui de Nuxt, qui affiche la page d'erreur.
+      config.errorHandler = ['~~/server/error-handler', ...[config.errorHandler ?? []].flat()]
+    },
+  },
   eslint: {
     config: { stylistic: true },
   },

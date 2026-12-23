@@ -1,0 +1,56 @@
+{
+  "design": {
+    "mock": "Maquette, contenus fictifs",
+    "index": {
+      "title": "Trois directions visuelles",
+      "intro": "Même contenu, trois identités. Personnes, dates et messages sont fictifs.",
+      "landing": "Début de la page d’accueil",
+      "login": "Connexion",
+      "home": "Espace mère",
+      "back": "Changer de direction"
+    },
+    "facade": { "name": "La façade", "idea": "Une fenêtre allumée dans un immeuble endormi, et bientôt les autres." },
+    "creux": { "name": "Le creux du bras", "idea": "Elle porte son bébé. Une forme plus grande vient la porter, elle." },
+    "fil": { "name": "Le fil", "idea": "Un seul trait relie chaque moment, sans jamais la perdre." },
+    "landing": {
+      "scene1": {
+        "title": "Il est 3 h du matin. Ta fenêtre est la seule allumée.",
+        "text": "Bébé tète encore. Tu te demandes qui d’autre est debout à cette heure-ci."
+      },
+      "scene2": {
+        "title": "On a préparé la naissance. Personne ne t’a parlé de l’après.",
+        "text": "La chambre, la valise, le trajet : tout était prêt. Puis tu es rentrée chez toi, et les conseils se sont arrêtés là."
+      },
+      "book": "Réserver un appel découverte",
+      "bookShort": "Réserver un appel",
+      "login": "Se connecter",
+      "next": "La suite du récit, jusqu’au matin, sera construite à l’étape 4."
+    },
+    "login": {
+      "title": "Te revoilà",
+      "text": "Écris ton adresse e-mail. Tu recevras un lien pour entrer, sans mot de passe.",
+      "email": "Adresse e-mail",
+      "submit": "Recevoir mon lien",
+      "new": "Pas encore inscrite ?"
+    },
+    "home": {
+      "hello": "Bonjour Claire",
+      "stage": "Trois semaines après la naissance",
+      "time": "20 h 30",
+      "when": "Ce soir à 20 h 30",
+      "title": "Séance en groupe : le corps qui récupère",
+      "text": "Avec ta doula et neuf autres mères. Tu peux garder ta caméra éteinte.",
+      "join": "Rejoindre la séance",
+      "later": "Quand tu as un moment",
+      "reply": "Ta doula t’a répondu",
+      "replyText": "À propos des visites du dimanche",
+      "module": "Nourrir bébé",
+      "moduleText": "Il te reste 8 minutes à écouter",
+      "question": "Une question pour la sage-femme ?",
+      "questionText": "Note-la avant ton rendez-vous de vendredi",
+      "new": "Nouveau",
+      "alert": "Signes d’alerte : quand appeler"
+    },
+    "nav": { "label": "Navigation principale", "today": "Aujourd’hui", "program": "Programme", "plans": "Mes plans", "messages": "Messages" }
+  }
+}

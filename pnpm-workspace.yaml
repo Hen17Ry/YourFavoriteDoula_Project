@@ -2,3 +2,11 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+# Correctifs de sécurité de dépendances indirectes, à retirer quand les paquets
+# parents les demandent eux-mêmes. Voir docs/securite.md, « Dépendances ».
+overrides:
+  effect: ^3.22.1
+  glob@13: ^14.0.6
+  minimatch@10: ^11.0.8
+  mysql2: ^3.24.7
+  tar@7: ^8.0.2

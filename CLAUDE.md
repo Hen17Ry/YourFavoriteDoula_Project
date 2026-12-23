@@ -23,6 +23,8 @@ PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
 - `pnpm services:up` / `pnpm services:down` : démarrer / arrêter PostgreSQL et Redis
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications
+- `pnpm audit:deps` : failles connues des dépendances ; `pnpm test:design` : captures et contrôles des
+  maquettes, avec `pnpm dev` lancé à côté
 - `pnpm db:migrate` : appliquer les migrations ; `pnpm db:seed` : données de test fictives
 - `pnpm db:generate` : régénérer le client Prisma après un changement de schéma
 
@@ -35,8 +37,33 @@ PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
 - `i18n/locales/` : textes de l'interface
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
   par `_test` ; `tests/e2e/` : Playwright
-- `docs/` : cahier des charges et `points-juridiques.md`. Les PDF sont d'anciens documents : ne pas
+- `design/` : maquettes de l'étape 3A, chargées seulement en développement sous `/dev/design`
+- `docs/` : cahier des charges, `securite.md`, `design.md` et `points-juridiques.md`. Les PDF sont d'anciens documents : ne pas
   s'en servir.
+
+## Sécurité
+
+`docs/securite.md` est la référence et s'applique à chaque étape. Mettre à jour ses tableaux d'état.
+
+- Ne jamais écrire « conforme OWASP » : dire ce qui est testé et ce qui ne l'est pas.
+- Une route est privée par défaut. Chaque requête en base filtre sur la propriétaire de la donnée.
+- Toute entrée passe par un schéma Zod strict. Ni `v-html` sur un contenu de la base, ni requête SQL
+  « Unsafe ».
+- Ne pas affaiblir la CSP : pas de script en ligne sans nonce, un domaine exact par nouveau service.
+- Le nonce n'est jamais ajouté à `html.body`. Une page HTML n'est ni mise en cache ni générée à l'avance.
+- Ne jamais écrire `console.error(error)` : le message peut contenir une donnée personnelle.
+- `pnpm audit:deps` sans alerte avant chaque commit d'étape.
+
+## Design
+
+`docs/design.md` est la référence et s'applique à chaque écran.
+
+- Pastels pour les fonds et les illustrations, tons foncés de la même famille pour textes et actions.
+- Contraste WCAG 2.2 AA mesuré. Zones tactiles de 44 pixels au minimum.
+- Une action principale par écran. Tous les états sont dessinés.
+- Deux polices au maximum, servies par le site. Icônes Phosphor, jamais d'emoji.
+- Regarder les captures à 390, 768 et 1440 pixels avant de valider un écran.
+- **La direction visuelle n'est pas encore choisie.** Une fois choisie, supprimer les deux autres.
 
 ## Base de données
 
