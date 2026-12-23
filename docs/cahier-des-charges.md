@@ -1,0 +1,324 @@
+# YourFavouriteDoula : cahier des charges
+
+22 déc. 2026 · @gosssou
+
+## 1. Le projet en bref
+
+YourFavouriteDoula est une application web qui accompagne les femmes de la fin de grossesse aux trois mois du bébé. Elle réunit une vraie doula, un petit groupe de mères et des outils qui organisent l’aide autour d’elles.
+
+- **Marché :** Europe et Amérique du Nord. Lancement en français (France, Belgique, Suisse, Québec), puis en anglais.
+- **Promesse :** « Prépare ton après-naissance et ne le traverse pas seule. »
+- **Revenus :** programmes en groupe, accompagnement individuel, abonnement et cartes cadeaux.
+
+## 2. Le problème
+
+Le suivi médical surveille surtout la grossesse et le bébé. Une fois rentrée chez elle, la mère se retrouve souvent seule avec sa fatigue, ses doutes et une maison à faire tourner.
+
+- En France, deux mois après la naissance, [16,7 % des femmes présentent des symptômes de dépression](https://www.santepubliquefrance.fr/index.php/sante-mentale/depression-et-anxiete/enquetesetudes/sante-mentale-des-femmes-en-periode-perinatale-en-france-en-2021-resultats-issus-des-enquetes) et 27,6 % de l’anxiété.
+- Aux États-Unis, [une femme sur huit](https://archive.cdc.gov/www_cdc_gov/reproductivehealth/vital-signs/identifying-maternal-depression/index.html) signale des symptômes de dépression après l’accouchement.
+
+Quatre difficultés reviennent au quotidien :
+
+1. **Elle ne sait pas quoi préparer** pour les semaines qui suivent la naissance.
+2. **Elle n’ose pas demander d’aide,** et ses proches ne savent pas quoi faire.
+3. **Elle doute la nuit** et tombe sur des réponses contradictoires en ligne.
+4. **Une doula coûte cher** en individuel, donc beaucoup de femmes y renoncent.
+
+## 3. La solution
+
+Chaque difficulté reçoit une réponse concrète, portée par une personne et non par un algorithme.
+
+| Difficulté | Réponse |
+| --- | --- |
+| Ne pas savoir quoi préparer | Un programme de 6 semaines et des plans guidés à remplir |
+| Ne pas oser demander | Un cercle de proches qui choisissent eux-mêmes une tâche |
+| Douter la nuit | Des réponses courtes, relues par un soignant, faciles à consulter d’une main |
+| Payer trop cher | Un programme en groupe, à une fraction du prix d’un suivi individuel |
+
+### Les utilisateurs
+
+- **La mère :** du 7e mois de grossesse aux 3 mois du bébé, premier enfant ou premier post-partum difficile.
+- **Le ou la partenaire et les proches :** ils aident sans avoir à créer de compte.
+- **La doula :** elle anime, répond et gère son activité.
+- **Le soignant relecteur :** il valide les contenus de santé.
+
+### La concurrence
+
+L’espace le plus ouvert est francophone : un accompagnement par une doula, en petit groupe, relié à l’entourage.
+
+| Acteur | Point fort | Prix relevé | Notre différence |
+| --- | --- | --- | --- |
+| [May](https://apps.apple.com/FR/app/id1503014004) | Plus de 3 000 contenus et chat avec des soignants, en français | 6,99 € ou 12,99 € par mois | La même doula du début à la fin, et un groupe |
+| [Mila](https://apps.apple.com/app/id6761061893) | Messages illimités avec une doula certifiée, plans de naissance | De 8,99 $ à 199,99 $ selon la formule | Le français, le groupe et le cercle de proches |
+| [Cradled](https://apps.apple.com/app/id6760745245) | Organisation de l’aide des proches | Gratuit avec achats intégrés, iPhone seulement | Une doula, et un accès depuis tout téléphone |
+| [Doula en ligne aux États-Unis](https://www.bornbir.com/blog/virtual-doula-cost) | Suivi personnel complet | 500 à 2 000 $ le forfait | Un prix d’entrée bien plus bas |
+
+## 4. Cas d’utilisation
+
+Les prénoms sont fictifs. Ces sept cas servent aussi de scénarios de test.
+
+**1. Découvrir et acheter.** Claire, enceinte de 7 mois, arrive depuis Instagram. Elle réserve un appel de 20 minutes sans créer de compte. Après l’appel, elle paie par carte et son programme s’ouvre aussitôt.
+
+**2. Préparer l’après.** Claire remplit son plan d’après-naissance avec son compagnon : repas, visites, nuits, personnes à appeler. Elle l’imprime et l’affiche sur le frigo.
+
+**3. Recevoir de l’aide sans la demander.** Elle envoie un lien à sa mère et à deux amies. Chacune choisit une tâche : un repas mardi, une machine de linge jeudi. Aucune ne voit ses messages ni ses réponses personnelles.
+
+**4. Se rassurer à 3 h du matin.** Son bébé réclame souvent le sein. Elle ouvre la réponse courte ou l’écoute en audio. Un encadré indique dans quels cas appeler un soignant.
+
+**5. Dire que ça ne va pas.** Au point bien-être de la semaine, elle indique qu’elle va mal. L’application affiche tout de suite les aides de son pays et lui propose d’écrire à la doula.
+
+**6. Mettre le parcours en pause.** Après la perte de sa grossesse, une cliente choisit « Ma situation a changé ». Tous les messages automatiques s’arrêtent. La doula est prévenue et la recontacte personnellement.
+
+**7. Gérer l’activité.** La doula ouvre un groupe de 12 places, publie un module, répond aux questions et rembourse une cliente, le tout sans développeur.
+
+## 5. Fonctionnalités
+
+La version 1.0 permet de vendre et de suivre un programme complet. La version 1.1 ajoute ce qui aide la mère entre les séances.
+
+### Nouvelles fonctions utiles à la mère
+
+| Réf. | Fonction | Ce qu’elle apporte | Validé quand | Version |
+| --- | --- | --- | --- | --- |
+| N1 | Plan de naissance et plan d’après-naissance | Elle fait ses choix au calme et les transmet à la maternité et à ses proches | Le plan se remplit en 15 minutes et s’exporte en PDF d’une à deux pages | 1.0 |
+| N2 | Préparer mes rendez-vous | Elle n’oublie plus ses questions devant le soignant | Elle ajoute une question en moins de 10 secondes et retrouve ses notes | 1.0 |
+| N3 | Cercle de soutien | Repas, courses, linge ou garde : l’aide arrive sans qu’elle relance | Un proche prend une tâche en moins d’une minute, sans compte | 1.1 |
+| N4 | À 3 h du matin | Une réponse fiable, en mode sombre, lisible d’une main ou en audio | La réponse s’affiche en deux gestes, avec les cas où consulter | 1.1 |
+| N5 | Point bien-être | Trois questions par semaine l’aident à voir comment elle va | Une réponse inquiétante affiche immédiatement les aides de son pays | 1.1 |
+| N6 | Offrir l’accompagnement | Un cadeau de naissance utile, seul ou à plusieurs | La bénéficiaire active son cadeau avec un code, à la date de son choix | 1.1 |
+
+### Fonctions essentielles, version 1.0
+
+| Réf. | Fonction | Contenu | Validé quand |
+| --- | --- | --- | --- |
+| E1 | Site public | Offres, prix, présentation, charte, articles | L’offre et le prix se trouvent en deux clics |
+| E2 | Appel découverte | Créneaux, fuseau horaire, rappels, annulation | Réservation en moins d’une minute, sans doublon |
+| E3 | Paiement | Carte, une ou trois fois, reçu, remboursement | Accès ouvert en moins de 2 minutes ; un échec n’ouvre rien |
+| E4 | Compte et étape | Connexion par lien reçu par e-mail, date prévue, pays | Elle corrige ou supprime ses données seule |
+| E5 | Programme | Vidéo, audio, fiche et progression pour six modules | Elle reprend où elle s’est arrêtée, sur tout appareil |
+| E6 | Séances et rendez-vous | Calendrier, lien visio, nombre de rendez-vous restants | Le solde baisse une seule fois par rendez-vous tenu |
+| E7 | Questions à la doula | Messages écrits, délai de réponse affiché | Chaque écran rappelle que ce n’est pas un service d’urgence |
+| E8 | Message de la semaine | Conseil lié à l’étape, par e-mail ou notification | Le bon contenu part la bonne semaine |
+| E9 | Pause du parcours | Bouton « Ma situation a changé » | Tous les envois automatiques s’arrêtent sur-le-champ |
+| E10 | Signes d’alerte | Page publique avec les numéros d’urgence par pays | Accessible depuis chaque écran et relue par un soignant |
+| E11 | Espace doula | Clientes, groupes, contenus, messages, paiements | Elle gère un groupe entier sans développeur |
+
+**Les six modules :** préparer l’après, le corps qui récupère, nourrir bébé, sommeil et organisation, émotions et entourage, place du partenaire.
+
+### Prévu pour la suite
+
+| Fonction | Intérêt | Pourquoi attendre |
+| --- | --- | --- |
+| Récit de naissance guidé | Mettre des mots sur l’accouchement | Demande un cadre d’accompagnement solide |
+| Kit de reprise du travail | Aborder la fin du congé sereinement | Règles différentes dans chaque pays |
+| Suivi des tétées et du sommeil à la voix | Noter sans poser bébé | Déjà bien couvert par d’autres applications |
+| Assistant IA | Trouver plus vite une réponse | Exige une base de réponses validées et des garde-fous |
+| Plusieurs doulas | Servir plus de femmes et de langues | Inutile avant que la première soit complète |
+
+Ne sont pas prévus : applications iOS et Android natives, forum ouvert et badges.
+
+## 6. Modèle économique
+
+Le programme en groupe est le produit principal : il coûte moins cher à la mère et rapporte environ deux fois plus par heure de travail que l’individuel.
+
+| Offre | Contenu | Prix à tester | Net par heure de doula |
+| --- | --- | --- | --- |
+| Gratuit | Appel découverte, signes d’alerte, articles, modèle de plan | 0 € | Sert à attirer |
+| Programme en groupe | 6 séances, 6 modules, questions écrites, 8 à 12 femmes | 149 € par personne | 96 €, pour 10 femmes |
+| Accompagnement individuel | 5 rendez-vous de 1 h 30 et tout le programme | 490 € | 43 € |
+| Abonnement après le programme | Réponses, cercle, deux heures de direct par mois | 12 € par mois | Selon le nombre d’abonnées |
+| Carte cadeau | Toute offre, payée par un ou plusieurs proches | 50 € et plus | Comme l’offre choisie |
+
+### Exemple de première année
+
+Avec 6 groupes de 10, 20 suivis individuels et 30 abonnées pendant 6 mois, le chiffre d’affaires atteint 20 900 €.
+
+| Poste | Montant |
+| --- | --- |
+| Programmes en groupe | 8 940 € |
+| Suivis individuels | 9 800 € |
+| Abonnements | 2 160 € |
+| Frais de paiement, 3 % | − 627 € |
+| Hébergement et outils | − 1 200 € |
+| Relecture par un soignant | − 1 000 € |
+| Publicité et partenariats | − 3 000 € |
+| **Reste avant impôts, développement et rémunération** | **15 073 €** |
+
+Ce reste correspond à 334 heures de travail de la doula, soit 45 € par heure. Il ne couvre pas à la fois sa rémunération et le développement : la première année sert à prouver le modèle. Les prix, volumes et coûts sont des hypothèses, à valider avec un premier groupe payant.
+
+### Comment trouver les clientes
+
+1. Partenariats avec des sages-femmes, professeures de yoga prénatal et boutiques de naissance.
+2. Contenus courts sur Instagram, TikTok et Pinterest, centrés sur l’après-naissance.
+3. Cercle de soutien : chaque cliente fait découvrir la marque à plusieurs proches.
+4. Carte cadeau, proposée pour les listes de naissance.
+
+### Relais de croissance
+
+- **Autres doulas :** commission de 15 à 20 % sur chaque accompagnement.
+- **Entreprises et mutuelles :** programme offert aux salariées ou aux assurées, facturé à l’organisation.
+
+## 7. Technologie
+
+L’application est développée sur mesure en TypeScript, avec Nuxt sur Node.js, PostgreSQL et Redis, et déployée sur un VPS Hostinger. Les briques sensibles ou longues à construire, comme le paiement et la vidéo, sont confiées à des services spécialisés.
+
+*Diagram: Une seule application relie la mère, ses proches et la doula (architecture de la V1)*
+
++ Mère · Programme, plans, questions
++ Proches · Voient seulement les tâches
++ Doula · Clientes, contenus, agenda
++ Application Nuxt sur Node.js (écrans et API) · Site public, espace mère, lien du cercle, espace doula · Vérifie les droits et les paiements avant chaque accès
++ Données (VPS Hostinger)
+  + PostgreSQL : données durables
+  + Comptes, programmes, plans
+  + Cercle, messages, achats
+  + Redis : sessions et envois
+  + Sauvegarde hors du serveur
++ Services connectés
+  + Paiement · Stripe : carte et cadeaux
+  + Agenda et visio · Cal.com et lien de séance
+  + Vidéo · Lecture protégée, audio
+  + Envois · E-mail et notifications web
++ Mère → Application Nuxt sur Node.js (écrans et API)
++ Proches → Application Nuxt sur Node.js (écrans et API)
++ Doula → Application Nuxt sur Node.js (écrans et API)
++ Application Nuxt sur Node.js (écrans et API) → Données (VPS Hostinger)
++ Application Nuxt sur Node.js (écrans et API) → Services connectés
+
+| Besoin | Choix | Raison |
+| --- | --- | --- |
+| API et logique métier | Serveur intégré de Nuxt (Nitro), Node.js, TypeScript | Code rangé en modules : comptes, paiements, programmes, cercle |
+| Interface | Nuxt (Vue.js), Tailwind CSS | Pages publiques bien référencées, écrans et API dans un seul projet |
+| Base de données | PostgreSQL avec Prisma | Fiable pour les paiements et les liens entre données ; évolutions du schéma suivies |
+| Connexion et sessions | Redis | Sessions rapides, liens de connexion à usage unique, blocage des tentatives répétées |
+| Tâches automatiques | BullMQ, sur le même Redis | Rappels et messages envoyés en arrière-plan, relancés en cas d’échec |
+| Déploiement | VPS Hostinger, Docker Compose, Caddy, GitHub Actions | Même installation partout, HTTPS automatique, mise à jour simple |
+| Paiement | Stripe Checkout | Cartes, abonnements et remboursements sans stocker de carte |
+| Rendez-vous | Cal.com | Fuseaux horaires et annulations déjà gérés |
+| Vidéo | Mux ou Bunny Stream | Liens temporaires ; le VPS ne porte pas la charge des vidéos |
+| E-mails | Brevo ou Resend | Envois automatiques et suivi des erreurs |
+| Langues | Nuxt i18n | Français au lancement, anglais sans réécriture |
+| Tests et suivi | Playwright, Sentry | Parcours d’achat testé à chaque mise à jour, erreurs signalées |
+
+**Format web installable (PWA).** Un seul code suffit pour iPhone, Android et ordinateur. Sur iPhone, les notifications exigent d’ajouter l’application à l’écran d’accueil : l’e-mail reste donc le canal principal.
+
+### Hébergement et évolution
+
+Il faut un VPS : Hostinger [ne prend pas en charge PostgreSQL et Redis](https://www.hostinger.com/support/9581774-is-redis-supported-at-hostinger/) sur ses offres web et cloud. Le serveur est à choisir [en France, en Allemagne ou en Lituanie](https://www.hostinger.com/support/?p=1555), pour garder les données dans l’Union européenne.
+
+Au lancement, tout tient sur un seul serveur, par exemple l’offre KVM 2. On n’ajoute de la puissance que lorsque l’usage le demande :
+
+1. **Lancement :** un VPS avec l’application Nuxt, PostgreSQL et Redis.
+2. **Serveur souvent chargé :** passage à une offre VPS supérieure, sans changer le code.
+3. **Base de données trop sollicitée :** PostgreSQL déplacé sur son propre serveur.
+4. **Forte croissance :** plusieurs copies de l’application. Les sessions étant dans Redis, une cliente reste connectée quelle que soit la copie qui répond.
+
+Pas de microservices ni de Kubernetes : un seul projet Nuxt, découpé en modules, suffit largement.
+
+### Données principales
+
+| Table | Contenu | Visible par |
+| --- | --- | --- |
+| `users` | Rôle, langue, pays, fuseau horaire | La personne, la doula |
+| `journeys` | Date prévue ou de naissance, étape, pause | La mère, la doula |
+| `offers`, `cohorts` | Offres, groupes, dates, places | Tout le monde |
+| `orders`, `gifts` | Paiements, remboursements, codes cadeaux | L’acheteuse, la doula |
+| `modules`, `progress` | Contenus et avancement | Les clientes de l’offre |
+| `appointments` | Rendez-vous et solde | La mère, la doula |
+| `messages` | Questions et réponses | La mère, la doula |
+| `plans`, `notes` | Plans et questions pour le soignant | La mère ; la doula si elle partage |
+| `circles`, `tasks` | Proches invités et tâches | La mère et son cercle |
+| `checkins` | Réponses au point bien-être | La mère ; la doula si elle partage |
+| `answers` | Réponses, relecteur, date de relecture | Les clientes |
+
+### Règles de développement
+
+- L’accès s’ouvre uniquement après confirmation de Stripe côté serveur. Un même événement reçu deux fois ne crée qu’un achat.
+- Les droits sont contrôlés par le serveur à chaque requête, pas seulement à l’écran.
+- Le lien du cercle est impossible à deviner, révocable, et n’affiche aucune donnée personnelle.
+- Trois environnements séparés : développement, test et production.
+- Page d’accueil de moins de 500 Ko, textes contrastés et vidéos sous-titrées.
+- Capacité visée : 1 000 comptes et 100 utilisatrices simultanées.
+
+* PostgreSQL et Redis ne sont jamais accessibles depuis Internet.
+* PostgreSQL garde toutes les données importantes. Si Redis est vidé, les clientes se reconnectent, sans rien perdre d’autre.
+* La sauvegarde quotidienne est chiffrée et copiée hors du VPS. Une panne du serveur ne doit pas emporter les données.
+
+## 8. Sécurité et cadre légal
+
+La doula apporte un soutien émotionnel et pratique. Elle ne pose aucun diagnostic et ne commente ni traitement ni résultat d’examen.
+
+### Protection de la mère
+
+- Chaque contenu de santé affiche le nom du soignant relecteur et la date de relecture.
+- Rien dans l’application n’encourage à retarder ou à refuser un soin.
+- Le point bien-être n’est pas un test médical et ne donne aucun score.
+- Une réponse inquiétante affiche les secours sans attendre la doula. Aux États-Unis, par exemple, la [ligne nationale de santé mentale maternelle](https://mchb.hrsa.gov/national-maternal-mental-health-hotline) répond 24 h/24.
+- Les numéros d’urgence sont vérifiés pour chaque pays avant son ouverture, puis tous les six mois.
+
+### Données personnelles
+
+Une date d’accouchement ou une réponse sur le moral peut être une donnée de santé. L’application en collecte le moins possible et ne demande aucun dossier médical.
+
+- Consentement clair et distinct pour les données sensibles et pour la publicité.
+- Aucune donnée de santé transmise aux outils publicitaires ou statistiques.
+- Export et suppression du compte en libre-service.
+- Double authentification pour la doula, chiffrement et sauvegarde quotidienne.
+
+### Points à valider par un juriste
+
+| Zone | À vérifier avant l’ouverture |
+| --- | --- |
+| Union européenne | RGPD, droit de rétractation, TVA sur les services en ligne |
+| France | Besoin d’un hébergeur certifié HDS ; si c’est le cas, vérifier que Hostinger l’est, sinon changer d’hébergeur |
+| Québec et Canada | Lois sur la vie privée et exigences de langue |
+| États-Unis | Lois des États sur les données de santé, comme celle de Washington, et assurance responsabilité |
+
+Le cadre américain évolue vite : la FTC a [retiré en septembre 2026](https://ebglaw.com/health-law-advisor/ftc-reverses-course-on-health-app-privacy) sa position de 2021 sur les applications de santé. C’est une raison de plus d’ouvrir les États-Unis en second.
+
+## 9. Plan de développement
+
+Le projet demande environ 88 jours pour un développeur-designer : 68 jours pour la version 1.0, puis 20 pour la 1.1. L’estimation est à confirmer après les maquettes et ne comprend pas la production des vidéos.
+
+| Étape | Contenu | Jours |
+| --- | --- | --- |
+| 1. Cadrage et maquettes | Parcours, écrans mobiles, identité | 8 |
+| 2. Site et réservation | E1, E2, E10 | 8 |
+| 3. Compte et paiement | E3, E4, sessions Redis | 13 |
+| 4. Programme et suivi | E5, E6, E7 | 12 |
+| 5. Envois et pause | E8, E9 | 4 |
+| 6. Espace doula | E11 | 6 |
+| 7. Plans et rendez-vous médicaux | N1, N2 | 6 |
+| 8. VPS, sauvegardes, tests et mise en ligne | **Sortie de la version 1.0** | 11 |
+| 9. Cercle de soutien | N3 | 6 |
+| 10. À 3 h du matin | N4 | 4 |
+| 11. Point bien-être | N5 | 3 |
+| 12. Cartes cadeaux | N6 | 3 |
+| 13. Interface en anglais | **Sortie de la version 1.1** | 4 |
+
+Pendant les étapes 1 à 3, la doula vend et anime un premier groupe avec une visio et des fiches PDF. Les retours de ces clientes corrigent le produit avant que tout soit codé.
+
+### Conditions d’acceptation
+
+- [ ] Tous les critères « Validé quand » sont vérifiés sur iPhone, Android et ordinateur
+- [ ] Les sept cas d’utilisation se déroulent sans aide
+- [ ] Cinq femmes de la cible réservent et paient seules
+- [ ] Un paiement réel et un remboursement réussissent
+- [ ] Une restauration de sauvegarde a été testée
+- [ ] Les contenus de santé sont relus et les textes légaux validés
+
+### Objectifs à 90 jours
+
+| Indicateur | Cible |
+| --- | --- |
+| Appels découverte | 60 |
+| Appels suivis d’un achat | 25 %, soit 15 clientes |
+| Modules terminés | 60 % |
+| Clientes qui recommandent le programme | La moitié |
+| Réponse de la doula | Moins de 24 h ouvrées |
+
+## 10. Décisions à prendre
+
+1. Qui est la doula, et quelle formation peut-elle présenter ?
+2. Dans quel pays l’activité est-elle enregistrée ? Stripe demande une entité dans un pays pris en charge.
+3. Quel soignant relit les contenus ?
+4. Le lancement en français d’abord convient-il, ou l’anglais est-il prioritaire ?

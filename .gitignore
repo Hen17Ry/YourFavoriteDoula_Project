@@ -1,0 +1,35 @@
+# Nuxt : fichiers générés
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Client Prisma généré par « pnpm db:generate »
+prisma/generated
+
+# Dépendances
+node_modules
+
+# Résultats des tests
+test-results
+playwright-report
+coverage
+
+# Journaux
+logs
+*.log
+
+# Variables d'environnement et secrets
+.env
+.env.*
+!.env.example
+
+# Anciens documents remplacés par docs/cahier-des-charges.md
+docs/*.pdf
+
+# Système et éditeurs
+.DS_Store
+.idea
+.claude/settings.local.json
