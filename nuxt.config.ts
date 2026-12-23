@@ -18,7 +18,7 @@ export default defineNuxtConfig({
     strict: true,
     nodeTsConfig: {
       // Ajoute ces fichiers à « pnpm typecheck » (tests/nuxt l'est déjà par défaut).
-      include: ['../*.config.ts', '../tests/unit/**/*', '../tests/e2e/**/*'],
+      include: ['../*.config.ts', '../prisma/*.ts', '../tests/unit/**/*', '../tests/db/**/*', '../tests/e2e/**/*'],
     },
   },
   telemetry: false,

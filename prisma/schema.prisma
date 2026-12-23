@@ -1,4 +1,5 @@
-// Aucune table métier à cette étape.
+// Version 1.0. Certaines règles ne peuvent pas être décrites ici (montants, dates, relecture,
+// chevauchements) : elles sont écrites en SQL à la fin de la première migration.
 generator client {
   provider = "prisma-client"
   output   = "./generated"
@@ -6,4 +7,613 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- Compte
+
+enum UserRole {
+  MOTHER
+  DOULA
+  ADMIN
+
+  @@map("user_role")
+}
+
+enum Locale {
+  FR
+  EN
+
+  @@map("locale")
+}
+
+model User {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  /// Toujours en minuscules.
+  email            String   @unique
+  firstName        String   @map("first_name")
+  role             UserRole @default(MOTHER)
+  locale           Locale   @default(FR)
+  /// Code ISO à deux lettres majuscules.
+  country          String   @db.Char(2)
+  /// Fuseau IANA, validé par le serveur.
+  timezone         String
+  stripeCustomerId String?  @unique @map("stripe_customer_id")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  journey             Journey?
+  consents            Consent[]
+  orders              Order[]
+  enrollments         Enrollment[]
+  moduleProgress      ModuleProgress[]
+  conversation        Message[]               @relation("Conversation")
+  sentMessages        Message[]               @relation("Sender")
+  weeklyDeliveries    WeeklyMessageDelivery[]
+  plans               Plan[]
+  medicalNotes        MedicalNote[]
+  discoveryCalls      DiscoveryCall[]         @relation("CallGuest")
+  doulaDiscoveryCalls DiscoveryCall[]         @relation("CallDoula")
+  doulaCohorts        Cohort[]
+  doulaAppointments   Appointment[]
+
+  @@map("users")
+}
+
+enum ConsentType {
+  HEALTH_DATA
+  MARKETING
+
+  @@map("consent_type")
+}
+
+/// Un retrait remplit withdrawnAt ; un nouvel accord crée une ligne.
+model Consent {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  type        ConsentType
+  textVersion String      @map("text_version")
+  grantedAt   DateTime    @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt DateTime?   @map("withdrawn_at") @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("consents")
+}
+
+/// Un seul parcours par mère. Ne jamais ajouter de champ pour la raison de la pause.
+model Journey {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @unique @map("user_id") @db.Uuid
+  dueDate   DateTime? @map("due_date") @db.Date
+  birthDate DateTime? @map("birth_date") @db.Date
+  pausedAt  DateTime? @map("paused_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("journeys")
+}
+
+// ---------------------------------------------------------------- Vente
+
+enum DiscoveryCallStatus {
+  BOOKED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+
+  @@map("discovery_call_status")
+}
+
+/// Possible sans compte.
+model DiscoveryCall {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  firstName     String              @map("first_name")
+  email         String
+  timezone      String
+  doulaId       String              @map("doula_id") @db.Uuid
+  userId        String?             @map("user_id") @db.Uuid
+  startsAt      DateTime            @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime            @map("ends_at") @db.Timestamptz(3)
+  status        DiscoveryCallStatus @default(BOOKED)
+  meetingUrl    String?             @map("meeting_url")
+  calBookingUid String?             @unique @map("cal_booking_uid")
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doula User  @relation("CallDoula", fields: [doulaId], references: [id], onDelete: Restrict)
+  user  User? @relation("CallGuest", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([doulaId, startsAt])
+  @@map("discovery_calls")
+}
+
+enum OfferType {
+  GROUP
+  INDIVIDUAL
+
+  @@map("offer_type")
+}
+
+model Offer {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  slug                 String    @unique
+  type                 OfferType
+  priceCents           Int       @map("price_cents")
+  currency             String    @default("EUR") @db.Char(3)
+  includedAppointments Int       @default(0) @map("included_appointments")
+  accessMonths         Int       @default(12) @map("access_months")
+  isActive             Boolean   @default(false) @map("is_active")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  translations OfferTranslation[]
+  cohorts      Cohort[]
+  orders       Order[]
+  enrollments  Enrollment[]
+
+  @@map("offers")
+}
+
+model OfferTranslation {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  offerId     String   @map("offer_id") @db.Uuid
+  locale      Locale
+  name        String
+  description String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@unique([offerId, locale])
+  @@map("offer_translations")
+}
+
+enum CohortStatus {
+  DRAFT
+  OPEN
+  CLOSED
+
+  @@map("cohort_status")
+}
+
+model Cohort {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  offerId   String       @map("offer_id") @db.Uuid
+  doulaId   String       @map("doula_id") @db.Uuid
+  name      String
+  capacity  Int
+  startsAt  DateTime     @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime     @map("ends_at") @db.Timestamptz(3)
+  status    CohortStatus @default(DRAFT)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  offer       Offer           @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  doula       User            @relation(fields: [doulaId], references: [id], onDelete: Restrict)
+  sessions    CohortSession[]
+  orders      Order[]
+  enrollments Enrollment[]
+
+  @@map("cohorts")
+}
+
+model CohortSession {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  cohortId   String   @map("cohort_id") @db.Uuid
+  title      String
+  startsAt   DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt     DateTime @map("ends_at") @db.Timestamptz(3)
+  meetingUrl String?  @map("meeting_url")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  cohort Cohort @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+
+  @@unique([cohortId, startsAt])
+  @@map("cohort_sessions")
+}
+
+enum OrderStatus {
+  PENDING
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+
+  @@map("order_status")
+}
+
+/// Conservée sans lien vers le compte quand celui-ci est supprimé (voir docs/points-juridiques.md).
+model Order {
+  id                      String      @id @default(uuid(7)) @db.Uuid
+  userId                  String?     @map("user_id") @db.Uuid
+  offerId                 String      @map("offer_id") @db.Uuid
+  cohortId                String?     @map("cohort_id") @db.Uuid
+  totalCents              Int         @map("total_cents")
+  currency                String      @db.Char(3)
+  installmentCount        Int         @default(1) @map("installment_count")
+  status                  OrderStatus @default(PENDING)
+  termsVersion            String      @map("terms_version")
+  termsAcceptedAt         DateTime    @map("terms_accepted_at") @db.Timestamptz(3)
+  billingCountry          String?     @map("billing_country") @db.Char(2)
+  stripeCheckoutSessionId String?     @unique @map("stripe_checkout_session_id")
+  stripeSubscriptionId    String?     @unique @map("stripe_subscription_id")
+  createdAt               DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user       User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  offer      Offer       @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  cohort     Cohort?     @relation(fields: [cohortId], references: [id], onDelete: Restrict)
+  payments   Payment[]
+  enrollment Enrollment?
+
+  @@index([userId])
+  @@map("orders")
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+
+  @@map("payment_status")
+}
+
+model Payment {
+  id                    String        @id @default(uuid(7)) @db.Uuid
+  orderId               String        @map("order_id") @db.Uuid
+  installmentNumber     Int           @default(1) @map("installment_number")
+  amountCents           Int           @map("amount_cents")
+  currency              String        @db.Char(3)
+  status                PaymentStatus @default(PENDING)
+  dueAt                 DateTime      @map("due_at") @db.Timestamptz(3)
+  paidAt                DateTime?     @map("paid_at") @db.Timestamptz(3)
+  stripePaymentIntentId String?       @unique @map("stripe_payment_intent_id")
+  stripeInvoiceId       String?       @unique @map("stripe_invoice_id")
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds Refund[]
+
+  @@unique([orderId, installmentNumber])
+  @@index([status, dueAt])
+  @@map("payments")
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+
+  @@map("refund_status")
+}
+
+/// Pas de champ « motif » : il pourrait contenir une donnée de santé.
+model Refund {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  paymentId      String       @map("payment_id") @db.Uuid
+  amountCents    Int          @map("amount_cents")
+  currency       String       @db.Char(3)
+  status         RefundStatus @default(PENDING)
+  stripeRefundId String?      @unique @map("stripe_refund_id")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+/// Le contenu de l'événement n'est pas stocké : il contient des données personnelles.
+model StripeEvent {
+  /// Identifiant donné par Stripe.
+  id          String    @id
+  type        String
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("stripe_events")
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  SUSPENDED
+  ENDED
+
+  @@map("enrollment_status")
+}
+
+/// Accès réel d'une cliente à une offre, séparé du paiement.
+model Enrollment {
+  id                   String           @id @default(uuid(7)) @db.Uuid
+  userId               String           @map("user_id") @db.Uuid
+  offerId              String           @map("offer_id") @db.Uuid
+  cohortId             String?          @map("cohort_id") @db.Uuid
+  orderId              String?          @unique @map("order_id") @db.Uuid
+  /// Quantité achetée, copiée depuis l'offre. Ce n'est pas un compteur : ne jamais la décrémenter.
+  includedAppointments Int              @default(0) @map("included_appointments")
+  status               EnrollmentStatus @default(ACTIVE)
+  startsAt             DateTime         @map("starts_at") @db.Timestamptz(3)
+  /// Calculée par getAccessEnd().
+  endsAt               DateTime         @map("ends_at") @db.Timestamptz(3)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offer        Offer         @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  cohort       Cohort?       @relation(fields: [cohortId], references: [id], onDelete: Restrict)
+  order        Order?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@unique([userId, cohortId])
+  @@index([cohortId])
+  @@map("enrollments")
+}
+
+// ---------------------------------------------------------------- Programme et suivi
+
+model Module {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique
+  position  Int      @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  translations ModuleTranslation[]
+  progress     ModuleProgress[]
+
+  @@map("modules")
+}
+
+/// Sans publishedAt, le contenu est un brouillon. Chaque langue a sa propre relecture.
+model ModuleTranslation {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  moduleId        String    @map("module_id") @db.Uuid
+  locale          Locale
+  title           String
+  summary         String
+  body            String
+  videoAssetId    String?   @map("video_asset_id")
+  audioAssetId    String?   @map("audio_asset_id")
+  worksheetUrl    String?   @map("worksheet_url")
+  isHealthContent Boolean   @default(true) @map("is_health_content")
+  reviewerName    String?   @map("reviewer_name")
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, locale])
+  @@map("module_translations")
+}
+
+model ModuleProgress {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  moduleId             String    @map("module_id") @db.Uuid
+  videoPositionSeconds Int       @default(0) @map("video_position_seconds")
+  audioPositionSeconds Int       @default(0) @map("audio_position_seconds")
+  completedAt          DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleId])
+  @@map("module_progress")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+
+  @@map("appointment_status")
+}
+
+/// Réserver avec bookAppointment(), qui empêche de dépasser le nombre acheté.
+model Appointment {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  enrollmentId  String            @map("enrollment_id") @db.Uuid
+  doulaId       String            @map("doula_id") @db.Uuid
+  startsAt      DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime          @map("ends_at") @db.Timestamptz(3)
+  status        AppointmentStatus @default(SCHEDULED)
+  meetingUrl    String?           @map("meeting_url")
+  calBookingUid String?           @unique @map("cal_booking_uid")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  doula      User       @relation(fields: [doulaId], references: [id], onDelete: Restrict)
+
+  @@index([enrollmentId])
+  @@index([doulaId, startsAt])
+  @@map("appointments")
+}
+
+/// La conversation appartient à la mère : elle disparaît entièrement avec son compte.
+model Message {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  motherId  String    @map("mother_id") @db.Uuid
+  senderId  String?   @map("sender_id") @db.Uuid
+  body      String
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  mother User  @relation("Conversation", fields: [motherId], references: [id], onDelete: Cascade)
+  sender User? @relation("Sender", fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([motherId, createdAt])
+  @@map("messages")
+}
+
+enum WeeklyMessageStage {
+  PREGNANCY
+  POSTPARTUM
+
+  @@map("weekly_message_stage")
+}
+
+/// week : semaine de grossesse (1 à 42) ou semaine après la naissance (0 à 13).
+model WeeklyMessage {
+  id        String             @id @default(uuid(7)) @db.Uuid
+  stage     WeeklyMessageStage
+  week      Int
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  translations WeeklyMessageTranslation[]
+  deliveries   WeeklyMessageDelivery[]
+
+  @@unique([stage, week])
+  @@map("weekly_messages")
+}
+
+model WeeklyMessageTranslation {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  weeklyMessageId String    @map("weekly_message_id") @db.Uuid
+  locale          Locale
+  subject         String
+  body            String
+  isHealthContent Boolean   @default(true) @map("is_health_content")
+  reviewerName    String?   @map("reviewer_name")
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  weeklyMessage WeeklyMessage @relation(fields: [weeklyMessageId], references: [id], onDelete: Cascade)
+
+  @@unique([weeklyMessageId, locale])
+  @@map("weekly_message_translations")
+}
+
+enum DeliveryChannel {
+  EMAIL
+  WEB_PUSH
+
+  @@map("delivery_channel")
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+
+  @@map("delivery_status")
+}
+
+/// À créer avant l'envoi : l'unicité bloque un second départ, tous canaux confondus.
+model WeeklyMessageDelivery {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  userId          String          @map("user_id") @db.Uuid
+  weeklyMessageId String          @map("weekly_message_id") @db.Uuid
+  channel         DeliveryChannel
+  status          DeliveryStatus  @default(PENDING)
+  sentAt          DateTime?       @map("sent_at") @db.Timestamptz(3)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weeklyMessage WeeklyMessage @relation(fields: [weeklyMessageId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, weeklyMessageId])
+  @@index([status])
+  @@map("weekly_message_deliveries")
+}
+
+enum PlanType {
+  BIRTH
+  POSTPARTUM
+
+  @@map("plan_type")
+}
+
+/// Reste accessible à la mère après la fin de son accès au programme.
+model Plan {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  type            PlanType
+  content         Json     @db.JsonB
+  sharedWithDoula Boolean  @default(false) @map("shared_with_doula")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+  @@map("plans")
+}
+
+enum MedicalNoteKind {
+  QUESTION
+  NOTE
+
+  @@map("medical_note_kind")
+}
+
+/// Reste accessible à la mère après la fin de son accès au programme.
+model MedicalNote {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  userId          String          @map("user_id") @db.Uuid
+  kind            MedicalNoteKind
+  body            String
+  visitAt         DateTime?       @map("visit_at") @db.Timestamptz(3)
+  isDone          Boolean         @default(false) @map("is_done")
+  sharedWithDoula Boolean         @default(false) @map("shared_with_doula")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("medical_notes")
+}
+
+// ---------------------------------------------------------------- Site public
+
+/// Regroupe les langues d'un même article. Aucun champ modifiable, donc pas de updatedAt.
+model Article {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  translations ArticleTranslation[]
+
+  @@map("articles")
+}
+
+model ArticleTranslation {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  articleId       String    @map("article_id") @db.Uuid
+  locale          Locale
+  slug            String
+  title           String
+  excerpt         String
+  body            String
+  isHealthContent Boolean   @default(true) @map("is_health_content")
+  reviewerName    String?   @map("reviewer_name")
+  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, locale])
+  @@unique([locale, slug])
+  @@map("article_translations")
 }

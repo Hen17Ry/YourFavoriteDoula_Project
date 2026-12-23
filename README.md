@@ -14,7 +14,7 @@ La référence du projet est [docs/cahier-des-charges.md](docs/cahier-des-charge
 
 ```bash
 cp .env.example .env
-# Dans .env, remplacez « remplacez_moi » aux deux endroits par un mot de passe
+# Dans .env, remplacez « remplacez_moi » aux trois endroits par le même mot de passe,
 # fait de lettres et de chiffres.
 pnpm install
 pnpm exec playwright install chromium   # navigateur utilisé par les tests
@@ -24,8 +24,12 @@ pnpm exec playwright install chromium   # navigateur utilisé par les tests
 
 ```bash
 pnpm services:up   # PostgreSQL et Redis
+pnpm db:migrate    # crée ou met à jour les tables
+pnpm db:seed       # données de test fictives, relançable sans doublon
 pnpm dev           # http://127.0.0.1:3000
 ```
+
+`pnpm db:seed` refuse de s'exécuter en production ou sur une base distante.
 
 `http://127.0.0.1:3000/api/health` répond 200 si PostgreSQL et Redis fonctionnent, 503 sinon.
 
@@ -37,8 +41,21 @@ Pour essayer la version de production : `pnpm build`, puis `pnpm start`.
 pnpm lint
 pnpm typecheck
 pnpm test        # Vitest
-pnpm test:e2e    # Playwright : construit l'application, services lancés obligatoires
+pnpm test:e2e    # Playwright : construit l'application
 ```
+
+Les services doivent être lancés pour les deux séries de tests. `pnpm test` utilise une base séparée,
+`yourfavouritedoula_test`, qu'il crée puis vide à chaque lancement. Il refuse toute base dont le nom ne
+finit pas par `_test`. Sans base : `pnpm test --project unit --project nuxt`.
+
+## Modifier la base
+
+1. Modifiez `prisma/schema.prisma`.
+2. Lancez `pnpm exec prisma migrate dev --create-only --name nom_du_changement`.
+3. Relisez le SQL créé dans `prisma/migrations/`, et ajoutez-y les contraintes que Prisma ne gère pas.
+4. Lancez `pnpm db:migrate`, puis `pnpm db:generate`.
+
+Ne modifiez jamais une migration déjà appliquée, et n'utilisez jamais `prisma db push`.
 
 ## Arrêt
 

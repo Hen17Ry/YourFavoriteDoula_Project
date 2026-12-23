@@ -1,0 +1,197 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, describe, expect, it } from 'vitest'
+import { at, createCohort, createOffer, createOrder, createUser, createWeeklyMessage, db } from './factories'
+
+afterAll(() => db.$disconnect())
+
+const uniqueError = { code: 'P2002' }
+
+describe('comptes', () => {
+  it('refuse un e-mail en double', async () => {
+    const { email } = await createUser()
+    const duplicate = db.user.create({
+      data: { email, firstName: 'Test', country: 'FR', timezone: 'Europe/Paris' },
+    })
+    await expect(duplicate).rejects.toMatchObject(uniqueError)
+  })
+
+  it('refuse un e-mail avec des majuscules', async () => {
+    const create = db.user.create({
+      data: { email: `A${randomUUID()}@example.com`, firstName: 'Test', country: 'FR', timezone: 'Europe/Paris' },
+    })
+    await expect(create).rejects.toThrow(/users_email_lowercase/)
+  })
+
+  it('n\'accepte qu\'un consentement actif par type, et garde l\'historique', async () => {
+    const { id: userId } = await createUser()
+    const data = { userId, type: 'HEALTH_DATA' as const, textVersion: 'v1', grantedAt: at(0) }
+    const first = await db.consent.create({ data })
+    await expect(db.consent.create({ data })).rejects.toMatchObject(uniqueError)
+
+    await db.consent.update({ where: { id: first.id }, data: { withdrawnAt: at(1) } })
+    await db.consent.create({ data: { ...data, grantedAt: at(2) } })
+    expect(await db.consent.count({ where: { userId } })).toBe(2)
+  })
+
+  it('n\'accepte qu\'un parcours par mère', async () => {
+    const { id: userId } = await createUser()
+    await db.journey.create({ data: { userId } })
+    await expect(db.journey.create({ data: { userId } })).rejects.toMatchObject(uniqueError)
+  })
+
+  it('ne partage pas les plans ni les notes par défaut', async () => {
+    const { id: userId } = await createUser()
+    const plan = await db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })
+    const note = await db.medicalNote.create({ data: { userId, kind: 'QUESTION', body: 'Test' } })
+
+    expect(plan.sharedWithDoula).toBe(false)
+    expect(note.sharedWithDoula).toBe(false)
+    await expect(db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })).rejects.toMatchObject(uniqueError)
+  })
+})
+
+describe('vente', () => {
+  it('refuse un événement Stripe en double', async () => {
+    const data = { id: `evt_${randomUUID()}`, type: 'checkout.session.completed' }
+    await db.stripeEvent.create({ data })
+    await expect(db.stripeEvent.create({ data })).rejects.toMatchObject(uniqueError)
+  })
+
+  it('refuse les montants négatifs', async () => {
+    const offer = db.offer.create({ data: { slug: randomUUID(), type: 'GROUP', priceCents: -1 } })
+    await expect(offer).rejects.toThrow(/offers_price_not_negative/)
+
+    const order = await createOrder()
+    const update = db.order.update({ where: { id: order.id }, data: { totalCents: -1 } })
+    await expect(update).rejects.toThrow(/orders_total_not_negative/)
+
+    const payment = db.payment.create({
+      data: { orderId: order.id, amountCents: -1, currency: 'EUR', dueAt: at(0) },
+    })
+    await expect(payment).rejects.toThrow(/payments_amount_positive/)
+
+    const paid = await db.payment.create({
+      data: { orderId: order.id, amountCents: 100, currency: 'EUR', dueAt: at(0) },
+    })
+    const refund = db.refund.create({ data: { paymentId: paid.id, amountCents: -1, currency: 'EUR' } })
+    await expect(refund).rejects.toThrow(/refunds_amount_positive/)
+  })
+
+  it('refuse un paiement en deux fois', async () => {
+    const order = await createOrder()
+    const update = db.order.update({ where: { id: order.id }, data: { installmentCount: 2 } })
+    await expect(update).rejects.toThrow(/orders_installment_count_allowed/)
+  })
+
+  it('limite les échéances de 1 à 3, sans doublon', async () => {
+    const { id: orderId } = await createOrder()
+    const pay = (installmentNumber: number) =>
+      db.payment.create({ data: { orderId, installmentNumber, amountCents: 100, currency: 'EUR', dueAt: at(0) } })
+
+    await pay(1)
+    await pay(3)
+    await expect(pay(1)).rejects.toMatchObject(uniqueError)
+    await expect(pay(0)).rejects.toThrow(/payments_installment_number_range/)
+    await expect(pay(4)).rejects.toThrow(/payments_installment_number_range/)
+  })
+
+  it('exige une date pour un paiement encaissé', async () => {
+    const { id: orderId } = await createOrder()
+    const create = db.payment.create({
+      data: { orderId, amountCents: 100, currency: 'EUR', dueAt: at(0), status: 'PAID' },
+    })
+    await expect(create).rejects.toThrow(/payments_paid_has_date/)
+  })
+
+  it('refuse un groupe sans place ou qui finit avant de commencer', async () => {
+    const { id } = await createCohort()
+    const noSeat = db.cohort.update({ where: { id }, data: { capacity: 0 } })
+    await expect(noSeat).rejects.toThrow(/cohorts_capacity_positive/)
+
+    const wrongDates = db.cohort.update({ where: { id }, data: { endsAt: at(-1) } })
+    await expect(wrongDates).rejects.toThrow(/cohorts_end_after_start/)
+  })
+
+  it('refuse une double inscription au même groupe ou pour la même commande', async () => {
+    const { id: userId } = await createUser()
+    const other = await createUser()
+    const cohort = await createCohort()
+    const order = await createOrder(userId)
+    const data = {
+      userId, offerId: cohort.offerId, cohortId: cohort.id, orderId: order.id, startsAt: at(0), endsAt: at(1),
+    }
+    await db.enrollment.create({ data })
+
+    await expect(db.enrollment.create({ data: { ...data, orderId: null } })).rejects.toMatchObject(uniqueError)
+    await expect(db.enrollment.create({ data: { ...data, userId: other.id } })).rejects.toMatchObject(uniqueError)
+  })
+
+  it('donne 12 mois d\'accès par défaut', async () => {
+    expect((await createOffer()).accessMonths).toBe(12)
+  })
+})
+
+describe('contenus de santé', () => {
+  const health = { locale: 'FR' as const, body: 'À VALIDER' }
+  const review = { reviewerName: 'Relectrice Test', reviewedAt: at(0) }
+
+  const createModule = (data: { publishedAt?: Date, reviewerName?: string, reviewedAt?: Date, isHealthContent?: boolean }) =>
+    db.module.create({
+      data: {
+        slug: randomUUID(),
+        position: Math.floor(Math.random() * 1_000_000_000) + 100,
+        translations: { create: { ...health, title: 'Test', summary: 'Test', ...data } },
+      },
+      include: { translations: true },
+    })
+
+  it('accepte un brouillon, considéré comme contenu de santé par défaut', async () => {
+    const draft = await createModule({})
+    expect(draft.translations[0]?.isHealthContent).toBe(true)
+  })
+
+  it('refuse la publication sans nom, avec un nom vide ou sans date de relecture', async () => {
+    const publishedAt = at(1)
+    const rule = /module_translations_health_review/
+    await expect(createModule({ publishedAt })).rejects.toThrow(rule)
+    await expect(createModule({ publishedAt, reviewedAt: at(0) })).rejects.toThrow(rule)
+    await expect(createModule({ publishedAt, reviewedAt: at(0), reviewerName: '  ' })).rejects.toThrow(rule)
+    await expect(createModule({ publishedAt, reviewerName: 'Relectrice Test' })).rejects.toThrow(rule)
+  })
+
+  it('accepte la publication relue, ou sans relecture hors santé', async () => {
+    await createModule({ publishedAt: at(1), ...review })
+    await createModule({ publishedAt: at(1), isHealthContent: false })
+  })
+
+  it('applique la même règle aux messages de la semaine et aux articles', async () => {
+    const message = await createWeeklyMessage(1)
+    const translation = db.weeklyMessageTranslation.create({
+      data: { ...health, weeklyMessageId: message.id, subject: 'Test', publishedAt: at(1) },
+    })
+    await expect(translation).rejects.toThrow(/weekly_message_translations_health_review/)
+
+    const article = db.article.create({
+      data: {
+        translations: { create: { ...health, slug: randomUUID(), title: 'Test', excerpt: 'Test', publishedAt: at(1) } },
+      },
+    })
+    await expect(article).rejects.toThrow(/article_translations_health_review/)
+  })
+})
+
+describe('messages de la semaine', () => {
+  it('n\'envoie le même message qu\'une fois, même par un autre canal', async () => {
+    const { id: userId } = await createUser()
+    const { id: weeklyMessageId } = await createWeeklyMessage(2)
+    await db.weeklyMessageDelivery.create({ data: { userId, weeklyMessageId, channel: 'EMAIL' } })
+
+    const again = db.weeklyMessageDelivery.create({ data: { userId, weeklyMessageId, channel: 'WEB_PUSH' } })
+    await expect(again).rejects.toMatchObject(uniqueError)
+  })
+
+  it('refuse une semaine hors de la période', async () => {
+    const create = db.weeklyMessage.create({ data: { stage: 'POSTPARTUM', week: 14 } })
+    await expect(create).rejects.toThrow(/weekly_messages_week_range/)
+  })
+})

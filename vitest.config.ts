@@ -11,6 +11,15 @@ export default defineConfig({
           environment: 'node',
         },
       },
+      {
+        // Vraie base PostgreSQL : TEST_DATABASE_URL, dont le nom finit par _test.
+        test: {
+          name: 'db',
+          include: ['tests/db/**/*.spec.ts'],
+          environment: 'node',
+          globalSetup: ['tests/db/global-setup.ts'],
+        },
+      },
       await defineVitestProject({
         test: {
           name: 'nuxt',

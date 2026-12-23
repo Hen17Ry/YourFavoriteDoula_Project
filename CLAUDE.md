@@ -23,6 +23,7 @@ PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
 - `pnpm services:up` / `pnpm services:down` : démarrer / arrêter PostgreSQL et Redis
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications
+- `pnpm db:migrate` : appliquer les migrations ; `pnpm db:seed` : données de test fictives
 - `pnpm db:generate` : régénérer le client Prisma après un changement de schéma
 
 ## Organisation
@@ -30,10 +31,44 @@ PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
 - `app/` : écrans (pages, styles)
 - `server/api/` : routes API ; `server/plugins/` : démarrage ; `server/utils/` : code partagé
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
-- `prisma/` : schéma ; `prisma/generated/` est généré, ne pas le modifier
+- `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
 - `i18n/locales/` : textes de l'interface
-- `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/e2e/` : Playwright
-- `docs/` : cahier des charges. Les PDF sont d'anciens documents : ne pas s'en servir.
+- `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
+  par `_test` ; `tests/e2e/` : Playwright
+- `docs/` : cahier des charges et `points-juridiques.md`. Les PDF sont d'anciens documents : ne pas
+  s'en servir.
+
+## Base de données
+
+- Migrations Prisma versionnées, jamais `db push`. Ne pas modifier une migration déjà appliquée.
+- Les contraintes `CHECK`, d'exclusion et l'index unique partiel des consentements sont écrits à la
+  main dans la migration `init_v1` : Prisma ne les voit pas. Les garder si une table est recréée.
+- Montants en centimes entiers avec la devise. Dates et heures en `timestamptz`, date prévue et date
+  de naissance en `DATE`.
+- Solde restant = achetés - tenus. Réservables = achetés - tenus - prévus. Toujours calculés, jamais
+  stockés. Réserver seulement avec `bookAppointment()`. Une absence (`NO_SHOW`) ne coûte rien.
+- `enrollments.ends_at` se calcule avec `getAccessEnd()`. Après l'expiration, la cliente garde l'accès
+  à ses propres plans et notes.
+- Supprimer un compte seulement avec `deleteAccount()`. Mettre à jour cette fonction et
+  `docs/points-juridiques.md` si une table contient de nouvelles données personnelles.
+- Ne jamais demander ni stocker la raison d'une pause de parcours.
+- Un contenu de santé n'est publié que relu, langue par langue (`is_health_content`, `true` par défaut).
+
+### Limite connue
+
+- Un seul parcours par mère : une seconde grossesse n'est pas encore gérée.
+
+### À faire dans les étapes suivantes
+
+- **Étape 4 :** les signes d'alerte sont une page du site, sans table.
+- **Étape 6 :** attribuer les places d'un groupe dans une transaction avec verrou, pour ne jamais
+  dépasser la capacité.
+- **Étape 6 :** supprimer un compte pendant un paiement en trois fois ne doit pas laisser Stripe
+  continuer sans traitement prévu. Règle à définir.
+- **Étape 6 :** la somme des paiements doit être égale au total de la commande, et un remboursement ne
+  peut pas dépasser le montant payé.
+- **Étape 8 :** la base interdit les chevauchements dans `appointments` et dans `discovery_calls`
+  séparément. Le contrôle entre ces deux tables, et avec les séances de groupe, reste à écrire.
 
 ## Règles permanentes
 

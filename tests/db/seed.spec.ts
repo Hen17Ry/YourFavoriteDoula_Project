@@ -1,0 +1,40 @@
+import { afterAll, describe, expect, it } from 'vitest'
+import { seedDatabase } from '../../prisma/seed-data'
+import { db } from './factories'
+
+afterAll(() => db.$disconnect())
+
+const readSeed = async () => ({
+  users: await db.user.findMany({
+    where: { email: { in: ['doula@example.com', 'claire@example.com', 'ines@example.com', 'julie@example.com'] } },
+    include: { journey: true, enrollments: true, doulaCohorts: { include: { sessions: true } } },
+    orderBy: { email: 'asc' },
+  }),
+  offers: await db.offer.findMany({
+    where: { slug: { in: ['programme-en-groupe', 'accompagnement-individuel'] } },
+    include: { translations: true },
+    orderBy: { slug: 'asc' },
+  }),
+  modules: await db.module.findMany({
+    where: { position: { lte: 6 } },
+    include: { translations: true },
+    orderBy: { position: 'asc' },
+  }),
+})
+
+describe('seedDatabase', () => {
+  it('donne le même résultat lancé deux fois, avec des contenus en brouillon', async () => {
+    await seedDatabase(db)
+    const first = await readSeed()
+    await seedDatabase(db, new Date(Date.now() + 60_000))
+    expect(await readSeed()).toEqual(first)
+
+    expect(first.users).toHaveLength(4)
+    expect(first.offers.map(offer => offer.priceCents)).toEqual([49000, 14900])
+    expect(first.users.flatMap(user => user.doulaCohorts).map(cohort => cohort.capacity)).toEqual([12])
+    expect(first.modules).toHaveLength(6)
+    for (const { translations } of first.modules) {
+      expect(translations).toMatchObject([{ body: 'À VALIDER', publishedAt: null, isHealthContent: true }])
+    }
+  })
+})
