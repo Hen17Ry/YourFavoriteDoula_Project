@@ -7,7 +7,8 @@
       "landing": "Récit d’accueil",
       "login": "Connexion",
       "home": "Espace mère",
-      "back": "Toutes les maquettes"
+      "back": "Toutes les maquettes",
+      "screens": "Écrans de l’application"
     },
     "facade": {
       "name": "La façade"
@@ -17,7 +18,16 @@
       "bookShort": "Réserver",
       "bookEnd": "un appel",
       "login": "Se connecter",
-      "nav": "Accès rapide"
+      "nav": "Navigation principale",
+      "skip": "Aller au contenu",
+      "menu": "Menu",
+      "close": "Fermer",
+      "program": "Le programme",
+      "doula": "La doula",
+      "offers": "Les offres",
+      "questions": "Questions",
+      "todo": "À COMPLÉTER",
+      "check": "À VALIDER"
     },
     "login": {
       "title": "Te revoilà",
@@ -55,38 +65,299 @@
       "nuit": {
         "1": "Il est 3 h 12.",
         "2": "Tout le monde dort.",
-        "3": "Sauf elle."
+        "3": "Sauf elle.",
+        "lead": "Une doula et un petit groupe de mères t’accompagnent, de la fin de ta grossesse aux trois mois de ton bébé.",
+        "call": "20 minutes, gratuit, sans créer de compte",
+        "scroll": "Fais défiler pour entrer chez elle",
+        "skip": "Passer le récit"
       },
       "rideau": {
+        "title": "Presque rien sur l’après",
         "1": "On lui a tout expliqué sur l’accouchement.",
         "2": "Presque rien sur l’après."
       },
       "chambre": {
-        "1": "Tout le monde demande des nouvelles du bébé.",
-        "2": "Et elle ?"
+        "title": "De retour à la maison",
+        "1": "La valise attend toujours.",
+        "2": "Onze messages. Tout le monde demande des nouvelles du bébé.",
+        "3": "Et elle ?"
       },
       "reponse": {
-        "1": "Et puis, quelqu’un répond."
+        "title": "Une doula",
+        "1": "En face, une lampe s’allume.",
+        "2": "Sa doula la connaît. Elle lui répond, une vraie personne, la même du début à la fin.",
+        "note": "Réponse écrite en moins de 24 h ouvrées. À VALIDER"
       },
       "autres": {
-        "1": "D’autres femmes sont éveillées, elles aussi."
+        "title": "Un petit groupe",
+        "1": "Derrière les autres fenêtres, d’autres mères.",
+        "2": "Huit à douze par groupe. Elles vivent la même chose, au même moment."
       },
       "aube": {
-        "1": "Six semaines. Une fenêtre s’ouvre à chaque fois."
+        "title": "Le programme",
+        "1": "Six semaines.",
+        "2": "Une fenêtre s’ouvre à chaque fois."
       },
       "matin": {
+        "title": "Réserver un appel",
         "1": "Cette fenêtre sera peut-être la tienne.",
-        "2": "Ne la traverse pas seule."
-      },
-      "modules": {
-        "prepare": "Préparer l’après",
-        "body": "Le corps qui récupère",
-        "feed": "Nourrir bébé",
-        "sleep": "Sommeil et organisation",
-        "emotions": "Émotions et entourage",
-        "partner": "La place du partenaire"
+        "2": "Prépare ton après-naissance et ne le traverse pas seule."
       },
       "book": "Réserver mon appel découverte"
+    },
+    "aide": {
+      "title": "Ce qui pèse, ce qui aide",
+      "with": "Avec nous",
+      "soon": "Prévu après le lancement. À VALIDER",
+      "prepare": {
+        "q": "« Je ne sais pas quoi préparer pour après. »",
+        "a": "Six semaines guidées, et des plans à remplir pour les repas, les visites et les nuits."
+      },
+      "ask": {
+        "q": "« Je n’ose pas demander de l’aide. »",
+        "a": "Un lien à envoyer à tes proches. Chacun choisit une tâche : un repas mardi, une lessive jeudi."
+      },
+      "doubt": {
+        "q": "« La nuit, je lis tout et son contraire. »",
+        "a": "Des réponses courtes, relues par un soignant, à lire d’une seule main."
+      },
+      "price": {
+        "q": "« Une doula rien que pour moi, c’est trop cher. »",
+        "a": "Un accompagnement en petit groupe, à une fraction du prix d’un suivi individuel."
+      }
+    },
+    "programme": {
+      "title": "Le programme, fenêtre par fenêtre",
+      "intro": "Une semaine, un thème. Tu écoutes quand tu veux, tu reprends où tu t’étais arrêtée.",
+      "week": "Semaine {n}",
+      "learn": "Tu apprends",
+      "take": "Tu emportes",
+      "check": "Contenu détaillé des modules : À VALIDER par la doula et par le soignant relecteur.",
+      "prepare": {
+        "name": "Préparer l’après",
+        "learn": "À organiser les premières semaines avant l’arrivée du bébé.",
+        "take": "Ton plan d’après-naissance, prêt pour le frigo."
+      },
+      "body": {
+        "name": "Le corps qui récupère",
+        "learn": "Ce qui change après la naissance, et quoi demander à ta sage-femme.",
+        "take": "Ta liste de questions pour le prochain rendez-vous."
+      },
+      "feed": {
+        "name": "Nourrir bébé",
+        "learn": "Sein, biberon ou les deux : à choisir pour toi, sans jugement.",
+        "take": "Une fiche avec les bons contacts près de chez toi."
+      },
+      "sleep": {
+        "name": "Sommeil et organisation",
+        "learn": "À partager les nuits et à protéger tes temps de repos.",
+        "take": "Un planning des nuits, à remplir à deux."
+      },
+      "emotions": {
+        "name": "Émotions et entourage",
+        "learn": "À dire ce que tu traverses et à demander de l’aide.",
+        "take": "Trois messages prêts à envoyer à tes proches."
+      },
+      "partner": {
+        "name": "La place du partenaire",
+        "learn": "À trouver chacun son rôle et à se parler, même fatigués.",
+        "take": "Une répartition des tâches décidée ensemble."
+      }
+    },
+    "etapes": {
+      "title": "Et concrètement, comment ça se passe ?",
+      "call": {
+        "name": "On se parle",
+        "text": "Un appel découverte de 20 minutes, en visio. Tu racontes où tu en es, tu poses tes questions. C’est gratuit et tu ne crées pas de compte."
+      },
+      "join": {
+        "name": "Tu t’inscris, si ça te convient",
+        "text": "Tu paies par carte, en une ou trois fois. Ton programme s’ouvre aussitôt."
+      },
+      "weeks": {
+        "name": "Six semaines ensemble",
+        "text": "Chaque semaine : un module à écouter, une séance en direct avec le groupe, et tes questions à la doula par écrit."
+      }
+    },
+    "doula": {
+      "title": "Une vraie personne, la même du début à la fin",
+      "portrait": "Portrait de la doula",
+      "name": "Prénom et nom",
+      "path": "Son parcours",
+      "pathText": "Formation, années de pratique, ce qui l’a menée vers l’après-naissance.",
+      "way": "Sa façon de travailler",
+      "wayText": "Comment elle écoute, comment elle répond, ce à quoi elle tient.",
+      "does": "Ce qu’elle fait",
+      "doesNot": "Ce qu’elle ne fait pas",
+      "yes": {
+        "1": "T’écouter, sans te juger",
+        "2": "Préparer l’après avec toi",
+        "3": "T’aider à organiser l’aide autour de toi",
+        "4": "Te dire quand une question est pour ta sage-femme ou ton médecin"
+      },
+      "no": {
+        "1": "Poser un diagnostic",
+        "2": "Commenter un traitement ou un résultat d’examen",
+        "3": "Répondre aux urgences"
+      }
+    },
+    "appli": {
+      "title": "Tout tient dans ton téléphone",
+      "intro": "Trois écrans de l’application. Les prénoms et les dates sont fictifs.",
+      "program": {
+        "name": "Ton programme",
+        "text": "Vidéo, audio et fiche. Tu reprends exactement où tu t’étais arrêtée."
+      },
+      "plan": {
+        "name": "Ton plan d’après-naissance",
+        "text": "Tu le remplis en 15 minutes, seule ou à deux. Tu peux l’imprimer."
+      },
+      "questions": {
+        "name": "Tes questions à la doula",
+        "text": "Tu écris quand ça te vient. Elle te répond, elle. Ce n’est pas un service d’urgence."
+      },
+      "see": "Ouvrir l’écran « {name} »",
+      "screen": {
+        "week": "Semaine 3 sur 6",
+        "title": "Nourrir bébé",
+        "resume": "Reprendre l’audio",
+        "left": "Il te reste 8 minutes",
+        "video": "La vidéo",
+        "sheet": "La fiche à garder",
+        "done": "Terminé",
+        "next": "Semaine 4, à partir de lundi",
+        "plan": "Mon plan",
+        "saved": "Enregistré à 14 h 10",
+        "meals": "Les repas",
+        "mealsText": "Maman : mardi et vendredi. Congélateur : six plats.",
+        "visits": "Les visites",
+        "visitsText": "Pas avant le dixième jour. Une heure, pas plus.",
+        "nights": "Les nuits",
+        "nightsText": "Karim prend le premier réveil, moi le second.",
+        "people": "Qui appeler",
+        "peopleText": "Ajoute au moins une personne",
+        "print": "Imprimer mon plan",
+        "talk": "Ma doula",
+        "delay": "Répond en moins de 24 h ouvrées. À VALIDER",
+        "msg1": "Ma belle-mère veut venir dimanche. Je suis épuisée et je n’arrive pas à dire non.",
+        "msg2": "Tu as le droit de dire « pas ce dimanche ». Veux-tu qu’on écrive le message ensemble ?",
+        "msg3": "Oui, je veux bien.",
+        "write": "Écrire un message",
+        "send": "Envoyer",
+        "urgent": "Ce n’est pas un service d’urgence.",
+        "alert": "Voir les signes d’alerte"
+      }
+    },
+    "groupe": {
+      "title": "Huit à douze femmes, à la même heure, chacune à sa fenêtre",
+      "text": "Les séances ont lieu en visio, toujours avec la même doula et les mêmes femmes. Bébé est le bienvenu, la caméra peut rester éteinte.",
+      "session": "Une séance, du début à la fin",
+      "check": "Déroulement et durée : À VALIDER",
+      "steps": {
+        "1": {
+          "name": "On arrive",
+          "text": "Chacune dit comment va sa semaine, en un mot si elle veut."
+        },
+        "2": {
+          "name": "Le thème",
+          "text": "La doula ouvre le sujet du module."
+        },
+        "3": {
+          "name": "La parole tourne",
+          "text": "On raconte, on questionne, ou on passe son tour."
+        },
+        "4": {
+          "name": "On repart",
+          "text": "Avec une seule chose à essayer avant la prochaine fois."
+        }
+      },
+      "rules": "Entre nous",
+      "rule": {
+        "1": "Ce qui se dit ici reste ici.",
+        "2": "On ne donne pas de leçon.",
+        "3": "Se taire, c’est aussi participer."
+      }
+    },
+    "offres": {
+      "title": "Deux façons d’être accompagnée",
+      "check": "Prix À VALIDER",
+      "pay": "Paiement en une ou trois fois",
+      "choose": "C’est pour toi si",
+      "group": {
+        "name": "En groupe",
+        "price": "149 €",
+        "per": "par personne",
+        "1": "Six séances en direct, avec 8 à 12 femmes",
+        "2": "Les six modules, à écouter quand tu veux",
+        "3": "Tes questions écrites à la doula",
+        "if1": "tu as envie de rencontrer d’autres mères",
+        "if2": "un rendez-vous fixe chaque semaine t’aide",
+        "if3": "tu fais attention à ton budget"
+      },
+      "solo": {
+        "name": "En individuel",
+        "price": "490 €",
+        "per": "pour cinq rendez-vous",
+        "1": "Cinq rendez-vous de 1 h 30, seule avec la doula",
+        "2": "Tout le programme en six modules",
+        "3": "Tes questions écrites à la doula",
+        "if1": "tu préfères parler en tête-à-tête",
+        "if2": "tes horaires changent souvent",
+        "if3": "tu veux plus de temps pour ta situation"
+      },
+      "unsure": "Tu hésites ? L’appel découverte sert justement à ça."
+    },
+    "avis": {
+      "title": "Elles racontent"
+    },
+    "faq": {
+      "title": "Ce qu’on se demande avant de réserver",
+      "price": {
+        "q": "149 €, c’est une somme pour moi en ce moment.",
+        "a": "Tu peux payer en trois fois. L’appel découverte est gratuit et ne t’engage à rien. Prix et échéances : À VALIDER."
+      },
+      "time": {
+        "q": "Et si les horaires ne me vont pas ?",
+        "a": "Les modules s’écoutent à l’heure que tu veux. Le jour et l’heure des séances de groupe sont donnés avant l’inscription. Horaires : À VALIDER."
+      },
+      "miss": {
+        "q": "Et si je rate une séance ?",
+        "a": "En individuel, un rendez-vous manqué n’est pas décompté. En groupe, tu gardes le module de la semaine et tu peux écrire à la doula. Possibilité de rattrapage : À VALIDER."
+      },
+      "first": {
+        "q": "Ce n’est pas mon premier enfant. C’est pour moi ?",
+        "a": "Oui. Beaucoup de choses changent d’une naissance à l’autre, et un premier retour à la maison difficile est une bonne raison de venir. Composition des groupes : À VALIDER."
+      },
+      "partner": {
+        "q": "Mon ou ma partenaire peut participer ?",
+        "a": "Un module entier est consacré à sa place, et le plan d’après-naissance se remplit à deux. Présence pendant les séances : À VALIDER."
+      },
+      "midwife": {
+        "q": "Quelle différence avec une sage-femme ?",
+        "a": "La sage-femme est une professionnelle de santé : elle te suit, t’examine et peut prescrire. La doula t’apporte un soutien moral et pratique. Elle ne la remplace pas et ne pose aucun diagnostic. Texte À VALIDER."
+      },
+      "privacy": {
+        "q": "Qui peut lire ce que j’écris ?",
+        "a": "Tes messages sont pour ta doula. Tes plans et tes notes restent à toi, sauf si tu choisis de les partager avec elle. Les autres mères n’y ont pas accès."
+      },
+      "refund": {
+        "q": "Et si je change d’avis ?",
+        "a": "Conditions de rétractation et de remboursement : À VALIDER avec un juriste."
+      }
+    },
+    "pied": {
+      "alertTitle": "Un doute sur ta santé ou celle de ton bébé ?",
+      "alertText": "N’attends pas la réponse de la doula. Consulte les signes d’alerte et les numéros de ton pays.",
+      "alert": "Signes d’alerte : quand appeler",
+      "explore": "Découvrir",
+      "space": "Ton espace",
+      "legal": "Informations",
+      "terms": "Conditions de vente",
+      "privacy": "Confidentialité",
+      "mentions": "Mentions légales",
+      "contact": "Nous écrire",
+      "contactText": "Adresse e-mail : À COMPLÉTER",
+      "baseline": "De la fin de grossesse aux trois mois de bébé."
     }
   }
 }

@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { DEBUTS, DUREES, TOTAL } from '../../design/app/facade3d/decoupage'
+import { BLOCS, DEBUTS, SCENES } from '../../design/app/facade3d/decoupage'
 
 const formats = [
   { nom: '390', width: 390, height: 844, qualite: 'legere' },
@@ -10,13 +10,14 @@ const formats = [
 ]
 const captures = 'design/captures'
 const facade = '/dev/design/facade'
+const SECTIONS = ['aide', 'modules', 'etapes', 'doula', 'application', 'groupe', 'offres', 'questions', 'pied']
 
 test.beforeAll(() => mkdir(captures, { recursive: true }))
 
 async function ouvrir(page: Page, chemin: string) {
   await page.goto(chemin, { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
-  await page.addStyleTag({ content: 'nuxt-devtools-frame { display: none !important }' })
+  await page.addStyleTag({ content: 'nuxt-devtools-frame, devframes-onboard { display: none !important }' })
 }
 
 async function ouvrirRecit(page: Page, qualite: string) {
@@ -25,9 +26,13 @@ async function ouvrirRecit(page: Page, qualite: string) {
   await page.waitForTimeout(1000)
 }
 
-/** Place la page à un moment du récit, compté en écrans. */
+/** Place la page à un moment du récit, compté en écrans. Les sections de lecture ont une hauteur variable. */
 async function aller(page: Page, moment: number) {
-  await page.evaluate(y => window.scrollTo({ top: y * innerHeight, behavior: 'instant' }), moment)
+  const bloc = BLOCS.findLastIndex(b => moment >= b.debut)
+  await page.evaluate(([i, ecart]) => {
+    const haut = document.querySelectorAll('[data-bloc]')[i!]!.getBoundingClientRect().top + scrollY
+    window.scrollTo({ top: haut + ecart! * innerHeight, behavior: 'instant' })
+  }, [bloc, moment - BLOCS[bloc]!.haut])
   await page.waitForTimeout(700)
 }
 
@@ -52,13 +57,10 @@ function surveillerTextes(page: Page) {
     w.chocs = []
     w.images = 0
     const relever = () => {
-      const vus = [...document.querySelectorAll<HTMLElement>('.recit-texte')].flatMap((texte) => {
-        if (Number(getComputedStyle(texte).opacity) < 0.05) return []
-        return [...texte.querySelectorAll<HTMLElement>('[data-a]')]
-          .filter(e => Number(getComputedStyle(e).opacity) > 0.05)
-          .map(e => ({ texte: e.textContent!.trim(), r: e.getBoundingClientRect() }))
-          .filter(({ r }) => r.bottom > 0 && r.top < innerHeight)
-      })
+      const vus = [...document.querySelectorAll<HTMLElement>('.temps')]
+        .filter(e => Number(getComputedStyle(e).opacity) > 0.05)
+        .map(e => ({ texte: e.textContent!.trim().slice(0, 40), r: e.getBoundingClientRect() }))
+        .filter(({ r }) => r.bottom > 0 && r.top < innerHeight)
       vus.forEach((a, i) => vus.slice(i + 1).forEach((b) => {
         const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left)
         const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top)
@@ -76,10 +78,9 @@ for (const { nom, qualite, ...taille } of formats) {
     const erreurs = ecouter(page)
     await page.setViewportSize(taille)
     await ouvrirRecit(page, qualite)
-    for (const [i, duree] of DUREES.entries()) {
-      for (const [n, part] of [0.04, 0.5, 0.96].entries()) {
-        // Le texte s'efface pendant le dernier écran d'une scène : la fin se regarde juste avant
-        await aller(page, Math.min(TOTAL, DEBUTS[i]! + (duree - (n === 2 && i < 6 ? 0.55 : 0)) * part))
+    for (const [i, { duree }] of SCENES.entries()) {
+      for (const [n, part] of [0.05, 0.5, 0.9].entries()) {
+        await aller(page, DEBUTS[i]! + duree * part)
         await page.screenshot({ path: `${captures}/scene${i + 1}-${n + 1}-${nom}.jpg`, quality: 88 })
       }
     }
@@ -87,12 +88,35 @@ for (const { nom, qualite, ...taille } of formats) {
     expect(erreurs).toEqual([])
   })
 
-  test(`connexion et espace en ${nom} px`, async ({ page }) => {
+  test(`sections de lecture en ${nom} px`, async ({ page }) => {
     const erreurs = ecouter(page)
     await page.setViewportSize(taille)
-    for (const ecran of ['connexion', 'espace']) {
+    await ouvrirRecit(page, qualite)
+    for (const id of SECTIONS) {
+      const { haut, ecrans } = await page.locator(`#${id}`).evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        return { haut: r.top + scrollY, ecrans: Math.max(1, Math.round(r.height / innerHeight)) }
+      })
+      for (let n = 0; n < ecrans; n++) {
+        await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), haut + n * taille.height)
+        await page.waitForTimeout(500)
+        // Les images de l'écran sont vraiment arrivées
+        await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => {
+          const r = i.getBoundingClientRect()
+          return r.width && r.bottom > 0 && r.top < innerHeight && getComputedStyle(i).visibility === 'visible' && !(i.complete && i.naturalWidth)
+        }).map(i => i.src))).toEqual([])
+        await page.screenshot({ path: `${captures}/${id}-${n + 1}-${nom}.jpg`, quality: 88 })
+      }
+    }
+    expect(erreurs).toEqual([])
+  })
+
+  test(`connexion, espace et écrans de l'application en ${nom} px`, async ({ page }) => {
+    const erreurs = ecouter(page)
+    await page.setViewportSize(taille)
+    for (const ecran of ['connexion', 'espace', 'application/programme', 'application/plan', 'application/questions']) {
       await ouvrir(page, `${facade}/${ecran}`)
-      await page.screenshot({ path: `${captures}/${ecran}-${nom}.png` })
+      await page.screenshot({ path: `${captures}/${ecran.replace('/', '-')}-${nom}.png` })
       await verifierAcces(page)
       expect(await largeurEnTrop(page)).toBeLessThanOrEqual(0)
     }
@@ -128,8 +152,8 @@ for (const { nom, width, height, qualite } of [formats[0]!, formats[2]!]) {
     expect(images).toBeGreaterThan(100)
     expect(chocs).toEqual([])
     // Revenu en haut, le récit est exactement à son début
-    await expect(page.locator('.scene-nuit [data-a]').last()).toHaveCSS('opacity', '1')
-    await expect(page.locator('.scene-rideau [data-a]').first()).toHaveCSS('opacity', '0')
+    await expect(page.locator('.scene-nuit .temps')).toHaveCSS('opacity', '1')
+    await expect(page.locator('.scene-rideau .temps').last()).toHaveCSS('opacity', '0')
   })
 }
 
@@ -137,8 +161,8 @@ test('texte et image arrivent du serveur, sans JavaScript', async ({ browser }) 
   const contexte = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
   const page = await contexte.newPage()
   await page.goto(facade)
-  await expect(page.locator('.recit-scene')).toHaveCount(DUREES.length)
-  for (const phrase of await page.locator('.recit-texte [data-a]').all()) await expect(phrase).toHaveCSS('opacity', '1')
+  await expect(page.locator('.recit-scene')).toHaveCount(SCENES.length)
+  for (const phrase of await page.locator('.temps').all()) await expect(phrase).toHaveCSS('opacity', '1')
   await expect(page.locator('.plateau')).toBeHidden()
   await page.screenshot({ path: `${captures}/sans-javascript-390.jpg`, fullPage: true, quality: 80 })
   await contexte.close()

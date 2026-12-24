@@ -15,6 +15,12 @@ useSeoMeta({ title: () => t('design.index.title'), robots: 'noindex' })
       <li><NuxtLink to="/dev/design/facade">{{ t('design.index.landing') }}</NuxtLink></li>
       <li><NuxtLink to="/dev/design/facade/connexion">{{ t('design.index.login') }}</NuxtLink></li>
       <li><NuxtLink to="/dev/design/facade/espace">{{ t('design.index.home') }}</NuxtLink></li>
+      <li
+        v-for="ecran in ['programme', 'plan', 'questions']"
+        :key="ecran"
+      >
+        <NuxtLink :to="`/dev/design/facade/application/${ecran}`">{{ t('design.index.screens') }} : {{ ecran }}</NuxtLink>
+      </li>
     </ul>
   </main>
 </template>

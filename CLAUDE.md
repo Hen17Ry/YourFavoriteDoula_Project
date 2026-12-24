@@ -41,7 +41,8 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
   par `_test` ; `tests/e2e/` : Playwright
 - `design/` : maquettes de La façade, chargées seulement en développement sous `/dev/design`
-  - `app/facade3d/` : récit en 3D ; `blender/` : modèles et lumière ; `outils/` : images fixes et vidéos
+  - `app/facade3d/` : récit en 3D ; `app/components/facade/` : sections de la page d'accueil ;
+    `blender/` : modèles, lumière et images ; `outils/` : images fixes et vidéos
 - `docs/` : cahier des charges, `securite.md`, `design.md`, `recit-facade.md`, `ressources.md` et
   `points-juridiques.md`. Les PDF sont d'anciens documents : ne pas
   s'en servir.

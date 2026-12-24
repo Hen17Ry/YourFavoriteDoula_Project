@@ -101,6 +101,17 @@ Prototype sous `/dev/design/facade`, à finir puis à rendre public à l'étape 
 6. Le jour se lève sur les six semaines du programme
 7. Le matin : réserver un appel découverte
 
+Autour du récit, la page est complète : difficultés et réponses, programme, étapes, doula, application,
+groupe, offres, questions, rue et liens. Chaque section est un endroit de l'immeuble.
+
+- Une section commence par quelque chose qui vient de la précédente. Jamais deux sections de suite avec
+  la même composition. Un seul défilement horizontal dans la page, et seulement sur grand écran.
+- Plus on avance, plus la page devient claire et pratique.
+- Un seul canvas. Les sections de lecture utilisent des images calculées dans Blender (`FacadeImage`).
+- Pas de voile derrière les textes du récit : ils se posent dans le ciel ou sur un mur calme.
+- Le matin garde des pastels nets : abricot, sauge, bleu brume, beurre et lilas. Jamais beige.
+- La section des avis n'affiche rien tant qu'il n'existe pas d'avis réels.
+- Un contenu que nous n'avons pas porte « À COMPLÉTER » ou « À VALIDER » à l'écran.
 - La lumière et les couleurs évoluent avec le défilement, de la nuit vers les pastels.
 - Émotion juste, sans dramatiser ni faire peur.
 - Le défilement reste naturel. La scène tient en place avec `position: sticky`, sans l'option `pin`.

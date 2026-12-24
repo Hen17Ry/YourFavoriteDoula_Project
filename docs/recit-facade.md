@@ -1,43 +1,82 @@
-# « De la nuit au matin » : découpage
+# « De la nuit au matin » : découpage de la page
 
-Découpage des sept scènes de la landing page. Les scènes 1 à 3 sont finies à l'étape 3B, les scènes 4
-à 7 restent des brouillons. Code : `design/app/facade3d/`. Modèles : `design/blender/`.
+Landing page de La façade, sous `/dev/design/facade`. Code du récit : `design/app/facade3d/`. Sections :
+`design/app/components/facade/`. Modèles et images : `design/blender/`.
+
+## L'idée
+
+Chaque section est un endroit de l'immeuble. On passe de fenêtre en fenêtre, de la nuit au matin, puis on
+arrive dans la rue. **Plus on avance, plus la page devient claire et pratique.**
 
 ## Le lieu
 
-Une rue étroite, deux façades face à face. Sa chambre est au troisième étage. La nuit est lilas et
-brumeuse, jamais noire. La seule source chaude est sa lampe. Unités en mètres.
+Une rue étroite, deux immeubles face à face. Elle habite au dernier étage, sous les toits, à l'angle de
+la rue : le texte se pose dans le ciel, pas sur les fenêtres. La doula habite en face. Au rez-de-chaussée,
+une boulangerie s'allume à l'aube. La nuit est lilas, jamais noire. Unités en mètres.
 
 ## Règles de mise en scène
 
-- **Une seule idée par scène,** et une seule chose qui bouge à la fois.
-- La caméra avance toujours vers la lumière. Elle ralentit pendant qu'on lit, elle se déplace entre
-  deux textes.
-- Pas de mouvement brusque, pas de rotation rapide, pas de musique.
+- **Une seule idée par écran,** et une ou deux choses qui bougent, pas plus.
+- La caméra avance vers la lumière. Elle ralentit pendant qu'on lit.
+- **Aucun écran sans sujet visible, information utile et détail vivant.**
+- Deux sections de suite n'ont jamais la même mise en page.
+- Chaque section commence par un élément venu de la précédente.
 - On ne voit jamais le visage de la mère. Le bébé est toujours tenu, calme.
-- Le texte occupe une zone calme de l'image : la brume, un mur, un rideau.
+- Le berceau est vide, sans rien dedans ni dessus. Aucune ombre floue près de lui.
+- Pas de voile sur l'image. L'ouverture s'écrit dans le ciel, « Et elle ? » à même le mur. Les autres
+  textes sont sur un petit papier clair, qui change de place avec le regard.
+- Elle est assise de dos dans la chambre, bébé contre l'épaule. La caméra reste derrière elle.
 
-## Les scènes
+## Les sections
 
-Durée : hauteur de défilement, en écrans.
+Durée : hauteur de défilement, en écrans. « 3D » : la scène est dessinée en direct. Les autres sections
+utilisent des images préparées dans Blender.
 
-| | Caméra | Lumière | Ce qui vit | Texte | Vers la suite |
-| --- | --- | --- | --- | --- | --- |
-| **1. La façade dort** (2,4) | De loin et de biais : la façade se perd dans la brume, sous le texte. Très lente avancée. | Lilas et bleu brume. Une fenêtre abricot. | La brume, à peine | « Il est 3 h 12. Tout le monde dort. Sauf elle. » | La caméra continue, sans coupe |
-| **2. Derrière le rideau** (2,6) | Face à la fenêtre, jusqu'à 2 m | La lampe éclaire le voilage par derrière. Le balcon reçoit un peu d'abricot. | Elle berce, une oscillation toutes les 4 secondes. Le voilage respire. | « On lui a tout expliqué sur l'accouchement. Presque rien sur l'après. » | Le voilage emplit l'image, puis s'écarte |
-| **3. La chambre** (4,2) | Trois temps : la valise, la table de nuit, le berceau | Lampe hors champ, coins lilas | La poussière dans la lumière. L'écran du téléphone s'allume et s'éteint. Son ombre à elle, sur le mur, berce toujours. Le berceau est vide, sans rien dedans ni dessus. | « Tout le monde demande des nouvelles du bébé. Et elle ? » | La caméra se retourne vers la fenêtre |
-| **4. Quelqu'un répond** (2) | Depuis la chambre, vers la façade d'en face | Une deuxième fenêtre s'allume, beurre | La lumière monte en deux secondes | « Et puis, quelqu'un répond. » | On passe la fenêtre |
-| **5. Les autres** (2) | On recule et on s'élève dans la rue | Les fenêtres s'allument une à une | Une silhouette ou deux, au loin | « D'autres femmes sont éveillées, elles aussi. » | Le ciel pâlit |
-| **6. L'aube** (3) | Face à la façade, montée lente | L'aube descend du toit vers la rue | Six fenêtres s'ouvrent, une par module | Les six modules du programme | La caméra choisit une fenêtre |
-| **7. Le matin** (2) | On entre dans la lumière | Craie, abricot, beurre | Les rideaux se soulèvent | « Cette fenêtre sera peut-être la tienne. Ne la traverse pas seule. » et le bouton | Fin |
+| Section et lieu | But | Contenu | Composition | Transition vers la suite |
+| --- | --- | --- | --- | --- |
+| **0. En-tête** | S'orienter et réserver à tout moment | Quatre liens, connexion, réservation | Barre fine. Sur mobile, un menu plein écran | Suit toute la page |
+| **1. Ouverture**, les toits, 3D (1,6) | Comprendre l'offre en 10 secondes | « Il est 3 h 12. Tout le monde dort. Sauf elle. », ce qu'on propose, réserver, passer le récit | Grand titre dans le ciel, immeuble entier à côté | La caméra continue vers sa fenêtre |
+| **2a. Derrière le rideau**, 3D (2) | Dire le manque | « On lui a tout expliqué sur l'accouchement. Presque rien sur l'après. » | Plein écran, texte court à côté de la fenêtre | Le voilage s'écarte |
+| **2b. La chambre**, 3D (3,3) | Montrer le retour | La valise, les messages, puis « Et elle ? » | Trois gros plans, texte à trois places différentes | La caméra suit la lumière jusqu'à la fenêtre |
+| **2c. La lampe d'en face**, 3D (1,6) | Présenter la doula | Elle écrit à sa doula, délai de réponse | Une fenêtre allumée dans le cadre de la sienne | On passe la fenêtre |
+| **2d. Les autres**, 3D (2) | Présenter le groupe | « D'autres mères », 8 à 12 par groupe | Façade entière, texte dans la rue | On entre dans un rideau éclairé, qui remplit l'écran |
+| **3. Ce qui pèse, ce qui aide**, derrière le rideau | Relier l'émotion à la solution | Quatre difficultés, quatre réponses | Quatre lignes : une phrase dite, un objet en gros plan, la réponse | Le store se lève sur l'aube |
+| **4a. L'aube**, 3D (2,2) | Annoncer le programme | « Six semaines. Une fenêtre s'ouvre à chaque fois. » | Façade plein écran, six fenêtres s'ouvrent | La caméra s'arrête sur un étage |
+| **4b. Le programme**, le long du balcon | Connaître les six modules | Thème, ce qu'on apprend, ce qu'on emporte | **Défilement horizontal**, le seul de la page. Sur mobile, une fenêtre après l'autre | La rambarde devient celle de l'escalier |
+| **5. Comment ça se passe**, l'escalier | Rassurer sur la suite | L'appel, l'inscription, les six semaines | Image fixe d'un côté, trois paliers qui descendent | Une porte entrouverte laisse passer la lumière |
+| **6. La doula**, chez elle | Savoir à qui on parle | Portrait, parcours, façon de travailler, ce qu'elle fait et ne fait pas | Grand portrait et texte, puis deux listes inégales | Sa table se prolonge |
+| **7. L'application**, sur la table | Voir l'outil | Trois vrais écrans : programme, plan, questions | Trois téléphones décalés | Le dernier téléphone dépasse sur la cour |
+| **8. Le groupe**, la cour | Donner envie de venir | 8 à 12 femmes, déroulement, règles de parole | Image plein écran, puis le déroulement en ligne | Un fil à linge part de la cour |
+| **9. Les offres**, le fil à linge | Choisir | 149 € et 490 €, trois fois, aide pour choisir | Deux draps suspendus, de tailles différentes | On arrive sur le carrelage du hall |
+| **10. Avis** | Rien pour l'instant | Absente tant qu'aucun avis réel n'existe | | |
+| **11. Questions**, les boîtes aux lettres | Lever les objections | Huit questions | Image et titre fixes, liste qui s'ouvre | La porte s'ouvre sur le matin |
+| **12. Le matin**, 3D (2,4) | Réserver | « Cette fenêtre sera peut-être la tienne. » puis la promesse du cahier des charges | Fenêtre ouverte en grand, texte à côté | La caméra descend dans la rue |
+| **13. Pied de page**, la rue | Trouver le reste | Liens, mentions, contact, signes d'alerte | Trottoir clair, au pied de la boulangerie | Fin |
 
 ## Écran vertical
 
-Même récit, cadrages différents : la façade est plus proche, la fenêtre se place au tiers bas, le texte
-au-dessus. Dans la chambre, la caméra recule et baisse les yeux, pour garder l'objet sous le texte.
+Des cadrages et des mises en page propres, pas une version réduite :
 
-## Texte et accessibilité
+- le texte occupe le haut, dans le ciel ou sur un mur ; le sujet occupe le bas ;
+- le programme défile vers le bas, une fenêtre par étage ;
+- les écrans de l'application alternent à gauche et à droite.
 
-Chaque scène est une vraie section de la page, posée devant l'image fixe. Le texte reste en place
-pendant sa scène avec `position: sticky`. Deux textes ne peuvent donc pas se superposer, et la recherche
-du navigateur mène à la bonne scène.
+## Technique
+
+- **Un seul canvas** pour toute la page. Il reste en place derrière les sections de lecture, qui sont
+  opaques. Quand elles couvrent l'écran, le dessin s'arrête et la caméra change de lieu.
+- Chaque scène est une vraie section. Ses textes se relaient dans un cadre `position: sticky`.
+- Sans JavaScript ou en mouvement réduit : une image et ses textes par scène, tout le reste est identique.
+
+## Références étudiées
+
+Une idée retenue par site, vue le 24 décembre 2026. Aucun texte, image ou écran repris.
+
+| Site | Ce qui a été vu | Principe retenu |
+| --- | --- | --- |
+| may.app | Page d'accueil entière | Montrer l'application avec de vrais écrans, un usage par écran |
+| oulahealth.com | Page d'accueil entière | Dire l'offre et proposer le rendez-vous dès le premier écran |
+| mavenclinic.com | Page d'accueil entière | Garder la réservation visible dans l'en-tête, du début à la fin |
+| Renée Crown Wellness Institute | Site de l'institut, début et fin | Accrocher par une question humaine, puis dire « je ne suis pas seule » |
+| Bright Biotech | Six écrans du récit | Un seul objet suivi de près, très peu de mots par écran |
+| The Spark | Écran d'accueil seulement : l'œuvre demande WebGPU | Une seule lumière suffit à raconter une présence |
