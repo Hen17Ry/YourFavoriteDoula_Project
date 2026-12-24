@@ -1,7 +1,7 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { cadrage, DEBUTS, DUREES, HAUT, LARGE, TOTAL } from './decoupage'
+import { BLOCS, cadrage, DEBUTS, HAUT, LARGE, momentDuRecit, TOTAL } from './decoupage'
 import { construireLieu, etatInitial } from './lieu'
 import type { Lieu } from './lieu'
 import type { Qualite } from './qualite'
@@ -10,7 +10,7 @@ import { creerRegulateur } from './regulateur'
 gsap.registerPlugin(ScrollTrigger)
 
 interface Options {
-  story: HTMLElement
+  page: HTMLElement
   canvas: HTMLCanvasElement
   qualite: Exclude<Qualite, 'fixe'>
   /** Faux quand le niveau est forcé par l'adresse : la qualité ne bouge plus. */
@@ -22,13 +22,15 @@ interface Options {
 }
 
 /** Lance le récit en 3D. Renvoie la fonction de nettoyage. */
-export async function lancerRecit({ story, canvas, qualite, adaptatif, signal, pret, abandon }: Options) {
+export async function lancerRecit({ page, canvas, qualite, adaptatif, signal, pret, abandon }: Options) {
   const lieu: Lieu = await construireLieu(canvas, qualite === 'legere', signal)
   const etat = etatInitial()
   const cadre: number[] = []
   let cadres = LARGE
   let visible = true
   let fini = false
+  let couvert = false
+  let moment = 0
 
   // ---- Taille et netteté ----
   const regulateur = creerRegulateur(Math.min(window.devicePixelRatio, qualite === 'complete' ? 1.75 : 1.5))
@@ -57,40 +59,58 @@ export async function lancerRecit({ story, canvas, qualite, adaptatif, signal, p
 
   // ---- Une seule chronologie, en écrans de défilement ----
   const souris = window.matchMedia('(pointer: fine)').matches
-  const contexte = gsap.context(() => {
-    const tl = gsap.timeline({
-      defaults: { ease: 'none' },
-      scrollTrigger: { trigger: story, start: 'top top', end: 'bottom bottom', scrub: souris ? true : 0.35 },
-    })
-    const a = (scene: number, part: number) => DEBUTS[scene - 1]! + part * DUREES[scene - 1]!
+  const contexte = gsap.context(() => {}, page)
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
+  contexte.add(() => {
+    const a = (scene: number, ecran: number) => DEBUTS[scene - 1]! + ecran
     tl.to(etat, { t: TOTAL, duration: TOTAL }, 0)
-      .to(etat, { ouvert: 1, duration: 0.6, ease: 'sine.inOut' }, a(2, 0.73))
-      .to(etat, { chambre: 1, duration: 0.01 }, a(3, 0.04))
-      .to(etat, { telephone: 1, duration: 0.3 }, a(3, 0.32))
-      .to(etat, { telephone: 0, duration: 0.25 }, a(3, 0.45))
-      .to(etat, { ombre: 1, duration: 0.5 }, a(3, 0.08))
-      .to(etat, { doula: 1, duration: 0.35, ease: 'power1.in' }, a(4, 0.5))
-      .to(etat, { autres: 1, duration: 1.3 }, a(5, 0.12))
-      .to(etat, { aube: 1, duration: 1.9, ease: 'sine.inOut' }, a(6, 0))
-      .to(etat, { six: 1, duration: 1.7 }, a(6, 0.25))
-      .to(etat, { final: 1, duration: 1.1, ease: 'sine.inOut' }, a(7, 0.1))
+      .to(etat, { ouvert: 1, duration: 0.6, ease: 'sine.inOut' }, a(2, 1.5))
+      .to(etat, { chambre: 1, duration: 0.01 }, a(3, 0.05))
+      .to(etat, { telephone: 1, duration: 0.3 }, a(3, 1.2))
+      .to(etat, { telephone: 0, duration: 0.25 }, a(3, 1.95))
+      .to(etat, { voile: 1, duration: 1.4 }, a(1, 0.4))
+      .to(etat, { voile: 0.55, duration: 1.4 }, a(6, -0.6))
+      .to(etat, { doula: 1, duration: 0.3, ease: 'power1.in' }, a(4, 0.22))
+      .to(etat, { autres: 1, duration: 1.1 }, a(5, 0.05))
+      .to(etat, { aube: 1, duration: 1.7, ease: 'sine.inOut' }, a(6, -0.6))
+      .to(etat, { six: 1, duration: 1.4 }, a(6, 0.1))
+      .to(etat, { final: 1, duration: 1.2, ease: 'sine.inOut' }, a(7, -0.6))
 
-    // Textes : chacun vit dans sa propre section, donc jamais l'un sur l'autre
-    gsap.utils.toArray<HTMLElement>('.recit-texte', story).forEach((texte, i) => {
-      texte.querySelectorAll<HTMLElement>('[data-a]').forEach((p) => {
-        const part = Number(p.dataset.a)
-        if (part < 0) return
-        tl.fromTo(p, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.24, ease: 'power1.out' }, a(i + 1, part))
-      })
-      // La brume qui porte le texte arrive avec lui
-      if (i) tl.fromTo(texte, { '--brume-texte': 0 }, { '--brume-texte': 1, 'duration': 0.35 }, a(i + 1, Number(texte.querySelector<HTMLElement>('[data-a]')!.dataset.a)) - 0.05)
-      if (i < DUREES.length - 1) tl.to(texte, { opacity: 0, duration: 0.24 }, DEBUTS[i + 1]! - 1)
+    // Textes : dans une scène, ils se relaient sans jamais se croiser
+    gsap.utils.toArray<HTMLElement>('.temps', page).forEach((texte) => {
+      const debut = Number(texte.dataset.debut), fin = Number(texte.dataset.fin)
+      if (texte.dataset.present === undefined) tl.fromTo(texte, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.16, ease: 'power1.out' }, debut)
+      if (fin < TOTAL) tl.fromTo(texte, { opacity: 1 }, { opacity: 0, duration: 0.12, immediateRender: false }, fin)
     })
     tl.set({}, {}, TOTAL)
-  }, story)
+  })
+
+  // Position des blocs dans la page, mesurée hors de la boucle d'animation
+  let hauts: number[] = []
+  const reperer = () => {
+    const ecran = canvas.clientHeight || 1
+    hauts = gsap.utils.toArray<HTMLElement>('[data-bloc]', page).map(b => (b.getBoundingClientRect().top + window.scrollY) / ecran)
+  }
+
+  // Le long du balcon : le programme avance de côté pendant qu'on descend
+  const rail = page.querySelector<HTMLElement>('.rail')
+  const large = gsap.matchMedia(page)
+  large.add('(min-width: 64rem) and (min-height: 36rem)', () => {
+    if (!rail) return
+    const course = () => rail.scrollWidth - window.innerWidth
+    const cadreRail = rail.closest<HTMLElement>('.balcon')!
+    const etirer = () => cadreRail.style.setProperty('--course', `${course()}px`)
+    etirer()
+    ScrollTrigger.addEventListener('refreshInit', etirer)
+    gsap.to(rail, { x: () => -course(), ease: 'none', scrollTrigger: { trigger: cadreRail, start: 'top top', end: () => `+=${course()}`, scrub: true, invalidateOnRefresh: true } })
+    return () => {
+      ScrollTrigger.removeEventListener('refreshInit', etirer)
+      cadreRail.style.removeProperty('--course')
+    }
+  })
 
   // ---- Défilement adouci à la souris, natif au doigt ----
-  const lenis = souris ? new Lenis({ autoRaf: false, lerp: 0.1, anchors: true }) : null
+  const lenis = souris ? new Lenis({ autoRaf: false, lerp: 0.12, anchors: true }) : null
   lenis?.on('scroll', ScrollTrigger.update)
 
   // ---- Qualité adaptative ----
@@ -102,12 +122,23 @@ export async function lancerRecit({ story, canvas, qualite, adaptatif, signal, p
 
   const battement = (temps: number, delta: number) => {
     lenis?.raf(temps * 1000)
-    if (!visible || fini) return
+    if (fini) return
+    const cible = momentDuRecit(window.scrollY / (canvas.clientHeight || 1), hauts)
+    // Au doigt, un léger retard adoucit les à-coups. Un saut par un lien reste immédiat.
+    const ecart = cible - moment
+    moment = souris || Math.abs(ecart) > 1.5 || Math.abs(ecart) < 0.0005 ? cible : moment + ecart * Math.min(1, delta / 120)
+    tl.time(moment)
+    // Une section de lecture couvre l'écran : rien à dessiner
+    couvert = BLOCS.some(b => moment === b.fin || (b.debut > 0 && moment === b.debut)) && moment < TOTAL
+    if (!visible || couvert) return
     if (adaptatif) surveiller(delta)
     if (!fini) dessiner(temps)
   }
 
-  const taille = new ResizeObserver(mesurer)
+  const taille = new ResizeObserver(() => {
+    mesurer()
+    reperer()
+  })
   const vue = new IntersectionObserver(([e]) => {
     visible = !!e?.isIntersecting
   })
@@ -124,12 +155,16 @@ export async function lancerRecit({ story, canvas, qualite, adaptatif, signal, p
     taille.disconnect()
     vue.disconnect()
     lenis?.destroy()
+    large.revert()
+    tl.kill()
     contexte.revert()
     lieu.liberer()
   }
 
   mesurer()
-  ScrollTrigger.update()
+  reperer()
+  moment = momentDuRecit(window.scrollY / (canvas.clientHeight || 1), hauts)
+  tl.time(moment)
   // Prépare les matières avant d'afficher, pour éviter un blocage au premier défilement
   await lieu.renderer.compileAsync(lieu.scene, lieu.camera)
   if (signal.aborted) {
@@ -139,8 +174,13 @@ export async function lancerRecit({ story, canvas, qualite, adaptatif, signal, p
   dessiner(gsap.ticker.time)
   gsap.ticker.add(battement)
   taille.observe(canvas)
+  taille.observe(page)
   vue.observe(canvas)
   canvas.addEventListener('webglcontextlost', perdu)
   pret()
+  // La page prend sa mise en page animée : la course du programme se mesure seulement maintenant
+  requestAnimationFrame(() => {
+    if (!fini) ScrollTrigger.refresh()
+  })
   return nettoyer
 }

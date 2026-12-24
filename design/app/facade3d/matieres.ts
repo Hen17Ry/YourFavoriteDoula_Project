@@ -1,4 +1,4 @@
-import { AdditiveBlending, Color, CustomBlending, DoubleSide, DstColorFactor, ShaderMaterial, ZeroFactor } from 'three'
+import { AdditiveBlending, Color, DoubleSide, ShaderMaterial } from 'three'
 import type { Texture } from 'three'
 
 /** Valeurs partagées par toutes les matières. */
@@ -7,19 +7,21 @@ export const commun = {
   aube: { value: 0 },
   brume: { value: new Color('#d9cff0') },
   profond: { value: new Color('#b9b3dd') },
-  matin: { value: new Color('#fbe3d0') },
+  matin: { value: new Color('#fde0c4') },
+  /** Brume : 1 la nuit, moins dans la vue large et le matin. */
+  voile: { value: 1 },
   dedans: { value: 0 },
 }
 
 const outils = /* glsl */`
-  uniform float temps, aube, dedans;
+  uniform float temps, aube, dedans, voile;
   uniform vec3 brume, profond, matin;
   float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   // Ciel et brume partagent la même couleur : les toits et la rue s'y fondent.
   vec3 ciel(float h) {
     vec3 nuit = mix(brume, profond, smoothstep(5.0, 26.0, h) * .85);
     nuit = mix(nuit, vec3(.62, .70, .90), smoothstep(-2.0, -14.0, h) * .35);
-    vec3 jour = mix(matin, vec3(.72, .80, .93), smoothstep(3.0, 24.0, h) * .8);
+    vec3 jour = mix(matin, vec3(.60, .75, .95), smoothstep(-1.0, 15.0, h));
     return mix(nuit, jour, aube);
   }
   void sortir(vec3 c, float a) {
@@ -30,6 +32,7 @@ const outils = /* glsl */`
 `
 
 const debout = /* glsl */`
+  uniform float temps;
   varying vec2 vUv; varying vec3 vMonde;
   void main() {
     vUv = uv;
@@ -38,35 +41,36 @@ const debout = /* glsl */`
       p = instanceMatrix * p;
     #endif
     p = modelMatrix * p;
+    #ifdef BERCER
+      // Seul son buste bouge, le fauteuil reste immobile
+      p.x += sin(temps * 1.5708) * .014 * smoothstep(.84, 1.25, p.y);
+    #endif
     vMonde = p.xyz;
     gl_Position = projectionMatrix * viewMatrix * p;
   }
 `
 
-/** Pierre, zinc, meubles : la lumière est déjà calculée dans la texture. */
-export function matiereCalculee(map: Texture, interieur = false) {
+/** Pierre, zinc, meubles : la lumière est déjà calculée. Dehors, une image de nuit et une image de jour. */
+export function matiereCalculee(map: Texture, jour?: Texture) {
   return new ShaderMaterial({
     side: DoubleSide,
-    uniforms: { ...commun, map: { value: map } },
-    defines: interieur ? { INTERIEUR: 1 } : {},
+    uniforms: { ...commun, map: { value: map }, jour: { value: jour ?? map } },
+    defines: (jour ? {} : { INTERIEUR: 1 }) as Record<string, number>,
     vertexShader: debout,
     fragmentShader: /* glsl */`
-      uniform sampler2D map; varying vec2 vUv; varying vec3 vMonde;
+      uniform sampler2D map, jour; varying vec2 vUv; varying vec3 vMonde;
       ${outils}
       void main() {
         vec3 c = texture2D(map, vUv).rgb;
         #ifndef INTERIEUR
           // L'aube descend du toit vers la rue
-          float touche = smoothstep(0.0, 1.0, aube * 2.2 - (1.0 - clamp((vMonde.y + 4.0) / 16.0, 0.0, 1.0)));
-          float y = dot(c, vec3(.2126, .7152, .0722));
-          c = mix(c, y * vec3(2.05, 1.72, 1.5) + .05, touche * .85);
+          float touche = smoothstep(0.0, 1.0, aube * 2.3 - (1.0 - clamp((vMonde.y + 6.0) / 18.0, 0.0, 1.0)));
+          c = mix(c, texture2D(jour, vUv).rgb, touche);
           float d = distance(cameraPosition, vMonde);
           // De près, les montants éclairés restent crème, jamais blanc pur
-          c *= mix(vec3(1.0), vec3(.86, .78, .80), max(dedans * step(d, 5.0), 1.0 - smoothstep(.8, 3.5, d)));
-          float f = 1.0 - exp(-max(0.0, d - 3.0) * .034);
-          f = max(f, smoothstep(-1.5, -9.0, vMonde.y));
-          f = max(f, smoothstep(5.0, 13.0, abs(vMonde.x)) * .9);
-          f = max(f, smoothstep(8.0, 15.0, vMonde.y) * .8);
+          c *= mix(vec3(1.0), vec3(.86, .78, .80), max(dedans * step(d, 5.0), 1.0 - smoothstep(.8, 3.5, d)) * (1.0 - aube));
+          float f = 1.0 - exp(-max(0.0, d - 3.0) * .034 * voile);
+          f = max(f, smoothstep(9.0, 16.0, abs(vMonde.x)) * .9 * min(1.0, voile * 1.5));
           c = mix(c, ciel(vMonde.y), clamp(f, 0.0, 1.0));
         #endif
         sortir(c, 1.0);
@@ -90,26 +94,24 @@ export function matiereCiel() {
 }
 
 const bercer = /* glsl */`
-  uniform sampler2D ombre;
+  uniform sampler2D mere;
   // Elle berce : le bassin glisse, le buste suit un peu plus tard. Une oscillation toutes les 4 secondes.
-  float silhouette(vec2 p, float flou) {
+  vec4 silhouette(vec2 p) {
     float h = clamp(p.y, 0.0, 1.0);
     float a = sin(temps * 1.5708), b = sin(temps * 1.5708 - .55);
-    p.x -= .012 * a * smoothstep(.05, .45, h) + .02 * b * h * h;
+    p.x -= .010 * a * smoothstep(.05, .45, h) + .016 * b * h * h;
     p.y -= .003 * abs(a) * h;
-    // Trois flous préparés d'avance dans la texture
-    vec3 o = texture2D(ombre, p).rgb;
-    float s = flou < .5 ? mix(o.r, o.g, flou * 2.0) : mix(o.g, o.b, flou * 2.0 - 1.0);
-    vec2 bord = smoothstep(vec2(0.0), vec2(.04), p) * smoothstep(vec2(1.0), vec2(.96), p);
-    return s * bord.x * bord.y;
+    vec4 c = texture2D(mere, vec2(p.x, 1.0 - p.y));
+    vec2 bord = step(vec2(0.0), p) * step(p, vec2(1.0));
+    return vec4(c.rgb, c.a * bord.x * bord.y);
   }
 `
 
 /** Voilage éclairé par derrière, en deux pans qui s'écartent. */
-export function matiereVoilage(ombre: Texture) {
+export function matiereVoilage(mere: Texture) {
   return new ShaderMaterial({
     side: DoubleSide, transparent: true,
-    uniforms: { ...commun, ombre: { value: ombre }, ouvert: { value: 0 }, lampe: { value: 1 }, presence: { value: 1 }, souffle: { value: 1 } },
+    uniforms: { ...commun, mere: { value: mere }, ouvert: { value: 0 }, lampe: { value: 1 }, presence: { value: 1 }, souffle: { value: 1 } },
     vertexShader: /* glsl */`
       attribute float cote;
       uniform float ouvert, temps, souffle;
@@ -146,33 +148,17 @@ export function matiereVoilage(ombre: Texture) {
         float proche = 1.0 - smoothstep(1.2, 3.0, distance(cameraPosition, vMonde));
         chaud *= 1.0 - proche * .05 * (sin(fil.x) * sin(fil.y));
         chaud *= 1.0 - .22 * smoothstep(.93, 1.0, vChute) - .16 * smoothstep(.06, .0, vChute);
-        vec2 q = (vPlan + vec2(vPli * .006, 0.0) - vec2(-.15, .98)) / 2.42 + .5;
-        float s = silhouette(q, .12 + .5 * (1.0 - clamp(q.y * 1.3, 0.0, 1.0))) * presence;
-        vec3 voile = mix(chaud, chaud * vec3(.34, .25, .38) + vec3(.045, .025, .075), s * .92);
+        // Elle est là, juste derrière : on voit ses couleurs, adoucies par le tissu et ses plis
+        vec2 q = (vPlan + vec2(vPli * .005, 0.0) - vec2(-.02, .98)) / 2.2 + .5;
+        vec4 elle = silhouette(q);
+        vec3 tissu = mix(chaud, elle.rgb * vec3(1.0, .93, .90) * (1.0 - .16 * dense) + vec3(.06, .03, .02), elle.a * presence * .9);
         vec3 eteint = vec3(.50, .47, .74) * (1.0 - .25 * dense);
-        vec3 jour = vec3(1.0, .93, .84) * (1.0 - .16 * dense);
-        vec3 c = mix(eteint, voile, lampe);
+        vec3 jour = vec3(1.0, .95, .88) * (1.0 - .13 * dense);
+        vec3 c = mix(eteint, tissu, lampe);
         c = mix(c, jour, aube);
         float d = distance(cameraPosition, vMonde);
-        c = mix(c, ciel(vMonde.y), (1.0 - exp(-max(0.0, d - 3.0) * .034)) * .45);
+        c = mix(c, ciel(vMonde.y), (1.0 - exp(-max(0.0, d - 3.0) * .034 * voile)) * .45);
         sortir(c, mix(.985, .9, ouvert));
-      }`,
-  })
-}
-
-/** Son ombre sur le mur de la chambre : elle assombrit la peinture sans la recouvrir. */
-export function matiereOmbreMur(ombre: Texture) {
-  return new ShaderMaterial({
-    transparent: true, depthWrite: false,
-    blending: CustomBlending, blendSrc: DstColorFactor, blendDst: ZeroFactor,
-    uniforms: { ...commun, ombre: { value: ombre }, force: { value: 0 } },
-    vertexShader: debout,
-    fragmentShader: /* glsl */`
-      uniform float force; varying vec2 vUv; varying vec3 vMonde;
-      ${outils} ${bercer}
-      void main() {
-        float s = silhouette(vUv, .7) * force;
-        gl_FragColor = vec4(mix(vec3(1.0), vec3(.66, .58, .74), s), 1.0);
       }`,
   })
 }
@@ -194,28 +180,59 @@ export function matiereLueur(couleur: string) {
   })
 }
 
-/** Fenêtres des autres : un rideau chaud, sans détail. `force` règle chaque fenêtre. */
+/**
+ * Fenêtres des autres : un rideau chaud devant une pièce. `force` allume, `ecart` ouvre le rideau,
+ * `teinte` donne à chaque lampe sa couleur, `passe` fait passer une ombre discrète.
+ */
 export function matiereFenetres() {
   return new ShaderMaterial({
     side: DoubleSide,
     transparent: true,
     uniforms: commun,
     vertexShader: /* glsl */`
-      attribute float force; varying float vForce; varying vec2 vUv; varying vec3 vMonde;
+      attribute float force, ecart, passe; attribute vec3 teinte;
+      varying float vForce, vEcart, vPasse; varying vec3 vTeinte; varying vec2 vUv; varying vec3 vMonde;
       void main() {
-        vForce = force; vUv = uv;
+        vForce = force; vEcart = ecart; vPasse = passe; vTeinte = teinte; vUv = uv;
         vec4 p = modelMatrix * instanceMatrix * vec4(position, 1.0); vMonde = p.xyz;
         gl_Position = projectionMatrix * viewMatrix * p;
       }`,
     fragmentShader: /* glsl */`
-      varying float vForce; varying vec2 vUv; varying vec3 vMonde; ${outils}
+      varying float vForce, vEcart, vPasse; varying vec3 vTeinte; varying vec2 vUv; varying vec3 vMonde; ${outils}
       void main() {
-        float pli = .5 + .5 * sin(vUv.x * 70.0 + sin(vUv.x * 13.0) * 2.0);
-        vec3 c = mix(vec3(1.0, .80, .52), vec3(.94, .60, .42), length(vUv - vec2(.5, .6))) * (1.0 - .16 * pli);
-        c = mix(c, vec3(1.0, .93, .82), aube * .8);
+        float cote = abs(vUv.x - .5) * 2.0;
+        // Chaque pan se serre vers le montant
+        float bord = vEcart * .8;
+        float dans = smoothstep(bord - .012, bord + .012, cote);
+        float u = (cote - bord) / max(.05, 1.0 - bord);
+        float pli = .5 + .5 * sin(u * 34.0 + sin(u * 7.0) * 2.0 + vUv.x * 3.0);
+        vec3 c = mix(vTeinte, vTeinte * vec3(.90, .72, .70), length(vUv - vec2(.5, .6))) * (1.0 - .17 * pli);
+        // Quelqu'un, debout derrière le rideau : tête et épaules, très floues
+        vec2 q = vUv - vec2(.5 + .16 * sin(temps * .13 + vPasse * 5.0), 0.0);
+        q.x *= .49;
+        float tete = 1.0 - smoothstep(.045, .085, length((q - vec2(0.0, .66)) * vec2(1.0, .95)));
+        float buste = (1.0 - smoothstep(.07, .13, abs(q.x))) * (1.0 - smoothstep(.52, .60, q.y));
+        c = mix(c, c * vec3(.66, .55, .66), max(tete, buste) * step(.01, vPasse) * .75);
+        c = mix(c, vec3(1.0, .96, .89) * (1.0 - .1 * pli), aube * .75);
         float d = distance(cameraPosition, vMonde);
-        c = mix(c, ciel(vMonde.y), (1.0 - exp(-max(0.0, d - 3.0) * .034)) * .5);
-        sortir(c, clamp(vForce, 0.0, 1.0));
+        c = mix(c, ciel(vMonde.y), (1.0 - exp(-max(0.0, d - 3.0) * .034 * voile)) * .5);
+        sortir(c, clamp(vForce, 0.0, 1.0) * dans);
+      }`,
+  })
+}
+
+/** Une pièce derrière une fenêtre : l'image d'une vraie pièce, posée en retrait pour garder la profondeur. */
+export function matierePiece(image: Texture) {
+  return new ShaderMaterial({
+    side: DoubleSide,
+    uniforms: { ...commun, image: { value: image }, nuit: { value: 0 } },
+    vertexShader: debout,
+    fragmentShader: /* glsl */`
+      uniform sampler2D image; uniform float nuit; varying vec2 vUv; varying vec3 vMonde; ${outils}
+      void main() {
+        vec3 c = texture2D(image, vUv).rgb;
+        c = mix(c * vec3(.62, .58, .80), c, max(aube, nuit));
+        sortir(c, 1.0);
       }`,
   })
 }

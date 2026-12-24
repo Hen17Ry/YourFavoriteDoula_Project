@@ -1,12 +1,13 @@
 """Construit la silhouette de la mère et du bébé.
 
 Corps : « Body Female - Realistic », Dan Ulrich, Blender Studio, CC0. Le reste est modélisé ici.
-Usage : blender -b -P mere.py -- <dossier des sources> <mere.blend>
+Usage : blender -b -P mere.py -- <dossier des sources> <mere.blend> [bras|epaule]
+bras : debout, bébé bercé dans les bras. epaule : bébé contre l'épaule, pour la voir assise de dos.
 """
 import bpy, bmesh, math, random, sys
 from mathutils import Vector as V, Matrix, Quaternion
 
-src, out = sys.argv[sys.argv.index('--') + 1:][:2]
+src, out, pose = (sys.argv[sys.argv.index('--') + 1:] + ['bras'])[:3]
 random.seed(3)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -68,20 +69,36 @@ def reach(name, target, twist=0):
 
 # Dos un peu voûté de fatigue, tête penchée vers le bébé
 aim('spine', (0, -.03, 1))
-aim('chest', (0, .1, 1))
-aim('neck', (.02, -.55, 1))
-aim('head', (.16, -.42, 1))
-aim('clav.L', (.95, -.28, .02))
-aim('clav.R', (-.95, -.28, -.04))
-reach('arm.L', (.25, -.13, 1.06))
-reach('fore.L', (.105, -.268, 1.165))
-aim('hand.L', (-.62, .5, .45), -1.3)
-reach('arm.R', (-.23, -.1, 1.03))
-reach('fore.R', (-.01, -.27, .985))
-aim('hand.R', (.96, .0, .12), .6)
+aim('chest', (0, .08, 1))
 aim('thigh.L', (.03, -.05, -1))
 aim('shin.L', (.01, .1, -1))
 aim('thigh.R', (-.03, .02, -1))
+if pose == 'bras':
+    # Bébé couché en travers, tête au creux du coude gauche
+    aim('neck', (.12, -.62, 1))
+    aim('head', (.36, -.95, .9))
+    aim('clav.L', (.95, -.2, -.1))
+    aim('clav.R', (-.95, -.25, -.14))
+    reach('arm.L', (.255, -.09, 1.05))
+    reach('fore.L', (-.02, -.295, 1.0))
+    aim('hand.L', (-.95, .05, .1), -1.2)
+    reach('arm.R', (-.25, -.09, 1.03))
+    reach('fore.R', (-.0, -.335, 1.075))
+    aim('hand.R', (.9, -.02, .3), .9)
+    TETE, SIEGE = V((.185, -.225, 1.185)), V((-.115, -.245, 1.075))
+else:
+    # Bébé droit, tête posée sur l'épaule gauche, sa joue à elle contre le bonnet
+    aim('neck', (.1, -.3, 1))
+    aim('head', (.42, -.3, 1))
+    aim('clav.L', (.95, -.2, .02))
+    aim('clav.R', (-.95, -.28, -.04))
+    reach('arm.L', (.27, -.1, 1.06))
+    reach('fore.L', (.06, -.285, 1.0))
+    aim('hand.L', (-.9, .1, .1), -1.2)
+    reach('arm.R', (-.2, -.13, 1.06))
+    reach('fore.R', (.06, -.3, 1.21))
+    aim('hand.R', (.8, .2, .5), .8)
+    TETE, SIEGE = V((.135, -.075, 1.425)), V((.075, -.19, 1.08))
 
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.modifier_apply(modifier=body.modifiers[0].name)
@@ -96,11 +113,36 @@ def ball(name, loc, size, rot=(0, 0, 0), sub=4):
     return o
 
 
-# Bébé dans son lange, tête contre l'épaule
-ball('bebe_corps', (.035, -.2, 1.115), (.088, .08, .155), (.1, .1, 0))
-ball('bebe_siege', (.03, -.205, 1.03), (.085, .092, .085))
-ball('bebe_tete', (.075, -.188, 1.315), (.058, .066, .065), (.3, 0, 0))
-ball('bebe_col', (.06, -.185, 1.255), (.056, .058, .04))
+# Bébé dans son lange : un seul volume, du siège à la nuque, puis le bonnet
+axe = (TETE - SIEGE).normalized()
+L = (TETE - SIEGE).length
+for i in range(9):
+    f = i / 8
+    r = .072 + .022 * math.sin(math.pi * min(1, f * 1.25)) - .024 * max(0, f - .6) / .4
+    ball('lange', SIEGE + axe * (L * .86 * f), (r, r, r), sub=3)
+ball('lange', SIEGE - axe * .03, (.07, .07, .07), sub=3)
+objs = [o for o in scene.objects if o.name.startswith('lange')]
+bpy.ops.object.select_all(action='DESELECT')
+for o in objs: o.select_set(True)
+bpy.context.view_layer.objects.active = objs[0]
+bpy.ops.object.join()
+lange = bpy.context.object
+lange.name = 'bebe_lange'
+r = lange.modifiers.new('r', 'REMESH'); r.mode, r.voxel_size = 'VOXEL', .006
+m = lange.modifiers.new('m', 'SMOOTH'); m.iterations, m.factor = 12, .6
+me = bpy.data.meshes.new_from_object(lange.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+lange.modifiers.clear(); lange.data = me
+# Plis du tissu croisé, en diagonale
+cote = axe.cross(V((0, 0, 1))).normalized()
+for v in lange.data.vertices:
+    p = v.co - SIEGE
+    u, w = p.dot(axe) / L, p.dot(cote)
+    pli = u * 9 + w * 26
+    v.co += (v.co - (SIEGE + axe * p.dot(axe))).normalized() * (.0035 * max(0, math.sin(pli)) ** 3 - .002 * math.sin(pli * .5 + 1))
+regard = (V((0, -1, 0)) if pose == 'bras' else V((.6, .5, .3))).normalized()
+ball('bebe_tete', TETE, (.058, .06, .062))
+ball('bebe_bonnet', TETE + axe * .012 - regard * .012, (.063, .063, .065))
+ball('bebe_nez', TETE + regard * .057, (.009, .009, .008), sub=2)
 
 # Cheveux : calotte, chignon lâche, quelques mèches
 head = rig.pose.bones['head']
@@ -207,13 +249,14 @@ def sleeve(a, b, c, r0, r1):
     pts = [a.lerp(b, t / 8) for t in range(9)] + [b.lerp(c, t / 8) for t in range(1, 9)]
     for i, p in enumerate(pts):
         f = i / (len(pts) - 1)
-        ball('manche', p + V((0, 0, -.018 * f)), (r0 + (r1 - r0) * f,) * 2 + ((r0 + (r1 - r0) * f) * 1.15,), sub=3)
+        k = r0 + (r1 - r0) * f + .0015 * math.sin(i * 1.9)
+        ball('manche', p + V((0, 0, -.03 * f * f)), (k, k, k * (1 + .35 * f)), sub=3)
 
 
 for n in 'LR':
     pb = rig.pose.bones
     e, w = pb[f'fore.{n}'].head.copy(), pb[f'fore.{n}'].tail.copy()
-    sleeve(pb[f'arm.{n}'].head.copy(), e, e.lerp(w, .78), .062, .056)
+    sleeve(pb[f'arm.{n}'].head.copy(), e, e.lerp(w, .8), .05, .056)
 
 bpy.data.objects.remove(rig)
 # Un seul volume continu, comme un vrai tissu
@@ -227,7 +270,7 @@ robe = bpy.context.object
 robe.name = 'peignoir'
 s = robe.modifiers.new('s', 'SOLIDIFY'); s.thickness = .012
 r = robe.modifiers.new('r', 'REMESH'); r.mode, r.voxel_size = 'VOXEL', .007
-m = robe.modifiers.new('m', 'SMOOTH'); m.iterations, m.factor = 10, .5
+m = robe.modifiers.new('m', 'SMOOTH'); m.iterations, m.factor = 14, .55
 for o in list(scene.objects):
     if o.type == 'MESH':
         for p in o.data.polygons:

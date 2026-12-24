@@ -8,14 +8,15 @@ Licences vérifiées le 24 décembre 2026.
 
 | Ressource | Auteur | Source | Licence | Usage |
 | --- | --- | --- | --- | --- |
-| Body Female - Realistic, lot « Human Base Meshes » 1.4.1 | Dan Ulrich, Blender Studio | [blender.org](https://www.blender.org/download/demo-files/) | CC0, inscrite dans le fichier | Corps de la mère. Seule son ombre est servie |
+| Body Female - Realistic, lot « Human Base Meshes » 1.4.1 | Dan Ulrich, Blender Studio | [blender.org](https://www.blender.org/download/demo-files/) | CC0, inscrite dans le fichier | Corps de la mère, vue de dos ou à travers le voilage. Son visage n'est jamais lisible |
 | Painted Wooden Nightstand | Kirill Sannikov, Poly Haven | [polyhaven.com](https://polyhaven.com/a/painted_wooden_nightstand) | [CC0](https://polyhaven.com/license) | Table de nuit, repeinte |
 | Throw Pillows 01 | Serhii Khromov, Poly Haven | [polyhaven.com](https://polyhaven.com/a/throw_pillows_01) | CC0 | Coussins, repeints |
 | Herringbone Parquet | Jenelle van Heerden et Sergej Majboroda, Poly Haven | [polyhaven.com](https://polyhaven.com/a/herringbone_parquet) | CC0 | Parquet |
-| Rough Linen | colormass et Rico Cilliers, Poly Haven | [polyhaven.com](https://polyhaven.com/a/rough_linen) | CC0 | Draps, tapis, linge |
-| Façade, chambre, valise, tasse, téléphone, berceau, tissus, bébé emmailloté | Créés pour ce projet | `design/blender/` | Au projet | Tout le reste |
+| Rough Linen | colormass et Rico Cilliers, Poly Haven | [polyhaven.com](https://polyhaven.com/a/rough_linen) | CC0 | Draps, tapis, linge, fauteuils |
+| Façades, rue, boulangerie, vélo, chat, plantes, chambre, six pièces du programme, cour, escalier, bureau, boîtes aux lettres, tissus, bébé emmailloté | Créés pour ce projet | `design/blender/` | Au projet | Tout le reste |
 
-Aucune photo. Aucune image créée par un générateur d'images.
+Aucune photo. Aucune image créée par un générateur d'images : celles des sections sont calculées dans
+Blender à partir de ces modèles.
 
 ## Bibliothèques
 
@@ -30,13 +31,17 @@ Aucune photo. Aucune image créée par un générateur d'images.
 ## Refaire les fichiers 3D
 
 Il faut Blender 5.3 et Python 3 avec NumPy et Pillow. `<travail>` est un dossier temporaire, hors de Git.
-Compter environ 25 minutes sur un Ryzen 5 3500U.
+Compter environ une heure sur un Ryzen 5 3500U. Les images fixes demandent `chambre.blend`, écrit par
+`lieu.py`.
 
 ```sh
 python3 design/blender/sources.py <travail>/sources
-blender -b -P design/blender/mere.py -- <travail>/sources <travail>/mere.blend
-SAMPLES=40 blender -b -P design/blender/lieu.py -- <travail>/sources <travail>/mere.blend <travail>/calcul
-python3 design/blender/assemble.py <travail>/calcul design/public/facade
+blender -b -P design/blender/mere.py -- <travail>/sources <travail>/mere-bras.blend bras
+blender -b -P design/blender/mere.py -- <travail>/sources <travail>/mere-epaule.blend epaule
+SAMPLES=40 blender -b -P design/blender/lieu.py -- <travail>/sources <travail>
+blender -b -P design/blender/images.py -- <travail>/sources <travail> prepare body feed sleep emotions \
+  partner matin escalier bureau cour boites linge tasses valise nuit
+python3 design/blender/assemble.py <travail> design/public/facade
 # avec pnpm dev lancé à côté :
 node design/outils/images-fixes.mjs
 ```

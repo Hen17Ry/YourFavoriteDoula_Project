@@ -1,6 +1,7 @@
 """Construit la façade et la chambre, calcule leur lumière avec Cycles, puis exporte le tout.
 
-Usage : blender -b -P lieu.py -- <sources> <mere.blend> <dossier de travail> [façade|chambre|ombre ...]
+Usage : blender -b -P lieu.py -- <sources> <dossier de travail> [mere|facade|rue|chambre ...]
+Le dossier de travail contient déjà mere-bras.blend et mere-epaule.blend (voir mere.py).
 Sorties : une géométrie par lot (.npz), l'albédo et la lumière en images flottantes (.npy).
 Le mélange final est fait par assemble.py. Axes de Blender : x à droite, y vers la chambre, z en haut.
 """
@@ -9,8 +10,9 @@ import numpy as np
 from mathutils import Vector as V, Matrix, Euler
 
 args = sys.argv[sys.argv.index('--') + 1:]
-SRC, MERE, OUT = args[:3]
-PARTS = args[3:] or ['facade', 'chambre', 'ombre']
+SRC, OUT = args[:2]
+PARTS = args[2:] or ['mere', 'facade', 'rue', 'chambre']
+ATLAS = int(os.environ.get('ATLAS', 2048))  # plus petit pour un essai rapide
 os.makedirs(OUT, exist_ok=True)
 SAMPLES = int(os.environ.get('SAMPLES', 128))
 random.seed(11)
@@ -44,7 +46,7 @@ def world(color, strength):
 MATS = {}
 
 
-def mat(name, color, image=None, scale=1., mix=1., tint=None, noise=0., emit=None):
+def mat(name, color, image=None, scale=1., mix=1., tint=None, noise=0., emit=None, relief=None):
     """Matière mate. image : texture CC0 projetée ; mix : part de la texture ; noise : légère irrégularité."""
     if name in bpy.data.materials:
         return bpy.data.materials[name]
@@ -81,10 +83,73 @@ def mat(name, color, image=None, scale=1., mix=1., tint=None, noise=0., emit=Non
         out = vm.outputs[0]
     if out:
         l.new(out, b.inputs['Base Color'])
+    if relief:
+        relief(n, l, b, co)
     if emit:
         b.inputs['Emission Color'].default_value = (*lin(color), 1)
         b.inputs['Emission Strength'].default_value = emit
     return m
+
+
+def repeindre(couleurs):
+    """Change la couleur de matières déjà créées, pour calculer une seconde lumière."""
+    for name, color in couleurs.items():
+        m = bpy.data.materials.get(name)
+        if not m: continue
+        n = m.node_tree.nodes
+        c = (*lin(color), 1)
+        vm = next((x for x in n if x.type == 'VECT_MATH' and not x.inputs[0].is_linked), None)
+        if vm: vm.inputs[0].default_value = c[:3]
+        n['Principled BSDF'].inputs['Base Color'].default_value = c
+        if n['Principled BSDF'].inputs['Emission Strength'].default_value: n['Principled BSDF'].inputs['Emission Color'].default_value = c
+
+
+def bosse(n, l, b, hauteur, distance, force=1.):
+    k = n.new('ShaderNodeBump'); k.inputs['Strength'].default_value, k.inputs['Distance'].default_value = force, distance
+    l.new(hauteur, k.inputs['Height'])
+    prev = b.inputs['Normal'].links[0].from_socket if b.inputs['Normal'].is_linked else None
+    if prev: l.new(prev, k.inputs['Normal'])
+    l.new(k.outputs[0], b.inputs['Normal'])
+
+
+def calcul(n, l, op, a, c=None):
+    m = n.new('ShaderNodeMath'); m.operation = op
+    for i, v in enumerate((a, c)):
+        if v is None: continue
+        if hasattr(v, 'links'): l.new(v, m.inputs[i])
+        else: m.inputs[i].default_value = v
+    return m.outputs[0]
+
+
+def pique(n, l, b, co):
+    """Couette piquée : losanges bombés entre des coutures, et petits plis tirés par le fil."""
+    a = n.new('ShaderNodeAttribute'); a.attribute_name = 'repos'
+    x = n.new('ShaderNodeSeparateXYZ'); l.new(a.outputs['Vector'], x.inputs[0])
+    lignes = []
+    for op in ('ADD', 'SUBTRACT'):
+        d = calcul(n, l, 'MULTIPLY', calcul(n, l, op, x.outputs[0], x.outputs[1]), math.pi / .2)
+        lignes.append(calcul(n, l, 'ABSOLUTE', calcul(n, l, 'SINE', d)))
+    creux = calcul(n, l, 'POWER', calcul(n, l, 'MULTIPLY', *lignes), .55)
+    ns = n.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value, ns.inputs['Detail'].default_value, ns.inputs['Distortion'].default_value = 26, 4, 1.6
+    l.new(a.outputs['Vector'], ns.inputs['Vector'])
+    bosse(n, l, b, creux, .011)
+    bosse(n, l, b, ns.outputs[0], .005, .6)
+
+
+def tricot(n, l, b, co):
+    """Laine tricotée : des côtes régulières et des mailles en chevrons."""
+    a = n.new('ShaderNodeAttribute'); a.attribute_name = 'repos'
+    x = n.new('ShaderNodeSeparateXYZ'); l.new(a.outputs['Vector'], x.inputs[0])
+    cotes = calcul(n, l, 'SINE', calcul(n, l, 'MULTIPLY', x.outputs[0], 2 * math.pi / .02))
+    biais = calcul(n, l, 'ADD', calcul(n, l, 'MULTIPLY', x.outputs[1], 2 * math.pi / .015), calcul(n, l, 'MULTIPLY', cotes, 1.5))
+    mailles = calcul(n, l, 'MULTIPLY', calcul(n, l, 'SINE', biais), .4)
+    bosse(n, l, b, calcul(n, l, 'ADD', cotes, mailles), .0022)
+
+
+def froisse(n, l, b, co):
+    ns = n.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value, ns.inputs['Detail'].default_value, ns.inputs['Distortion'].default_value = 7, 5, 2.2
+    l.new(co.outputs['Object'], ns.inputs['Vector'])
+    bosse(n, l, b, ns.outputs[0], .02, .55)
 
 
 def link(o):
@@ -164,10 +229,12 @@ def cloth(name, size, res, start, colliders, m, frames=70, weight=1., rumple=.02
     uvl = bm.loops.layers.uv.new('atlas')
     for f in bm.faces:
         for lp in f.loops: lp[uvl].uv = ((lp.vert.co.x + .5) * size[0], (lp.vert.co.y + .5) * size[1])
+    repos = [(v.co.x * size[0], v.co.y * size[1], 0) for v in bm.verts]
     for v in bm.verts:
         x, y = v.co.x * size[0], v.co.y * size[1]
         v.co = V((x, y, rumple * (math.sin(x * 9 + y * 5 + size[0] * 7) + math.sin(y * 13 - x * 6)) + random.uniform(-.002, .002)))
     o = add(name, bm, m, weight, True)
+    at = o.data.attributes.new('repos', 'FLOAT_VECTOR', 'POINT'); at.data.foreach_set('vector', np.array(repos, np.float32).ravel())
     o.data.transform(start)
     for c in colliders:
         if not any(x.type == 'COLLISION' for x in c.modifiers):
@@ -231,7 +298,7 @@ def point(name, loc, radius, color, power):
 
 
 # ---------- Dépliage, calcul de la lumière, export ----------
-def bake(batch, objects, size, light=None):
+def bake(batch, objects, size, light=None, jour=None):
     """Joint les objets, les déplie dans une seule image, puis calcule albédo et lumière à part."""
     t0 = time.time()
     light = light or size
@@ -288,12 +355,15 @@ def bake(batch, objects, size, light=None):
         bpy.ops.object.bake(type=kind if not filt else 'DIFFUSE', **kw)
         a = np.empty(res * res * 4, np.float32); img.pixels.foreach_get(a)
         a = a.reshape(res, res, 4)[..., :3]
-        np.save(f'{OUT}/{batch}_{kind.lower()}.npy', a)
         return a
-    run('ALBEDO', size, 6, {'COLOR'})
-    run('EMIT', light, 1)
+    np.save(f'{OUT}/{batch}_albedo.npy', run('ALBEDO', size, 6, {'COLOR'}))
     L = run('LUMIERE', light, SAMPLES, {'DIRECT', 'INDIRECT'})
-    np.save(f'{OUT}/{batch}_lumiere.npy', denoise(fill(L)))
+    np.save(f'{OUT}/{batch}_lumiere.npy', denoise(fill(L)) + run('EMIT', light, 1))
+    if jour:
+        # Même dépliage, autre heure : la page passe d'une image à l'autre
+        jour()
+        np.save(f'{OUT}/{batch}_jour_albedo.npy', run('ALBEDO', size, 6, {'COLOR'}))
+        np.save(f'{OUT}/{batch}_jour_lumiere.npy', denoise(fill(run('LUMIERE', light, SAMPLES, {'DIRECT', 'INDIRECT'}))) + run('EMIT', light, 1))
     me.calc_loop_triangles()
     tri = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('loops', tri)
     vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi)
@@ -364,7 +434,7 @@ def bay(x0, kind):
     trim = mat('moulure', '#e3dbf2', noise=.04)
     frame = mat('menuiserie', '#efeaf7')
     iron = mat('fer', '#6d6192')
-    sh = mat('volet', '#bccbe2', noise=.04)
+    sh = mat('volet_a', '#c1d3dc', noise=.04) if kind == 'a' else mat('volet', '#bccbe2', noise=.04)
     dark = mat('vitre', '#8587b8')
     k = 2.6 if kind == 'c' else 1.
     A = []
@@ -421,11 +491,18 @@ def bay(x0, kind):
             t([(x - r, y, zc - .2), (x + r * .2, y, zc - .1), (x + r * .6, y, zc), (x - r * .2, y, zc + .1), (x + r, y, zc + .2)], .005)
     # Menuiseries : deux vantaux de trois carreaux
     yy = OD - .07
-    for s in (-1, 1):
+    ouverte = kind == 'o'
+    for s in (-1, 1) if not ouverte else ():
         for x1, x2 in ((0, .035), (OW - .05, OW)):
             a, c = sorted((s * x1, s * x2)); b('vantail', (a, yy, OB), (c, yy + .05, OT), frame, .006)
         for zc, h in ((OB, .16), (.98, .03), (1.66, .03), (OT - .06, .06)):
             a, c = sorted((s * .03, s * (OW - .04))); b('vantail', (a, yy + .005, zc), (c, yy + .045, zc + h), frame, .004)
+    if ouverte:
+        # Deux vantaux rabattus vers l'intérieur
+        for s in (-1, 1):
+            x = s * (OW - .03)
+            for y0, y1, z0, z1 in ((OD, OD + .045, OB, OT), (OD + .5, OD + .55, OB, OT), (OD + .045, OD + .5, OB, OB + .16), (OD + .045, OD + .5, .98, 1.01), (OD + .045, OD + .5, 1.66, 1.69), (OD + .045, OD + .5, OT - .06, OT)):
+                b('vantail', (x - .02, y0, z0), (x + .02, y1, z1), frame, .004)
     if kind == 'b':
         bm = bmesh.new()
         N = 70
@@ -501,39 +578,211 @@ def crown(x0):
     return A
 
 
-def facade():
-    reset()
+JOUR = {'pierre': '#fbe7d3', 'moulure': '#fff3e4', 'menuiserie': '#fffaf2', 'fer': '#8d80b4', 'volet': '#b7d1f0', 'volet_a': '#cde7d1', 'vitre': '#b9d3ef',
+        'rideau_eteint': '#fdf0dc', 'zinc': '#b9c3e6', 'trottoir': '#f3e6dc', 'bordure': '#e2d8ea', 'chaussee': '#d3cfe6', 'devanture': '#b9dcc0', 'porte': '#b7a5e0',
+        'store_a': '#ffc9a6', 'feuille': '#9fcaa0', 'enseigne': '#fff7ea', 'cheminee': '#f6b795', 'dedans_boutique': '#ffe3a8', 'metal': '#8d80b4'}
+
+
+def matin():
+    """La lumière du matin : soleil bas, doré, et grand ciel bleu brume."""
+    repeindre(JOUR)
+    world(lin('#dbe6ff'), .85)
+    o = bpy.data.objects['lune']
+    o.data.angle, o.data.energy, o.data.color = .06, 3.1, lin('#ffd9ae')
+    o.rotation_euler = (math.radians(58), 0, math.radians(-46))
+    if 'voilage' in bpy.data.objects: bpy.data.objects['voilage'].hide_render = True
+    m = bpy.data.materials.get('dedans_boutique')
+    if m:
+        m.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (*lin('#ffd58a'), 1)
+        m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .5
+
+
+def nuit():
     world(lin('#d8d6f0'), .62)
-    objs, ranges = [], {}
-    for i, k in enumerate('abc'):
-        for o in bay(i * 6, k): o['lot'] = k; objs.append(o)
-    for o in crown(18): o['lot'] = 't'; objs.append(o)
-    for i in range(4):  # murs voisins, pour des ombres justes au bord
-        for s in (-1, 1):
-            link_only = box('voisin', (i * 6 + s * 1.8 - .6, 0, -1), (i * 6 + s * 1.8 + .6, .1, 4), mat('pierre', '#dcd4ea', noise=.07))
-        box('dessous', (i * 6 - 1.2, 0, -1), (i * 6 + 1.2, .1, -.001), mat('pierre', '#dcd4ea', noise=.07))
-        if i < 3: box('dessus', (i * 6 - 1.2, -.07, H + .001), (i * 6 + 1.2, .1, H + 1), mat('pierre', '#dcd4ea', noise=.07))
     s = bpy.data.lights.new('lune', 'SUN')
     s.angle, s.energy, s.color = .22, 1.5, lin('#dfe6ff')
     so = link(bpy.data.objects.new('lune', s)); so.rotation_euler = (math.radians(52), 0, math.radians(-38))
+
+
+def facade():
+    reset()
+    objs = []
+    for i, k in enumerate('abco'): objs += bay(i * 6, k)
+    objs += crown(24)
+    for i in range(5):  # murs voisins, pour des ombres justes au bord
+        for s in (-1, 1):
+            box('voisin', (i * 6 + s * 1.8 - .6, 0, -1), (i * 6 + s * 1.8 + .6, .1, 4), mat('pierre', '#dcd4ea', noise=.07))
+        box('dessous', (i * 6 - 1.2, 0, -1), (i * 6 + 1.2, .1, -.001), mat('pierre', '#dcd4ea', noise=.07))
+        if i < 4: box('dessus', (i * 6 - 1.2, -.07, H + .001), (i * 6 + 1.2, .1, H + 1), mat('pierre', '#dcd4ea', noise=.07))
+    nuit()
     # Sa lampe, à travers le voilage : une surface chaude dans l'embrasure
     v = area('voilage', (12, OD + .02, 1.27), (12, -2, 1.2), 1, '#ffd2a6', 30)
     v.data.shape, v.data.size, v.data.size_y = 'RECTANGLE', 1.1, 2.2
-    bake('facade', objs, 2048)
+    bake('facade', objs, ATLAS, jour=matin)
+
+
+# ---------- La rue, les balcons : ce qui rend l'immeuble habité ----------
+def texte(x, y, z, contenu, taille, m):
+    c = bpy.data.curves.new('lettres', 'FONT'); c.body, c.size, c.extrude, c.align_x, c.align_y = contenu, taille, .008, 'CENTER', 'CENTER'
+    c.resolution_u = 3
+    o = link(bpy.data.objects.new('lettres', c)); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(o); bpy.data.objects.remove(o)
+    o = link(bpy.data.objects.new('lettres', me)); me.materials.append(m); o['poids'] = 1.5
+    return move(o, (x, y, z), (math.pi / 2, 0, 0))
+
+
+def boule(name, loc, taille, m, w=2., rot=(0, 0, 0), sub=2, hasard=0):
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
+    for v in bm.verts: v.co *= random.uniform(1 - hasard, 1 + hasard)
+    o = add(name, bm, m, w, True)
+    o.data.transform(Matrix.LocRotScale(V(loc), Euler(rot), V(taille)))
+    return o
+
+
+def feuilles(x, y, z, l, p, h, n, m, w=1.5):
+    """Un feuillage : des feuilles en losange plié, tournées au hasard."""
+    bm = bmesh.new()
+    for _ in range(n):
+        a, t = random.uniform(0, 6.28), random.uniform(.045, .08)
+        c = V((x + random.uniform(-l, l), y + random.uniform(-p, p), z + h * random.random() ** .8))
+        d = V((math.cos(a), math.sin(a), random.uniform(-.2, 1.1))).normalized(); k = d.cross(V((0, 0, 1))).normalized() * t * .38
+        q = [bm.verts.new(c), bm.verts.new(c + d * t * .5 + k), bm.verts.new(c + d * t), bm.verts.new(c + d * t * .5 - k)]
+        bm.faces.new(q)
+    return add('feuille', bm, m, w)
+
+
+def rue():
+    reset(); random.seed(5)
+    stone, trim = mat('pierre', '#dcd4ea', noise=.07), mat('moulure', '#e3dbf2', noise=.04)
+    metal, devant = mat('metal', '#6d6192'), mat('devanture', '#b3c4cf', noise=.03)
+    vert, vitre = mat('feuille', '#8fa9a8', noise=.12), mat('vitre', '#8587b8')
+    pot, osier = mat('pot', '#e2b7a4', noise=.05), mat('osier', '#d9bc9c', noise=.1)
+    blanc, abricot, beurre, lilas = mat('blanc', '#f6f1ee'), mat('abricot', '#fbd3b9'), mat('beurre', '#fbebbe'), mat('lilas', '#cfc3ea')
+    A = []
+    def part(i):
+        return lambda n, lo, hi, m, bev=0., w=1., **kw: A.append(box(n, (lo[0] + i * 6, lo[1], lo[2]), (hi[0] + i * 6, hi[1], hi[2]), m, bev, w, **kw))
+    # 0 : boulangerie
+    b, X = part(0), 0
+    b('mur', (-1.2, 0, 2.75), (1.2, .1, 3.1), stone); b('bandeau', (-1.2, -.07, 3.0), (1.2, .02, 3.1), trim)
+    for x in (-1.2, 1.08): b('pilier', (x, -.06, 0), (x + .12, .12, 2.75), devant, .01)
+    b('soubassement', (-1.08, -.04, 0), (.3, .1, .55), devant, .01); b('panneau', (-.98, -.055, .1), (.2, -.03, .46), devant, .012)
+    b('enseigne', (-1.2, -.12, 2.35), (1.2, .1, 2.75), devant, .015); A.append(texte(0, -.125, 2.55, 'Boulangerie', .27, mat('enseigne', '#efe8f4')))
+    for x in (-1.08, .27, 1.05): b('montant', (x, -.02, .55 if x < 1 and x < .2 else 0), (x + .03, .06, 2.35), devant)
+    b('traverse', (-1.08, -.02, 1.95), (1.08, .06, 1.99), devant); b('bas_porte', (.3, -.02, 0), (1.08, .06, .5), devant, .008)
+    lueur = mat('dedans_boutique', '#8e86b6', emit=.02)
+    b('dedans', (-1.08, .75, .3), (1.08, .77, 2.35), lueur, 0, .7)
+    for z in (.62, 1.02, 1.42): b('etagere', (-1.05, .3, z), (.25, .7, z + .03), osier)
+    for z in (.65, 1.05, 1.45):
+        for k in range(6):
+            t = random.choice('bmr')
+            x = -.95 + k * .21
+            if t == 'b': A += [boule('pain', (x + d * .05, .42, z + .13), (.028, .028, .16), osier, 1.4, (.12, .1 * d, 0)) for d in (-1, 0, 1)]
+            elif t == 'm': A.append(boule('pain', (x, .42, z + .06), (.09, .08, .065), osier, 1.4))
+            else: A += [boule('pain', (x + d * .045, .4, z + .04), (.045, .05, .035), pot, 1.4) for d in (-1, 1)]
+    for k in range(8):  # store rayé
+        x0, x1 = -1.2 + k * .3, -.9 + k * .3
+        bm = bmesh.new()
+        q = [bm.verts.new(p) for p in ((x0, -.1, 2.42), (x1, -.1, 2.42), (x1, -.95, 2.05), (x0, -.95, 2.05))]; bm.faces.new(q)
+        r = [bm.verts.new((x0 + (x1 - x0) * f, -.955, 2.05 - .13 * (1 if 0 < f < 1 else .55))) for f in (0, .25, .5, .75, 1)]
+        bm.faces.new([q[3], q[2], *r[::-1]])
+        A.append(add('store', bm, mat('store_a', '#cfa9b8') if k % 2 else blanc, 1.))
+    # 1 : porte de l'immeuble
+    b = part(1)
+    for lo, hi in (((-1.2, 0, 0), (-.72, .1, 3.0)), ((.72, 0, 0), (1.2, .1, 3.0)), ((-.72, 0, 2.7), (.72, .1, 3.0))): b('mur', lo, hi, stone)
+    b('bandeau', (-1.2, -.07, 3.0), (1.2, .02, 3.1), trim); b('seuil', (-.8, -.3, 0), (.8, .2, .1), trim, .015)
+    for x in (-.72, .58): b('chambranle', (x, -.07, .1), (x + .14, .1, 2.7), trim, .012)
+    b('linteau', (-.72, -.07, 2.56), (.72, .1, 2.7), trim, .012)
+    bois = mat('porte', '#a99cd0', noise=.05)
+    for x in (-.58, .01):
+        b('battant', (x, .12, .1), (x + .57, .17, 2.1), bois, .006)
+        for z0, z1 in ((.25, .85), (1.0, 1.95)): b('panneau', (x + .09, .095, z0), (x + .48, .125, z1), bois, .012, 1.3)
+    b('imposte', (-.58, .12, 2.14), (.58, .14, 2.56), vitre)
+    for x in (-.3, -.01, .28): b('fer', (x, .1, 2.14), (x + .02, .12, 2.56), metal)
+    A.append(boule('bouton', (6 + .07, .08, 1.05), (.03, .03, .03), osier, 3))
+    # 2 : une vitrine au store baissé
+    b = part(2)
+    b('mur', (-1.2, 0, 2.6), (1.2, .1, 3.1), stone); b('bandeau', (-1.2, -.07, 3.0), (1.2, .02, 3.1), trim)
+    for x in (-1.2, .98): b('pilier', (x, 0, 0), (x + .22, .1, 2.6), stone)
+    b('allege', (-.98, 0, 0), (.98, .1, .6), stone); b('appui', (-1.02, -.08, .58), (1.02, .1, .64), trim, .01)
+    for x in (-.98, -.02, .94): b('montant', (x, .05, .64), (x + .04, .1, 2.6), mat('menuiserie', '#efeaf7'))
+    b('vitre', (-.98, .12, .64), (.98, .13, 1.2), vitre); b('store', (-.98, .1, 1.2), (.98, .115, 2.6), beurre)
+    # 3 : trottoir et chaussée, une travée
+    b = part(3)
+    dalle = mat('trottoir', '#d5cde6', noise=.06)
+    for k in range(3):
+        for j in range(3): b('dalle', (-1.2 + k * .8 + .006, -.62 * (j + 1) + .006, -.12), (-.4 + k * .8 - .006, -.62 * j - .006, 0), dalle, .01, .9, drop='b')
+    b('bordure', (-1.2, -2.06, -.2), (1.2, -1.87, 0), mat('bordure', '#cbc2e2', noise=.05), .02)
+    b('chaussee', (-1.2, -4.5, -.2), (1.2, -2.06, -.13), mat('chaussee', '#b4acd4', noise=.08), 0, .5, drop='b')
+    # 4 : réverbère
+    X = 24
+    A.append(lathe('mat_reverbere', [(0, 0), (.13, 0), (.13, .06), (.09, .12), (.075, .5), (.05, .6), (.035, .75), (.03, 2.7), (.05, 2.74), (.03, 2.8), (.02, 2.95)], metal, (X, 0, 0), 14, 1.))
+    A.append(lathe('lanterne', [(.02, 2.93), (.09, 2.96), (.15, 3.34), (.17, 3.35), (.05, 3.5), (.02, 3.56), (0, 3.6)], metal, (X, 0, 0), 6, 1.))
+    A.append(lathe('verre', [(.085, 2.975), (.146, 3.33)], mat('verre', '#fff0cf', emit=.35), (X, 0, 0), 6, 1.))
+    # 5 : vélo avec son panier
+    X = 30
+    T = lambda n, pts, r, m, w=1.4, k=6, closed=False: A.append(tube(n, [(p[0] + X, p[1], p[2]) for p in pts], r, m, w, k, closed))
+    cadre = mat('velo', '#a9c8ec')
+    for cx in (-.52, .52):
+        T('pneu', [(cx + .33 * math.cos(t), 0, .34 + .33 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 13)[:-1]], .016, metal, 1.4, 6, True)
+        for t in np.linspace(0, math.pi, 6)[:-1]: T('rayon', [(cx - .32 * math.cos(t), 0, .34 - .32 * math.sin(t)), (cx + .32 * math.cos(t), 0, .34 + .32 * math.sin(t))], .003, blanc, .7, 4)
+    for p, q in (((-.52, 0, .34), (-.2, 0, .8)), ((-.52, 0, .34), (-.05, 0, .3)), ((-.05, 0, .3), (-.2, 0, .86)), ((-.05, 0, .3), (.36, 0, .72)), ((-.18, 0, .72), (.36, 0, .72)), ((.52, 0, .34), (.32, 0, .96))): T('cadre', [p, q], .015, cadre)
+    T('guidon', [(.18, .22, .98), (.34, .16, 1.0), (.33, 0, .99), (.34, -.16, 1.0), (.18, -.22, .98)], .011, metal)
+    A.append(boule('selle', (X - .22, 0, .89), (.13, .07, .035), pot, 2))
+    for s in (.0, .5, 1.): T('panier', [(.42 + .28 * math.cos(t) * .5 + .08, .16 * math.sin(t), .74 + .2 * s) for t in np.linspace(0, 2 * math.pi, 9)[:-1]], .012, osier, 1.2, 4, True)
+    for t in np.linspace(0, 2 * math.pi, 13)[:-1]: T('panier', [(.5 + .14 * math.cos(t), .16 * math.sin(t), .74), (.5 + .14 * math.cos(t), .16 * math.sin(t), .94)], .009, osier, 1, 4)
+    for d in (-1, 1): A.append(boule('pain', (X + .5 + d * .03, d * .03, 1.0), (.03, .03, .2), osier, 1.6, (.1 * d, .25, 0)))
+    # 6 : jardinière de balcon
+    b = part(6)
+    b('bac', (-.42, -.09, 0), (.42, .09, .17), pot, .012, 1.4)
+    A.append(feuilles(36, 0, .15, .4, .1, .24, 170, vert))
+    for k in range(16): A.append(boule('fleur', (36 + random.uniform(-.38, .38), random.uniform(-.13, .08), .26 + .2 * random.random()), (.026,) * 3, random.choice((abricot, beurre, blanc)), 2, sub=1, hasard=.12))
+    # 7 : grande plante en pot
+    A.append(lathe('pot', [(0, 0), (.13, 0), (.17, .3), (.185, .3), (.185, .33), (.15, .33), (.14, .28), (0, .28)], pot, (42, 0, 0), 18, 1.4))
+    for k in range(9):
+        a = k * 2.4; T7 = [(42, 0, .28), (42 + .12 * math.cos(a), .12 * math.sin(a), .55 + .05 * (k % 3)), (42 + .26 * math.cos(a), .26 * math.sin(a), .72 + .1 * (k % 4))]
+        A.append(tube('tige', T7, .006, vert, 1, 4)); A.append(feuilles(T7[2][0], T7[2][1], T7[2][2] - .15, .11, .11, .22, 16, vert, 1.8))
+    # 8 : chat assis, de trois quarts
+    poil = mat('chat', '#f0cdb0', noise=.08); X = 48
+    A += [boule('chat', (X, 0, .1), (.085, .11, .1), poil, 3), boule('chat', (X, -.035, .19), (.062, .066, .11), poil, 3), boule('chat', (X, -.075, .315), (.056, .055, .05), poil, 4),
+          boule('museau', (X, -.122, .3), (.024, .018, .017), blanc, 4), boule('poitrail', (X, -.085, .2), (.036, .03, .075), blanc, 3)]
+    for d in (-1, 1):
+        A.append(boule('patte', (X + d * .034, -.09, .07), (.019, .022, .075), poil, 3)); A.append(boule('oeil', (X + d * .024, -.122, .325), (.007, .006, .008), metal, 5, sub=1))
+        A.append(lathe('oreille', [(.021, 0), (.012, .026), (0, .046)], poil, (X + d * .034, -.07, .348), 6, 4))
+    A.append(tube('queue', [(X + .05, .07, .03), (X + .14, .0, .025), (X + .12, -.11, .025), (X + .04, -.15, .03)], .017, poil, 3, 8))
+    # 9 : petit linge sur un fil de balcon
+    X = 54
+    A.append(tube('fil', [(X - .6, 0, .62), (X, 0, .585), (X + .6, 0, .62)], .004, metal, 1, 4))
+    def linge(x, contour, m):
+        bm = bmesh.new(); f = bm.faces.new([bm.verts.new((X + x + px, .012 * math.sin(px * 30 + x * 9), .6 + pz)) for px, pz in contour])
+        A.append(add('linge', bm, m, 1.8))
+        for d in (contour[0][0] * .8, -contour[0][0] * .8): A.append(box('pince', (X + x + d - .006, -.012, .57), (X + x + d + .006, .012, .62), osier, 0, 2))
+    body = [(-.09, 0), (-.15, -.05), (-.115, -.1), (-.08, -.075), (-.085, -.2), (-.035, -.27), (.035, -.27), (.085, -.2), (.08, -.075), (.115, -.1), (.15, -.05), (.09, 0), (.04, -.025), (-.04, -.025)]
+    linge(-.38, body, beurre); linge(0, [(-.13, 0), (-.13, -.3), (.13, -.3), (.13, 0)], lilas); linge(.37, body, abricot)
+    # 10 : souche de cheminée
+    b = part(10)
+    b('souche', (-.5, -.2, 0), (.5, .2, .95), stone, .015); b('souche', (-.55, -.25, .95), (.55, .25, 1.05), trim, .015)
+    for x in (-.33, 0, .33): A.append(lathe('mitron', [(.085, 0), (.07, .3), (.08, .32), (.08, .36), (.055, .36)], mat('cheminee', '#cda4b6', noise=.05), (60 + x, 0, 1.05), 12, 1))
+    for i in (0, 1, 2):  # murs voisins et sol
+        for s in (-1, 1): box('voisin', (i * 6 + s * 1.8 - .6, 0, 0), (i * 6 + s * 1.8 + .6, .1, 3.1), stone)
+    for i in (0, 1, 2, 4, 5): box('sol', (i * 6 - 2.4, -3, -.1), (i * 6 + 2.4, 1, -.001), mat('trottoir', '#d5cde6', noise=.06))
+    nuit()
+    bake('rue', A, ATLAS, jour=matin)
 
 
 # ---------- La chambre ----------
 def room():
     s = reset()
     P = lambda n: f'{SRC}/{n}.jpg'
-    world(lin('#d3cbef'), .16)
-    wall = mat('mur', '#f3ede4', noise=.02)
+    world(lin('#d3cbef'), .3)
+    wall = mat('mur', '#ece3f7', noise=.02)
     wains = mat('soubassement', '#eeeaf0')
     white = mat('blanc', '#f6f1ee')
     floor = mat('parquet', '#ffe9d6', P('herringbone_parquet'), .62, .9, tint=3.5)
-    linen = mat('lin', '#f4ecf2', P('rough_linen'), 2.2, .55, tint=2.2)
-    sage = mat('sauge', '#d6e8d8', P('rough_linen'), 1.1, .8, tint=2.2)
-    apricot = mat('abricot', '#fbdcc8', P('rough_linen'), 1.2, .7, tint=2.4)
+    linen = mat('lin', '#f4ecf2', P('rough_linen'), 2.2, .55, tint=2.2, relief=froisse)
+    sage = mat('sauge', '#d6e8d8', P('rough_linen'), 2.6, .45, tint=2.2)
+    piquee = mat('couette', '#d3e2f7', P('rough_linen'), 2.6, .4, tint=2.2, relief=pique)
+    apricot = mat('abricot', '#fbdcc8', P('rough_linen'), 2.4, .5, tint=2.4)
+    laine = mat('laine', '#fbd3b9', noise=.05, relief=tricot)
     lilac = mat('lilas', '#cfc3ea', P('rough_linen'), 3, .5, tint=2.2)
     butter = mat('beurre', '#f6e3ae', P('rough_linen'), 3.4, .5, tint=2.2)
     wood = mat('bois', '#eee3d8', noise=.03)
@@ -548,7 +797,7 @@ def room():
         quad('sol', [(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], floor, 1.6),
         quad('mur_fond', [(x0, y1, 0), (x1, y1, 0), (x1, y1, hh), (x0, y1, hh)], wall),
         quad('mur_g', [(x0, y0, 0), (x0, y1, 0), (x0, y1, hh), (x0, y0, hh)], wall, .6),
-        quad('mur_d', [(x1, y1, 0), (x1, y0, 0), (x1, y0, hh), (x1, y1, hh)], wall, .25),
+        quad('mur_d', [(x1, y1, 0), (x1, y0, 0), (x1, y0, hh), (x1, y1, hh)], wall, .7),
         quad('plafond', [(x0, y1, hh), (x1, y1, hh), (x1, y0, hh), (x0, y0, hh)], white, .25),
         quad('mur_f1', [(x0, y0, 0), (x0, y0, hh), (-OW, y0, hh), (-OW, y0, 0)], wall, .4),
         quad('mur_f2', [(OW, y0, 0), (OW, y0, hh), (x1, y0, hh), (x1, y0, 0)], wall, .4),
@@ -559,7 +808,7 @@ def room():
                      ((x0, y1 - .1, hh - .1), (x1, y1, hh), .6), ((x0, y0, hh - .1), (x0 + .1, y1, hh), .5)):
         shell.append(box('moulure', a, b_, wains, 0, w * 2, drop='k'))
     def panel(ax, a, b_, z0, z1):
-        for lo, hi in (((a, z0), (b_, z0 + .022)), ((a, z1 - .022), (b_, z1)), ((a, z0), (a + .022, z1)), ((b_ - .022, z0), (b_, z1))):
+        for lo, hi in (((a, z0), (b_, z0 + .022)), ((a, z1 - .022), (b_, z1)), ((a, z0 + .022), (a + .022, z1 - .022)), ((b_ - .022, z0 + .022), (b_, z1 - .022))):
             if ax == 'y': shell.append(box('cadre', (lo[0], y1 - .014, lo[1]), (hi[0], y1, hi[1]), wains, 0, 2.4, drop='k'))
             else: shell.append(box('cadre', (x0, lo[0], lo[1]), (x0 + .014, hi[0], hi[1]), wains, 0, 1.6))
     for a, b_ in ((-2.4, -1.75), (-1.6, .1), (.25, 1.0), (1.15, 2.5)): panel('y', a, b_, .22, .84)
@@ -574,7 +823,7 @@ def room():
     shell += [sommier, matelas, tete]
     shell += [lathe('pied', [(0, 0), (.022, 0), (.032, .17), (0, .17)], wood, (x, y, 0), 12) for x in (bx0 + .08, bx1 - .08) for y in (by0 + .08, by1 - .08)]
     ground = box('sol_col', (x0, y0, -.1), (x1, y1, 0), white)
-    couette = cloth('couette', (1.95, 1.6), 104, Matrix.LocRotScale(V((-.88, 3.1, .72)), Euler((.03, .02, .07)), None), [matelas, sommier, ground], sage, 60, 1.9, .05, .02, quality=7, stiff=.55, shrink=-.06)
+    couette = cloth('couette', (2.0, 1.7), 120, Matrix.LocRotScale(V((-.88, 3.1, .72)), Euler((.03, .02, .07)), None), [matelas, sommier, ground], piquee, 60, 2.2, .06, .03, quality=7, stiff=.5, shrink=-.025)
     shell.append(couette)
     bpy.ops.import_scene.gltf(filepath=f'{SRC}/throw_pillows_01/throw_pillows_01.gltf')
     pil = [o for o in bpy.context.selected_objects if o.type == 'MESH']
@@ -698,57 +947,113 @@ def room():
     mat_b = box('matelas_b', (c0 + .03, e0 + .03, .33), (c1 - .03, e1 - .03, .43), linen, .025, 1.8, seg=3); props.append(mat_b)
     # Rien d'autre dans le berceau, ni posé dessus : ce serait contraire aux règles de couchage sûr
     plaid = cloth('plaid', (.62, 1.05), 64, Matrix.LocRotScale(V((-.5, 2.75, .95)), Euler((0, 0, .32)), None),
-                  [couette, sommier, ground], apricot, 60, 1.8, .012, .01, stiff=2.5)
+                  [couette, sommier, ground], laine, 60, 2.2, .02, .012, stiff=.9)
     shell.append(plaid)
+    # Franges, nouées sur les deux petits côtés du plaid
+    rep = np.empty(len(plaid.data.vertices) * 3, np.float32); plaid.data.attributes['repos'].data.foreach_get('vector', rep); rep = rep.reshape(-1, 3)
+    pos = np.array([v.co for v in plaid.data.vertices])
+    for bout in (-1, 1):
+        for fx in np.linspace(-.3, .3, 25):
+            def pres(y): return V(pos[np.argmin((rep[:, 0] - fx) ** 2 + (rep[:, 1] - y) ** 2)])
+            p, q = pres(bout * .525), pres(bout * .47)
+            d = (p - q).normalized(); e = p + d * .035 + V((random.uniform(-.006, .006), random.uniform(-.006, .006), -.012))
+            shell.append(tube('frange', [p, e, e + d * .02 + V((0, 0, -.022))], .0042, laine, 1.4, 4))
     bpy.data.objects.remove(ground)
+
+    # Elle, assise de dos dans le fauteuil, bébé contre l'épaule. Le berceau reste vide.
+    tissu = mat('fauteuil', '#cfc0ee', P('rough_linen'), 2.4, .45, tint=2.2, relief=froisse)
+    F = Matrix.Translation((1.22, 2.98, 0)) @ Matrix.Rotation(math.radians(168), 4, 'Z')
+    def rond(n, lo, hi, m, bev, w=1.6):
+        o = box(n, lo, hi, m, bev, w, seg=5); o.data.transform(F); return o
+    elle = [rond('assise', (-.33, -.36, .2), (.33, .26, .44), tissu, .07), rond('dossier', (-.4, .2, .16), (.4, .4, .86), tissu, .095, 2.4),
+            rond('bras', (-.45, -.36, .16), (-.31, .3, .6), tissu, .065), rond('bras', (.31, -.36, .16), (.45, .3, .6), tissu, .065)]
+    for x in (-.36, .36):
+        for y in (-.28, .32): o = lathe('pied', [(0, 0), (.016, 0), (.026, .17), (0, .17)], wood, (x, y, 0), 10); o.data.transform(F); elle.append(o)
+    with bpy.data.libraries.load(f'{OUT}/mere-epaule.blend') as (dispo, lib): lib.objects = [n for n in dispo.objects]
+    peau, chev, robe = mat('peau', '#e9bfa6', noise=.03), mat('cheveux', '#6d4a52', noise=.12), mat('robe', '#b7cdee', P('rough_linen'), 2.6, .35, tint=2.2, relief=froisse)
+    pose = F @ Matrix.Translation((0, .06, -.37))
+    for o in lib.objects:
+        # Mèches trop fines pour ce plan : elles flotteraient comme un trait
+        if o.type not in ('MESH', 'CURVE') or o.name.startswith('meche'): continue
+        link(o); bpy.context.view_layer.update()
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); nom, mw = o.name, o.matrix_world.copy()
+        bpy.data.objects.remove(o)
+        bm = bmesh.new(); bm.from_mesh(me)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw @ v.co).z < .74], context='VERTS')
+        for f in bm.faces: f.material_index = 0
+        me.materials.clear()
+        if not bm.faces: bm.free(); continue
+        m = chev if nom.startswith(('cheveux', 'chignon', 'meche')) else robe if nom.startswith('peignoir') else butter if nom.startswith('bebe') and not nom.startswith(('bebe_tete', 'bebe_nez')) else peau
+        bpy.data.meshes.remove(me)
+        # Vue de dos : du corps, seuls la tête et le cou se voient. Le reste percerait la robe allégée
+        if nom.startswith('GEO'): bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw @ v.co).z < 1.33 or ((mw @ v.co).z < 1.42 and abs((mw @ v.co).x) > .075)], context='VERTS')
+        q = add('elle_' + nom, bm, m, 2.4, True); q.data.transform(pose @ mw)
+        garde = 4200 if m is robe else 2200
+        if len(q.data.polygons) > garde: decimate(q, garde / len(q.data.polygons))
+        elle.append(q)
+
+    # Le long du mur de droite, là où la caméra se retourne : la lampe, une commode, ses affaires
+    elle_mur = []
+    lx, ly = 2.22, 1.5
+    elle_mur.append(lathe('lampadaire', [(0, 0), (.15, 0), (.15, .02), (.02, .035), (.011, .06), (.011, 1.5), (0, 1.5)], brass, (lx, ly, 0), 20, 1.6))
+    elle_mur.append(lathe('abat_jour', [(.23, 1.3), (.15, 1.62)], mat('abat', '#ffe6c4', emit=1.15), (lx, ly, 0), 32, 5))
+    com = mat('commode', '#cfe0f2', noise=.03)
+    elle_mur.append(box('commode', (2.12, 2.3, .08), (2.58, 3.4, .84), com, .012, 1.3)); elle_mur.append(box('dessus', (2.09, 2.27, .84), (2.6, 3.43, .875), wood, .008, 1.4))
+    for y in (2.33, 2.87):
+        for z in (.12, .37, .6):
+            elle_mur.append(box('tiroir', (2.105, y, z), (2.125, y + .5, z + (.22 if z < .5 else .2)), com, .008, 1.6)); elle_mur.append(boule('bouton', (2.095, y + .25, z + .11), (.013,) * 3, brass, 3))
+    elle_mur += folded(2.34, 2.62, .875, .2, .26, 5, [butter, linen, apricot], 1.5)
+    elle_mur.append(lathe('pot', [(0, 0), (.06, 0), (.08, .13), (.085, .13), (.07, .12), (0, .12)], mat('vase', '#c7d9ef'), (2.36, 3.16, .875), 24, 2))
+    elle_mur.append(feuilles(2.36, 3.16, 1.0, .1, .13, .3, 80, mat('tige', '#a9c4a6'), 2))
+    for y, z, l, h, c in ((2.55, 1.3, .3, .4, butter), (2.95, 1.42, .24, .24, lilac), (3.0, 1.12, .3, .22, apricot)):
+        elle_mur.append(box('cadre_photo', (2.575, y - l / 2, z), (2.6, y + l / 2, z + h), wood, .004, 2)); elle_mur.append(box('photo', (2.568, y - l / 2 + .03, z + .03), (2.577, y + l / 2 - .03, z + h - .03), c, 0, 2))
+    props += elle_mur
 
     # Tissus et accessoires allégés
     for o in shell + props:
-        n = len(o.data.polygons)
-        if n > 9000: decimate(o, 9000 / n)
+        n, garde = len(o.data.polygons), 9000 if o.name.startswith('couette') else 5000 if o.name.startswith('plaid') else 2600
+        if n > garde: decimate(o, garde / n)
 
     # Lumière : une lampe basse hors champ, le ciel lilas par la fenêtre
-    point('lampe', (2.25, 1.55, 1.35), .14, '#ffdcb8', 60)
+    point('lampe', (2.25, 1.55, 1.35), .14, '#ffdcb8', 34)
     area('abat_jour', (2.25, 1.55, 1.6), (2.0, 1.8, 3), .3, '#ffe0c0', 15)
     f = area('ciel', (0, OD - .1, 1.4), (0, 4, .8), 1, '#c4c0f4', 30); f.data.shape, f.data.size, f.data.size_y = 'RECTANGLE', 1.1, 2.2
     for ob in shell: ob['x'] = 1
-    bake('murs', shell, 2048)
-    bake('objets', props, 2048)
     bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/chambre.blend')
+    if os.environ.get('SANS_CALCUL'): return
+    bake('elle', elle, ATLAS // 2)
+    bake('murs', shell, ATLAS)
+    bake('objets', props, ATLAS)
 
 
-# ---------- L'ombre de la mère sur le voilage ----------
-def shadow():
-    bpy.ops.wm.open_mainfile(filepath=MERE)
+# ---------- La mère derrière le voilage ----------
+def mere():
+    """Elle berce, éclairée par la lampe derrière elle. Le voile et le flou sont ajoutés ensuite."""
+    bpy.ops.wm.open_mainfile(filepath=f'{OUT}/mere-bras.blend')
     s = bpy.context.scene
-    s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = 256; s.cycles.use_denoising = True
+    s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.cycles.samples = 64; s.cycles.use_denoising = True
     w = bpy.data.worlds.new('m'); s.world = w; w.use_nodes = True
-    w.node_tree.nodes['Background'].inputs[1].default_value = 0
-    a = math.radians(72)
+    world(lin('#b9a8e0'), .5)
+    m = {'peau': mat('peau', '#e7b89c'), 'chev': mat('cheveux', '#54363f'), 'robe': mat('robe', '#8f7fc0'), 'lange': mat('lange', '#fff1cf')}
     for o in list(s.objects):
-        o.matrix_world = Matrix.Rotation(-a, 4, 'Z') @ o.matrix_world
-    # Voilage translucide : la lampe est derrière elle, on regarde depuis la rue
-    m = bpy.data.materials.new('voile'); m.use_nodes = True
-    n, l = m.node_tree.nodes, m.node_tree.links; n.clear()
-    t, out = n.new('ShaderNodeBsdfTranslucent'), n.new('ShaderNodeOutputMaterial'); l.new(t.outputs[0], out.inputs[0])
-    t.inputs[0].default_value = (1, 1, 1, 1)
-    bpy.ops.mesh.primitive_plane_add(size=4, location=(0, -.42, 1), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(m)
-    d = bpy.data.lights.new('lampe', 'AREA'); d.shape, d.size, d.energy = 'DISK', .16, 400
-    o = bpy.data.objects.new('lampe', d); s.collection.objects.link(o); o.location = (-.1, 4.2, 1.45); o.rotation_euler = (V((0, -1, .95)) - o.location).to_track_quat('-Z', 'Y').to_euler()
+        n = o.name
+        k = 'chev' if n.startswith(('cheveux', 'chignon', 'meche')) else 'robe' if n.startswith('peignoir') else 'lange' if n.startswith('bebe') and not n.startswith(('bebe_tete', 'bebe_nez')) else 'peau'
+        if hasattr(o.data, 'materials'): o.data.materials.clear(); o.data.materials.append(m[k])
+        o.matrix_world = Matrix.Rotation(math.radians(-14), 4, 'Z') @ o.matrix_world
+    area('lampe', (1.1, 1.6, 1.9), (0, 0, 1.2), .5, '#ffcf9a', 90)
+    area('lampe2', (-1.5, .9, 1.7), (0, 0, 1.2), .6, '#ffc18a', 45)
+    area('face', (.3, -2.5, 1.9), (0, 0, 1.1), 1.2, '#ffe2cc', 26)
     c = bpy.data.cameras.new('c'); c.type, c.ortho_scale = 'ORTHO', 2.2
     cam = bpy.data.objects.new('c', c); s.collection.objects.link(cam); s.camera = cam
     cam.location, cam.rotation_euler = (0, -3, 1.0), (math.pi / 2, 0, 0)
     s.render.resolution_x = s.render.resolution_y = 1024
-    s.view_settings.view_transform = 'Raw'
-    s.render.image_settings.file_format, s.render.image_settings.color_mode = 'OPEN_EXR', 'RGB'
-    s.render.filepath = f'{OUT}/ombre.exr'
+    s.render.film_transparent = True
+    s.view_settings.view_transform = 'Standard'
+    s.render.image_settings.file_format, s.render.image_settings.color_mode = 'PNG', 'RGBA'
+    s.render.filepath = f'{OUT}/mere.png'
     bpy.ops.render.render(write_still=True)
-    im = bpy.data.images.load(s.render.filepath); im.colorspace_settings.name = 'Non-Color'
-    p = np.empty(1024 * 1024 * im.channels, np.float32); im.pixels.foreach_get(p)
-    np.save(f'{OUT}/ombre.npy', p.reshape(1024, 1024, im.channels)[..., 0])
-    print('OMBRE ok', flush=True)
+    print('MERE ok', flush=True)
 
 
-if 'ombre' in PARTS: shadow()
-if 'facade' in PARTS: facade()
-if 'chambre' in PARTS: room()
+if __name__ == '__main__':
+    for nom in PARTS: {'mere': mere, 'facade': facade, 'rue': rue, 'chambre': room}[nom]()
