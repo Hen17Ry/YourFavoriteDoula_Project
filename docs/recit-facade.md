@@ -80,3 +80,35 @@ Une idée retenue par site, vue le 24 décembre 2026. Aucun texte, image ou écr
 | Renée Crown Wellness Institute | Site de l'institut, début et fin | Accrocher par une question humaine, puis dire « je ne suis pas seule » |
 | Bright Biotech | Six écrans du récit | Un seul objet suivi de près, très peu de mots par écran |
 | The Spark | Écran d'accueil seulement : l'œuvre demande WebGPU | Une seule lumière suffit à raconter une présence |
+
+## Bilan de l'étape 3C (24 décembre 2026)
+
+Notes données par Claude en regardant les captures et les vidéos : un avis interne, pas un test avec de
+vraies utilisatrices. Dans l'ordre : richesse, clarté, émotion, enchaînement, originalité.
+
+| Section | Rich. | Clarté | Émot. | Ench. | Orig. |
+| --- | --- | --- | --- | --- | --- |
+| 1. Ouverture | 9 | 9 | 9 | 9 | 9 |
+| 2. Récit | 8 | 8 | 9 | 9 | 9 |
+| 3. Ce qui pèse, ce qui aide | 8 | 9 | 8 | 9 | 8 |
+| 4. Programme | 9 | 9 | 8 | 9 | 9 |
+| 5. Comment ça se passe | 8 | 9 | 8 | 8 | 8 |
+| 6. La doula, sans portrait ni parcours | 8 | 7 | 6 | 8 | 8 |
+| 7. Dans l'application | 8 | 9 | 8 | 8 | 8 |
+| 8. Le groupe | 9 | 9 | 8 | 9 | 9 |
+| 9. Offres | 8 | 9 | 8 | 8 | 9 |
+| 11. Questions | 8 | 9 | 8 | 8 | 8 |
+| 12. Le matin | 9 | 9 | 9 | 9 | 8 |
+| 13. Rue et pied de page | 8 | 9 | 8 | 9 | 8 |
+
+La section 6 reste sous 8 : seuls un vrai portrait et un vrai parcours peuvent la faire monter.
+
+Mesures sur une copie de production, sans compression, trois passages :
+
+| | Mobile, 4G lente, processeur ralenti 4 fois | Ordinateur, sans limite |
+| --- | --- | --- |
+| LCP | 0,9 à 1,0 s | 0,4 s |
+| CLS | 0,001 | 0,003 |
+| Avant affichage complet | 485 Ko | 515 Ko |
+| Décor 3D ; avec le code 3D | 2 292 Ko ; 2 977 Ko | 3 085 Ko ; 3 770 Ko |
+| 3D prête après | 20 s, image fixe en attendant | 1,4 s |

@@ -51,7 +51,7 @@ def texture(name, exposure, lift, amount, sat=1., quality=82, tint=(1, 1, 1), gr
     # Première ligne = bas de l'image : les textures sont lues sans retournement
     img = Image.fromarray((img * 255 + .5).astype(np.uint8))
     img.save(f'{out}/{name}.webp', quality=quality, method=6)
-    img.resize((petit, petit), Image.LANCZOS).save(f'{out}/{name}-1024.webp', quality=quality, method=6)
+    img.resize((petit, petit), Image.LANCZOS).save(f'{out}/{name}-1024.webp', quality=quality - 8, method=6)
 
 
 header, blob = {}, bytearray()
@@ -74,7 +74,8 @@ def mesh(name, co, uv, vi, tri):
     first, inv = first[order], rank[inv]
     p, t = pos[vi[tri[first]]], u[tri[first]]
     lo, size = p.min(0), np.maximum(p.max(0) - p.min(0), 1e-6)
-    q = np.zeros((len(p), 4), np.uint16); q[:, :3] = np.round((p - lo) / size * 65535)
+    # Trois nombres par sommet : la page ajoute le quatrième, que la carte graphique attend
+    q = np.round((p - lo) / size * 65535).astype(np.uint16)
     idx = inv.astype(np.uint16 if len(p) < 65536 else np.uint32)
     header[name] = dict(min=[round(float(v), 5) for v in lo], size=[round(float(v), 5) for v in size], vertices=len(p), indices=len(idx),
                         wide=idx.dtype == np.uint32, position=push(q), uv=push(t), index=push(idx))

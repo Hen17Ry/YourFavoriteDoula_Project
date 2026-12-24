@@ -72,7 +72,10 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
   const geometrie = (nom: string) => {
     const l = lots[nom]!
     const g = new BufferGeometry()
-    g.setAttribute('position', new BufferAttribute(new Uint16Array(brut, base + l.position, l.vertices * 4), 4, true))
+    // Le fichier a trois nombres par sommet ; la carte graphique les lit par quatre
+    const serre = new Uint16Array(brut, base + l.position, l.vertices * 3), place4 = new Uint16Array(l.vertices * 4)
+    for (let i = 0, j = 0; j < serre.length; i += 4, j += 3) place4.set(serre.subarray(j, j + 3), i)
+    g.setAttribute('position', new BufferAttribute(place4, 4, true))
     g.setAttribute('uv', new BufferAttribute(new Uint16Array(brut, base + l.uv, l.vertices * 2), 2, true))
     g.setIndex(new BufferAttribute(new (l.wide ? Uint32Array : Uint16Array)(brut, base + l.index, l.indices), 1))
     return { g, pose: new Matrix4().compose(new Vector3(...l.min), new Quaternion(), new Vector3(...l.size)) }
@@ -142,7 +145,7 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
       // Au bout de la rue, d'autres toits dans la brume
       for (let x = 0; x < 6; x++) {
         const [cx, base] = [-9 - x * TRAVEE, x < 3 ? 0 : 1]
-        for (let y = -2; y <= base; y++) poser(y === base ? 'facade_t' : 'facade_a', place(cx, y * ETAGE, -17))
+        for (let y = -4; y <= base; y++) poser(y === base ? 'facade_t' : 'facade_a', place(cx, y * ETAGE, -17))
       }
       poser('cheminee', place(-11.5, 2.75, -17.9))
     }

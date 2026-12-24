@@ -26,7 +26,7 @@ for (const [nom, width, height, qualite] of formats) {
       await image.decode()
       const toile = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
       toile.getContext('2d').drawImage(image, 0, 0)
-      return toile.toDataURL('image/webp', 0.8).split(',')[1]
+      return toile.toDataURL('image/webp', 0.66).split(',')[1]
     }, png)
     await writeFile(`${dossier}/scene-${i + 1}-${nom}.webp`, Buffer.from(webp, 'base64'))
   }

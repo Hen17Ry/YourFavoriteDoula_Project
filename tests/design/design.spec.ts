@@ -103,7 +103,7 @@ for (const { nom, qualite, ...taille } of formats) {
         // Les images de l'écran sont vraiment arrivées
         await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => {
           const r = i.getBoundingClientRect()
-          return r.width && r.bottom > 0 && r.top < innerHeight && getComputedStyle(i).visibility === 'visible' && !(i.complete && i.naturalWidth)
+          return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && getComputedStyle(i).visibility === 'visible' && !(i.complete && i.naturalWidth)
         }).map(i => i.src))).toEqual([])
         await page.screenshot({ path: `${captures}/${id}-${n + 1}-${nom}.jpg`, quality: 88 })
       }
@@ -218,7 +218,7 @@ test('la 3D se charge sur le récit seulement, et disparaît en le quittant', as
     return w.toile.getContext('webgl2')!.isContextLost()
   })
   expect(perdu).toBe(false)
-  await page.getByRole('link', { name: 'Se connecter' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Se connecter' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Te revoilà' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => (window as typeof window & { toile: HTMLCanvasElement }).toile.getContext('webgl2')!.isContextLost())).toBe(true)
 })
@@ -227,18 +227,20 @@ test('clavier, zones tactiles et recherche dans la page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   for (const chemin of [`${facade}?qualite=legere`, `${facade}/connexion`, `${facade}/espace`]) {
     await ouvrir(page, chemin)
-    const total = await page.locator('.dev-design :is(a, button, input)').count()
+    // Tout ce qui est affiché, questions repliées comprises : chacun reçoit un numéro
+    const total = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.dev-design :is(a, button, input, summary)')]
+      .filter(e => e.checkVisibility({ visibilityProperty: true }) && !e.closest('[inert]')).map((e, i) => (e.dataset.rang = String(i))).length)
     const atteints = new Set<string>()
     for (let i = 0; i < total; i++) {
       await page.keyboard.press('Tab')
       const focus = await page.evaluate(() => {
         const e = document.activeElement as HTMLElement
         const { width, height } = e.getBoundingClientRect()
-        return { html: e.outerHTML, contour: getComputedStyle(e).outlineStyle, width, height, maquette: !!e.closest('.mock') }
+        return { rang: e.dataset.rang ?? '', html: e.outerHTML.slice(0, 300), contour: getComputedStyle(e).outlineStyle, width, height, maquette: !!e.closest('.mock') }
       })
       expect(focus.contour, focus.html).not.toBe('none')
       if (!focus.maquette) expect(Math.min(focus.width, focus.height), focus.html).toBeGreaterThanOrEqual(44)
-      atteints.add(focus.html)
+      atteints.add(focus.rang)
     }
     expect(atteints.size, chemin).toBe(total)
   }
@@ -247,6 +249,6 @@ test('clavier, zones tactiles et recherche dans la page', async ({ page }) => {
   await ouvrirRecit(page, 'legere')
   await page.keyboard.press('PageDown')
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300)
-  expect(await page.evaluate(() => (window as typeof window & { find: (t: string) => boolean }).find('éveillées'))).toBe(true)
+  expect(await page.evaluate(() => (window as typeof window & { find: (t: string) => boolean }).find('autres mères'))).toBe(true)
   await expect.poll(() => page.evaluate(() => scrollY / innerHeight)).toBeGreaterThan(DEBUTS[4]! - 1)
 })

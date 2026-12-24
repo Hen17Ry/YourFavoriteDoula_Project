@@ -6,8 +6,8 @@
  * depuis le début de la scène.
  */
 export const SCENES = [
-  { id: 'nuit', bloc: 0, duree: 1.6, temps: [[-1, 1.2]] },
-  { id: 'rideau', bloc: 0, duree: 2, temps: [[-0.05, 0.85], [0.95, 1.65]] },
+  { id: 'nuit', bloc: 0, duree: 1.6, temps: [[-1, 0.75]] },
+  { id: 'rideau', bloc: 0, duree: 2, temps: [[0, 0.85], [1, 1.65]] },
   { id: 'chambre', bloc: 0, duree: 3.3, temps: [[0.1, 1], [1.15, 2.05], [2.3, 3.15]] },
   { id: 'reponse', bloc: 0, duree: 1.6, temps: [[0.1, 0.6], [0.7, 1.5]] },
   { id: 'autres', bloc: 0, duree: 2, temps: [[0.1, 1.7]] },
