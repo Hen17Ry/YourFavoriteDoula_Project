@@ -28,6 +28,9 @@ PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
 - `pnpm db:migrate` : appliquer les migrations ; `pnpm db:seed` : données de test fictives
 - `pnpm db:generate` : régénérer le client Prisma après un changement de schéma
 
+Chaque commande écrit dans son propre dossier de build (`BUILD_DIR`) : `.nuxt` appartient à `pnpm dev`.
+Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pnpm dev` tourne.
+
 ## Organisation
 
 - `app/` : écrans (pages, styles)
@@ -37,8 +40,10 @@ PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
 - `i18n/locales/` : textes de l'interface
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
   par `_test` ; `tests/e2e/` : Playwright
-- `design/` : maquettes de l'étape 3A, chargées seulement en développement sous `/dev/design`
-- `docs/` : cahier des charges, `securite.md`, `design.md` et `points-juridiques.md`. Les PDF sont d'anciens documents : ne pas
+- `design/` : maquettes de La façade, chargées seulement en développement sous `/dev/design`
+  - `app/facade3d/` : récit en 3D ; `blender/` : modèles et lumière ; `outils/` : images fixes et vidéos
+- `docs/` : cahier des charges, `securite.md`, `design.md`, `recit-facade.md`, `ressources.md` et
+  `points-juridiques.md`. Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
 ## Sécurité
@@ -63,7 +68,11 @@ PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
 - Une action principale par écran. Tous les états sont dessinés.
 - Deux polices au maximum, servies par le site. Icônes Phosphor, jamais d'emoji.
 - Regarder les captures à 390, 768 et 1440 pixels avant de valider un écran.
-- **La direction visuelle n'est pas encore choisie.** Une fois choisie, supprimer les deux autres.
+- **Direction choisie : La façade.** Pastel partout, y compris la nuit. Jamais de noir.
+- Le berceau est toujours vide, sans rien dedans ni dessus (couchage sûr).
+- Three.js, GSAP et Lenis : seulement sur le récit, par import dynamique (`useRecit3D.ts`). Pas de Draco,
+  Meshopt ni KTX2 : ils demandent WebAssembly, que la CSP interdit.
+- Tout modèle ou texture : source et licence dans `docs/ressources.md`.
 
 ## Base de données
 

@@ -12,8 +12,14 @@ export default defineNuxtConfig({
     },
   },
   css: ['~/assets/css/main.css'],
+  // « pnpm dev » garde .nuxt pour lui seul. Les autres commandes choisissent le leur dans
+  // package.json et vitest.config.ts : deux écritures simultanées cassent le serveur.
+  buildDir: process.env.BUILD_DIR || '.nuxt',
+  ignore: ['.nuxt-*/**'],
   compatibilityDate: '2025-07-15',
   vite: {
+    // Même séparation pour le cache de Vite.
+    cacheDir: `node_modules/.cache/vite${process.env.BUILD_DIR ?? ''}`,
     plugins: [tailwindcss()],
   },
   typescript: {

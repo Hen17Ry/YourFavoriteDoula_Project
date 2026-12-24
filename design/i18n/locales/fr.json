@@ -2,29 +2,22 @@
   "design": {
     "mock": "Maquette, contenus fictifs",
     "index": {
-      "title": "Trois directions visuelles",
-      "intro": "Même contenu, trois identités. Personnes, dates et messages sont fictifs.",
-      "landing": "Début de la page d’accueil",
+      "title": "La façade",
+      "intro": "La direction choisie. Personnes, dates et messages sont fictifs.",
+      "landing": "Récit d’accueil",
       "login": "Connexion",
       "home": "Espace mère",
-      "back": "Changer de direction"
+      "back": "Toutes les maquettes"
     },
-    "facade": { "name": "La façade", "idea": "Une fenêtre allumée dans un immeuble endormi, et bientôt les autres." },
-    "creux": { "name": "Le creux du bras", "idea": "Elle porte son bébé. Une forme plus grande vient la porter, elle." },
-    "fil": { "name": "Le fil", "idea": "Un seul trait relie chaque moment, sans jamais la perdre." },
+    "facade": {
+      "name": "La façade"
+    },
     "landing": {
-      "scene1": {
-        "title": "Il est 3 h du matin. Ta fenêtre est la seule allumée.",
-        "text": "Bébé tète encore. Tu te demandes qui d’autre est debout à cette heure-ci."
-      },
-      "scene2": {
-        "title": "On a préparé la naissance. Personne ne t’a parlé de l’après.",
-        "text": "La chambre, la valise, le trajet : tout était prêt. Puis tu es rentrée chez toi, et les conseils se sont arrêtés là."
-      },
       "book": "Réserver un appel découverte",
-      "bookShort": "Réserver un appel",
+      "bookShort": "Réserver",
+      "bookEnd": "un appel",
       "login": "Se connecter",
-      "next": "La suite du récit, jusqu’au matin, sera construite à l’étape 4."
+      "nav": "Accès rapide"
     },
     "login": {
       "title": "Te revoilà",
@@ -51,6 +44,49 @@
       "new": "Nouveau",
       "alert": "Signes d’alerte : quand appeler"
     },
-    "nav": { "label": "Navigation principale", "today": "Aujourd’hui", "program": "Programme", "plans": "Mes plans", "messages": "Messages" }
+    "nav": {
+      "label": "Navigation principale",
+      "today": "Aujourd’hui",
+      "program": "Programme",
+      "plans": "Mes plans",
+      "messages": "Messages"
+    },
+    "recit": {
+      "nuit": {
+        "1": "Il est 3 h 12.",
+        "2": "Tout le monde dort.",
+        "3": "Sauf elle."
+      },
+      "rideau": {
+        "1": "On lui a tout expliqué sur l’accouchement.",
+        "2": "Presque rien sur l’après."
+      },
+      "chambre": {
+        "1": "Tout le monde demande des nouvelles du bébé.",
+        "2": "Et elle ?"
+      },
+      "reponse": {
+        "1": "Et puis, quelqu’un répond."
+      },
+      "autres": {
+        "1": "D’autres femmes sont éveillées, elles aussi."
+      },
+      "aube": {
+        "1": "Six semaines. Une fenêtre s’ouvre à chaque fois."
+      },
+      "matin": {
+        "1": "Cette fenêtre sera peut-être la tienne.",
+        "2": "Ne la traverse pas seule."
+      },
+      "modules": {
+        "prepare": "Préparer l’après",
+        "body": "Le corps qui récupère",
+        "feed": "Nourrir bébé",
+        "sleep": "Sommeil et organisation",
+        "emotions": "Émotions et entourage",
+        "partner": "La place du partenaire"
+      },
+      "book": "Réserver mon appel découverte"
+    }
   }
 }

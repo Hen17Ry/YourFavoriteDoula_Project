@@ -86,27 +86,27 @@ const items = [
 <style scoped>
 main { padding: 1.75rem 1.25rem 7rem; }
 h1 { font-size: 2rem; }
-.today { margin-top: 1.5rem; background: #fff; padding: 10px; border-bottom: 12px solid var(--encre); }
-.today > div { background: var(--beurre); padding: 1.75rem 1.25rem; }
+.today { margin-top: 1.5rem; background: var(--brume); padding: 12px 12px 0; border-bottom: 12px solid var(--lilas); }
+.today > div { background: linear-gradient(var(--abricot), var(--beurre) 60%); padding: 1.75rem 1.25rem; }
 .when { font-weight: 600; font-size: 1.1875rem; }
 .today h2 { margin: .375rem 0 .75rem; font-size: 1.75rem; }
 .today .btn { width: 100%; margin-top: 1.5rem; }
 .later { margin-top: 2.5rem; }
 .later h2 { font-size: 1.25rem; }
-.later li { border-bottom: 2px solid var(--celadon); }
+.later li { border-bottom: 2px solid var(--lilas); }
 .later li a { display: flex; align-items: center; gap: 1rem; padding: 1rem 0; }
 .later strong { display: block; font-weight: 600; font-size: 1.125rem; line-height: 1.3; }
 .later em { margin-left: auto; font-style: normal; font-weight: 600; font-size: .9375rem; }
-.pane { flex: none; width: 2rem; height: 2.75rem; border: 3px solid var(--action); background: linear-gradient(var(--action), var(--action)) center / 3px 100% no-repeat, var(--celadon); }
+.pane { flex: none; width: 2rem; height: 2.75rem; border: 3px solid var(--action); background: linear-gradient(var(--action), var(--action)) center / 3px 100% no-repeat, var(--lilas); }
 .pane.lit { background-color: var(--beurre); }
 .alert { display: inline-flex; align-items: center; gap: .625rem; margin-top: 1.75rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
-nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--encre); color: #fff; padding-bottom: env(safe-area-inset-bottom); }
-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 4rem; font-size: .8125rem; font-weight: 500; --focus: #fff; outline-offset: -4px !important; }
-nav a[aria-current] { background: var(--beurre); color: var(--encre); --focus: var(--encre); }
+nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--lilas); color: var(--encre); padding-bottom: env(safe-area-inset-bottom); }
+nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 4rem; font-size: .8125rem; font-weight: 500; outline-offset: -4px !important; }
+nav a[aria-current] { background: var(--beurre); font-weight: 600; }
 @media (min-width: 1024px) {
   .shell { display: grid; grid-template-columns: 15rem 1fr; min-height: calc(100dvh - 2.75rem); }
-  nav { position: static; display: flex; flex-direction: column; padding: 2rem 0; background: var(--celadon); color: var(--encre); }
-  nav a { flex-direction: row; justify-content: flex-start; gap: .75rem; min-height: 3.5rem; padding-inline: 1.5rem; font-size: 1.0625rem; --focus: var(--encre); }
+  nav { position: static; display: flex; flex-direction: column; padding: 2rem 0; background: var(--lilas); color: var(--encre); }
+  nav a { flex-direction: row; justify-content: flex-start; gap: .75rem; min-height: 3.5rem; padding-inline: 1.5rem; font-size: 1.0625rem; }
   main { padding: 3rem 4rem; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 4rem; align-content: start; max-width: 80rem; }
   header { grid-column: 1 / -1; }
   h1 { font-size: 2.75rem; }

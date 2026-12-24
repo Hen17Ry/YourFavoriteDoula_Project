@@ -1,8 +1,7 @@
 # Design
 
 Règles permanentes des interfaces. Elles complètent le cahier des charges et s'appliquent à toutes les
-étapes. La direction visuelle est à choisir parmi les trois maquettes de `/dev/design`. Une fois
-choisie, ses couleurs et ses polices seront ajoutées ici.
+étapes. Direction choisie : **La façade**, visible sous `/dev/design/facade`.
 
 ## Identité
 
@@ -16,6 +15,28 @@ choisie, ses couleurs et ses polices seront ajoutées ici.
   servies par notre site.
 - **Une seule famille d'icônes :** Phosphor, style « regular », licence MIT. Jamais d'emoji comme icône.
 - Aucune image protégée. Aucune photo présentée comme une vraie cliente.
+
+## Couleurs
+
+Variables dans `design/app/assets/facade.css`. Le pastel domine partout, y compris la nuit. **Jamais de
+noir.** Contraste du texte prune sur chaque fond, calculé avec la formule WCAG :
+
+| Nom | Valeur | Rôle | Texte prune |
+| --- | --- | --- | --- |
+| Lilas | `#D9CFF0` | Nuit, navigation | 8,5 |
+| Bleu brume | `#CFE0F2` | Nuit, volets, cadres | 9,3 |
+| Abricot | `#FBD3B9` | Lumière de la lampe | 9,1 |
+| Beurre | `#FBEBBE` | Lumière, élément actif | 10,6 |
+| Sauge | `#D3E5D3` | Accent naturel | 9,5 |
+| Craie | `#FFFBF6` | Fond clair, texte des boutons | 12,2 |
+| Prune | `#3A2E4A` | Textes, boutons, bords de champ | |
+| Prune clair | `#54436B` | Bouton survolé, texte craie à 8,5 | |
+| Lilas profond | `#A99CD0` | Traits décoratifs, jamais de texte | 5,0 |
+
+- La lumière va toujours de l'abricot vers le beurre, comme une lampe derrière un rideau. Elle signale ce
+  qui est actif ou nouveau.
+- **Formes :** fenêtres, volets, montants épais, angles droits.
+- **Police :** Familjen Grotesk, pour les titres et le texte.
 
 ## À éviter
 
@@ -66,9 +87,11 @@ marque.
 - Headspace : un ton calme et une seule proposition à la fois
 - Apple : une idée par écran, beaucoup d'espace
 
-## Landing page, à construire à l'étape 4
+## Landing page
 
-GSAP et ScrollTrigger, avec un récit continu : **« De la nuit au matin »**.
+Prototype sous `/dev/design/facade`, à finir puis à rendre public à l'étape 4. Récit continu en 3D :
+**« De la nuit au matin »**. Découpage dans [recit-facade.md](recit-facade.md), licences dans
+[ressources.md](ressources.md).
 
 1. 3 h du matin, une seule fenêtre allumée
 2. On a préparé la naissance, mais personne n'a parlé de l'après
@@ -85,9 +108,14 @@ GSAP et ScrollTrigger, avec un récit continu : **« De la nuit au matin »**.
 - Contenu lisible sans JavaScript. Version calme si `prefers-reduced-motion` est actif. Les deux
   passent par la même règle CSS : `(scripting: enabled) and (prefers-reduced-motion: no-preference)`.
 - Version mobile pensée à part et plus légère.
-- Animer seulement `transform`, `opacity` et le tracé d'un trait SVG.
-- Animations nettoyées au changement de page avec `revert()`. Exemple : `useScrollStory.ts`.
-- **Objectifs sur mobile :** LCP sous 2,5 s, CLS sous 0,1, animation fluide, page de moins de 500 Ko.
+- En HTML, animer seulement `transform` et `opacity`. Le reste se passe dans la scène 3D.
+- **Trois niveaux :** complet, léger, images fixes. La qualité baisse seule si l'animation ralentit.
+  Choix dans `design/app/facade3d/qualite.ts`. `?qualite=legere` force un niveau.
+- Texte et image d'abord, 3D ensuite. Three.js n'est chargé sur aucune autre page.
+- Animations, mémoire et contexte WebGL libérés en quittant la page. Exemple : `useRecit3D.ts`.
+- **Berceau :** vide et sans rien dedans ni dessus. Une image ne doit pas contredire le couchage sûr.
+- **Objectifs sur mobile :** LCP sous 2,5 s, CLS sous 0,1, premier affichage de moins de 500 Ko,
+  ressources 3D de moins de 3 Mo, animation fluide.
 
 ## Contrôle avant de valider un écran
 
@@ -96,29 +124,3 @@ GSAP et ScrollTrigger, avec un récit continu : **« De la nuit au matin »**.
 3. Parcours complet au clavier, focus visible
 4. Version calme et version sans JavaScript
 5. Aucun défilement horizontal
-
-## Les trois directions
-
-Maquettes du dossier `design/`, chargées seulement par `pnpm dev`. Contrastes calculés avec la formule
-WCAG.
-
-| | La façade | Le creux du bras | Le fil |
-| --- | --- | --- | --- |
-| Idée | Une fenêtre allumée dans un immeuble endormi | Une même forme qui porte, en trois tailles | Un seul trait relie chaque moment |
-| Pastels | Céladon, beurre | Abricot, lilas poudré, mousse | Brume, maïs |
-| Encre | Vert nuit | Aubergine | Pétrole, trait safran |
-| Polices | Familjen Grotesk | Young Serif et Figtree | Ysabeau |
-| Illustration | Architecture à plat | Papiers découpés | Dessin au trait |
-| Composition | Fenêtres, cadres, angles droits | Grandes courbes emboîtées | Texte posé le long d'un fil, sans cadre |
-| Texte sur fond | 12,1 | 12,5 | 10,8 |
-| Texte du bouton | 8,7 | 9,5 | 12,4 |
-| Contraste le plus faible | 7,9 (bord de champ) | 7,9 (bord de champ) | 4,6 (bord de champ), 5,4 (texte safran) |
-
-## Licences
-
-| Élément | Licence |
-| --- | --- |
-| Familjen Grotesk, Young Serif, Figtree, Ysabeau | SIL Open Font License 1.1, usage commercial permis |
-| Phosphor Icons | MIT |
-| GSAP et ScrollTrigger | [Licence standard gratuite](https://gsap.com/standard-license), usage commercial permis. Interdit : créer un outil visuel d'animation concurrent de Webflow |
-| Illustrations | Dessinées pour ce projet |

@@ -1,5 +1,0 @@
-/* Le creux du bras : abricot, lilas poudré et mousse, encre aubergine. Papiers découpés, courbes amples. */
-.creux { --texte: 'Figtree Variable', sans-serif; --titre: 'Young Serif', serif; --encre: #42162e; --fond: #fbe6d3; --abricot: #f7c598; --lilas: #e6d3e8; --mousse: #d3dba6; --action: #7b2450; --nuit: #2c1023; }
-.creux :is(h1, h2) { font-weight: 400; line-height: 1.12; letter-spacing: -.01em; }
-.creux .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.5rem; padding: .5rem 1.75rem; background: var(--action); color: #fff; font-weight: 600; font-size: 1.0625rem; border: 0; border-radius: 2rem 2rem 2rem .5rem; cursor: pointer; }
-.creux .btn:hover { background: var(--encre); }

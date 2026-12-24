@@ -1,6 +1,9 @@
 import { defineVitestProject } from '@nuxt/test-utils/config'
 import { defineConfig } from 'vitest/config'
 
+// Dossier séparé de celui de « pnpm dev ».
+process.env.BUILD_DIR = '.nuxt-test'
+
 export default defineConfig({
   test: {
     projects: [

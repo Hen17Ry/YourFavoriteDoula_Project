@@ -76,7 +76,7 @@ test('un corps de requête trop grand ou de taille inconnue est refusé', async 
 })
 
 test('les maquettes /dev/design n\'existent pas en production', async ({ request }) => {
-  for (const path of ['/dev/design', '/dev/design/facade', '/dev/design/creux/connexion', '/dev/design/fil/espace']) {
+  for (const path of ['/dev/design', '/dev/design/facade', '/dev/design/facade/connexion', '/facade/lieu.bin', '/facade/images/scene-1-haut.webp']) {
     expect((await request.get(path)).status(), path).toBe(404)
   }
 
@@ -85,9 +85,9 @@ test('les maquettes /dev/design n\'existent pas en production', async ({ request
     .map(file => join(file.parentPath, file.name))
   expect(files.length).toBeGreaterThan(10)
   for (const file of files) {
-    expect(file).not.toMatch(/design|gsap|young-serif|ysabeau|familjen/i)
+    expect(file).not.toMatch(/design|facade|gsap|lenis|familjen/i)
     if (/\.(m?js|css|html|json)$/.test(file)) {
-      expect(await readFile(file, 'utf8'), file).not.toMatch(/dev\/design|dev-design|ScrollTrigger/)
+      expect(await readFile(file, 'utf8'), file).not.toMatch(/dev\/design|dev-design|ScrollTrigger|WebGLRenderer|lenis/)
     }
   }
 })

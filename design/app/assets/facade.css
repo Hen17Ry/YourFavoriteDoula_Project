@@ -1,5 +1,11 @@
-/* La façade : céladon et beurre, encre vert nuit. Angles droits, montants épais, aucune ombre. */
-.facade { --texte: 'Familjen Grotesk Variable', sans-serif; --titre: var(--texte); --encre: #12302e; --fond: #e6f0e4; --celadon: #c4dcc8; --beurre: #f8df94; --beurre-pale: #fdf3cf; --action: #14544c; --nuit: #0f2927; --mur: #1c4340; }
+/* La façade : la nuit lilas, la lumière abricot et beurre, l'encre prune. Angles droits, montants épais. */
+.facade {
+  --texte: 'Familjen Grotesk Variable', sans-serif; --titre: var(--texte);
+  --lilas: #d9cff0; --brume: #cfe0f2; --lilas-profond: #a99cd0;
+  --abricot: #fbd3b9; --beurre: #fbebbe; --sauge: #d3e5d3; --craie: #fffbf6;
+  --prune: #3a2e4a; --prune-clair: #54436b;
+  --encre: var(--prune); --fond: var(--craie); --action: var(--prune);
+}
 .facade :is(h1, h2) { font-weight: 600; letter-spacing: -.02em; line-height: 1.08; }
-.facade .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.5rem; background: var(--action); color: #fff; font-weight: 600; font-size: 1.0625rem; border: 0; border-radius: 2px; cursor: pointer; }
-.facade .btn:hover { background: var(--encre); }
+.facade .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.5rem; background: var(--action); color: var(--craie); font-weight: 600; font-size: 1.0625rem; border: 0; border-radius: 2px; cursor: pointer; }
+.facade .btn:hover { background: var(--prune-clair); }

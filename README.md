@@ -45,17 +45,23 @@ pnpm test:e2e    # Playwright : construit l'application
 pnpm audit:deps  # failles connues des dépendances
 ```
 
+`pnpm dev` peut rester lancé pendant toutes ces commandes : chacune écrit dans son propre dossier
+(`.nuxt-check`, `.nuxt-test`, `.nuxt-build`). Seul `pnpm install` met à jour `.nuxt` : arrêtez `pnpm dev`
+avant.
+
 Les services doivent être lancés pour les deux séries de tests. `pnpm test` utilise une base séparée,
 `yourfavouritedoula_test`, qu'il crée puis vide à chaque lancement. Il refuse toute base dont le nom ne
 finit pas par `_test`. Sans base : `pnpm test --project unit --project nuxt`.
 
 ## Maquettes
 
-Avec `pnpm dev`, les trois directions visuelles sont sur `http://127.0.0.1:3000/dev/design`. Elles
+Avec `pnpm dev`, les maquettes de La façade sont sur `http://127.0.0.1:3000/dev/design`. Elles
 n'existent pas en production. Si la page répond 404, relancez `pnpm dev`.
 
-`pnpm test:design`, lancé à côté de `pnpm dev`, les contrôle et enregistre les captures dans
-`design/captures/`.
+`pnpm test:design`, lancé à côté de `pnpm dev`, les contrôle et enregistre captures et vidéos dans
+`design/captures/`. Il utilise la carte graphique.
+
+Refaire les modèles 3D : [docs/ressources.md](docs/ressources.md).
 
 Les règles sont dans [docs/design.md](docs/design.md) et [docs/securite.md](docs/securite.md).
 
