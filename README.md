@@ -41,11 +41,23 @@ Pour essayer la version de production : `pnpm build`, puis `pnpm start`.
 Aucun e-mail ne sort de la machine : ils arrivent tous dans Mailpit, sur `http://127.0.0.1:8025`.
 
 - **Mère :** ouvrez `http://127.0.0.1:3000/connexion`, écrivez `claire@example.com`, puis utilisez le
-  code ou le lien reçu dans Mailpit.
+  code ou le lien reçu dans Mailpit. Le code et le lien marchent 10 minutes.
 - **Doula :** même chose avec `doula@example.com`. La première fois, scannez le QR code avec une
   application comme Google Authenticator ou Aegis, puis gardez les 10 codes de secours.
 - **Téléphone de la doula perdu :** `pnpm mfa:reset doula@example.com`. La commande retire son application,
   coupe ses sessions, et la prochaine connexion redemande l'activation.
+
+### Activer la double authentification sans téléphone
+
+Une application sur ordinateur convient aussi. Avec KeePassXC :
+
+1. Sur la page d'activation, choisissez **Copier la clé**.
+2. Dans KeePassXC, ouvrez ou créez une entrée, puis faites un clic droit : **TOTP**, **Configurer le TOTP**.
+3. Collez la clé, gardez les réglages par défaut (6 chiffres, 30 secondes) et validez.
+4. Clic droit, **TOTP**, **Copier le TOTP**, puis collez le code sur la page.
+5. Gardez les 10 codes de secours ailleurs que dans ce même fichier.
+
+La clé ne s'affiche que pendant l'activation. Tout se fait au clavier : `Tab`, puis `Entrée`.
 
 Ne changez pas `TOTP_KEY` ensuite : les applications déjà activées ne marcheraient plus.
 

@@ -29,6 +29,19 @@ La commande est conservée, sans lien vers le compte ni le groupe. Il y reste :
   connexion. Ces lignes restent après la suppression du compte.
 - **Cookies :** `__Host-session` et `__Host-login`, nécessaires à la connexion. Aucun suivi.
 
+## Données ajoutées par « Mon compte » (étape 3F)
+
+- **Accords :** type, version du texte, date d'accord et date de retrait. L'historique reste tant que le compte existe.
+- **Retrait de l'accord de santé :** efface la date prévue, la date de naissance et les envois hebdomadaires. La
+  date d'une pause reste, sans sa raison.
+- **Redis :** type approximatif et dernière activité de chaque appareil, le temps de la session ; nouvelle adresse
+  e-mail chiffrée, 10 minutes au plus.
+- **Journal du serveur :** changement d'adresse, export et suppression, avec l'identifiant interne. Jamais un accord ni une date.
+- **Export :** toutes les données de la mère, en JSON. N'y sont pas : les identifiants Stripe, les liens de visio,
+  les secrets de connexion, le nom de la doula et le journal du serveur.
+
+Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.json`, sont **À VALIDER**.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
@@ -42,3 +55,6 @@ La commande est conservée, sans lien vers le compte ni le groupe. Il y reste :
 9. Les plans, notes, messages et dates de grossesse sont-ils des données de santé qui imposent un
    hébergeur certifié HDS ou un chiffrement particulier ?
 10. Combien de temps garder le journal des connexions, y compris après la suppression d'un compte ?
+11. Les textes d'accord (santé, messages d'information) sont-ils suffisants ? Faut-il un lien vers la politique de confidentialité ?
+12. L'export doit-il aussi contenir les identifiants Stripe et les lignes du journal ?
+13. Après un retrait d'accord, peut-on garder les plans, notes et messages déjà écrits, qui peuvent parler de santé ?

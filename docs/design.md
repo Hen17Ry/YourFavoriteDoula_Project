@@ -29,11 +29,13 @@ affinés par `design/outils/logo.py` : mêmes formes, épaisseurs régulières, 
 | `coeur-rose.svg` | À partir de 120 px de haut |
 | `coeur-prune.svg` | De 64 à 120 px de haut : mots plus lisibles |
 | `coeur-fond-fonce.svg` | Sur un fond prune |
-| `navbar.svg` | Navbar, pied de page, en-têtes de l'application. 34 px de haut au minimum |
+| `navbar.svg` | Navbar, pied de page, en-têtes de l'application. 28 px de haut au minimum |
 | `symbole.svg`, `icone.svg`, `favicon-*` | Icône d'application, onglet à 16 et 32 px |
 | `coeur-une-couleur.svg`, `navbar-une-couleur.svg` | Tampon, impression en noir et blanc, gravure |
 
 - Fond transparent, nom accessible « YourFavoriteDoula ». Alternative vide si le nom est écrit à côté.
+- En ligne, l'espace entre le symbole et le nom vaut 116 unités, le double de l'original, et le symbole est
+  réduit d'un cinquième. Ces deux réglages sont dans `logo.py` : ne pas les corriger dans une page.
 - Autour du logo, un espace vide égal à la tête de la doula. Rien ne le touche.
 - Le logo rose se pose sur craie, rose pêche, lilas ou beurre, jamais sur le rose principal.
 - Ne pas étirer, tourner, recolorer, ajouter de contour ou d'ombre, ni séparer les trois personnages.
@@ -190,3 +192,12 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 3. Parcours complet au clavier, focus visible
 4. Version calme et version sans JavaScript
 5. Aucun défilement horizontal
+
+## Espace connecté
+
+- `SpaceShell.vue` : le cadre commun. Navigation en bas sur téléphone, à gauche sur ordinateur, quatre entrées
+  au plus. Un lien n'y entre que quand sa page existe.
+- `components/account/` : « Mon compte » est une façade de quatre fenêtres. Chaque ligne montre ce qui est
+  enregistré ; un seul formulaire s'ouvre à la fois.
+- Ce qui est écrit n'est jamais perdu : ni panne, ni session terminée, ni vérification d'identité ne vide un champ.
+- Grossesse et bébé : mots neutres, aucune félicitation, aucune image de bébé. La situation a pu changer.

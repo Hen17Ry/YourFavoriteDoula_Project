@@ -14,20 +14,20 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 3E (connexion et droits), 4 (site public), 6 (paiement), 8 (rendez-vous). Les autres sont
+Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public), 6 (paiement), 8 (rendez-vous). Les autres sont
 nommées par leur sujet, car leur numéro n'est pas fixé.
 
 ## 1. Les dix risques
 
 | Risque | Pour ce projet | Règle | Test qui le prouve | Étape | État |
 | --- | --- | --- | --- | --- | --- |
-| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle : testé. Aucune donnée de mère n'a encore de route : l'accès entre deux mères est testé sur la fonction commune seulement |
+| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle et « Mon compte » : testé entre deux mères. Plans, notes et messages : à faire, ils n'ont pas encore de route |
 | **A02** Mauvaise configuration | Page d'erreur bavarde, maquettes en ligne, base ouverte sur Internet | En-têtes sur chaque réponse, rien d'inutile en production, base et Redis en local seulement | `tests/e2e/security.spec.ts` | 3A, puis mise en ligne | En-têtes, erreurs et maquettes : fait. Serveur : à faire |
 | **A03** Chaîne d'approvisionnement | Un paquet npm piégé ou vulnérable | Versions fixées, `pnpm-lock.yaml` dans Git, scripts d'installation bloqués sauf liste, audit | `pnpm audit:deps` | 3A, puis chaque étape | Commande : faite. Automatisation : à faire |
 | **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | HSTS dans `security.spec.ts`, empreintes et chiffrement dans `tests/db/` | 3A, 3E, mise en ligne | HSTS, jetons et secret TOTP : testé. TLS et sauvegardes : à faire |
-| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP et formulaires de connexion : testé. Autres formulaires : à faire |
+| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion et « Mon compte » : testé. Autres formulaires : à faire |
 | **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts` | 2, 6, 8 | Solde et chevauchements : fait. Places et paiement : à faire |
-| **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 15 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
+| **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 10 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
 | **A08** Intégrité des logiciels et des données | Faux message Stripe qui ouvre un accès | Signature vérifiée sur le corps brut, un événement traité une seule fois | Signature fausse, événement rejoué | 6 | À faire |
 | **A09** Journalisation et alertes | Une attaque passe inaperçue, ou un journal révèle une donnée de santé | Événements de sécurité journalisés sans donnée personnelle, alerte sur les répétitions | `tests/unit/safe-error.spec.ts`, `tests/e2e/outage.api.spec.ts` | 3A, 3E, mise en ligne | Erreurs et événements : testé. Alertes et conservation : à faire |
 | **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6 | Erreurs, taille, panne de Redis et de l'e-mail : testé. Paiement : à faire |
@@ -39,7 +39,7 @@ Fiches : Authorization, Insecure Direct Object Reference Prevention, Mass Assign
 
 - Une route est privée, sauf si elle figure dans la liste écrite de `server/utils/access.ts`. Le contrôle
   est double : `server/middleware/2.access.ts` refuse tout le reste, et chaque route appelle elle-même
-  `requireUser`, `requireRole`, `requireStage`, `requireOwned` ou `requireRecentLogin`.
+  `requireUser`, `requireRole`, `requireStage`, `requireSetup`, `requireOwned` ou `requireRecentLogin`.
 - Une page dit qui peut l'ouvrir avec `definePageMeta({ access })`. Sans cette ligne, elle répond 404.
 - La base est relue à chaque requête : rôle changé, compte supprimé ou double authentification retirée
   coupent l'accès, même si la modification n'est pas passée par le site.
@@ -55,7 +55,7 @@ Fiches : Authorization, Insecure Direct Object Reference Prevention, Mass Assign
 Fiches : Authentication, Forgot Password, Credential Stuffing Prevention. Code :
 `server/utils/login-requests.ts`, `server/utils/rate-limit.ts`.
 
-- Un e-mail contient un lien (jeton de 32 octets) et un code à 6 chiffres, valables 15 minutes. Une
+- Un e-mail contient un lien (jeton de 32 octets) et un code à 6 chiffres, valables 10 minutes. Une
   opération atomique dans Redis garantit que l'un ou l'autre ne sert qu'une fois.
 - Redis ne garde que des empreintes : SHA-256 pour le jeton, HMAC avec clé secrète pour le code, l'e-mail
   et l'adresse IP. L'empreinte du code contient celle du navigateur qui l'a demandé.
@@ -98,8 +98,12 @@ Fiche : Session Management. Code : `server/utils/sessions.ts`.
 ### Double authentification
 Fiche : Multifactor Authentication. Code : `server/utils/two-factor.ts`.
 
-- Obligatoire pour `DOULA` et `ADMIN`. Le mécanisme accepte aussi une mère : l'activation viendra dans
-  « Mon compte ».
+- Obligatoire pour `DOULA` et `ADMIN`, qui ne peuvent pas la retirer. Au choix pour une mère, dans « Mon compte ».
+- L'activation affiche un QR code et la même clé en texte, pour une application sur ordinateur. La clé ne
+  s'affiche que là : jamais dans le HTML envoyé par le serveur, dans le journal, ni après l'activation.
+- Activer coupe les autres appareils, entrés sans ce second facteur. Désactiver demande une vérification
+  récente et un code.
+- Il n'existe aucun contournement, même en développement.
 - Le secret est chiffré (AES-256-GCM) avec `TOTP_KEY`, et lié au compte. Perdre cette clé oblige à refaire
   l'activation de tout le monde.
 - Un code ne sert qu'une fois. Le code en cours et le précédent sont acceptés, jamais le suivant.
@@ -108,6 +112,36 @@ Fiche : Multifactor Authentication. Code : `server/utils/two-factor.ts`.
   Vérifier l'identité de la personne par un autre moyen que l'e-mail avant de lancer cette commande.
 - **La première activation ne dépend que de la boîte e-mail.** Créer le compte de la doula et activer son
   application dans la foulée. Même chose après une réinitialisation.
+
+### « Mon compte »
+Fiches : Authentication, User Privacy Protection. Code : `server/api/account/`, `server/utils/account.ts`,
+`identity.ts` et `export.ts`.
+
+- Le compte est toujours celui de la session. Aucune route n'accepte un identifiant de compte, et un champ
+  en trop fait refuser toute la requête.
+- **Actions sensibles :** changer d'adresse, activer ou désactiver l'application, exporter, supprimer.
+  Elles demandent une preuve de moins de 10 minutes : le code de l'application si elle est active, sinon un
+  code envoyé par e-mail, lié à cette session. La preuve change l'identifiant de session, sans prolonger sa
+  durée totale.
+- **Changement d'adresse :** le lien va à la nouvelle adresse et ne marche que dans une session du même
+  compte. Sinon, une faute de frappe donnerait le compte à une inconnue. Une adresse déjà prise donne la
+  même réponse ; aucun e-mail ne part. Ensuite : anciens liens de connexion annulés, autres sessions
+  coupées, ancienne adresse prévenue.
+- **Accord :** sans lui, la date est refusée par le serveur. Le retrait efface les dates et les envois
+  hebdomadaires, et garde l'historique des accords.
+- **Export :** créé dans la réponse, ni stocké ni envoyé par e-mail. Chaque champ est choisi à la main.
+- **Appareils :** type approximatif et dernière activité. Ni adresse IP, ni position, ni nom du navigateur.
+- **E-mails d'information :** adresse changée, application activée ou désactivée, code de secours utilisé.
+  Ils ne contiennent aucun lien, pour ne pas servir de modèle à un faux message.
+
+| Limite, par compte | Valeur | Ensuite |
+| --- | --- | --- |
+| Codes de vérification envoyés | 5 | Attente de 1 min, doublée à chaque essai, 1 h au plus |
+| Codes de vérification essayés | 10, et 5 par code | Pareil |
+| Changements d'adresse demandés | 5 | Attente de 5 min, doublée |
+| Confirmations d'adresse | 10 | Attente de 1 min, doublée |
+| Exports, suppressions | 5 chacun | Pareil |
+| Enregistrements ordinaires | 60 par heure | Pareil |
 
 ### Chiffrement
 Fiches : Cryptographic Storage, Transport Layer Security, Key Management.
@@ -203,7 +237,8 @@ Fiches : Logging, Logging Vocabulary.
 - Une ligne JSON par événement, avec l'heure en UTC. Code : `server/utils/security-log.ts`, dont le type
   n'accepte ni e-mail, ni code, ni jeton. L'adresse IP y est une empreinte raccourcie.
 - À journaliser : connexions réussies et refusées, accès refusés, limites atteintes, signatures fausses,
-  suppressions de compte.
+  suppressions de compte, changements d'adresse, exports, vérifications d'identité. Jamais un accord ni une date :
+  la seule présence de la ligne parlerait d'une grossesse.
 - Jamais : e-mail, nom, message, note, date de naissance, jeton, cookie, corps de requête, ou partie de
   l'adresse après `?`. Désigner une personne par son identifiant interne.
 - Ne jamais écrire `console.error(error)` : un message de Prisma peut contenir la donnée refusée.
@@ -269,19 +304,23 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V3.5.1, V3.5.3 | CSRF et méthodes HTTP | Testé |
 | V6.1.1, V6.3.1 | Limites contre les essais répétés | Testé |
 | V6.3.2 | Aucun compte par défaut | Le seed refuse la production ; testé |
-| V6.3.3 | Plusieurs facteurs | Testé pour la doula et l'admin. **Écart** pour les mères |
+| V6.3.3 | Plusieurs facteurs | Testé pour la doula et l'admin. Au choix pour les mères : **écart** |
 | V6.3.8 | Existence d'un compte impossible à deviner | Réponse et durée testées |
 | V6.4.4 | Perte du second facteur | Commande sur le serveur, testée. Vérifier l'identité reste un geste humain |
 | V6.5.1 à V6.5.4, V6.6.3 | Codes à usage unique, aléatoires, limités | Testé |
-| V6.5.5 | 10 minutes au plus pour un lien ou un code | **Écart** : 15 minutes |
+| V6.5.5 | 10 minutes au plus pour un lien ou un code | Testé |
 | V6.6.2 | Code et lien liés à la demande d'origine | Code : testé. **Écart** pour le lien |
 | V7.1.1, V7.2.1 à V7.2.4 | Création des sessions | Testé |
 | V7.1.2 | Nombre de sessions en même temps | **Écart** : pas de maximum |
-| V7.3.1, V7.3.2, V7.4.1 à V7.4.3 | Durée et fin des sessions | Testé |
+| V7.3.1, V7.3.2, V7.4.1, V7.4.2 | Durée et fin des sessions | Testé |
 | V7.4.4 | Déconnexion visible sur les pages privées | Présente sur les deux accueils |
 | V7.4.5 | L'admin coupe les sessions de quelqu'un | En partie : `pnpm mfa:reset`, `changeRole()`. Pas d'écran |
-| V7.5.1 | Nouvelle connexion avant un changement sensible | Fonction testée, encore aucune action à protéger |
-| V7.5.2 | Voir et fermer ses sessions | En partie : tout fermer, sans liste. Suite dans « Mon compte » |
+| V7.5.1 | Nouvelle preuve avant un changement sensible | Testé, avec le second facteur s'il est actif |
+| V7.5.2 | Voir et fermer ses sessions | Liste, une seule, toutes les autres : testé. **Écart** : voir la partie 4 |
+| V7.4.3 | Couper les autres sessions après un changement de facteur | Testé à l'activation et au changement d'adresse |
+| V6.3.7 | Prévenir d'un changement de sécurité | Testé |
+| V2.2.1, V15.3.3 | Champs acceptés, dont le rôle | Testé sur « Mon compte » |
+| V14.2.6 | Ne montrer que le nécessaire | Testé : la doula ne reçoit aucune donnée de santé |
 | V8.2.1, V8.3.1 | Droits par rôle, vérifiés sur le serveur | Testé |
 | V11.4.1, V11.5.1 | Empreintes et valeurs aléatoires | Testé |
 | V14.2.1, V14.3.1 à V14.3.3 | Rien de sensible dans l'adresse, le cache ou le navigateur | Testé dans Chromium |
@@ -332,15 +371,24 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 ### Écarts choisis avec l'ASVS niveau 2
 
 - **V6.3.3, V6.3.6 :** une mère se connecte avec sa seule boîte e-mail. Qui lit ses e-mails lit son espace.
-  La double authentification lui sera proposée, sans obligation, à l'étape suivante.
-- **V6.5.5 :** 15 minutes au lieu de 10, pour laisser le temps à une mère interrompue. Compensé par
-  l'usage unique, la taille du jeton et les limites d'essais.
+  Elle peut activer la double authentification dans « Mon compte », sans obligation. Sans elle, le code qui
+  protège les actions sensibles arrive dans la même boîte e-mail.
 - **V6.6.2 :** le lien s'ouvre sur un autre appareil que celui de la demande. Une personne trompée peut
   donc envoyer son lien à quelqu'un. L'e-mail rappelle de ne jamais le partager.
-- **V7.1.2, V7.5.2 :** ni maximum, ni liste des appareils connectés.
+- **V7.1.2 :** pas de nombre maximal d'appareils connectés.
+- **V7.5.2 :** voir et fermer ses appareils ne redemande pas de code. Une personne inquiète doit pouvoir
+  couper un intrus tout de suite. En échange, un intrus peut aussi couper les vrais appareils.
 
 ### Ce qui reste faible
 
+- Qui tient un appareil déjà connecté **et** lit la boîte e-mail d'une mère sans double authentification peut
+  changer son adresse ou supprimer son compte. L'ancienne adresse est prévenue, mais rien n'annule le changement.
+- Une mère qui perd son application et ses codes de secours doit écrire : `pnpm mfa:reset adresse`.
+- Les e-mails d'information disent « réponds à ce message » : l'adresse d'envoi devra être lue par quelqu'un.
+- Le type d'appareil vient du navigateur, qui peut mentir. Il aide à se repérer, il ne prouve rien.
+- Le fichier exporté n'est plus protégé une fois téléchargé. L'écran le dit.
+- Supprimer un compte pendant un paiement en trois fois : l'endroit est prévu
+  (`settlePendingInstallments()` dans `accounts.ts`), la règle reste à décider avant l'étape 6.
 - Un inconnu peut faire partir des e-mails vers l'adresse d'une cliente, environ 6 par heure.
 - Il peut aussi rendre les codes d'une mère inutilisables pour la journée. Le lien marche toujours.
 - Qui contrôle la boîte e-mail de la doula ne peut pas entrer, mais peut bloquer ses essais de double
@@ -370,7 +418,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 ## 5. Attaques essayées
 
 Le 25 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
-`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `outage.api.spec.ts`) et `pnpm test`
+`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `outage.api.spec.ts`) et `pnpm test`
 (`tests/db/`). C'est la relecture de la personne qui a écrit le code, pas un audit extérieur.
 
 | Attaque | Résultat | Correction |
@@ -394,6 +442,20 @@ Le 25 décembre 2026, sur la version de production construite en local. Les essa
 | Adresse e-mail avec virgule, retour à la ligne ou `Bcc` | 400, aucun e-mail | Aucune |
 | Couper, puis bloquer Redis | 503 sur tout ce qui est privé, pages publiques ouvertes | Aucune |
 | Chercher e-mail, IP, code, jeton ou secret dans le journal | Rien trouvé | Aucune |
+| **« Mon compte » (3F)** | | |
+| Demander un changement d'adresse depuis une session volée, avant que la mère ferme les autres appareils | **Trouvé :** la demande restait en attente | Fermer les autres appareils l'annule aussi |
+| Confirmer son identité pendant l'activation | **Trouvé en relisant :** la clé affichée n'était plus la bonne | La clé suit la nouvelle session |
+| Ajouter `role`, `userId`, `email`, `stripeCustomerId` ou `__proto__` à une requête | 400, rien n'est écrit | Aucune |
+| Viser le compte d'une autre par l'adresse, un en-tête ou l'identifiant d'un appareil | Sans effet ; un appareil d'une autre reçoit la même réponse qu'un appareil inconnu | Aucune |
+| Demander une adresse déjà prise, ou la prendre entre l'envoi et le clic | Même réponse que pour une adresse libre ou un lien expiré | Aucune |
+| Ouvrir le lien de changement sans session, ou avec celle d'une autre | Refusé, et le lien reste valable pour la bonne personne | Aucune |
+| Se connecter avec un ancien lien resté dans l'ancienne boîte | Refusé | Aucune |
+| Utiliser le code de vérification comme code de connexion, ou dans une autre session | Refusé | Aucune |
+| Confirmer par e-mail alors que l'application est active | Refusé : aucun e-mail ne part | Aucune |
+| Retirer l'accord et enregistrer une date en même temps, 10 fois | Jamais une date sans accord | Aucune |
+| Lire une session au moment où elle est fermée, 20 fois | Elle ne se rouvre pas | Aucune |
+| Retirer la double authentification de la doula, exporter ou supprimer son compte par la route des mères | 403 | Aucune |
+| Répéter chaque action sensible | Bloquée après la limite | Aucune |
 
 Non essayé : attaque depuis plusieurs machines, navigateurs autres que Chromium, vrai fournisseur
 d'e-mails, vrai proxy Caddy, outil d'analyse automatique (ZAP, Burp).

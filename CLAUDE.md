@@ -58,8 +58,8 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 - Ne jamais écrire « conforme OWASP » : dire ce qui est testé et ce qui ne l'est pas.
 - Une route est privée par défaut. Chaque requête en base filtre sur la propriétaire de la donnée.
-- Nouvelle route d'API : appeler `requireUser`, `requireRole`, `requireOwned`, `requireRecentLogin` ou
-  `requireStage` dans le fichier. Une route publique s'ajoute à `server/utils/access.ts`, avec accord.
+- Nouvelle route d'API : appeler `requireUser`, `requireRole`, `requireOwned`, `requireRecentLogin`,
+  `requireSetup` ou `requireStage` dans le fichier. Une route publique s'ajoute à `server/utils/access.ts`, avec accord.
 - Nouvelle page : `definePageMeta({ access })`, sinon elle répond 404. Ses données passent par l'API.
 - Changer un rôle seulement avec `changeRole()`. Les limites et durées sont dans `docs/securite.md`.
 - Toute entrée passe par un schéma Zod strict. Ni `v-html` sur un contenu de la base, ni requête SQL
@@ -99,8 +99,10 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   stockés. Réserver seulement avec `bookAppointment()`. Une absence (`NO_SHOW`) ne coûte rien.
 - `enrollments.ends_at` se calcule avec `getAccessEnd()`. Après l'expiration, la cliente garde l'accès
   à ses propres plans et notes.
-- Supprimer un compte seulement avec `deleteAccount()`. Mettre à jour cette fonction et
+- Supprimer un compte seulement avec `deleteAccount()`. Mettre à jour cette fonction, `buildExport()` et
   `docs/points-juridiques.md` si une table contient de nouvelles données personnelles.
+- Dates de grossesse et accords : seulement par `server/utils/account.ts`. Pas de date sans accord. Un texte
+  d'accord modifié change aussi `CONSENT_VERSIONS`.
 - Ne jamais demander ni stocker la raison d'une pause de parcours.
 - Un contenu de santé n'est publié que relu, langue par langue (`is_health_content`, `true` par défaut).
 
@@ -114,12 +116,11 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - **Étape 6 :** attribuer les places d'un groupe dans une transaction avec verrou, pour ne jamais
   dépasser la capacité.
 - **Étape 6 :** supprimer un compte pendant un paiement en trois fois ne doit pas laisser Stripe
-  continuer sans traitement prévu. Règle à définir.
+  continuer sans traitement prévu. Règle à définir, à écrire dans `settlePendingInstallments()`.
 - **Étape 6 :** la somme des paiements doit être égale au total de la commande, et un remboursement ne
   peut pas dépasser le montant payé.
 - **Étape 8 :** remettre un rendez-vous annulé en « prévu » doit revérifier les rendez-vous réservables et
   les conflits d'horaire, comme une nouvelle réservation.
-- **« Mon compte » :** double authentification facultative pour les mères, liste des appareils connectés.
 - **Étape 8 :** la base interdit les chevauchements dans `appointments` et dans `discovery_calls`
   séparément. Le contrôle entre ces deux tables, et avec les séances de groupe, reste à écrire.
 
