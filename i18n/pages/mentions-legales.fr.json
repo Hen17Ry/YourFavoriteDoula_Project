@@ -1,0 +1,65 @@
+{
+  "title": "Mentions légales",
+  "description": "Qui édite YourFavoriteDoula, qui l’héberge et comment nous écrire.",
+  "lead": "Qui est derrière ce site, et comment nous joindre.",
+  "sections": [
+    {
+      "title": "Qui édite ce site",
+      "body": [
+        {
+          "contents": [
+            "publisherName",
+            "publisherStatus",
+            "publisherAddress",
+            "publisherRegistration"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Qui est responsable de ce qui est publié",
+      "body": [
+        {
+          "contents": [
+            "publicationDirector"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Qui héberge ce site",
+      "body": [
+        {
+          "contents": [
+            "hosting"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Nous écrire",
+      "body": [
+        {
+          "contents": [
+            "contactEmail"
+          ]
+        },
+        "Cette adresse n’est pas un service d’urgence."
+      ]
+    },
+    {
+      "title": "Ce site ne remplace pas un soignant",
+      "body": [
+        "YourFavoriteDoula propose un soutien moral et pratique. Il ne pose pas de diagnostic et ne donne pas de traitement. Pour ta santé ou celle de ton bébé, parle à ta sage-femme ou à ton médecin."
+      ]
+    },
+    {
+      "title": "Textes, images et logo",
+      "body": [
+        "Les textes, le logo et les images de ce site ne peuvent pas être repris sans accord. À VALIDER par un juriste.",
+        "Quelques objets du décor viennent de bibliothèques libres : Blender Studio et Poly Haven, sous licence CC0. Les icônes sont celles de Phosphor, sous licence MIT. La police est Familjen Grotesk, sous licence SIL Open Font.",
+        "Léa, les autres mères et la doula de l’histoire sont des personnages inventés."
+      ]
+    }
+  ]
+}

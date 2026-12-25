@@ -1,0 +1,85 @@
+{
+  "title": "Confidentialité",
+  "description": "Les données que YourFavoriteDoula garde, pourquoi, et comment les récupérer ou les effacer.",
+  "lead": "Ce qu’on garde sur toi, pourquoi, et comment le reprendre ou l’effacer.",
+  "sections": [
+    {
+      "title": "Quand tu visites le site",
+      "body": [
+        "Tu peux lire ce site sans donner ton nom ni ton adresse. On ne mesure pas ta visite. On ne partage rien avec des publicitaires ou des réseaux sociaux.",
+        "La page des signes d’alerte ne nous dit pas quel pays tu choisis. Ce choix reste dans ton téléphone."
+      ]
+    },
+    {
+      "title": "Cookies",
+      "body": [
+        "Le site utilise seulement deux cookies, nécessaires à la connexion. Aucun ne sert à te suivre. C’est pour cela qu’on ne te demande rien à l’arrivée.",
+        {
+          "list": [
+            "« __Host-login » relie ton navigateur à la demande de connexion en cours. Il dure quelques minutes.",
+            "« __Host-session » te garde connectée. Il disparaît quand tu te déconnectes, et dure 90 jours au plus."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Quand tu as un compte",
+      "body": [
+        "On garde ce qu’il faut pour t’accompagner :",
+        {
+          "list": [
+            "ton prénom, ton adresse e-mail, ta langue, ton pays et ton fuseau horaire ;",
+            "la date prévue de ton accouchement ou la date de naissance de ton bébé, seulement si tu nous donnes ton accord ;",
+            "les accords que tu donnes ou que tu retires, avec leur date."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tes dates sont des données de santé",
+      "body": [
+        "On te demande ton accord avant de les garder. Tu peux le retirer quand tu veux dans « Mon compte ». Tes dates sont alors effacées tout de suite."
+      ]
+    },
+    {
+      "title": "Pour protéger ton compte",
+      "body": [
+        "On garde une empreinte de ton adresse e-mail et de ton adresse IP pendant 25 heures au plus, pour bloquer les attaques. Une empreinte ne permet pas de relire l’adresse.",
+        "On garde aussi la liste de tes appareils connectés, avec leur type et leur dernière activité. Tu peux les déconnecter dans « Mon compte ».",
+        "Un journal note chaque connexion avec un numéro interne et une empreinte raccourcie de l’adresse IP. Il ne contient ni ton nom, ni ton e-mail, ni une information de santé. Durée de conservation : À VALIDER par un juriste."
+      ]
+    },
+    {
+      "title": "Qui voit tes données",
+      "body": [
+        "La doula voit ce dont elle a besoin pour t’accompagner. Les autres mères ne voient ni ton compte ni tes dates.",
+        "Les entreprises qui nous aident à faire marcher le site, comme l’hébergeur et l’envoi des e-mails : À COMPLÉTER, avec leur pays.",
+        {
+          "contents": [
+            "hosting"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tes droits",
+      "body": [
+        "Dans « Mon compte », tu peux corriger ton adresse e-mail et tes dates, télécharger tes données, retirer un accord et supprimer ton compte.",
+        "Pour toute autre demande, écris-nous. Tu peux aussi te plaindre à l’autorité qui protège les données dans ton pays. Son nom et son adresse : À VALIDER par un juriste.",
+        {
+          "contents": [
+            "contactEmail"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Quand tu supprimes ton compte",
+      "body": [
+        "Tes données sont effacées tout de suite : prénom, e-mail, dates, accords, plans, notes et messages. Tu es déconnectée de tous tes appareils.",
+        "Si tu as payé quelque chose, la trace de l’achat est gardée : offre, montant, dates et numéros de paiement. Ce qui doit être gardé, et combien de temps : À VALIDER par un juriste.",
+        "Les sauvegardes sont effacées plus tard. Délai : À VALIDER par un juriste."
+      ]
+    }
+  ]
+}

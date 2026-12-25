@@ -1,0 +1,85 @@
+{
+  "title": "Conditions de vente",
+  "description": "Ce que comprennent les accompagnements de YourFavoriteDoula, le paiement, les absences et l’annulation.",
+  "lead": "Ce que tu achètes, comment tu paies, et ce qui se passe si tes plans changent.",
+  "sections": [
+    {
+      "title": "La vente n’est pas encore ouverte",
+      "body": [
+        "Tu ne peux rien acheter sur ce site pour le moment. Ce texte est un projet."
+      ]
+    },
+    {
+      "title": "Ce que tu peux acheter",
+      "body": [
+        {
+          "list": [
+            "Un accompagnement en groupe : six séances en direct, avec huit à douze femmes, et six modules à écouter quand tu veux.",
+            "Un accompagnement individuel : cinq rendez-vous de 1 h 30 avec ta doula, et les six modules."
+          ]
+        },
+        "Dans les deux cas, tu peux écrire à ta doula. Elle ne répond pas tout de suite, et jamais aux urgences."
+      ]
+    },
+    {
+      "title": "Le prix et le paiement",
+      "body": [
+        {
+          "prices": true
+        },
+        "Prix, taxes, frais et échéances : À VALIDER.",
+        "Tu paies par carte, en une ou trois fois. L’accès s’ouvre quand le paiement est confirmé."
+      ]
+    },
+    {
+      "title": "Combien de temps tu gardes l’accès",
+      "body": [
+        "Durée de l’accès au programme : À VALIDER. Ensuite, tu gardes tes propres plans et tes propres notes tant que ton compte existe."
+      ]
+    },
+    {
+      "title": "Si tu rates un rendez-vous",
+      "body": [
+        "En individuel, un rendez-vous raté n’est pas compté. En groupe, tu gardes le module de la semaine. Rattrapage d’une séance de groupe : À VALIDER."
+      ]
+    },
+    {
+      "title": "Si tu changes d’avis",
+      "body": [
+        "Droit de rétractation, délai et façon de l’utiliser, y compris quand l’accès est déjà ouvert : À VALIDER par un juriste."
+      ]
+    },
+    {
+      "title": "Remboursement",
+      "body": [
+        "Cas de remboursement, montant et délai : À VALIDER par un juriste.",
+        "Supprimer ton compte n’est pas une demande de remboursement."
+      ]
+    },
+    {
+      "title": "Si la doula ne peut pas assurer une séance",
+      "body": [
+        "Remplacement, report ou remboursement : À VALIDER."
+      ]
+    },
+    {
+      "title": "Ce que cet accompagnement n’est pas",
+      "body": [
+        "La doula n’est pas une soignante. Elle ne pose pas de diagnostic, ne prescrit rien et ne remplace ni ta sage-femme ni ton médecin."
+      ]
+    },
+    {
+      "title": "En cas de désaccord",
+      "body": [
+        "Écris-nous d’abord : on cherche une solution avec toi.",
+        {
+          "contents": [
+            "contactEmail",
+            "mediator"
+          ]
+        },
+        "Droit applicable et tribunaux : À VALIDER par un juriste."
+      ]
+    }
+  ]
+}

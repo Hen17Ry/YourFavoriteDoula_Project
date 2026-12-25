@@ -1,0 +1,55 @@
+{
+  "title": "Charte de la doula",
+  "description": "Ce que ta doula s’engage à faire, ce qu’elle ne fait pas et quand elle te dirige vers un soignant.",
+  "lead": "Ce que tu peux attendre de ta doula, et ce qu’elle ne fera pas.",
+  "sections": [
+    {
+      "title": "Elle t’écoute sans te juger",
+      "body": [
+        "Ta façon d’accoucher, de nourrir ton bébé et de vivre cette période t’appartient. Elle t’aide à réfléchir. Elle ne choisit pas à ta place."
+      ]
+    },
+    {
+      "title": "Elle reste à sa place",
+      "body": [
+        {
+          "role": true
+        },
+        "Quand une question concerne ta santé ou celle de ton bébé, elle te le dit et te conseille d’en parler à ta sage-femme ou à ton médecin."
+      ]
+    },
+    {
+      "title": "Elle ne répond pas aux urgences",
+      "body": [
+        "Elle lit tes messages plus tard, en journée. Si quelque chose t’inquiète, n’attends pas sa réponse.",
+        {
+          "alert": true
+        }
+      ]
+    },
+    {
+      "title": "Elle garde ce que tu lui confies",
+      "body": [
+        "Ce que tu lui écris reste entre vous. Ce qui se dit dans le groupe reste dans le groupe.",
+        "Et si quelqu’un est en danger ? Ce qu’elle peut dire, et à qui : À VALIDER par un juriste."
+      ]
+    },
+    {
+      "title": "Elle est claire sur l’argent",
+      "body": [
+        "Tu connais le prix avant de payer. L’appel découverte est gratuit et ne t’engage à rien."
+      ]
+    },
+    {
+      "title": "Elle dit ce qu’elle sait et d’où ça vient",
+      "body": [
+        "Elle te dit quelles formations elle a suivies.",
+        {
+          "contents": [
+            "doulaTraining"
+          ]
+        }
+      ]
+    }
+  ]
+}
