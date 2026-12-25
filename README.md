@@ -1,7 +1,7 @@
 # YourFavoriteDoula
 
 Application web qui accompagne les femmes de la fin de grossesse aux 3 mois du bébé.
-La référence du projet est [docs/cahier-des-charges.md](docs/cahier-des-charges.md).
+La référence du projet est [docs/cahier-des-charges.md](docs/cahier-des-charges.md). Les étapes sont dans [docs/plan.md](docs/plan.md).
 
 ## Prérequis
 
@@ -54,14 +54,30 @@ Aucun e-mail ne sort de la machine : ils arrivent tous dans Mailpit, sur `http:/
 
 - **Mère :** ouvrez `http://127.0.0.1:3000/connexion`, écrivez `claire@example.com`, puis utilisez le
   code ou le lien reçu dans Mailpit. Le code et le lien marchent 10 minutes.
-- **Doula :** même chose avec `doula@example.com`. La première fois, scannez le QR code avec une
+- **Doulas :** même chose avec `doula@example.com` (Awa, Paris), `maelle@example.com` (Toronto) ou `noor@example.com` (La Réunion). La première fois, scannez le QR code avec une
   application comme Google Authenticator ou Aegis, puis gardez les 10 codes de secours.
-- **Téléphone de la doula perdu :** `pnpm mfa:reset doula@example.com`. La commande retire son application,
+- **Administrateur :** même chose avec `admin@example.com` (Sofia, Zurich). Son espace est sur `/admin`.
+- **Téléphone perdu, doula ou administrateur :** `pnpm mfa:reset doula@example.com`. La commande retire son application,
   coupe ses sessions, et la prochaine connexion redemande l'activation.
+
+Pour passer d'un compte à l'autre, utilisez une fenêtre privée par compte.
+
+### Inviter une doula
+
+1. Dans `/admin`, ouvrez **Doulas**, puis **Inviter**. Écrivez un prénom et une adresse inventée, comme `lou@example.com`.
+2. Ouvrez l'e-mail dans Mailpit, dans une fenêtre privée. Le lien marche une fois, pendant 48 heures.
+3. Activez l'application de codes, puis choisissez fuseau, jours et lien visio. Lou apparaît aussitôt sur `/reserver`.
+
+### Créer un administrateur
+
+```bash
+pnpm admin:create adresse@exemple.fr Prénom   # la seule façon d'en créer un, aussi en production
+pnpm admin:disable adresse@exemple.fr         # refusé pour le dernier administrateur actif
+```
 
 ### Essayer une réservation
 
-`pnpm db:seed` donne un agenda à `doula@example.com` : du lundi au vendredi, de 9 h à 12 h et de 14 h à 17 h, heure de Paris.
+`pnpm db:seed` donne un agenda à chaque doula. Celui d'Awa : du lundi au vendredi, de 9 h à 12 h et de 14 h à 17 h, heure de Paris.
 Réservez sur `http://127.0.0.1:3000/reserver`, puis ouvrez la confirmation dans Mailpit. Un seul appel à venir par adresse : changez
 d'e-mail pour en prendre un second.
 

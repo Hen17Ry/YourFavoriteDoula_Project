@@ -24,6 +24,7 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - `pnpm services:up` / `pnpm services:down` : démarrer / arrêter PostgreSQL, Redis et Mailpit
   (e-mails de test : http://127.0.0.1:8025)
 - `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
+- `pnpm admin:create adresse Prénom` / `pnpm admin:disable adresse` : seule façon de créer ou d'arrêter un administrateur
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm worker` : e-mails et rappels des appels, processus séparé du site ; `pnpm local` : site et worker ensemble
 - `pnpm calls:simulate` : combien d'anciens appels seraient effacés, sans rien effacer
@@ -57,7 +58,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `design/` : maquettes, chargées seulement en développement sous `/dev/design`
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
-- `docs/` : cahier des charges, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
+- `docs/` : cahier des charges, `plan.md` (numéro et contenu des étapes, fait foi), `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
   `points-juridiques.md`, `contenus-a-fournir.md` et `sources-signes-alerte.md`. Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
@@ -134,20 +135,31 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Une adresse qui a déjà un appel reçoit la même réponse à l'écran. Toute différence visible est une fuite.
 - `callRetentionDays` : la suppression automatique ne démarre qu'une fois la durée relue par un juriste.
 
+### Rôles et doulas
+
+- Il y a plusieurs doulas. Toute donnée liée à une doula porte son `doula_id`, et toute requête de doula filtre dessus.
+- Un compte, un rôle : `MOTHER`, `DOULA` ou `ADMIN`. `requireRole(event, 'DOULA')` ne laisse pas entrer un administrateur.
+- L'administrateur ne lit ni messages, ni plans, ni notes, ni dates, ni accords : son code ne nomme même pas ces tables.
+- Nouvelle route : l'ajouter à `tests/rights.ts` et au tableau de `docs/securite.md`. Un test compare les deux.
+- « Réservable » : seulement `BOOKABLE` et `listBookableDoulas()`. Confier ou couper : `reassignCall()`, `reassignClient()`, `disableDoula()`.
+- Action d'administrateur : `recordEvent()` dans la même transaction. Nombres, états et identifiants, jamais un nom ni un e-mail.
+- Un texte de doula qui part par e-mail n'accepte ni lien ni adresse (`callNoteSchema`, `firstNameSchema`).
+
 ### Limite connue
 
 - Un seul parcours par mère : une seconde grossesse n'est pas encore gérée.
 
 ### À faire dans les étapes suivantes
 
-- **Étape 6 :** attribuer les places d'un groupe dans une transaction avec verrou, pour ne jamais
+- **Étape 6A :** attribuer les places d'un groupe dans une transaction avec verrou, pour ne jamais
   dépasser la capacité.
-- **Étape 6 :** supprimer un compte pendant un paiement en trois fois ne doit pas laisser Stripe
+- **Étape 6B :** supprimer un compte pendant un paiement en trois fois ne doit pas laisser Stripe
   continuer sans traitement prévu. Règle à définir, à écrire dans `settlePendingInstallments()`.
-- **Étape 6 :** la somme des paiements doit être égale au total de la commande, et un remboursement ne
+- **Étape 6B :** la somme des paiements doit être égale au total de la commande, et un remboursement ne
   peut pas dépasser le montant payé.
 - **Étape 8 :** remettre un rendez-vous annulé en « prévu » doit revérifier les rendez-vous réservables et
   les conflits d'horaire, comme une nouvelle réservation.
+- **Étape 8 :** une nouvelle doula ne lit jamais les anciens messages sans l'accord de la mère : filtrer sur `messages.doula_id`.
 - **Étape 8 :** les rendez-vous des clientes utilisent `getFreeSlots()` et les mêmes rappels (`call_notices` est lié aux appels : à élargir).
 
 ## Règles permanentes

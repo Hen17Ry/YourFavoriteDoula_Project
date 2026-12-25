@@ -152,6 +152,10 @@ plain('session de doula volée : rien ne part chez une mère avec une adresse pi
     expect((await client.send('PUT', '/api/account/profile', { firstName, locale: 'FR', country: 'FR', timezone: 'Europe/Paris' })).status, firstName).toBe(400)
   }
   expect((await db.discoveryCall.findUniqueOrThrow({ where: { id: call.id } })).status).toBe('BOOKED')
+  // L'installation pose aussi un lien : même exigence
+  await db.doulaCalendar.update({ where: { doulaId: user.id }, data: { readyAt: null } })
+  const setup = { timezone: 'Europe/Paris', hours: [{ weekday: 1, startMinute: 540, endMinute: 720 }], meetingUrl: 'https://piege.example.com' }
+  expect((await client.send('POST', '/api/doula/setup', setup)).data.data).toEqual({ code: 'recent-login' })
   // Une phrase ordinaire passe
   expect((await client.send('POST', '/api/doula/calls/cancel', { id: call.id, note: 'Je suis malade. Demain à 14.30, ça te va ?' })).status).toBe(200)
 })

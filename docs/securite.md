@@ -14,23 +14,23 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 6 (paiement), 8 (rendez-vous). Les autres sont
-nommées par leur sujet, car leur numéro n'est pas fixé.
+Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A et 6B (vente, puis paiement), 8 (rendez-vous).
+La liste complète est dans [plan.md](plan.md).
 
 ## 1. Les dix risques
 
 | Risque | Pour ce projet | Règle | Test qui le prouve | Étape | État |
 | --- | --- | --- | --- | --- | --- |
-| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle, « Mon compte » et appels : testé entre deux mères et entre deux doulas. Plans, notes et messages : à faire, ils n'ont pas encore de route |
+| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts`, `tests/e2e/rights.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle, « Mon compte » et appels : testé entre deux mères et entre deux doulas. Plans, notes et messages : à faire, ils n'ont pas encore de route |
 | **A02** Mauvaise configuration | Page d'erreur bavarde, maquettes en ligne, base ouverte sur Internet | En-têtes sur chaque réponse, rien d'inutile en production, base et Redis en local seulement | `tests/e2e/security.spec.ts` | 3A, puis mise en ligne | En-têtes, erreurs et maquettes : fait. Serveur : à faire |
 | **A03** Chaîne d'approvisionnement | Un paquet npm piégé ou vulnérable | Versions fixées, `pnpm-lock.yaml` dans Git, scripts d'installation bloqués sauf liste, audit | `pnpm audit:deps` | 3A, puis chaque étape | Commande : faite. Automatisation : à faire |
 | **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | HSTS dans `security.spec.ts`, empreintes et chiffrement dans `tests/db/` | 3A, 3E, mise en ligne | HSTS, jetons et secret TOTP : testé. TLS et sauvegardes : à faire |
 | **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion, « Mon compte » et réservation : testé. Autres formulaires : à faire |
 | **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts`, `tests/db/calls.spec.ts` | 2, 5, 6, 8 | Solde, chevauchements et réservation d'un appel : testé. Places et paiement : à faire |
 | **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 10 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
-| **A08** Intégrité des logiciels et des données | Faux message Stripe qui ouvre un accès | Signature vérifiée sur le corps brut, un événement traité une seule fois | Signature fausse, événement rejoué | 6 | À faire |
+| **A08** Intégrité des logiciels et des données | Faux message Stripe qui ouvre un accès | Signature vérifiée sur le corps brut, un événement traité une seule fois | Signature fausse, événement rejoué | 6B | À faire |
 | **A09** Journalisation et alertes | Une attaque passe inaperçue, ou un journal révèle une donnée de santé | Événements de sécurité journalisés sans donnée personnelle, alerte sur les répétitions | `tests/unit/safe-error.spec.ts`, `tests/e2e/outage.api.spec.ts` | 3A, 3E, mise en ligne | Erreurs et événements : testé. Alertes et conservation : à faire |
-| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6 | Erreurs, taille, panne de Redis et de l'e-mail : testé. Paiement : à faire |
+| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6B | Erreurs, taille, panne de Redis et de l'e-mail : testé. Paiement : à faire |
 
 ## 2. Règles précises
 
@@ -140,7 +140,7 @@ Fiche : Multifactor Authentication. Code : `server/utils/two-factor.ts`.
 - Dix codes de secours, montrés une fois, gardés sous forme d'empreintes `scrypt`.
 - Téléphone perdu et plus de codes : `pnpm mfa:reset adresse`, sur le serveur. Aucune route web ne le fait.
   Vérifier l'identité de la personne par un autre moyen que l'e-mail avant de lancer cette commande.
-- **La première activation ne dépend que de la boîte e-mail.** Créer le compte de la doula et activer son
+- **La première activation ne dépend que de la boîte e-mail.** Inviter la doula quand elle est disponible, et activer son
   application dans la foulée. Même chose après une réinitialisation.
 
 ### « Mon compte »
@@ -257,11 +257,32 @@ Code : `server/utils/calls.ts`, `slots.ts`, `call-link.ts`, `call-notices.ts`, `
 | --- | --- |
 | Réservations par adresse IP | 10 par heure |
 | Réservations par e-mail | 6 en 24 heures |
-| Réservations pour tout le site | 12 en 24 heures, annulées comprises. La doula est prévenue par e-mail |
-| Heures bloquées par des leurres | 12 à la fois |
+| Réservations par doula | 12 en 24 heures, annulées comprises. La doula est prévenue par e-mail |
+| Heures bloquées par des leurres | 12 à la fois, par doula |
 | Lecture des heures libres, par IP | 240 par heure |
 | Ouverture d'un lien personnel, par IP | 60 par heure |
 | Déplacements d'un même appel | 6 en 24 heures |
+
+### Administrateur et doulas
+Fiches : Authorization, Multifactor Authentication, Logging. Code : `server/api/admin/`, `server/utils/doulas.ts`, `departure.ts`, `cohorts.ts`,
+`journal.ts`, `accounts.ts`.
+
+- **Créer un administrateur :** `pnpm admin:create adresse Prénom`, sur le serveur. Aucune route web ne crée un administrateur ni ne change un rôle.
+- **Dernier administrateur :** la base refuse de désactiver, d'effacer ou de changer le dernier compte actif (déclencheur `last_active_admin`).
+- **Ce qu'il ne lit pas :** `tests/unit/rights.spec.ts` refuse que le code de l'administration nomme les tables des messages, plans, notes, dates et
+  accords. `rights.api.spec.ts` cherche en plus des textes témoins dans chacune de ses pages et de ses réponses. Il ne reçoit ni
+  l'e-mail ni le numéro des mères.
+- **Invitation :** jeton de 32 octets après `#`, 48 heures, un seul usage, empreinte seule en base. Un nouveau lien annule l'ancien. Ouvrir la page
+  ne consomme rien. La session ouverte s'arrête à la double authentification.
+- **Adresse déjà connue :** refusée. L'administrateur l'apprend ; il est déjà vérifié, et limité à 20 invitations par heure.
+- **Réservable :** état actif, installation terminée et lien visio. Une seule règle, `BOOKABLE`, relue sous verrou au moment de réserver.
+- **Téléphone perdu d'une doula :** vérification de moins de 10 minutes **et** nouveau code de l'administrateur. Sessions coupées, doula prévenue.
+  Pour un administrateur : `pnpm mfa:reset`, sur le serveur seulement.
+- **Arrêter un accès :** vérification récente. Tout se fait dans une transaction : si une doula choisie n'est plus libre, rien ne change. L'état est
+  relu à chaque requête, donc l'accès tombe même si Redis est en panne.
+- **Vérification récente aussi pour :** inviter, changer une offre ou un réglage, et changer le lien visio d'une doula.
+- **Journal :** écrit dans la même transaction que l'action. Identifiants, nombres et états ; ni nom, ni e-mail, ni donnée de santé. Un déclencheur
+  de la base refuse toute modification et tout effacement.
 
 ### Limites de requêtes
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
@@ -361,8 +382,8 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | --- | --- | --- |
 | V1.2.1, V1.2.2, V3.2.2 | Textes et adresses échappés | Testé sur les pages publiques. Aucune ne montre encore un texte écrit par une cliente |
 | V1.3.1 | Nettoyage du HTML des articles, s'il y en a | À faire avec les articles (étape 10) |
-| V2.1.1, V2.2.1, V2.2.2 | Validation écrite et faite par le serveur | Sans objet à l'étape 4 : aucun formulaire public ajouté. À faire à l'étape 5 |
-| V2.4.1 | Protection contre les robots | À faire à l'étape 5, avec la réservation |
+| V2.1.1, V2.2.1, V2.2.2 | Validation écrite et faite par le serveur | Sans objet à l'étape 4. Testé à l'étape 5 |
+| V2.4.1 | Protection contre les robots | Testé à l'étape 5, avec la réservation |
 | V3.7.2 | Redirections vers des adresses connues seulement | Testé pour la connexion ; les pages publiques ne redirigent pas |
 | V13.4.2 | Rien de réservé au développement en production | Testé : maquettes absentes, 3D absente des autres pages |
 
@@ -405,7 +426,7 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V15.3.1, V15.3.3 | Champs renvoyés et acceptés | À faire |
 | V5.4.2 | Nom des fichiers PDF exportés | À faire |
 
-### Paiement (6)
+### Vente et paiement (6A, 6B)
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
@@ -424,6 +445,19 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V8.2.1, V8.2.2 | Seule la doula de l'appel le voit et le change | Testé entre deux doulas |
 | V14.2.1 | Aucun jeton dans une adresse envoyée au serveur | Testé dans les journaux |
 | V14.2.4 | Effacement des anciens appels | Testé, mais désactivé tant que la durée n'est pas relue par un juriste |
+
+### Administrateur et doulas (5B)
+
+| Exigences | Sujet | État |
+| --- | --- | --- |
+| V8.1.1, V8.1.2 | Règles d'accès écrites | Tableau des droits, comparé au code par un test |
+| V8.2.1, V8.2.2 | Droits par fonction et par donnée | Testé : chaque case du tableau, chaque page, identifiants devinés |
+| V1.1.1 | Texte ramené à sa forme simple avant le contrôle | Testé pour le mot d'annulation : `tests/unit/note.spec.ts` |
+| V8.3.1 | Droits vérifiés par le serveur | Testé |
+| V8.3.2 | Un droit retiré l'est tout de suite | Testé : doula désactivée pendant sa session et pendant une réservation |
+| V6.4.4 | Remplacer un second facteur perdu | Testé. L'identité de la doula se vérifie hors du site : **règle à appliquer par l'administrateur** |
+| V2.3.3 | Tout ou rien | Testé : `tests/db/several-doulas.spec.ts`, `tests/db/doulas.spec.ts` |
+| V16.2.1, V16.4.2 | Qui, quoi, quand ; journal non modifiable | Testé pour l'application. Qui a le mot de passe de la base peut retirer le déclencheur |
 
 ### Rendez-vous (8)
 
@@ -470,7 +504,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Le type d'appareil vient du navigateur, qui peut mentir. Il aide à se repérer, il ne prouve rien.
 - Le fichier exporté n'est plus protégé une fois téléchargé. L'écran le dit.
 - Supprimer un compte pendant un paiement en trois fois : l'endroit est prévu
-  (`settlePendingInstallments()` dans `accounts.ts`), la règle reste à décider avant l'étape 6.
+  (`settlePendingInstallments()` dans `accounts.ts`), la règle reste à décider avant l'étape 6B.
 - Un inconnu peut faire partir des e-mails vers l'adresse d'une cliente, environ 6 par heure.
 - Il peut aussi rendre les codes d'une mère inutilisables pour la journée. Le lien marche toujours.
 - Qui contrôle la boîte e-mail de la doula ne peut pas entrer, mais peut bloquer ses essais de double
@@ -486,7 +520,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
   verrait les jetons.
 - Durées comparées sur la machine locale, avec 100 comptes. Pas de mesure sur le vrai réseau.
 
-- **Un robot décidé peut fermer les réservations pour la journée** : 12 demandes suffisent, avec plusieurs adresses IP. La doula est prévenue
+- **Un robot décidé peut fermer les réservations pour la journée** : 12 demandes par doula suffisent, avec plusieurs adresses IP. La doula est prévenue
   et peut annuler les faux appels. Sans CAPTCHA ni confirmation de l'e-mail, il n'y a pas de meilleure réponse.
 - Un inconnu peut réserver avec l'e-mail d'une autre personne. Elle reçoit la confirmation et peut annuler, mais ne pourra pas prendre un
   second appel d'ici là. Au plus, 6 e-mails par jour partent vers elle.
@@ -498,6 +532,16 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Le nom de l'expéditeur, « YourFavoriteDoula », se voit dans la boîte e-mail, même si l'objet reste neutre.
 - Qui reçoit le lien personnel, même transféré par erreur, peut déplacer ou annuler l'appel.
 
+- **Compte de doula volé, session et application de codes comprises :** l'intrus lit le prénom, l'e-mail et le numéro de ses mères, annule ses appels
+  et change son lien visio. Le journal montre le changement de lien. Réponse : arrêter l'accès, pas seulement réinitialiser les codes. Avec la boîte
+  e-mail de la doula, il pourrait activer une nouvelle application après une réinitialisation.
+- Un administrateur malhonnête ne lit rien d'intime dans l'application. Mais il peut inviter une complice et lui confier des clientes : le journal le
+  montre, rien ne l'empêche. À partir de l'étape 8, les anciens messages resteront fermés sans l'accord de la mère.
+- L'administrateur voit qu'une adresse a déjà un compte quand il l'invite.
+- Le journal n'est pas une preuve face à quelqu'un qui contrôle le serveur.
+- Les prénoms des doulas réservables sont publics, et on peut déduire leurs heures occupées des heures manquantes.
+- Le mot d'annulation refuse les adresses, mais pas un numéro de téléphone écrit en chiffres.
+
 ### À réexaminer à l'étape 12
 
 - Les leurres de la réservation : peut-on cacher qu'une adresse a déjà un appel, sans qu'un robot puisse fermer l'agenda ? Piste : ne garder
@@ -505,7 +549,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 
 ### Autres limites
 
-- Les pages publiques et la connexion sont testées dans Chromium, Firefox et WebKit, le moteur de Safari, à chaque étape. WebKit sous
+- Les pages publiques, la connexion, la réservation, l'invitation et l'administration sont testées dans Chromium, Firefox et WebKit, le moteur de Safari, à chaque étape. WebKit sous
   Linux n'est pas Safari : rien n'a été essayé sur un vrai iPhone. L'essai d'injection de script n'est joué que dans Chromium.
 - Safari refuse les cookies `Secure` en http, même en local : il ne peut pas se connecter sur `http://127.0.0.1:3000`. Les cookies ne
   changent pas pour autant.
@@ -523,8 +567,8 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 
 ## 5. Attaques essayées
 
-Le 25 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
-`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `outage.api.spec.ts`) et `pnpm test`
+Les 25 et 26 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
+`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`) et `pnpm test`
 (`tests/db/`). C'est la relecture de la personne qui a écrit le code, pas un audit extérieur.
 
 | Attaque | Résultat | Correction |
@@ -577,7 +621,7 @@ Le 25 décembre 2026, sur la version de production construite en local. Les essa
 | Garder un ancien lien d'appel dans une boîte e-mail quittée | **Trouvé en relisant :** il marchait encore après le changement d'adresse | Liens effacés, un lien neuf part à la nouvelle adresse |
 | Changer d'e-mail alors qu'un appel a été pris avec une autre adresse | **Trouvé en relisant, mineur :** cet appel passait aussi à la nouvelle adresse | Seuls les appels pris avec l'ancienne adresse du compte suivent |
 | Changer l'heure dans la requête : décalée, passée, trop proche, trop loin, hors horaires | 409, rien n'est écrit | Aucune |
-| Ajouter `doulaId`, `userId`, `status` ou un message, mettre une adresse de site dans le prénom | 400 | Aucune |
+| Ajouter `role`, `userId`, `status` ou un message, mettre une adresse de site dans le prénom | 400 | Aucune |
 | Cinq personnes sur la même heure, au même moment | Une seule réussit | Aucune |
 | Robot : même IP, même e-mail, puis tout changé à chaque fois | Bloqué après la limite ; au plus 12 appels, et la doula est prévenue | Aucune |
 | Lien d'une autre, inconnu, réutilisé, après l'appel, ou jeton dans l'adresse | Refusé ; chaque lien ne touche que son appel | Aucune |
@@ -585,6 +629,22 @@ Le 25 décembre 2026, sur la version de production construite en local. Les essa
 | Lien visio en http ou `javascript:` | 400 | Aucune |
 | Chercher prénom, e-mail, numéro ou jeton dans le journal | Rien trouvé | Aucune |
 | Arrêter le processus d'envoi, vider Redis, lancer deux processus | Chaque message part une fois ; aucun après une annulation | Aucune |
+| **Administrateur et plusieurs doulas (5B)** | | |
+| Compte de doula volé : changer le lien visio, envoyé ensuite aux mères | **Trouvé en relisant :** une simple session suffisait | Vérification récente demandée, à l'installation aussi, et ligne au journal |
+| Compte de doula volé : écrire « www.piege.fr » dans le mot d'annulation | **Trouvé en relisant :** le texte partait tel quel par e-mail | Adresses et liens refusés, points et lettres Unicode ressemblants compris |
+| Compte de doula volé : prendre « piege.fr » comme prénom, désormais public | **Trouvé en relisant :** accepté | Même règle que pour les réservations : ni chiffre, ni point |
+| Voir, annuler ou noter l'appel, le groupe ou la cliente d'une autre doula, par la page, l'API ou un identifiant deviné | 404, réponse identique à celle d'un identifiant inventé | Aucune |
+| Appeler les actions d'administrateur comme mère ou comme doula, avec de vrais identifiants | 403 | Aucune |
+| Lire messages, plans, notes et dates comme administrateur, sur toutes ses pages et routes | Rien trouvé | Aucune |
+| Ajouter `role`, `staffStatus` ou `id` à une requête | 400, rien n'est écrit | Aucune |
+| Invitation expirée, réutilisée, remplacée, ou jeton inventé | Même refus | Aucune |
+| Inviter une mère, une doula active ou un administrateur | Refusé, aucun e-mail | Aucune |
+| Inviter ou réinitialiser depuis une session de plus de 10 minutes | 403 | Aucune |
+| Réinitialiser le second facteur d'un autre administrateur ou d'une mère | 404 | Aucune |
+| Continuer à travailler après la désactivation, ou se reconnecter | 401 ; aucun lien ne part | Aucune |
+| Réserver auprès d'une doula arrêtée pendant que la page est ouverte | Une autre doula est proposée, rien n'est réservé sans accord | Aucune |
+| Désactiver ou effacer le dernier administrateur, même en base | Refusé | Aucune |
+| Modifier ou effacer une ligne du journal en base | Refusé | Aucune |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

@@ -103,7 +103,7 @@ Ces choix donnent un rendu généré automatiquement :
 
 - **Une action principale par écran.** La mère voit d'abord ce qui compte aujourd'hui, pas des
   statistiques.
-- Navigation de quatre entrées au plus, en bas de l'écran sur mobile, utilisable d'une main.
+- Navigation de quatre entrées au plus, en bas de l'écran sur mobile, utilisable d'une main. Au-delà : trois liens, puis « Plus ».
 - Le lien « Signes d'alerte » est présent sur chaque écran.
 - Zones tactiles de 44 pixels au minimum. Texte de 17 pixels au minimum, sauf étiquettes de navigation.
 - L'ordre à l'écran, l'ordre de lecture et l'ordre du clavier sont les mêmes.
@@ -203,15 +203,20 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 - `BookingSlotPicker.vue` : les jours sont des fenêtres, les heures des boutons larges, rangés par moment de la journée. « 3 h » seul se lit parfois 15 h.
 - Le fuseau est toujours écrit avec sa ville et l'heure qu'il y est. On ne parle jamais de l'heure de la doula à la mère.
+- **Plusieurs doulas :** la mère choisit d'abord l'heure. « Avec Noor. » s'écrit avant la confirmation. « Choisir ma doula » n'apparaît qu'à partir de deux, et reste replié. Une autre doula est toujours proposée, jamais imposée : le bouton dit son prénom. Avec une seule doula, rien de tout cela ne s'affiche.
 - Le bouton répète le jour et l'heure choisis. Une heure prise entre-temps ne vide aucun champ.
 - Ouvrir le lien personnel ne change rien : déplacer et annuler demandent un second geste.
 
 ## Espace connecté
 
-- `SpaceShell.vue` : le cadre commun. Navigation en bas sur téléphone, à gauche sur ordinateur, quatre entrées
-  au plus. Un lien n'y entre que quand sa page existe.
+- `SpaceShell.vue` : le cadre commun. Navigation en bas sur téléphone, à gauche sur ordinateur. Sur téléphone, au-delà de
+  quatre liens, les trois premiers et « Plus » ; `Échap` le ferme. Un lien n'y entre que quand sa page existe.
 - `components/account/` : « Mon compte » est une façade de quatre fenêtres. Chaque ligne montre ce qui est
   enregistré ; un seul formulaire s'ouvre à la fois.
 - Ce qui est écrit n'est jamais perdu : ni panne, ni session terminée, ni vérification d'identité ne vide un champ.
 - Grossesse et bébé : mots neutres, aucune félicitation, aucune image de bébé. La situation a pu changer.
 - Espace doula : « Mes appels » et « Mes disponibilités » reprennent les fenêtres de « Mon compte ». Un conflit d'horaire est signalé, jamais réglé tout seul.
+- **Espace administrateur** (`components/admin/`) : pensé d'abord pour l'ordinateur, sur les mêmes fenêtres. L'accueil dit ce qui demande une action, puis six nombres. Aucun graphique. Une ligne s'ouvre à la fois.
+- Arrêter l'accès d'une doula : tout ce qu'elle laisse est montré, une autre doula est déjà proposée, et rien ne change avant le dernier bouton.
+- Place prévue dans la navigation : « Ventes » entre « Groupes » et « Offres » (étape 6A), « Contenus » avant « Réglages » (étape 10). Rien n'est affiché d'ici là.
+- Une doula se nomme par son prénom. On écrit « ta doula » à une mère, jamais « la doula » comme s'il n'y en avait qu'une.

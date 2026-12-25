@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { db } from '../db/factories'
-import { Client, dropMails, loginDoula, readMail, totpNow, unknownEmail } from './client'
+import { age, Client, dropMails, forgetLastTotp, loginDoula, readMail, totpNow, unknownEmail } from './client'
 import { test } from './agenda'
 import { checkScreen } from './screen'
 import { expect } from './test'
@@ -18,7 +18,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 test('de l\'e-mail au premier créneau : invitation, double authentification, installation', async ({ page, doula }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  page.on('console', message => message.type() === 'error' && errors.push(`${new URL(page.url()).pathname} : ${message.text()}`))
+  page.on('console', message => message.type() === 'error' && !/status of 403/.test(message.text()) && errors.push(`${new URL(page.url()).pathname} : ${message.text()}`))
   await db.doulaCalendar.update({ where: { doulaId: doula.id }, data: { meetingUrl: null } })
   const { client } = await loginDoula('ADMIN')
   const email = unknownEmail()
@@ -61,6 +61,11 @@ test('de l\'e-mail au premier créneau : invitation, double authentification, in
   await check(page, '02-installation')
   expect((await new Client().send('GET', '/api/calls/slots')).data.doulas).toEqual([])
   await page.getByLabel(s.url).fill('https://visio.example.com/maelle')
+  // Elle a pris son temps : le code est redemandé, et rien n'est à réécrire
+  await age((await page.context().cookies()).find(({ name }) => name === '__Host-session')!.value)
+  await forgetLastTotp((await db.user.findUniqueOrThrow({ where: { email } })).id)
+  await page.keyboard.press('Enter')
+  await page.getByRole('dialog').getByLabel(fr.auth.verify.label).fill(totpNow(secret))
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL('/doula')
   await expect(page.getByRole('heading', { level: 1, name: 'Bonjour Maëlle' })).toBeVisible()

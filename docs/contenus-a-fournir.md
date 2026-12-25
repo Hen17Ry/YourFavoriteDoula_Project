@@ -63,7 +63,7 @@ relecture a eu lieu. `reviewedBy` n’est affiché que sur les pages légales et
 
 | Contenu | Clé | État | Qui relit | Format attendu |
 | --- | --- | --- | --- | --- |
-| Adresse e-mail de contact | `contactEmail` | À écrire | cliente | "bonjour@votre-domaine.fr" : une vraie boîte, lue par quelqu’un |
+| Adresse e-mail de contact | `contactEmail` | À écrire | cliente | "bonjour@votre-domaine.fr" : une vraie boîte, lue par quelqu’un. L’adresse écrite dans les réglages de l’administrateur passe avant |
 | Nom de l’entreprise ou de la personne qui édite le site | `publisherName` | À écrire | cliente | "[Raison sociale]" ou "[Prénom Nom], entreprise individuelle" |
 | Forme juridique | `publisherStatus` | À écrire | cliente | "SASU au capital de … €" ou "Entreprise individuelle" |
 | Adresse postale | `publisherAddress` | À écrire | cliente | "[Numéro et rue], [code postal] [ville], [pays]" |

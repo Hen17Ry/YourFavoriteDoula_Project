@@ -31,7 +31,9 @@ const describe = (range: typeof old[number]) => `${t(`doula.hours.days.${range.w
 
 const errors = reactive({ hours: '', url: '' })
 const link = useTemplateRef('link'), first = useTemplateRef('first')
-const { pending, problem, minutes, send } = useAuthRequest()
+// Après dix minutes sur cette page, le code est redemandé, puis l'envoi repart tout seul
+const check = useTemplateRef('check')
+const { pending, problem, minutes, send } = useAuthRequest(() => check.value!.ask())
 async function submit() {
   errors.hours = !hours.value.length ? t('doula.setup.daysError') : weeklyHoursSchema.safeParse(hours.value).success ? '' : t('doula.hours.rangeError')
   errors.url = meetingUrlSchema.safeParse(url.value).success ? '' : t('doula.hours.linkError')
@@ -165,6 +167,7 @@ async function submit() {
         {{ pending ? t('account.saving') : t('doula.setup.submit') }}
       </button>
     </form>
+    <AccountIdentity ref="check" />
   </SpaceShell>
 </template>
 

@@ -45,7 +45,7 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 ## Données ajoutées par l'appel découverte (étape 5)
 
 - **Appel :** prénom, e-mail, façon de s'appeler, numéro si l'appel est par téléphone, fuseau horaire, date, heure et état
-  (prévu, annulé, fait, absente). Aucune question de santé, aucun champ libre pour la mère. Seule la doula les voit.
+  (prévu, annulé, fait, absente). Aucune question de santé, aucun champ libre pour la mère. La doula de l'appel les voit. L'administrateur ne voit que le prénom, l'heure et l'état.
 - **Messages :** type et date de chaque e-mail. Le mot de la doula, écrit en annulant, est effacé de la base une fois envoyé.
 - **Lien personnel :** seule l'empreinte du jeton est gardée. Il ne marche plus après l'appel.
 - **Redis :** empreinte de l'e-mail et de l'adresse IP pour les limites, 25 heures au plus ; heures déjà bloquées, sans nom ni e-mail.
@@ -53,8 +53,21 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Compte :** l'export contient les appels pris avec la même adresse. Supprimer le compte les efface ; un appel à venir est annulé
   et la doula est prévenue.
 - **Suppression automatique :** proposée à **365 jours, À VALIDER par un juriste**. Elle reste **désactivée** tant que `callRetentionDays`, dans
-  `i18n/contenus/fr.json`, n'a pas de relecture notée. Elle ne touche que les appels terminés ou annulés dont l'adresse n'appartient à
+  `i18n/contenus/fr.json` ou dans les réglages de l'administrateur, n'a pas de relecture notée. Elle ne touche que les appels terminés ou annulés dont l'adresse n'appartient à
   aucun compte. `pnpm calls:simulate` dit combien d'appels seraient effacés, sans rien effacer.
+
+## Données ajoutées par l'administration (étape 5B)
+
+- **Doula :** état (invitée, active, désactivée). Invitation : empreinte du jeton et date de fin, effacée dès l'usage. Une invitation annulée
+  efface le compte s'il n'a jamais servi.
+- **Doula désactivée :** son compte, ses appels passés et ses messages restent, pour l'historique.
+- **Journal de l'administration :** identifiant interne de la personne, action, date, nombres et états. Ni nom, ni e-mail, ni donnée de santé. Il ne
+  s'efface pas depuis l'application. **Durée À VALIDER.**
+- **Réglages :** adresse de contact, délais, durée de conservation, nom et date de relecture du juriste. Remplir ces deux derniers champs
+  démarre la suppression automatique des anciens appels.
+- **Message « ta doula a changé » :** identifiants de la mère et de sa nouvelle doula, dates d'envoi. Effacé avec le compte de la mère.
+- **Visible par l'administrateur :** prénom, heure et état des appels ; prénom et offre des clientes à confier. Ni e-mail, ni numéro, ni date de grossesse.
+- **Changement de doula :** la nouvelle doula voit le prénom, le fuseau et les rendez-vous à venir. Jamais les anciens messages sans l'accord de la mère.
 
 ## Questions à poser
 
@@ -73,3 +86,7 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 12. L'export doit-il aussi contenir les identifiants Stripe et les lignes du journal ?
 13. Après un retrait d'accord, peut-on garder les plans, notes et messages déjà écrits, qui peuvent parler de santé ?
 14. Un appel découverte chez une doula peut laisser deviner une grossesse. Le prénom, l'e-mail et la date sont-ils des données de santé ?
+15. Combien de temps garder le journal de l'administration et le compte d'une doula partie ?
+16. Quel contrat lie l'entreprise à chaque doula pour les données des mères : salariée, sous-traitante ou responsable conjointe ?
+17. Si l'entreprise est en Suisse : quelles règles suisses et européennes s'appliquent, et faut-il un représentant dans l'Union européenne ?
+18. Peut-on confier une cliente à une autre doula sans lui demander son accord d'abord, en la prévenant par e-mail ?
