@@ -2,6 +2,9 @@
 .dev-design { min-height: 100dvh; font-family: var(--texte); color: var(--encre); background: var(--fond); font-size: 1.0625rem; line-height: 1.55; overflow-wrap: break-word; }
 .dev-design :is(h1, h2, h3) { font-family: var(--titre); text-wrap: balance; }
 .dev-design :is(p, h1, h2, h3, ul) { margin: 0; }
+/* 65 caractères au plus par ligne */
+.dev-design :is(p, dd, li) { max-width: 36em; }
+.dev-design :is(li:has(> *), nav li) { max-width: none; }
 .dev-design ul { list-style: none; padding: 0; }
 .dev-design :is(a, button, input):focus-visible { outline: 3px solid var(--focus, var(--encre)); outline-offset: 3px; }
 .dev-design :is(a, button) { min-height: 2.75rem; }

@@ -8,6 +8,9 @@ defineSlots<{ suite?: () => unknown }>()
 const { t } = useI18n()
 const scene = SCENES[numero - 1]!
 const debut = DEBUTS[numero - 1]!
+/** Messages, par scène et par temps : reçu, jamais envoyé, le sien, la réponse. */
+const bulles: Partial<Record<typeof scene.id, string[]>> = { chambre: ['recue', 'jamais'], message: ['envoyee'], aube: ['reponse'] }
+const suites: Partial<Record<typeof scene.id, string>> = { nuit: '3', autres: 'suite' }
 const premiere = SCENES[numero - 2]?.bloc !== scene.bloc
 </script>
 
@@ -16,6 +19,7 @@ const premiere = SCENES[numero - 2]?.bloc !== scene.bloc
     class="recit-scene"
     :class="[`scene-${scene.id}`, { premiere }]"
     :style="{ '--duree': scene.duree }"
+    :data-ciel="scene.bloc === 0 ? 'nuit' : 'aube'"
   >
     <picture>
       <source
@@ -47,24 +51,27 @@ const premiere = SCENES[numero - 2]?.bloc !== scene.bloc
           :is="i ? 'p' : titre"
           class="recit-titre"
         >
-          <template v-if="numero === 1">
-            <span>{{ t('design.recit.nuit.1') }}</span> <span>{{ t('design.recit.nuit.2') }}</span> <span>{{ t('design.recit.nuit.3') }}</span>
+          <template v-if="scene.id === 'nuit'">
+            <span>{{ t('design.recit.nuit.1') }}</span> <span>{{ t('design.recit.nuit.2') }}</span>
           </template>
           <template v-else>
             {{ t(`design.recit.${scene.id}.${i + 1}`) }}
           </template>
         </component>
+        <!-- Un vrai message, dans l'ordre où elle le lit -->
         <p
-          v-if="scene.id === 'autres' || scene.id === 'aube' || scene.id === 'matin'"
-          class="recit-suite"
+          v-if="bulles[scene.id]?.[i]"
+          class="bulle"
+          :class="bulles[scene.id]![i]"
         >
-          {{ t(`design.recit.${scene.id}.2`) }}
+          {{ t(`design.recit.${scene.id}.bulle${i + 1}`) }}
+          <small v-if="scene.id === 'message'">{{ t('design.recit.message.heure1') }}</small>
         </p>
         <p
-          v-if="scene.id === 'reponse' && i"
-          class="recit-note"
+          v-if="suites[scene.id]"
+          class="recit-suite"
         >
-          {{ t('design.recit.reponse.note') }}
+          {{ t(`design.recit.${scene.id}.${suites[scene.id]}`) }}
         </p>
         <slot name="suite" />
       </div>
@@ -78,21 +85,20 @@ const premiere = SCENES[numero - 2]?.bloc !== scene.bloc
 .recit-scene > * { grid-area: 1 / 1; min-width: 0; }
 picture { position: relative; z-index: 0; height: 100svh; overflow: clip; }
 picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.cadre { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: end; align-items: start; gap: .5rem; height: 100svh; padding: 5.5rem 1.25rem 1.5rem; }
-.temps { --fond-texte: var(--craie); max-width: 34rem; padding: .875rem 1.125rem; background: var(--fond-texte); }
-.recit-titre { font-family: var(--titre); font-weight: 600; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
-.recit-titre span { display: block; }
-.recit-suite { margin-top: .75rem; font-size: 1.125rem; font-weight: 500; }
-.recit-note { margin-top: .75rem; font-size: 1rem; }
-
-/* L'ouverture : dans le ciel, sans fond, avant comme après l'arrivée de la 3D. */
-.scene-nuit .cadre { justify-content: start; }
-.scene-nuit .temps { max-width: 30rem; padding: 0; background: none; }
-.scene-nuit .recit-titre { font-size: clamp(2.375rem, 1.2rem + 4.4vw, 5rem); line-height: 1.02; }
+.cadre { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: start; align-items: start; gap: 2rem; height: 100svh; padding: 5.75rem 1.25rem 1.5rem; }
+/* Aucun fond derrière les mots : l'image leur garde une zone calme, voir `BRUMES` dans decoupage.ts. */
+.temps { max-width: 34rem; }
+.recit-titre { font-family: var(--titre); font-weight: 600; font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem); letter-spacing: -.02em; line-height: 1.08; text-wrap: balance; }
+.recit-titre span { display: block; text-wrap: nowrap; }
+.recit-suite { margin-top: .875rem; font-size: clamp(1.1875rem, 1rem + .7vw, 1.5rem); font-weight: 500; line-height: 1.35; text-wrap: balance; }
+.bulle { margin-top: 1rem; font-size: clamp(1.1875rem, 1rem + .7vw, 1.5rem); }
+.scene-nuit .temps { max-width: 29rem; }
+.scene-nuit .recit-titre { font-size: clamp(2.375rem, 1.5rem + 3vw, 4.25rem); line-height: 1.02; }
+.scene-matin .temps { max-width: 28rem; }
 
 @media (min-aspect-ratio: 19/20) {
-  .cadre { padding: 6rem 3rem 3rem; }
-  .scene-nuit .cadre { justify-content: center; padding-bottom: 5rem; }
+  .cadre { justify-content: center; padding: 6.5rem 3.5rem 3rem; }
+  .scene-nuit .cadre { padding-bottom: 4rem; }
 }
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
@@ -102,24 +108,12 @@ picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
   picture, .cadre { position: sticky; top: 0; }
   .cadre :deep(a) { pointer-events: auto; }
   .en-scene picture { visibility: hidden; }
-  .en-scene .cadre { display: grid; grid-template: 100% / 100%; place-content: stretch; }
-  .en-scene .temps { grid-area: 1 / 1; align-self: start; justify-self: start; max-width: 100%; }
-  .en-scene .scene-nuit .temps { padding: 0; }
-  .en-scene .recit-titre { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem); max-width: 12em; }
-  .en-scene .scene-nuit .temps { max-width: 30rem; }
-  /* La question reste seule, en grand, à même le mur. */
-  .en-scene .scene-chambre .temps-3 { padding: 0; background: none; }
-  .en-scene .scene-chambre .temps-3 .recit-titre { font-size: clamp(3.5rem, 8vw, 8rem); }
-  .en-scene .scene-nuit .recit-titre { font-size: clamp(2.375rem, 1.2rem + 4.4vw, 5rem); max-width: none; }
+  .en-scene .cadre { display: grid; grid-template: 100% / 100%; place-content: stretch; gap: 0; }
+  .en-scene .temps { grid-area: 1 / 1; align-self: start; justify-self: start; }
 }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-aspect-ratio: 19/20) {
-  .en-scene .temps { align-self: end; max-width: 40rem; padding: 1.5rem 2rem 1.625rem; }
-  .en-scene .scene-nuit .temps { align-self: center; }
-  /* Les textes changent de place avec le regard, là où le décor est calme. */
-  .en-scene .scene-rideau .temps-2 { align-self: center; }
-  .en-scene .scene-chambre .temps { align-self: start; }
-  .en-scene .scene-chambre .temps-3 { align-self: center; }
-  .en-scene .scene-reponse .temps { align-self: center; }
-  .en-scene .scene-matin .temps { align-self: center; }
+  .en-scene .temps { align-self: center; }
+  /* Dans la chambre, les mots sont sur le mur, au-dessus des meubles */
+  .en-scene :is(.scene-chambre, .scene-message) .temps, .en-scene .scene-aube .temps-1 { align-self: start; margin-top: 2vh; }
 }
 </style>

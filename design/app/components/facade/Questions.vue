@@ -35,13 +35,13 @@ const questions = ['price', 'time', 'miss', 'first', 'partner', 'midwife', 'priv
 h2 { font-size: clamp(2.125rem, 1.4rem + 2.6vw, 3.25rem); max-width: 9em; }
 .cote :deep(img) { width: 100%; margin-top: 1.5rem; aspect-ratio: 10 / 7; object-fit: cover; }
 .liste { margin-top: 1.5rem; }
-details { border-bottom: 2px solid var(--lilas); }
+details { border-bottom: 2px solid var(--rose-clair); }
 summary { position: relative; display: flex; align-items: center; min-height: 4rem; padding: .75rem 3rem .75rem 0; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary:focus-visible { outline: 3px solid var(--encre); outline-offset: 3px; }
 /* Une fente de boîte aux lettres, qui s'ouvre avec la réponse */
 summary::after { content: ''; position: absolute; right: .25rem; top: 50%; width: 1.75rem; height: .5rem; border: 2px solid var(--prune); background: var(--craie); transform: translateY(-50%); transition: height .2s, background-color .2s; }
-details[open] summary::after { height: 1.25rem; background: var(--beurre); }
+details[open] summary::after { height: 1.25rem; background: var(--rose-clair); }
 h3 { font-size: 1.1875rem; font-weight: 600; line-height: 1.3; }
 details p { padding: 0 2rem 1.5rem 0; max-width: 38em; }
 @media (min-width: 40rem) and (max-width: 63.99rem) { .questions { padding-inline: 3rem; } }

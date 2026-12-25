@@ -1,4 +1,4 @@
-# YourFavouriteDoula
+# YourFavoriteDoula
 
 Application web qui accompagne les femmes de la fin de grossesse aux 3 mois du bébé.
 
@@ -42,8 +42,9 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   par `_test` ; `tests/e2e/` : Playwright
 - `design/` : maquettes de La façade, chargées seulement en développement sous `/dev/design`
   - `app/facade3d/` : récit en 3D ; `app/components/facade/` : sections de la page d'accueil ;
-    `blender/` : modèles, lumière et images ; `outils/` : images fixes et vidéos
-- `docs/` : cahier des charges, `securite.md`, `design.md`, `recit-facade.md`, `ressources.md` et
+    `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
+    `references/logo/` : logo d'origine
+- `docs/` : cahier des charges, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md` et
   `points-juridiques.md`. Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
@@ -69,7 +70,10 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Une action principale par écran. Tous les états sont dessinés.
 - Deux polices au maximum, servies par le site. Icônes Phosphor, jamais d'emoji.
 - Regarder les captures à 390, 768 et 1440 pixels avant de valider un écran.
-- **Direction choisie : La façade.** Pastel partout, y compris la nuit. Jamais de noir.
+- **Direction choisie : La façade.** Rose pastel de la marque, prune pour textes et boutons. La nuit reste
+  lilas. Jamais de noir, de texte rose sur fond clair ni de texte clair sur le rose.
+- **Nom : YourFavoriteDoula,** sans « u ». Le dossier, Docker et les bases gardent l'ancien identifiant.
+- La doula répond le matin, jamais la nuit : rien ne doit laisser croire à une aide immédiate.
 - Le berceau est toujours vide, sans rien dedans ni dessus (couchage sûr).
 - Three.js, GSAP et Lenis : seulement sur le récit, par import dynamique (`useRecit3D.ts`). Pas de Draco,
   Meshopt ni KTX2 : ils demandent WebAssembly, que la CSP interdit.

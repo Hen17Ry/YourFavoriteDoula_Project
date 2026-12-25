@@ -49,7 +49,7 @@ ol { margin: 2rem 0 0; padding: 0; list-style: none; }
 /* Trois marches : chaque étape descend et avance d'un cran. */
 li { position: relative; padding: 1.25rem 1.25rem 1.75rem; background: var(--craie); }
 li:nth-child(2) { margin-left: 1rem; background: var(--beurre); }
-li:nth-child(3) { margin-left: 2rem; background: var(--abricot); }
+li:nth-child(3) { margin-left: 2rem; background: var(--rose-clair); }
 .numero { position: absolute; right: 1.25rem; top: .5rem; font-size: 3.5rem; font-weight: 700; line-height: 1; color: var(--lilas-profond); }
 h3 { padding-right: 3rem; font-size: 1.5rem; font-weight: 600; line-height: 1.15; letter-spacing: -.01em; }
 li p { margin-top: .625rem; }

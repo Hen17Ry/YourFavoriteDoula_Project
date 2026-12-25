@@ -57,14 +57,15 @@ h3 { font-size: 1.625rem; font-weight: 600; letter-spacing: -.01em; }
 ol { margin: 1.25rem 0; padding: 0; list-style: none; }
 /* Le fil de la séance */
 ol li { position: relative; padding: 0 0 1.5rem 1.75rem; border-left: 3px solid var(--prune); }
-ol li::before { content: ''; position: absolute; left: -9.5px; top: .3rem; width: 1rem; height: 1rem; background: var(--beurre); border: 3px solid var(--prune); }
+ol li::before { content: ''; position: absolute; left: -9.5px; top: .3rem; width: 1rem; height: 1rem; background: var(--rose); border: 3px solid var(--prune); }
 h4 { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }
 .regles { padding: 2.25rem 1.25rem 5rem; background: var(--lilas); }
 .regles li { margin-top: .75rem; font-size: 1.375rem; font-weight: 600; line-height: 1.25; }
 @media (min-width: 40rem) and (max-width: 63.99rem) { .annonce, .seance, .regles { padding-inline: 3rem; } }
 @media (min-width: 64rem) {
-  .groupe > :deep(picture > img) { aspect-ratio: auto; height: 100svh; }
-  .annonce { position: absolute; top: calc(100svh - 3rem); left: 3rem; width: 38rem; padding: 2.5rem; background: var(--craie); transform: translateY(-100%); }
+  .groupe > :deep(picture > img) { aspect-ratio: auto; height: 86svh; }
+  .annonce { display: grid; grid-template-columns: 6fr 5fr; gap: 3rem; align-items: end; padding: 4rem 3rem 0; }
+  .annonce p { margin: 0; font-size: 1.375rem; }
   .seance { padding: 4rem 3rem 3.5rem; }
   ol { display: grid; grid-template-columns: repeat(4, 1fr); margin: 2.5rem 0 1.5rem; }
   ol li { padding: 1.75rem 2.5rem 0 0; border: 0; border-top: 3px solid var(--prune); }

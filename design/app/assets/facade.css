@@ -1,15 +1,27 @@
-/* La façade : la nuit lilas, la lumière abricot et beurre, l'encre prune. Angles droits, montants épais. */
+/* La façade : le rose pastel est la couleur de la marque, le prune porte les textes et les actions.
+   Lilas, brume, abricot, beurre et sauge accompagnent. Contrastes mesurés : docs/design.md. */
 .facade {
   --texte: 'Familjen Grotesk Variable', sans-serif; --titre: var(--texte);
+  --rose: #ec93ab; --rose-clair: #f4b4c3; --rose-peche: #f9d3cf; --aube: #fdeeea;
   --lilas: #d9cff0; --brume: #cfe0f2; --lilas-profond: #a99cd0;
   --abricot: #fbd3b9; --beurre: #fbebbe; --sauge: #d3e5d3; --craie: #fffbf6;
   --prune: #3a2e4a; --prune-clair: #54436b;
   --encre: var(--prune); --fond: var(--craie); --action: var(--prune);
 }
 .facade :is(h1, h2) { font-weight: 600; letter-spacing: -.02em; line-height: 1.08; }
-.facade .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .5rem 1.5rem; background: var(--action); color: var(--craie); font-weight: 600; font-size: 1.0625rem; border: 0; border-radius: 2px; cursor: pointer; }
+/* Le bouton est une fenêtre : le haut cintré, l'appui de pierre dessous. */
+.facade .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 3.375rem; margin-bottom: 9px; padding: .75rem 1.75rem .5rem; background: var(--action); color: var(--craie); font: inherit; font-weight: 600; font-size: 1.0625rem; line-height: 1.2; text-align: center; border: 0; border-radius: 50% 50% 0 0 / .8rem .8rem 0 0; cursor: pointer; }
+.facade .btn::after { content: ''; position: absolute; inset: auto -6px -8px; height: 6px; background: var(--rose); border-radius: 1px; transition: background-color .2s; }
 .facade .btn:hover { background: var(--prune-clair); }
+.facade .btn:hover::after { background: var(--prune-clair); }
+/* Un message : la seule forme arrondie de la page, parce que c'est la sienne. */
+.facade .bulle { position: relative; width: fit-content; max-width: 30rem; padding: .875rem 1.25rem; background: var(--craie); border-radius: 6px 24px 24px 24px; font-weight: 500; line-height: 1.4; }
+.facade .bulle.envoyee { background: var(--beurre); border-radius: 24px 24px 6px 24px; }
+.facade .bulle.reponse { background: var(--rose-clair); }
+.facade .bulle.jamais { background: color-mix(in srgb, var(--craie) 78%, transparent); border: 2px dashed var(--prune); }
+.facade .bulle small { display: block; margin-top: .25rem; font-size: 1rem; font-weight: 400; }
 .facade .lien { display: inline-flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
-.facade .valider { font-size: 1rem; font-weight: 600; background: linear-gradient(var(--beurre), var(--beurre)) 0 100% / 100% 100% no-repeat; padding: 0 .375rem; box-decoration-break: clone; }
+.facade .valider { width: fit-content; font-size: 1.0625rem; font-weight: 600; background: linear-gradient(var(--beurre), var(--beurre)) 0 100% / 100% 100% no-repeat; padding: 0 .375rem; box-decoration-break: clone; }
 .facade .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .facade :is([id="programme"], [id="doula"], [id="offres"], [id="questions"], [id="aide"]) { scroll-margin-top: 0; }
+@media (min-width: 64rem) { .dev-design.facade { font-size: 1.125rem; line-height: 1.6; } .facade .btn { font-size: 1.125rem; } }

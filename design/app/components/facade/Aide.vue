@@ -52,11 +52,11 @@ const lignes = [
 h2 { font-size: clamp(2.5rem, 1.4rem + 4.6vw, 5.25rem); max-width: 8em; }
 ul { display: grid; gap: 3.5rem; margin-top: 3rem; }
 li { display: grid; grid-template-columns: 1fr; }
-.pese { padding: 1.5rem 1.25rem; background: var(--lilas); font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
+.pese { padding: 1.5rem 1.25rem; background: var(--rose-clair); font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance; }
 li :deep(img) { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .aide-texte { padding: 1.5rem 1.25rem; background: var(--craie); font-size: 1.1875rem; }
 .valider { margin-top: .75rem; }
-.store { position: absolute; inset: auto 0 0; height: 1.25rem; background: var(--craie); border-top: 3px solid var(--abricot); }
+.store { position: absolute; inset: auto 0 0; height: 1.25rem; background: var(--craie); border-top: 3px solid var(--rose); }
 .store::after { content: ''; position: absolute; top: 100%; left: 50%; width: 3px; height: 3.5rem; background: linear-gradient(var(--prune-clair) calc(100% - 14px), transparent 0), radial-gradient(circle at 50% calc(100% - 7px), var(--prune-clair) 6px, transparent 7px); box-sizing: content-box; padding-inline: 6px; margin-left: -7px; background-size: 3px 100%, 100% 100%; background-position: 50% 0; background-repeat: no-repeat; }
 @media (min-width: 64rem) {
   .aide { padding: 9rem 3rem 8rem; }

@@ -4,7 +4,7 @@ import '~~/design/app/assets/facade.css'
 import '@fontsource-variable/familjen-grotesk'
 
 const { t } = useI18n()
-useSeoMeta({ title: () => t('design.index.title'), robots: 'noindex' })
+useMaquette(() => t('design.index.title'))
 </script>
 
 <template>
@@ -13,6 +13,7 @@ useSeoMeta({ title: () => t('design.index.title'), robots: 'noindex' })
     <p>{{ t('design.index.intro') }}</p>
     <ul>
       <li><NuxtLink to="/dev/design/facade">{{ t('design.index.landing') }}</NuxtLink></li>
+      <li><NuxtLink to="/dev/design/facade/navbars">{{ t('design.index.navbars') }}</NuxtLink></li>
       <li><NuxtLink to="/dev/design/facade/connexion">{{ t('design.index.login') }}</NuxtLink></li>
       <li><NuxtLink to="/dev/design/facade/espace">{{ t('design.index.home') }}</NuxtLink></li>
       <li

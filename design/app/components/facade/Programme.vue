@@ -48,7 +48,7 @@ const modules = ['prepare', 'body', 'feed', 'sleep', 'emotions', 'partner'] as c
 
 <style scoped>
 .balcon { position: relative; z-index: 3; background: var(--craie); }
-.intro { padding: 4.5rem 1.25rem 2.5rem; background: var(--abricot); }
+.intro { padding: 4.5rem 1.25rem 2.5rem; background: var(--rose-peche); }
 h2 { font-size: clamp(2.25rem, 1.4rem + 3vw, 3.75rem); }
 .intro p { margin-top: 1rem; font-size: 1.1875rem; max-width: 28em; }
 ol { margin: 0; padding: 0; list-style: none; }
@@ -79,7 +79,7 @@ dd { margin: 0 0 .75rem; }
   .en-scene ol { display: flex; }
   .en-scene li { display: grid; grid-template-rows: minmax(0, 1fr) auto; width: calc((100svh - 17rem) * .8 + 1px); min-width: 27rem; padding-top: 4rem; }
   .en-scene li :deep(img) { height: 100%; aspect-ratio: auto; }
-  .en-scene .fiche { height: 17rem; padding: 1.25rem 2.5rem 1.5rem 2rem; border-top: 10px solid var(--lilas); }
+  .en-scene .fiche { height: 17rem; padding: 1.25rem 2.5rem 1.5rem 2rem; border-top: 10px solid var(--rose-clair); }
   .en-scene dl { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: auto 1fr; gap: 0 1.5rem; }
 }
 </style>

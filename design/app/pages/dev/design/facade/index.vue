@@ -4,7 +4,7 @@ import '~~/design/app/assets/facade.css'
 import '@fontsource-variable/familjen-grotesk'
 
 const { t } = useI18n()
-useSeoMeta({ title: () => t('design.facade.name'), robots: 'noindex' })
+useMaquette(() => t('design.facade.name'))
 useHead({
   link: [
     { rel: 'preload', as: 'image', href: '/facade/images/scene-1-haut.webp', media: '(max-aspect-ratio: 19/20)', fetchpriority: 'high' },
@@ -12,6 +12,8 @@ useHead({
   ],
 })
 
+// Deux navbars à comparer : ?navbar=b montre la seconde
+const navbar = useRoute().query.navbar === 'b' ? 'b' : 'a'
 const page = ref<HTMLElement | null>(null)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const { enScene, qualite } = useRecit3D(page, canvas)
@@ -23,7 +25,7 @@ const { enScene, qualite } = useRecit3D(page, canvas)
       class="evitement"
       href="#contenu"
     >{{ t('design.landing.skip') }}</a>
-    <FacadeEntete />
+    <FacadeEntete :version="navbar" />
     <main
       id="contenu"
       ref="page"
@@ -115,9 +117,10 @@ const { enScene, qualite } = useRecit3D(page, canvas)
 .plateau { display: none; }
 .evitement { position: fixed; z-index: 20; top: .5rem; left: .5rem; display: inline-flex; align-items: center; padding: .5rem 1rem; background: var(--prune); color: var(--craie); transform: translateY(-200%); }
 .evitement:focus { transform: none; }
-.accroche { margin-top: 1.25rem; max-width: 24em; font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); line-height: 1.45; font-weight: 500; }
+/* L'offre, bien séparée de l'histoire : un filet rose, comme un appui de fenêtre */
+.accroche { margin-top: 1.75rem; padding-top: 1.5rem; max-width: 27em; background: linear-gradient(var(--rose), var(--rose)) 0 0 / 5rem 5px no-repeat; font-size: clamp(1.125rem, 1rem + .35vw, 1.3125rem); line-height: 1.45; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; margin-top: 1.5rem; }
-.petit { margin-top: .75rem; font-size: 1rem; }
+.petit { margin-top: .5rem; }
 .defiler { display: none; }
 #appel .actions { margin-top: 1.75rem; }
 
@@ -127,9 +130,10 @@ const { enScene, qualite } = useRecit3D(page, canvas)
   .plateau canvas { display: block; width: 100%; height: 100%; }
   .en-scene .plateau { opacity: 1; }
   /* Une goutte de lumière descend le long d'un fil, trois fois, puis s'arrête. */
-  .defiler { display: flex; align-items: center; gap: .75rem; margin-top: 2rem; font-weight: 600; }
+  .defiler { display: none; align-items: center; gap: .75rem; margin-top: 2rem; font-weight: 600; }
   .defiler::before { content: ''; width: 2px; height: 2.5rem; background: linear-gradient(var(--prune), var(--prune)) no-repeat top / 100% 40%, color-mix(in oklab, var(--prune) 25%, transparent); }
   .defiler::after { content: ''; order: -1; width: 8px; height: 8px; margin-right: -1.125rem; border-radius: 50%; background: var(--prune); transform: translateY(-1rem); animation: goutte 1.8s ease-in-out 1s 3; }
+  @media (min-aspect-ratio: 19/20) { .defiler { display: flex; } }
   @keyframes goutte { 0% { transform: translateY(-1rem); } 70%, 100% { transform: translateY(1rem); } }
 }
 </style>

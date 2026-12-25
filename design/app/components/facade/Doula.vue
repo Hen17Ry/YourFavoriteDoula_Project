@@ -15,17 +15,19 @@ const { t } = useI18n()
           :largeur="1200"
           :hauteur="1080"
         />
-        <p>{{ t('design.doula.portrait') }}<span class="valider">{{ t('design.landing.todo') }}</span></p>
       </div>
       <div class="texte">
         <h2>{{ t('design.doula.title') }}</h2>
         <p class="nom">
           {{ t('design.doula.name') }} <span class="valider">{{ t('design.landing.todo') }}</span>
         </p>
+        <p>{{ t('design.doula.portrait') }} <span class="valider">{{ t('design.landing.todo') }}</span></p>
         <h3>{{ t('design.doula.path') }}</h3>
         <p>{{ t('design.doula.pathText') }} <span class="valider">{{ t('design.landing.todo') }}</span></p>
         <h3>{{ t('design.doula.way') }}</h3>
         <p>{{ t('design.doula.wayText') }} <span class="valider">{{ t('design.landing.todo') }}</span></p>
+        <h3>{{ t('design.doula.answer') }}</h3>
+        <p>{{ t('design.doula.answerText') }}</p>
       </div>
     </div>
     <div class="role">
@@ -57,11 +59,9 @@ const { t } = useI18n()
 
 <style scoped>
 /* La lumière de sa porte entrouverte traverse le haut de la section. */
-.doula { position: relative; z-index: 3; background: linear-gradient(168deg, var(--beurre) 0 11rem, transparent 11.1rem), var(--abricot); }
+.doula { position: relative; z-index: 3; background: linear-gradient(168deg, var(--rose-clair) 0 11rem, transparent 11.1rem), var(--rose-peche); }
 .portrait { position: relative; }
 .portrait :deep(img) { width: 100%; aspect-ratio: 6 / 5; object-fit: cover; }
-.portrait p { position: absolute; left: 1.25rem; bottom: 1.25rem; padding: .5rem .875rem; background: var(--craie); font-weight: 600; }
-.portrait .valider { margin-left: .5rem; }
 .texte { padding: 2.5rem 1.25rem; }
 h2 { font-size: clamp(2.125rem, 1.4rem + 3vw, 3.75rem); max-width: 10em; }
 .nom { margin-top: 1.25rem; font-size: 1.375rem; font-weight: 600; }
@@ -71,14 +71,13 @@ h2 { font-size: clamp(2.125rem, 1.4rem + 3vw, 3.75rem); max-width: 10em; }
 .role ul { margin-top: 1rem; }
 .fait, .fait-pas { padding: 2.25rem 1.25rem; }
 .fait { background: var(--craie); }
-.fait li { padding: .875rem 0; border-top: 2px solid var(--abricot); font-size: 1.25rem; font-weight: 500; }
+.fait li { padding: .875rem 0; border-top: 2px solid var(--rose-clair); font-size: 1.25rem; font-weight: 500; }
 .fait-pas { background: var(--lilas); }
 .fait-pas li { padding: .5rem 0; }
 @media (min-width: 64rem) {
   .presentation { display: grid; grid-template-columns: 7fr 6fr; align-items: end; }
   .portrait { padding-top: 7rem; }
   .portrait :deep(img) { aspect-ratio: 1; max-height: 90svh; }
-  .portrait p { left: 3rem; bottom: 2rem; }
   .texte { padding: 9rem 3rem 4rem 4rem; max-width: 42rem; }
   .role { grid-template-columns: 7fr 4fr; }
   .fait { padding: 4rem 4rem 5rem 3rem; }

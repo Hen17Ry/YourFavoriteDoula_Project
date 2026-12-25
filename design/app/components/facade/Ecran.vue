@@ -66,9 +66,9 @@ const actif = { programme: 'program', plan: 'plans', questions: 'messages' } as 
       <p>{{ s('delay') }}</p>
       <div class="fil">
         <p class="moi">
-          {{ s('msg1') }}
+          {{ s('msg1') }} <small>{{ s('time1') }}</small>
         </p>
-        <p>{{ s('msg2') }}</p>
+        <p>{{ s('msg2') }} <small>{{ s('time2') }}</small></p>
         <p class="moi">
           {{ s('msg3') }}
         </p>
@@ -101,29 +101,30 @@ const actif = { programme: 'program', plan: 'plans', questions: 'messages' } as 
 .corps { display: flex; flex-direction: column; padding: 2.5rem 1.5rem 1.25rem; }
 h2 { font-size: 2.125rem; }
 ul { margin-top: 1.25rem; }
-li { border-bottom: 2px solid var(--lilas); }
+li { border-bottom: 2px solid var(--rose-clair); }
 li a { display: block; padding: .8125rem 0; }
 strong { display: block; font-size: 1.125rem; font-weight: 600; }
 .btn { width: 100%; }
-.ecran-programme { background: linear-gradient(var(--brume) 22.5rem, var(--craie) 0); }
+.ecran-programme { background: linear-gradient(var(--rose-peche) 22.5rem, var(--craie) 0); }
 .ecran-programme ul { margin-top: 2.25rem; }
 .lecture { margin-top: 1.25rem; padding: 1.5rem 1.25rem; background: var(--beurre); }
 .lecture .btn { margin-top: 1rem; }
 .onde { display: block; height: 4rem; margin-bottom: .75rem; background: linear-gradient(90deg, var(--prune) 62%, var(--lilas-profond) 0); mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 0 10px); clip-path: polygon(0 40%, 6% 20%, 12% 35%, 18% 5%, 26% 30%, 32% 10%, 40% 38%, 48% 0, 56% 25%, 62% 8%, 70% 36%, 78% 14%, 86% 32%, 94% 18%, 100% 40%, 100% 60%, 94% 82%, 86% 68%, 78% 86%, 70% 64%, 62% 92%, 56% 75%, 48% 100%, 40% 62%, 32% 90%, 26% 70%, 18% 95%, 12% 65%, 6% 80%, 0 60%); }
 .ecran-programme li a { display: flex; justify-content: space-between; }
 .suivante { margin-top: auto; }
-.ecran-plan { background: linear-gradient(var(--abricot) 9rem, var(--craie) 0); }
+.ecran-plan { background: linear-gradient(var(--rose-clair) 9rem, var(--craie) 0); }
 .ecran-plan ul { margin-top: 2rem; }
 .ecran-plan .btn { margin-top: auto; }
 .vide a { margin-block: .75rem; padding: .75rem 1rem; border: 2px dashed var(--prune-clair); }
-.ecran-questions { background: var(--lilas); }
+.ecran-questions { background: var(--aube); }
 .fil { display: grid; gap: .75rem; margin-top: 1.25rem; }
-.fil p { justify-self: start; max-width: 88%; padding: .75rem 1rem; background: var(--craie); border-radius: 4px 18px 18px 18px; }
-.fil .moi { justify-self: end; background: var(--beurre); border-radius: 18px 4px 18px 18px; }
+.fil p { justify-self: start; max-width: 88%; padding: .75rem 1rem; background: var(--rose-clair); border-radius: 6px 24px 24px 24px; }
+.fil .moi { justify-self: end; background: var(--beurre); border-radius: 24px 24px 6px 24px; }
+.fil small { display: block; font-size: 1rem; }
 .urgence { margin-top: auto; font-size: 1rem; }
 .urgence a { display: inline-flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .champ { display: flex; align-items: center; margin-top: .5rem; padding: .75rem 1rem; background: var(--craie); border: 2px solid var(--prune); min-height: 3.25rem; }
-nav { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--lilas); border-top: 2px solid var(--craie); }
-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 4rem; font-size: .8125rem; font-weight: 500; outline-offset: -4px; }
-nav a[aria-current] { background: var(--beurre); font-weight: 600; }
+nav { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--craie); border-top: 4px solid var(--rose-clair); }
+nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 4rem; font-size: .875rem; font-weight: 500; outline-offset: -4px; }
+nav a[aria-current] { background: var(--rose-clair); font-weight: 600; }
 </style>

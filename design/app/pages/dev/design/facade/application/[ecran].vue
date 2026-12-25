@@ -7,7 +7,7 @@ type Nom = 'programme' | 'plan' | 'questions'
 definePageMeta({ validate: route => ['programme', 'plan', 'questions'].includes(String(route.params.ecran)) })
 const { t } = useI18n()
 const nom = useRoute().params.ecran as Nom
-useSeoMeta({ title: () => t(`design.appli.${nom === 'programme' ? 'program' : nom}.name`), robots: 'noindex' })
+useMaquette(() => t(`design.appli.${nom === 'programme' ? 'program' : nom}.name`))
 </script>
 
 <template>
