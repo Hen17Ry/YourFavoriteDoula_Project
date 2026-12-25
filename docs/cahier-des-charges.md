@@ -1,10 +1,10 @@
-# YourFavouriteDoula : cahier des charges
+# YourFavoriteDoula : cahier des charges
 
 22 déc. 2026 · @gosssou
 
 ## 1. Le projet en bref
 
-YourFavouriteDoula est une application web qui accompagne les femmes de la fin de grossesse aux trois mois du bébé. Elle réunit une vraie doula, un petit groupe de mères et des outils qui organisent l’aide autour d’elles.
+YourFavoriteDoula est une application web qui accompagne les femmes de la fin de grossesse aux trois mois du bébé. Elle réunit une vraie doula, un petit groupe de mères et des outils qui organisent l’aide autour d’elles.
 
 - **Marché :** Europe et Amérique du Nord. Lancement en français (France, Belgique, Suisse, Québec), puis en anglais.
 - **Promesse :** « Prépare ton après-naissance et ne le traverse pas seule. »

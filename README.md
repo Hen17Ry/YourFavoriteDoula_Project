@@ -1,4 +1,4 @@
-# YourFavouriteDoula
+# YourFavoriteDoula
 
 Application web qui accompagne les femmes de la fin de grossesse aux 3 mois du bébé.
 La référence du projet est [docs/cahier-des-charges.md](docs/cahier-des-charges.md).
