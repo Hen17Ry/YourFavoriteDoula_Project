@@ -15,6 +15,7 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
   Suivre la documentation de Prisma 7 : https://www.prisma.io/docs/orm/v7
 - **TypeScript 6.0.3** : `typescript-eslint` exige une version inférieure à 6.1.0.
 - **Nuxt 4** stable, pas Nuxt 5 alpha.
+- **bullmq 6.7.14**, version exacte. Sa dépendance native `msgpackr-extract` reste bloquée dans `pnpm-workspace.yaml`.
 - **ioredis 5** : `unstorage`, utilisé par Nuxt, ne prend pas en charge la 6.
 - `pnpm-lock.yaml` reste dans Git, pour que toutes les machines aient les mêmes versions.
 
@@ -24,6 +25,8 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
   (e-mails de test : http://127.0.0.1:8025)
 - `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
+- `pnpm worker` : e-mails et rappels des appels, processus séparé du site ; `pnpm local` : site et worker ensemble
+- `pnpm calls:simulate` : combien d'anciens appels seraient effacés, sans rien effacer
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications. La suite e2e complète, **WebKit compris**, passe à
   chaque étape
 - `pnpm check:publication` : contenus manquants, fictifs ou non relus. Obligatoire avant tout déploiement
@@ -44,6 +47,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `server/api/` : routes API ; `server/plugins/` : démarrage ; `server/utils/` : code partagé
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
   - `sendMail()` : seule fonction d'envoi ; `logSecurity()` : seul journal de sécurité
+- `worker/` : processus des envois. Il importe `server/utils/`, donc rien de propre à Nuxt dans les fichiers qu'il utilise
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
 - `i18n/locales/` : textes de l'interface, livrés avec le code par `i18n/i18n.config.ts`, jamais par une requête à part ; `i18n/contenus/fr.json` : tout ce qui est à fournir ou à relire ;
   `i18n/pages/` : signes d'alerte et pages légales
@@ -120,13 +124,22 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Ne jamais demander ni stocker la raison d'une pause de parcours.
 - Un contenu de santé n'est publié que relu, langue par langue (`is_health_content`, `true` par défaut).
 
+### Appels et agenda
+
+- `server/utils/slots.ts` est le seul calcul des créneaux libres (appels, rendez-vous, séances de groupe), à reprendre à l'étape 8.
+- Appels seulement avec `bookCall()`, `moveCall()`, `cancelCall()` et `markCall()`. Horaires en minutes locales, dans le fuseau de la doula.
+- La base refuse deux événements de la doula au même moment, toutes tables comprises (`refuse_agenda_overlap`).
+- `call_notices` dit quels e-mails partent et quand. Redis ne fait que réveiller le worker : ne rien y stocker qui manquerait s'il est vidé.
+- Objets d'e-mail et fichier calendrier : jamais « doula », « grossesse » ni « bébé ».
+- Une adresse qui a déjà un appel reçoit la même réponse à l'écran. Toute différence visible est une fuite.
+- `callRetentionDays` : la suppression automatique ne démarre qu'une fois la durée relue par un juriste.
+
 ### Limite connue
 
 - Un seul parcours par mère : une seconde grossesse n'est pas encore gérée.
 
 ### À faire dans les étapes suivantes
 
-- **Étape 5 :** `/reserver` est une page d'attente, à remplacer.
 - **Étape 6 :** attribuer les places d'un groupe dans une transaction avec verrou, pour ne jamais
   dépasser la capacité.
 - **Étape 6 :** supprimer un compte pendant un paiement en trois fois ne doit pas laisser Stripe
@@ -135,8 +148,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   peut pas dépasser le montant payé.
 - **Étape 8 :** remettre un rendez-vous annulé en « prévu » doit revérifier les rendez-vous réservables et
   les conflits d'horaire, comme une nouvelle réservation.
-- **Étape 8 :** la base interdit les chevauchements dans `appointments` et dans `discovery_calls`
-  séparément. Le contrôle entre ces deux tables, et avec les séances de groupe, reste à écrire.
+- **Étape 8 :** les rendez-vous des clientes utilisent `getFreeSlots()` et les mêmes rappels (`call_notices` est lié aux appels : à élargir).
 
 ## Règles permanentes
 

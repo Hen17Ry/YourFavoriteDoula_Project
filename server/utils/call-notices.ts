@@ -38,10 +38,10 @@ export async function planNotices(tx: Prisma.TransactionClient, call: Call, kind
 
 /**
  * La personne a changé d'adresse : les liens envoyés à l'ancienne ne marchent plus, et la nouvelle reçoit une
- * confirmation avec un lien neuf. Les rappels, eux, lisent l'adresse au moment de partir.
+ * confirmation avec un lien neuf. Un appel pris exprès avec une autre adresse ne change pas. Les rappels, eux, lisent l'adresse au moment de partir.
  */
-export async function moveCallsToEmail(tx: Prisma.TransactionClient, userId: string, email: string, now = new Date()): Promise<void> {
-  const calls = await tx.discoveryCall.findMany({ where: { userId, email: { not: email }, status: 'BOOKED', startsAt: { gt: now } } })
+export async function moveCallsToEmail(tx: Prisma.TransactionClient, userId: string, previous: string, email: string, now = new Date()): Promise<void> {
+  const calls = await tx.discoveryCall.findMany({ where: { userId, email: previous, status: 'BOOKED', startsAt: { gt: now } } })
   for (const { id, startsAt } of calls) {
     await tx.discoveryCall.update({ where: { id }, data: { email } })
     await tx.callLink.deleteMany({ where: { callId: id } })

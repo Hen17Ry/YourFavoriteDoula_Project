@@ -81,6 +81,7 @@ relecture a eu lieu. `reviewedBy` n’est affiché que sur les pages légales et
 | Page « Conditions de vente » | `terms` | À relire | juriste | Page déjà écrite : à relire et à compléter |
 | Page « Charte de la doula » | `charter` | À relire | doula et juriste | Page déjà écrite : à relire et à compléter |
 | Page « Signes d’alerte » | `alertSigns` | À relire | soignant | Relire la page avec [sources-signes-alerte.md](sources-signes-alerte.md), puis donner nom, métier et date |
+| Durée de conservation des appels découverte sans compte | `callRetentionDays` | À relire | juriste | Un nombre entier de jours, de 30 à 3650. Proposé : 365. Une fois relue, la suppression automatique démarre au prochain lancement de `pnpm worker` |
 | Textes des deux accords et de la suppression du compte, dans « Mon compte » | `accountTexts` | À relire | juriste | Relire les textes de « Mon compte » (`account`) |
 
 Dans ces pages, chaque « À VALIDER » ou « À COMPLÉTER » restant bloque aussi la publication.

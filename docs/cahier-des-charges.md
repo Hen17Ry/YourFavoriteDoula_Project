@@ -171,11 +171,12 @@ L’application est développée sur mesure en TypeScript, avec Nuxt sur Node.js
   + PostgreSQL : données durables
   + Comptes, programmes, plans
   + Cercle, messages, achats
+  + Agenda et réservations
   + Redis : sessions et envois
   + Sauvegarde hors du serveur
 + Services connectés
   + Paiement · Stripe : carte et cadeaux
-  + Agenda et visio · Cal.com et lien de séance
+  + Visio · Lien de séance de la doula
   + Vidéo · Lecture protégée, audio
   + Envois · E-mail et notifications web
 + Mère → Application Nuxt sur Node.js (écrans et API)
@@ -193,7 +194,7 @@ L’application est développée sur mesure en TypeScript, avec Nuxt sur Node.js
 | Tâches automatiques | BullMQ, sur le même Redis | Rappels et messages envoyés en arrière-plan, relancés en cas d’échec |
 | Déploiement | VPS Hostinger, Docker Compose, Caddy, GitHub Actions | Même installation partout, HTTPS automatique, mise à jour simple |
 | Paiement | Stripe Checkout | Cartes, abonnements et remboursements sans stocker de carte |
-| Rendez-vous | Cal.com | Fuseaux horaires et annulations déjà gérés |
+| Rendez-vous | Réservation simple, dans l’application | Données gardées chez nous, politique de sécurité (CSP) intacte, même calendrier pour les rendez-vous des clientes. Décidé en décembre 2026, à la place de Cal.com |
 | Vidéo | Mux ou Bunny Stream | Liens temporaires ; le VPS ne porte pas la charge des vidéos |
 | E-mails | Brevo ou Resend | Envois automatiques et suivi des erreurs |
 | Langues | Nuxt i18n | Français au lancement, anglais sans réécriture |

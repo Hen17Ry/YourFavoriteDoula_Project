@@ -199,6 +199,13 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 4. Version calme et version sans JavaScript
 5. Aucun défilement horizontal
 
+## Réservation
+
+- `BookingSlotPicker.vue` : les jours sont des fenêtres, les heures des boutons larges, rangés par moment de la journée. « 3 h » seul se lit parfois 15 h.
+- Le fuseau est toujours écrit avec sa ville et l'heure qu'il y est. On ne parle jamais de l'heure de la doula à la mère.
+- Le bouton répète le jour et l'heure choisis. Une heure prise entre-temps ne vide aucun champ.
+- Ouvrir le lien personnel ne change rien : déplacer et annuler demandent un second geste.
+
 ## Espace connecté
 
 - `SpaceShell.vue` : le cadre commun. Navigation en bas sur téléphone, à gauche sur ordinateur, quatre entrées
@@ -207,3 +214,4 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
   enregistré ; un seul formulaire s'ouvre à la fois.
 - Ce qui est écrit n'est jamais perdu : ni panne, ni session terminée, ni vérification d'identité ne vide un champ.
 - Grossesse et bébé : mots neutres, aucune félicitation, aucune image de bébé. La situation a pu changer.
+- Espace doula : « Mes appels » et « Mes disponibilités » reprennent les fenêtres de « Mon compte ». Un conflit d'horaire est signalé, jamais réglé tout seul.

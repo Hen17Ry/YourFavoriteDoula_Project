@@ -42,10 +42,24 @@ La commande est conservée, sans lien vers le compte ni le groupe. Il y reste :
 
 Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.json`, sont **À VALIDER**.
 
+## Données ajoutées par l'appel découverte (étape 5)
+
+- **Appel :** prénom, e-mail, façon de s'appeler, numéro si l'appel est par téléphone, fuseau horaire, date, heure et état
+  (prévu, annulé, fait, absente). Aucune question de santé, aucun champ libre pour la mère. Seule la doula les voit.
+- **Messages :** type et date de chaque e-mail. Le mot de la doula, écrit en annulant, est effacé de la base une fois envoyé.
+- **Lien personnel :** seule l'empreinte du jeton est gardée. Il ne marche plus après l'appel.
+- **Redis :** empreinte de l'e-mail et de l'adresse IP pour les limites, 25 heures au plus ; heures déjà bloquées, sans nom ni e-mail.
+- **Journal du serveur :** réservation, déplacement et annulation, avec l'empreinte raccourcie de l'adresse IP. Ni nom, ni e-mail, ni numéro.
+- **Compte :** l'export contient les appels pris avec la même adresse. Supprimer le compte les efface ; un appel à venir est annulé
+  et la doula est prévenue.
+- **Suppression automatique :** proposée à **365 jours, À VALIDER par un juriste**. Elle reste **désactivée** tant que `callRetentionDays`, dans
+  `i18n/contenus/fr.json`, n'a pas de relecture notée. Elle ne touche que les appels terminés ou annulés dont l'adresse n'appartient à
+  aucun compte. `pnpm calls:simulate` dit combien d'appels seraient effacés, sans rien effacer.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
-2. Combien de temps garder un appel découverte (prénom, e-mail, date) qui n'a pas mené à un achat ?
+2. Combien de temps garder un appel découverte (prénom, e-mail, numéro, date) qui n'a pas mené à un achat ? Valeur proposée : 365 jours.
 3. La preuve des consentements est effacée avec le compte. Faut-il en garder une trace, et sous quelle forme ?
 4. Que faire des données qui restent chez Stripe et dans les sauvegardes ?
 5. Que se passe-t-il si une cliente supprime son compte avant la fin d'un paiement en trois fois ?
@@ -58,3 +72,4 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 11. Les textes d'accord (santé, messages d'information) sont-ils suffisants ? Faut-il un lien vers la politique de confidentialité ?
 12. L'export doit-il aussi contenir les identifiants Stripe et les lignes du journal ?
 13. Après un retrait d'accord, peut-on garder les plans, notes et messages déjà écrits, qui peuvent parler de santé ?
+14. Un appel découverte chez une doula peut laisser deviner une grossesse. Le prénom, l'e-mail et la date sont-ils des données de santé ?

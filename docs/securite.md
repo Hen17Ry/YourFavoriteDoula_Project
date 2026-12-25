@@ -14,19 +14,19 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 6 (paiement), 8 (rendez-vous). Les autres sont
+Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 6 (paiement), 8 (rendez-vous). Les autres sont
 nommées par leur sujet, car leur numéro n'est pas fixé.
 
 ## 1. Les dix risques
 
 | Risque | Pour ce projet | Règle | Test qui le prouve | Étape | État |
 | --- | --- | --- | --- | --- | --- |
-| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle et « Mon compte » : testé entre deux mères. Plans, notes et messages : à faire, ils n'ont pas encore de route |
+| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle, « Mon compte » et appels : testé entre deux mères et entre deux doulas. Plans, notes et messages : à faire, ils n'ont pas encore de route |
 | **A02** Mauvaise configuration | Page d'erreur bavarde, maquettes en ligne, base ouverte sur Internet | En-têtes sur chaque réponse, rien d'inutile en production, base et Redis en local seulement | `tests/e2e/security.spec.ts` | 3A, puis mise en ligne | En-têtes, erreurs et maquettes : fait. Serveur : à faire |
 | **A03** Chaîne d'approvisionnement | Un paquet npm piégé ou vulnérable | Versions fixées, `pnpm-lock.yaml` dans Git, scripts d'installation bloqués sauf liste, audit | `pnpm audit:deps` | 3A, puis chaque étape | Commande : faite. Automatisation : à faire |
 | **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | HSTS dans `security.spec.ts`, empreintes et chiffrement dans `tests/db/` | 3A, 3E, mise en ligne | HSTS, jetons et secret TOTP : testé. TLS et sauvegardes : à faire |
-| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion et « Mon compte » : testé. Autres formulaires : à faire |
-| **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts` | 2, 6, 8 | Solde et chevauchements : fait. Places et paiement : à faire |
+| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion, « Mon compte » et réservation : testé. Autres formulaires : à faire |
+| **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts`, `tests/db/calls.spec.ts` | 2, 5, 6, 8 | Solde, chevauchements et réservation d'un appel : testé. Places et paiement : à faire |
 | **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 10 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
 | **A08** Intégrité des logiciels et des données | Faux message Stripe qui ouvre un accès | Signature vérifiée sur le corps brut, un événement traité une seule fois | Signature fausse, événement rejoué | 6 | À faire |
 | **A09** Journalisation et alertes | Une attaque passe inaperçue, ou un journal révèle une donnée de santé | Événements de sécurité journalisés sans donnée personnelle, alerte sur les répétitions | `tests/unit/safe-error.spec.ts`, `tests/e2e/outage.api.spec.ts` | 3A, 3E, mise en ligne | Erreurs et événements : testé. Alertes et conservation : à faire |
@@ -209,14 +209,39 @@ Code : `usePublicPage.ts`, `server/utils/robots.ts`, `shared/utils/public-pages.
   réussissait au moment du build.
 - `/signes-alerte` n'a qu'un petit script, avec nonce. Le pays choisi n'est ni envoyé ni enregistré.
 
+### Appel découverte
+Code : `server/utils/calls.ts`, `slots.ts`, `call-link.ts`, `call-notices.ts`, `worker/`.
+
+- L'API publique ne renvoie que des heures libres. L'heure reçue du navigateur doit être un des créneaux recalculés au moment de réserver.
+- Deux réservations au même moment : un verrou par doula, puis une contrainte de la base, commune aux appels, aux rendez-vous et aux séances.
+- Un seul appel à venir par adresse e-mail. La réponse est la même dans les deux cas, et l'heure demandée disparaît aussi : un « leurre »
+  l'occupe dans Redis jusqu'à son heure. Seul l'e-mail renvoie vers l'appel existant.
+- Lien personnel : jeton de 32 octets, après le `#` de l'adresse, donc jamais envoyé au serveur dans une adresse. La page l'efface
+  aussitôt. Seule son empreinte est en base. Il ne marche plus après l'appel, ni après un changement d'e-mail du compte.
+- Ouvrir le lien ne montre ni e-mail, ni numéro, ni prénom, et ne change rien.
+- Objets d'e-mail et fichier calendrier : ni grossesse, ni bébé, ni le mot « doula » dans l'objet.
+- Le lien visio de la doula est une adresse https valide. Il part par e-mail, jamais par l'API publique.
+- Redis ne contient que l'identifiant d'un message. Une erreur d'envoi y est remplacée par un texte fixe.
+
+| Limite | Valeur |
+| --- | --- |
+| Réservations par adresse IP | 10 par heure |
+| Réservations par e-mail | 6 en 24 heures |
+| Réservations pour tout le site | 12 en 24 heures, annulées comprises. La doula est prévenue par e-mail |
+| Heures bloquées par des leurres | 12 à la fois |
+| Lecture des heures libres, par IP | 240 par heure |
+| Ouverture d'un lien personnel, par IP | 60 par heure |
+| Déplacements d'un même appel | 6 en 24 heures |
+
 ### Limites de requêtes
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
 
 - Corps : 100 Ko au plus, sinon 413. Taille non annoncée : 411. Code : `server/utils/body-limit.ts`.
 - Connexion : voir le tableau plus haut.
-- **À VALIDER** à l'étape 8 : 10 réservations d'appel par IP chaque heure.
+- Appels : voir le tableau de la partie « Appel découverte ».
 - L'adresse IP vient de Caddy. Ne jamais croire un `X-Forwarded-For` envoyé par le navigateur.
-- Si Redis est en panne, la connexion est refusée. Les pages publiques restent ouvertes.
+- Si Redis est en panne, la connexion est refusée. Les pages publiques restent ouvertes, mais les heures
+  libres et la réservation répondent 503.
 
 ### Dépendances
 Fiches : NPM Security, Vulnerable Dependency Management.
@@ -359,6 +384,17 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V13.2.4, V13.2.5, V15.3.2 | Services extérieurs autorisés, sans redirection | À faire |
 | V16.5.2, V16.5.3 | Panne de Stripe : ne rien ouvrir | À faire |
 
+### Appel découverte (5)
+
+| Exigences | Sujet | État |
+| --- | --- | --- |
+| V2.2.1, V2.2.2, V2.2.3 | Heure, fuseau et champs vérifiés par le serveur | Testé : `tests/unit/slots.spec.ts`, `tests/e2e/booking.api.spec.ts`, changements d'heure de 2027 compris |
+| V2.3.3, V2.3.4 | Tout ou rien, un créneau pris une seule fois | Testé : `tests/db/calls.spec.ts` |
+| V2.4.1 | Robots : limites, champ piège, plafond du jour | Testé, avec les limites de la partie 4 |
+| V8.2.1, V8.2.2 | Seule la doula de l'appel le voit et le change | Testé entre deux doulas |
+| V14.2.1 | Aucun jeton dans une adresse envoyée au serveur | Testé dans les journaux |
+| V14.2.4 | Effacement des anciens appels | Testé, mais désactivé tant que la durée n'est pas relue par un juriste |
+
 ### Rendez-vous (8)
 
 | Exigences | Sujet | État |
@@ -420,6 +456,16 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
   verrait les jetons.
 - Durées comparées sur la machine locale, avec 100 comptes. Pas de mesure sur le vrai réseau.
 
+- **Un robot décidé peut fermer les réservations pour la journée** : 12 demandes suffisent, avec plusieurs adresses IP. La doula est prévenue
+  et peut annuler les faux appels. Sans CAPTCHA ni confirmation de l'e-mail, il n'y a pas de meilleure réponse.
+- Un inconnu peut réserver avec l'e-mail d'une autre personne. Elle reçoit la confirmation et peut annuler, mais ne pourra pas prendre un
+  second appel d'ici là. Au plus, 6 e-mails par jour partent vers elle.
+- Si Redis est vidé, les leurres disparaissent : une heure peut alors redevenir libre et trahir qu'une adresse avait déjà un appel. Même
+  effet si quelqu'un remplit exprès les 12 leurres, ce qui prend une journée et prévient la doula.
+- Un e-mail coupé au milieu de l'envoi n'est pas renvoyé si c'est un rappel : mieux vaut un rappel manquant que deux.
+- Le nom de l'expéditeur, « YourFavoriteDoula », se voit dans la boîte e-mail, même si l'objet reste neutre.
+- Qui reçoit le lien personnel, même transféré par erreur, peut déplacer ou annuler l'appel.
+
 ### Autres limites
 
 - Les pages publiques et la connexion sont testées dans Chromium, Firefox et WebKit, le moteur de Safari, à chaque étape. WebKit sous
@@ -434,14 +480,14 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - L'état « noindex » est fixé au build : après un contenu ajouté, il faut reconstruire le site.
 - La vraie erreur 500 a été vérifiée à la main, le 23 décembre 2026, sur une copie avec une route
   piégée. Les tests automatiques couvrent la fonction, pas ce trajet complet.
-- Une erreur qui échappe à toute requête est écrite par Nitro avec son message. À traiter avec la
-  première tâche en arrière-plan.
+- Une erreur qui échappe à toute requête arrête le programme, avec une ligne qui donne son type et son emplacement, jamais son message
+  (`server/utils/uncaught.ts`). Il faudra le relancer automatiquement à la mise en ligne, le site comme `pnpm worker`.
 - L'adresse `/api/health` est publique. Elle dit seulement si le service répond.
 
 ## 5. Attaques essayées
 
 Le 25 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
-`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `outage.api.spec.ts`) et `pnpm test`
+`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `outage.api.spec.ts`) et `pnpm test`
 (`tests/db/`). C'est la relecture de la personne qui a écrit le code, pas un audit extérieur.
 
 | Attaque | Résultat | Correction |
@@ -487,6 +533,20 @@ Le 25 décembre 2026, sur la version de production construite en local. Les essa
 | Derrière Caddy : `X-Forwarded-For`, `X-Real-IP` ou `Forwarded` falsifiés pour éviter la limite (4B) | Ignorés, la limite s'applique : Caddy écrit la vraie adresse | Aucune |
 | Derrière Caddy : `Host` inconnu, `Origin` en http, sur un autre port ou un autre domaine (4B) | Le site n'est pas atteint, ou 403 | Aucune |
 | Suivre chaque lien des pages publiques | Aucun lien mort ; les liens externes ont `noopener noreferrer` | Aucune |
+| **Appel découverte (5)** | | |
+| Réserver avec l'adresse d'une autre pour savoir si elle a un appel | **Trouvé :** l'heure demandée restait libre à l'écran, puis le redevenait trop tôt | Un leurre l'occupe jusqu'à son heure |
+| La même chose, avec deux demandes au même moment | **Trouvé en relisant :** deux « oui » si l'adresse avait déjà un appel, « oui » et « prise » sinon | Leurre posé sous le même verrou que l'appel |
+| Accumuler des leurres, que la doula ne voit pas, jour après jour | **Trouvé en relisant :** l'agenda pouvait se remplir | 12 leurres au plus à la fois |
+| Garder un ancien lien d'appel dans une boîte e-mail quittée | **Trouvé en relisant :** il marchait encore après le changement d'adresse | Liens effacés, un lien neuf part à la nouvelle adresse |
+| Changer l'heure dans la requête : décalée, passée, trop proche, trop loin, hors horaires | 409, rien n'est écrit | Aucune |
+| Ajouter `doulaId`, `userId`, `status` ou un message, mettre une adresse de site dans le prénom | 400 | Aucune |
+| Cinq personnes sur la même heure, au même moment | Une seule réussit | Aucune |
+| Robot : même IP, même e-mail, puis tout changé à chaque fois | Bloqué après la limite ; au plus 12 appels, et la doula est prévenue | Aucune |
+| Lien d'une autre, inconnu, réutilisé, après l'appel, ou jeton dans l'adresse | Refusé ; chaque lien ne touche que son appel | Aucune |
+| Lire, annuler ou noter l'appel d'une autre doula, ou y entrer comme mère | 404 ou 403 | Aucune |
+| Lien visio en http ou `javascript:` | 400 | Aucune |
+| Chercher prénom, e-mail, numéro ou jeton dans le journal | Rien trouvé | Aucune |
+| Arrêter le processus d'envoi, vider Redis, lancer deux processus | Chaque message part une fois ; aucun après une annulation | Aucune |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

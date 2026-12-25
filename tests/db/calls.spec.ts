@@ -95,6 +95,33 @@ describe('réserver', () => {
     expect(await getPublicSlots(db, redis, doula.id, paris(2, 12))).not.toContain(paris(4, 9).toISOString())
   })
 
+  it('la même adresse, cinq fois au même moment sur la même heure : une seule réponse « oui », avec ou sans appel existant', async () => {
+    const doula = await createCallDoula()
+    for (const isKnown of [false, true]) {
+      const email = `${randomUUID()}@example.com`
+      if (isKnown) await book(doula, paris(3, 9), { email })
+      const results = await Promise.all(Array.from({ length: 5 }, () => book(doula, paris(isKnown ? 4 : 5, 9), { email })))
+      expect(results.map(({ status }) => status).sort(), `connue : ${isKnown}`).toEqual(['booked', 'taken', 'taken', 'taken', 'taken'])
+    }
+  })
+
+  it('des leurres posés jour après jour ne ferment pas l\'agenda : douze au plus à la fois', async () => {
+    const doula = await createCallDoula()
+    const email = `${randomUUID()}@example.com`
+    await book(doula, paris(20, 9), { email })
+    const before = (await getPublicSlots(db, redis, doula.id, now)).length
+    // Trois jours de suite, dix demandes par jour avec la même adresse
+    for (let day = 0; day < 3; day++) {
+      const at = new Date(now.getTime() + day * DAY)
+      for (let i = 0; i < 10; i++) {
+        const [slot] = (await getPublicSlots(db, redis, doula.id, at)).slice(-1)
+        if (slot) await book(doula, new Date(slot), { email }, at)
+      }
+    }
+    expect(await redis.zcard(`call-decoys:${doula.id}`)).toBe(MAX_NEW_CALLS)
+    expect((await getPublicSlots(db, redis, doula.id, new Date(now.getTime() + 4 * DAY))).length).toBeGreaterThan(before / 2)
+  })
+
   it('un robot ne remplit pas le calendrier : tout s\'arrête au plafond, leurres compris', async () => {
     const doula = await createCallDoula()
     const times = [3, 4, 5, 6].flatMap(day => [9, 9.5, 10, 10.5].map(hour => paris(day, hour)))
@@ -241,5 +268,14 @@ describe('compte', () => {
     // Qui lit encore l'ancienne boîte ne peut plus rien changer
     expect(await findCallByToken(db, token, now)).toBeNull()
     expect(await db.callNotice.count({ where: { callId: call.id, kind: 'BOOKED', party: 'GUEST', cancelledAt: null } })).toBe(2)
+  })
+
+  it('un appel pris exprès avec une autre adresse ne suit pas le changement', async () => {
+    const doula = await createCallDoula()
+    const mother = await createUser()
+    const other = `${randomUUID()}@example.com`
+    await book(doula, paris(3, 9), { email: other, userId: mother.id })
+    await changeEmail(db, mother.id, `${randomUUID()}@example.com`)
+    expect((await find(other)).userId).toBe(mother.id)
   })
 })

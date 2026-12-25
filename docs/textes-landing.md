@@ -78,7 +78,7 @@ Ancien texte (étape 3C), nouveau texte (étape 3D) et raison. Les textes servis
 | --- | --- | --- |
 | Et concrètement, comment ça se passe ? | Comment ça se passe ? | Le titre dit ce qu’on va trouver |
 | On se parle | On fait connaissance | Plus simple, comme on le dirait à une amie |
-| Un appel découverte de 20 minutes, en visio. Tu racontes où tu en es, tu poses tes questions. C’est gratuit et tu ne crées pas de compte. | On s’appelle en visio pendant 20 minutes. Tu racontes où tu en es et tu poses tes questions. C’est gratuit, sans créer de compte. | Phrases plus courtes, une idée à la fois |
+| Un appel découverte de 20 minutes, en visio. Tu racontes où tu en es, tu poses tes questions. C’est gratuit et tu ne crées pas de compte. | On s’appelle pendant 20 minutes, en visio ou par téléphone. Tu racontes où tu en es et tu poses tes questions. C’est gratuit, sans créer de compte. | Phrases plus courtes, une idée à la fois |
 | Tu t’inscris, si ça te convient | Tu t’inscris, si tu en as envie | Plus simple, comme on le dirait à une amie |
 | Tu paies par carte, en une ou trois fois. Ton programme s’ouvre aussitôt. | Tu paies par carte, en une ou trois fois. Ton programme s’ouvre tout de suite. | Plus simple, comme on le dirait à une amie |
 | Six semaines ensemble | On avance ensemble pendant six semaines | Plus simple, comme on le dirait à une amie |

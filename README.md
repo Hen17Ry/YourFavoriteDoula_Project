@@ -29,8 +29,18 @@ sudo pnpm exec playwright install-deps webkit         # paquets système de WebK
 pnpm services:up   # PostgreSQL, Redis et Mailpit
 pnpm db:migrate    # crée ou met à jour les tables
 pnpm db:seed       # données de test fictives, relançable sans doublon
-pnpm dev           # http://127.0.0.1:3000
+pnpm local         # le site sur http://127.0.0.1:3000, et les e-mails des appels
 ```
+
+`pnpm local` lance deux programmes ensemble ; `Ctrl+C` arrête les deux. Séparément, dans deux terminaux :
+
+```bash
+pnpm dev           # le site seul
+pnpm worker        # confirmations, rappels et suppression des anciens appels
+```
+
+Sans `pnpm worker`, une réservation marche, mais aucun e-mail d'appel ne part. Rien n'est perdu : il envoie ce qui est encore utile à
+son prochain lancement. En production, il tourne à côté du site, avec le même `.env`.
 
 `pnpm db:seed` refuse de s'exécuter en production ou sur une base distante.
 
@@ -48,6 +58,12 @@ Aucun e-mail ne sort de la machine : ils arrivent tous dans Mailpit, sur `http:/
   application comme Google Authenticator ou Aegis, puis gardez les 10 codes de secours.
 - **Téléphone de la doula perdu :** `pnpm mfa:reset doula@example.com`. La commande retire son application,
   coupe ses sessions, et la prochaine connexion redemande l'activation.
+
+### Essayer une réservation
+
+`pnpm db:seed` donne un agenda à `doula@example.com` : du lundi au vendredi, de 9 h à 12 h et de 14 h à 17 h, heure de Paris.
+Réservez sur `http://127.0.0.1:3000/reserver`, puis ouvrez la confirmation dans Mailpit. Un seul appel à venir par adresse : changez
+d'e-mail pour en prendre un second.
 
 ### Activer la double authentification sans téléphone
 
@@ -72,6 +88,7 @@ pnpm test        # Vitest
 pnpm test:e2e    # Playwright : construit l'application
 pnpm check:publication  # contenus manquants, fictifs ou non relus : échoue tant qu'il en reste
 pnpm audit:deps  # failles connues des dépendances
+pnpm calls:simulate  # combien d'anciens appels seraient effacés ; n'efface rien
 ```
 
 `pnpm dev` peut rester lancé pendant toutes ces commandes : chacune écrit dans son propre dossier
@@ -92,7 +109,7 @@ relancez `pnpm build`.
 ## Tests e2e et Safari
 
 `pnpm test:e2e` joue le site construit comme en production : Caddy, dans Docker, reçoit le https sur `https://localhost:3443` et le
-passe à Nuxt, sur le port 3100. Playwright démarre et arrête les deux. Le certificat est créé à chaque lancement et reste en mémoire :
+passe à Nuxt, sur le port 3100. Playwright démarre et arrête les deux, avec un vrai `pnpm worker`. Le certificat est créé à chaque lancement et reste en mémoire :
 rien n'est écrit dans le projet ni installé dans le système. Playwright l'accepte parce qu'il est réservé aux tests.
 
 Un seul navigateur : `pnpm test:e2e --project=webkit` (ou `mobile`, `desktop`, `firefox`, `api`). WebKit, le moteur de Safari, fait
@@ -122,9 +139,17 @@ Les règles sont dans [docs/design.md](docs/design.md) et [docs/securite.md](doc
 
 Ne modifiez jamais une migration déjà appliquée, et n'utilisez jamais `prisma db push`.
 
+Avant une migration qui supprime une colonne, faites une sauvegarde. Le dossier `sauvegardes/` est ignoré par Git :
+
+```bash
+mkdir -p sauvegardes
+docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > sauvegardes/avant.dump
+docker compose exec -T postgres pg_restore -l < sauvegardes/avant.dump   # doit lister les tables
+```
+
 ## Arrêt
 
-`Ctrl+C` arrête Nuxt.
+`Ctrl+C` arrête `pnpm local`, `pnpm dev` ou `pnpm worker`.
 
 ```bash
 pnpm services:down   # les données sont conservées
