@@ -29,8 +29,8 @@ const { t } = useI18n()
           :aria-label="`${t('home.title')}. ${t('design.pied.top')}`"
         ><img
           src="/logo/navbar.svg"
-          width="2655"
-          height="672"
+          width="2656"
+          height="547"
           alt=""
         ></a>{{ t('design.pied.baseline') }}
         <span class="fictif">{{ t('design.pied.lea') }}</span>
@@ -71,7 +71,7 @@ const { t } = useI18n()
 .liens { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 1.25rem; padding: 2.5rem 1.25rem 3rem; }
 .signature { grid-column: 1 / -1; }
 .logo { display: flex; align-items: center; width: fit-content; margin-bottom: .5rem; }
-.logo img { display: block; width: auto; height: 3.25rem; }
+.logo img { display: block; width: auto; height: 2.75rem; }
 .fictif { display: block; margin-top: .75rem; }
 h3 { font-size: 1.0625rem; font-weight: 700; }
 nav { display: flex; flex-direction: column; align-items: start; }

@@ -158,13 +158,18 @@ if __name__ == '__main__':
     figures = [''.join(tracer(c) for c in f) for f in (doula, mere, enfant)]
     trio = lambda a, b, c: P(a, figures[0]) + P(b, figures[1]) + P(c, figures[2])
     nom = tr(mots(texte)); ligne = ''.join(tracer(c, .3) for c in lire('logo-navbar.svg')[3])
+    # En ligne : le symbole est réduit d'un cinquième, et l'espace avant le nom doublé (58 unités dans l'original)
+    REDUIT, ESPACE = .8, 116
+    reduit = [[(c - (400, 371.5)) * REDUIT + (458 - ESPACE, 371.5) for c in f] for f in (doula, mere, enfant)]
+    en_ligne = lambda *c: ''.join(P(x, ''.join(tracer(b) for b in f)) for x, f in zip(c, reduit)) + P(PRUNE, ligne)
+    vue_ligne = (54, 98, 2656, 547)
     coeur, symbole = (46, 36, 710, 672), (46, 36, 362, 672)
     svg('coeur-rose', coeur, trio(ROSE, CLAIR, PECHE) + P(ROSE, nom))
     svg('coeur-prune', coeur, trio(ROSE, CLAIR, PECHE) + P(PRUNE, nom))
     svg('coeur-fond-fonce', coeur, trio(ROSE, CLAIR, PECHE) + P(CRAIE, nom))
     svg('coeur-une-couleur', coeur, trio(PRUNE, PRUNE, PRUNE) + P(PRUNE, nom))
-    svg('navbar', (46, 36, 2655, 672), trio(ROSE, CLAIR, PECHE) + P(PRUNE, ligne))
-    svg('navbar-une-couleur', (46, 36, 2655, 672), trio(PRUNE, PRUNE, PRUNE) + P(PRUNE, ligne))
+    svg('navbar', vue_ligne, en_ligne(ROSE, CLAIR, PECHE))
+    svg('navbar-une-couleur', vue_ligne, en_ligne(PRUNE, PRUNE, PRUNE))
     svg('symbole', symbole, trio(ROSE, CLAIR, PECHE))
     contours = (doula, mere, enfant)
     trente, seize = simplifier(contours, 26), simplifier(contours, 44, False)

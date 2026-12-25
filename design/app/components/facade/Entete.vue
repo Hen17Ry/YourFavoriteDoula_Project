@@ -60,8 +60,8 @@ onMounted(() => {
         href="#contenu"
       ><img
         src="/logo/navbar.svg"
-        width="2655"
-        height="672"
+        width="2656"
+        height="547"
         :alt="t('home.title')"
       ></a>
       <nav
@@ -116,8 +116,8 @@ onMounted(() => {
         <div class="menu-haut">
           <img
             src="/logo/navbar.svg"
-            width="2655"
-            height="672"
+            width="2656"
+            height="547"
             alt=""
           >
           <button
@@ -169,7 +169,7 @@ onMounted(() => {
 .barre::after { inset: 100% 0 auto; height: 11px; background-color: var(--moulure); mask: linear-gradient(#000 0 0) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, #000 12px, transparent 0) 6px 4px / 26px 7px repeat-x; }
 
 .marque { display: inline-flex; align-items: center; margin-right: auto; }
-.marque img, .menu-haut img { display: block; width: auto; height: 2.125rem; }
+.marque img, .menu-haut img { display: block; width: auto; height: 1.75rem; }
 .entete .barre .btn { min-height: 2.75rem; margin-bottom: 7px; padding: .5rem 1rem .25rem; font-size: 1.0625rem; white-space: nowrap; border-radius: 50% 50% 0 0 / .55rem .55rem 0 0; }
 .entete .barre .btn::after { inset: auto -4px -6px; height: 4px; }
 .long, .large, .connexion { display: none; }
@@ -194,8 +194,8 @@ onMounted(() => {
   .large a[aria-current] { font-weight: 600; }
   :is(.large a, .connexion):hover { text-decoration-color: currentColor; }
   .connexion { flex: 1; justify-content: end; margin-right: .5rem; }
-  .marque img { height: 2.5rem; transition: height .3s; }
-  [data-teinte='haut'] .marque img { height: 3rem; }
+  .marque img { height: 2.125rem; transition: height .3s; }
+  [data-teinte='haut'] .marque img { height: 2.5rem; }
 }
 
 /* Le menu : deux volets qui se referment sur l'écran */
