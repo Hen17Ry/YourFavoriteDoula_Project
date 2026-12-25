@@ -1,4 +1,3 @@
-import type { Role, Stage } from '#shared/utils/paths'
 import { getHomePath, getNextPath } from '#shared/utils/paths'
 
 declare module '#app' {
@@ -9,14 +8,6 @@ declare module '#app' {
      */
     access?: 'public' | 'guest' | 'setup' | 'verify' | 'mother' | 'doula'
   }
-}
-
-async function getStatus(): Promise<{ stage: Stage | null, role: Role | null }> {
-  if (import.meta.server) {
-    const auth = await useRequestEvent()!.context.getAuth!()
-    return { stage: auth?.stage ?? null, role: auth?.role ?? null }
-  }
-  return $fetch('/api/session')
 }
 
 /** Refuse par défaut. Les données d'une page privée sont protégées en plus par leur route d'API. */

@@ -1,4 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
+import { getPublicationIssues } from './scripts/publication'
 
 export default defineNuxtConfig({
   // Maquettes visibles seulement avec « pnpm dev » : absentes de la version de production.
@@ -19,7 +20,16 @@ export default defineNuxtConfig({
   // package.json et vitest.config.ts : deux écritures simultanées cassent le serveur.
   buildDir: process.env.BUILD_DIR || '.nuxt',
   ignore: ['.nuxt-*/**'],
+  routeRules: { '/signes-alerte': { noScripts: true } },
+  // Lisible même avec une connexion très lente : aucun JavaScript, sauf quelques lignes écrites dans la page.
+  // speculationRules : sinon Nuxt écrit la liste de toutes les adresses dans la page, et ouvre d'avance les liens survolés.
+  experimental: { speculationRules: false },
   compatibilityDate: '2025-07-15',
+  nitro: {
+    // Une copie compressée de chaque fichier est préparée au build et servie à la place de l'original.
+    compressPublicAssets: { gzip: true, brotli: true },
+    replace: { __PUBLISHABLE__: String(getPublicationIssues().length === 0) },
+  },
   vite: {
     // Même séparation pour le cache de Vite.
     cacheDir: `node_modules/.cache/vite${process.env.BUILD_DIR ?? ''}`,
@@ -34,6 +44,13 @@ export default defineNuxtConfig({
   },
   telemetry: false,
   hooks: {
+    'build:manifest': (manifest) => {
+      // Nuxt annonce chaque import dynamique au navigateur, qui le télécharge d'avance. La 3D ne doit partir
+      // que si l'appareil l'affiche : voir useRecit3D.ts.
+      for (const file of Object.values(manifest)) {
+        file.dynamicImports = file.dynamicImports?.filter(name => !name.includes('facade3d'))
+      }
+    },
     'nitro:config': (config) => {
       // Le nôtre d'abord, puis celui de Nuxt, qui affiche la page d'erreur.
       config.errorHandler = ['~~/server/error-handler', ...[config.errorHandler ?? []].flat()]

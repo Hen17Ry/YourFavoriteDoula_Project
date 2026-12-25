@@ -1,7 +1,7 @@
 // Mesure le contraste réel des textes du récit, sur l'image 3D, pendant tout le mouvement.
 // « pnpm dev » dans un terminal, puis : node design/outils/contraste.mjs [adresse] [pas, en écrans] [largeur]
 // Pour chaque texte entièrement visible : contraste avec le pixel le plus défavorable, à 1 % près.
-import { SCENES, DEBUTS } from '../app/facade3d/decoupage.ts'
+import { SCENES, DEBUTS } from '../../app/facade3d/decoupage.ts'
 import { aller, lancer, ouvrirRecit } from './recit.mjs'
 
 const [adresse = 'http://127.0.0.1:3000', pas = '0.15', seule] = process.argv.slice(2)

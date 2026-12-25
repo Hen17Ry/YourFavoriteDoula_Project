@@ -1,6 +1,10 @@
 <script setup lang="ts">
 type Ciel = 'haut' | 'nuit' | 'aube' | 'craie'
+/** Sur l'accueil, les liens restent dans la page. Ailleurs, ils y ramènent. */
+const { accueil = false } = defineProps<{ accueil?: boolean }>()
 const { t } = useI18n()
+const espace = useSpacePath()
+const base = accueil ? '' : '/'
 const liens = [
   { cle: 'program', ancre: '#programme', sections: ['programme', 'modules', 'etapes'] },
   { cle: 'doula', ancre: '#doula', sections: ['doula'] },
@@ -8,7 +12,7 @@ const liens = [
   { cle: 'questions', ancre: '#questions', sections: ['questions'] },
 ] as const
 
-const defilement = ref<Ciel>('haut')
+const defilement = ref<Ciel>(accueil ? 'haut' : 'craie')
 const actif = ref<string>()
 
 const menu = useTemplateRef<HTMLDialogElement>('menu')
@@ -16,6 +20,7 @@ const ouvrir = () => menu.value?.open || menu.value?.showModal()
 const fermer = () => menu.value?.close()
 
 onMounted(() => {
+  if (!accueil) return
   // Ce qui passe sous la navbar décide de sa couleur ; ce qui est au milieu de l'écran, du lien allumé
   const dessous = new Set<Element>()
   const teinter = () => {
@@ -57,7 +62,7 @@ onMounted(() => {
     <div class="barre">
       <a
         class="marque"
-        href="#contenu"
+        :href="accueil ? '#contenu' : '/'"
       ><img
         src="/logo/navbar.svg"
         width="2656"
@@ -66,26 +71,26 @@ onMounted(() => {
       ></a>
       <nav
         class="large"
-        :aria-label="t('design.landing.nav')"
+        :aria-label="t('landing.header.nav')"
       >
         <a
           v-for="lien in liens"
           :key="lien.cle"
-          :href="lien.ancre"
+          :href="base + lien.ancre"
           :aria-current="actif === lien.cle ? 'true' : undefined"
         ><span
           class="lucarne"
           aria-hidden="true"
-        />{{ t(`design.landing.${lien.cle}`) }}</a>
+        />{{ t(`landing.header.${lien.cle}`) }}</a>
       </nav>
       <NuxtLink
         class="connexion"
-        to="/connexion"
-      >{{ t('design.landing.login') }}</NuxtLink>
-      <a
+        :to="espace ?? '/connexion'"
+      >{{ t(espace ? 'landing.header.space' : 'landing.header.login') }}</NuxtLink>
+      <NuxtLink
         class="btn"
-        href="#appel"
-      ><span class="long">{{ t('design.landing.bookShort') }}</span><span class="court">{{ t('design.landing.bookMobile') }}</span></a>
+        to="/reserver"
+      ><span class="long">{{ t('landing.header.bookShort') }}</span><span class="court">{{ t('landing.header.bookMobile') }}</span></NuxtLink>
       <button
         class="ouvrir"
         type="button"
@@ -94,7 +99,7 @@ onMounted(() => {
         command="show-modal"
         @click="ouvrir"
       >
-        {{ t('design.landing.menu') }}
+        {{ t('landing.header.menu') }}
       </button>
     </div>
     <!-- Dialogue natif, ouvert par le HTML même avant le JavaScript : le focus reste dedans, Échap le ferme et rend le focus au bouton -->
@@ -102,7 +107,7 @@ onMounted(() => {
       id="menu-facade"
       ref="menu"
       class="menu"
-      :aria-label="t('design.landing.menu')"
+      :aria-label="t('landing.header.menu')"
       data-lenis-prevent
     >
       <span
@@ -126,30 +131,29 @@ onMounted(() => {
             command="close"
             @click="fermer"
           >
-            {{ t('design.landing.close') }}
+            {{ t('landing.header.close') }}
           </button>
         </div>
-        <nav :aria-label="t('design.landing.nav')">
+        <nav :aria-label="t('landing.header.nav')">
           <a
             v-for="lien in liens"
             :key="lien.cle"
-            :href="lien.ancre"
+            :href="base + lien.ancre"
             :aria-current="actif === lien.cle ? 'true' : undefined"
             @click="fermer"
           ><span
             class="lucarne"
             aria-hidden="true"
-          />{{ t(`design.landing.${lien.cle}`) }}</a>
-          <NuxtLink to="/connexion"><span
+          />{{ t(`landing.header.${lien.cle}`) }}</a>
+          <NuxtLink :to="espace ?? '/connexion'"><span
             class="lucarne"
             aria-hidden="true"
-          />{{ t('design.landing.login') }}</NuxtLink>
+          />{{ t(espace ? 'landing.header.space' : 'landing.header.login') }}</NuxtLink>
         </nav>
-        <a
+        <NuxtLink
           class="btn"
-          href="#appel"
-          @click="fermer"
-        >{{ t('design.landing.book') }}</a>
+          to="/reserver"
+        >{{ t('landing.header.book') }}</NuxtLink>
       </div>
     </dialog>
   </header>

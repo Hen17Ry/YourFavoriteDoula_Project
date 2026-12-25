@@ -10,7 +10,7 @@ const { t } = useI18n()
     v-if="avis.length"
     class="avis"
   >
-    <h2>{{ t('design.avis.title') }}</h2>
+    <h2>{{ t('landing.avis.title') }}</h2>
     <figure
       v-for="a in avis"
       :key="a.id"

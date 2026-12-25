@@ -16,7 +16,7 @@ const etapes = ['call', 'join', 'weeks'] as const
       />
     </div>
     <div class="paliers">
-      <h2>{{ t('design.etapes.title') }}</h2>
+      <h2>{{ t('landing.etapes.title') }}</h2>
       <ol>
         <li
           v-for="(cle, i) in etapes"
@@ -26,15 +26,15 @@ const etapes = ['call', 'join', 'weeks'] as const
             class="numero"
             aria-hidden="true"
           >{{ i + 1 }}</span>
-          <h3>{{ t(`design.etapes.${cle}.name`) }}</h3>
-          <p>{{ t(`design.etapes.${cle}.text`) }}</p>
+          <h3>{{ t(`landing.etapes.${cle}.name`) }}</h3>
+          <p>{{ t(`landing.etapes.${cle}.text`) }}</p>
         </li>
       </ol>
       <p class="actions">
-        <a
+        <NuxtLink
           class="btn"
-          href="#appel"
-        >{{ t('design.landing.book') }}</a>
+          to="/reserver"
+        >{{ t('landing.header.book') }}</NuxtLink>
       </p>
     </div>
   </section>

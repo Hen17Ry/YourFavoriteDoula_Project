@@ -13,15 +13,15 @@ const ecrans = [
     class="appli"
   >
     <div class="titre">
-      <h2>{{ t('design.appli.title') }}</h2>
-      <p>{{ t('design.appli.intro') }}</p>
+      <h2>{{ t('landing.appli.title') }}</h2>
+      <p>{{ t('landing.appli.intro') }}</p>
     </div>
     <ul>
       <li
         v-for="{ cle, chemin } in ecrans"
         :key="cle"
       >
-        <!-- Le vrai écran de la maquette, réduit. Inerte ici : le lien dessous l'ouvre en entier -->
+        <!-- Le vrai écran de la maquette, réduit et inerte -->
         <div
           class="telephone"
           inert
@@ -29,12 +29,8 @@ const ecrans = [
           <FacadeEcran :nom="chemin" />
         </div>
         <div class="legende">
-          <h3>{{ t(`design.appli.${cle}.name`) }}</h3>
-          <p>{{ t(`design.appli.${cle}.text`) }}</p>
-          <NuxtLink
-            class="lien"
-            :to="`/dev/design/facade/application/${chemin}`"
-          >{{ t('design.appli.see', { name: t(`design.appli.${cle}.name`) }) }}</NuxtLink>
+          <h3>{{ t(`landing.appli.${cle}.name`) }}</h3>
+          <p>{{ t(`landing.appli.${cle}.text`) }}</p>
         </div>
       </li>
     </ul>

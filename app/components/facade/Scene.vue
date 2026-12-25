@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DEBUTS, SCENES } from '~~/design/app/facade3d/decoupage'
+import { DEBUTS, SCENES } from '~/facade3d/decoupage'
 
 /** Une scène du récit : son image fixe, puis ses textes, qui se relaient au même endroit de la page. */
 const { numero, titre = 'h2' } = defineProps<{ numero: number, titre?: 'h1' | 'h2' }>()
@@ -52,10 +52,10 @@ const premiere = SCENES[numero - 2]?.bloc !== scene.bloc
           class="recit-titre"
         >
           <template v-if="scene.id === 'nuit'">
-            <span>{{ t('design.recit.nuit.1') }}</span> <span>{{ t('design.recit.nuit.2') }}</span>
+            <span>{{ t('landing.recit.nuit.1') }}</span> <span>{{ t('landing.recit.nuit.2') }}</span>
           </template>
           <template v-else>
-            {{ t(`design.recit.${scene.id}.${i + 1}`) }}
+            {{ t(`landing.recit.${scene.id}.${i + 1}`) }}
           </template>
         </component>
         <!-- Un vrai message, dans l'ordre où elle le lit -->
@@ -64,14 +64,14 @@ const premiere = SCENES[numero - 2]?.bloc !== scene.bloc
           class="bulle"
           :class="bulles[scene.id]![i]"
         >
-          {{ t(`design.recit.${scene.id}.bulle${i + 1}`) }}
-          <small v-if="scene.id === 'message'">{{ t('design.recit.message.heure1') }}</small>
+          {{ t(`landing.recit.${scene.id}.bulle${i + 1}`) }}
+          <small v-if="scene.id === 'message'">{{ t('landing.recit.message.heure1') }}</small>
         </p>
         <p
           v-if="suites[scene.id]"
           class="recit-suite"
         >
-          {{ t(`design.recit.${scene.id}.${suites[scene.id]}`) }}
+          {{ t(`landing.recit.${scene.id}.${suites[scene.id]}`) }}
         </p>
         <slot name="suite" />
       </div>

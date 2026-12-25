@@ -1,0 +1,356 @@
+{
+  "doulaName": {
+    "label": "Prénom et nom de la doula",
+    "reviewer": "doula",
+    "value": null,
+    "note": "Prénom et nom : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "doulaPortrait": {
+    "label": "Portrait de la doula : fichier et description de la photo",
+    "reviewer": "doula",
+    "value": null,
+    "note": "Portrait : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "doulaIntro": {
+    "label": "Texte à la première personne",
+    "reviewer": "doula",
+    "value": null,
+    "note": "Quelques phrases à la première personne : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "doulaPath": {
+    "label": "Son parcours",
+    "reviewer": "doula",
+    "value": null,
+    "note": "Ses années de pratique, et pourquoi elle fait ce métier : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "doulaTraining": {
+    "label": "Sa formation",
+    "reviewer": "doula",
+    "value": null,
+    "note": "Ses formations, avec l’organisme et l’année : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "doulaRole": {
+    "label": "Ce qu’elle fait et ce qu’elle ne fait pas",
+    "reviewer": "doula",
+    "value": {
+      "yes": [
+        "T’écouter sans te juger",
+        "Préparer les premières semaines avec toi",
+        "T’aider à demander de l’aide autour de toi",
+        "Te dire quand il faut en parler à ta sage-femme ou à ton médecin"
+      ],
+      "no": [
+        "Poser un diagnostic",
+        "Donner son avis sur un traitement ou un examen",
+        "Répondre aux urgences"
+      ]
+    },
+    "note": "Les deux listes : À VALIDER par la doula",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "answerDelay": {
+    "label": "Délai de réponse",
+    "reviewer": "doula",
+    "value": "en moins de 24 h ouvrées",
+    "note": "À VALIDER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "priceGroup": {
+    "label": "Prix de l’accompagnement en groupe",
+    "reviewer": "cliente",
+    "value": {
+      "amount": 14900,
+      "currency": "EUR"
+    },
+    "note": "Prix À VALIDER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "priceSolo": {
+    "label": "Prix de l’accompagnement individuel",
+    "reviewer": "cliente",
+    "value": {
+      "amount": 49000,
+      "currency": "EUR"
+    },
+    "note": "Prix À VALIDER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "installments": {
+    "label": "Paiement en plusieurs fois",
+    "reviewer": "cliente",
+    "value": "Paiement en une ou trois fois",
+    "note": "Échéances À VALIDER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "modules": {
+    "label": "Contenu des six modules",
+    "reviewer": "doula et soignant",
+    "value": [
+      {
+        "id": "prepare",
+        "name": "Préparer l’après",
+        "learn": "À organiser les premières semaines, avant l’arrivée de ton bébé.",
+        "take": "Ton plan pour les premières semaines, à coller sur le frigo."
+      },
+      {
+        "id": "body",
+        "name": "Le corps qui récupère",
+        "learn": "Ce qui change après la naissance. Et quoi demander à ta sage-femme.",
+        "take": "La liste de tes questions pour le prochain rendez-vous."
+      },
+      {
+        "id": "feed",
+        "name": "Nourrir bébé",
+        "learn": "À choisir ce qui te convient : le sein, le biberon ou les deux.",
+        "take": "Les bons contacts près de chez toi."
+      },
+      {
+        "id": "sleep",
+        "name": "Sommeil et organisation",
+        "learn": "À partager les nuits et à garder du temps pour te reposer.",
+        "take": "Un planning des nuits, à remplir à deux."
+      },
+      {
+        "id": "emotions",
+        "name": "Émotions et entourage",
+        "learn": "À dire ce que tu ressens et à demander de l’aide.",
+        "take": "Trois messages prêts à envoyer à tes proches."
+      },
+      {
+        "id": "partner",
+        "name": "La place du partenaire",
+        "learn": "À trouver la place de chacun et à vous parler, même fatigués.",
+        "take": "La liste de qui fait quoi à la maison."
+      }
+    ],
+    "note": "Le contenu détaillé des modules est À VALIDER par la doula et par un soignant.",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "health": true
+  },
+  "session": {
+    "label": "Déroulement d’une séance",
+    "reviewer": "doula",
+    "value": [
+      {
+        "name": "On dit comment ça va",
+        "text": "Chacune raconte sa semaine, en un mot ou en plusieurs."
+      },
+      {
+        "name": "La doula présente le sujet",
+        "text": "C’est celui du module de la semaine."
+      },
+      {
+        "name": "Chacune parle, si elle veut",
+        "text": "On raconte, on pose une question, ou on écoute."
+      },
+      {
+        "name": "On se dit à bientôt",
+        "text": "Tu repars avec une seule chose à essayer."
+      }
+    ],
+    "note": "Déroulement et durée : À VALIDER.",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "sessionLength": {
+    "label": "Durée d’une séance de groupe",
+    "reviewer": "doula",
+    "value": null,
+    "note": "Durée : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "later": {
+    "label": "Lien d’aide aux proches et réponses relues par un soignant",
+    "reviewer": "cliente",
+    "value": "Prévu après le lancement.",
+    "note": "À VALIDER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "faqPrice": {
+    "label": "Question fréquente : prix",
+    "reviewer": "doula",
+    "value": "Tu peux payer en trois fois. L’appel découverte est gratuit et ne t’engage à rien.",
+    "note": "Prix et échéances : À VALIDER.",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "faqTime": {
+    "label": "Question fréquente : horaires",
+    "reviewer": "doula",
+    "value": "Tu écoutes les modules à l’heure que tu veux. Tu connais le jour et l’heure du groupe avant de t’inscrire.",
+    "note": "Horaires : À VALIDER.",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "faqMiss": {
+    "label": "Question fréquente : séance manquée",
+    "reviewer": "doula",
+    "value": "En individuel, un rendez-vous raté n’est pas compté. En groupe, tu gardes le module de la semaine et tu peux écrire à ta doula.",
+    "note": "Rattrapage : À VALIDER.",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "faqFirst": {
+    "label": "Question fréquente : déjà un enfant",
+    "reviewer": "doula",
+    "value": "Oui. Chaque naissance est différente. Si ton premier retour à la maison a été difficile, on en parle.",
+    "note": "Composition des groupes : À VALIDER.",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "faqPartner": {
+    "label": "Question fréquente : partenaire",
+    "reviewer": "doula",
+    "value": "Un module entier parle de sa place. Vous remplissez aussi le plan à deux.",
+    "note": "Présence pendant les séances : À VALIDER.",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "faqMidwife": {
+    "label": "Question fréquente : différence avec une sage-femme",
+    "reviewer": "doula",
+    "value": "La sage-femme est une professionnelle de santé. Elle t’examine et peut prescrire. La doula t’écoute et t’aide à t’organiser. Elle ne remplace pas la sage-femme.",
+    "note": "Texte À VALIDER.",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "faqRefund": {
+    "label": "Question fréquente : changer d’avis",
+    "reviewer": "juriste",
+    "value": null,
+    "note": "Rétractation et remboursement : À VALIDER avec un juriste.",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "contactEmail": {
+    "label": "Adresse e-mail de contact",
+    "reviewer": "cliente",
+    "value": null,
+    "note": "Adresse e-mail : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "publisherName": {
+    "label": "Nom de l’entreprise ou de la personne qui édite le site",
+    "reviewer": "cliente",
+    "value": null,
+    "note": "Nom de l’entreprise ou de la personne qui édite le site : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "publisherStatus": {
+    "label": "Forme juridique",
+    "reviewer": "cliente",
+    "value": null,
+    "note": "Forme juridique : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "publisherAddress": {
+    "label": "Adresse postale",
+    "reviewer": "cliente",
+    "value": null,
+    "note": "Adresse postale : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "publisherRegistration": {
+    "label": "Numéro d’enregistrement de l’entreprise",
+    "reviewer": "cliente",
+    "value": null,
+    "note": "Numéro d’enregistrement de l’entreprise : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "publicationDirector": {
+    "label": "Personne responsable de la publication",
+    "reviewer": "cliente",
+    "value": null,
+    "note": "Personne responsable de la publication : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "hosting": {
+    "label": "Hébergeur : nom, adresse, téléphone",
+    "reviewer": "cliente",
+    "value": null,
+    "note": "Hébergeur : nom, adresse, téléphone : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "mediator": {
+    "label": "Médiateur de la consommation",
+    "reviewer": "cliente",
+    "value": null,
+    "note": "Médiateur de la consommation : À COMPLÉTER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "legalNotice": {
+    "label": "Page « Mentions légales »",
+    "reviewer": "juriste",
+    "value": "i18n/pages/mentions-legales.fr.json",
+    "note": "À VALIDER par un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "privacy": {
+    "label": "Page « Confidentialité »",
+    "reviewer": "juriste",
+    "value": "i18n/pages/confidentialite.fr.json",
+    "note": "À VALIDER par un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "terms": {
+    "label": "Page « Conditions de vente »",
+    "reviewer": "juriste",
+    "value": "i18n/pages/conditions-de-vente.fr.json",
+    "note": "À VALIDER par un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "charter": {
+    "label": "Page « Charte de la doula »",
+    "reviewer": "doula et juriste",
+    "value": "i18n/pages/charte.fr.json",
+    "note": "À VALIDER par la doula et un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "alertSigns": {
+    "label": "Page « Signes d’alerte »",
+    "reviewer": "soignant",
+    "value": "i18n/pages/signes-alerte.fr.json",
+    "note": "À relire par un soignant",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "health": true
+  },
+  "accountTexts": {
+    "label": "Textes des deux accords et de la suppression du compte, dans « Mon compte »",
+    "reviewer": "juriste",
+    "value": "account, dans i18n/locales/fr.json",
+    "note": "À VALIDER par un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null
+  }
+}

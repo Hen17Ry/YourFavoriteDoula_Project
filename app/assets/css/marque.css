@@ -47,3 +47,7 @@
 .icon { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; background: currentColor; mask: var(--icon) center / contain no-repeat; }
 .icon-today { --icon: url('@phosphor-icons/core/assets/regular/sun-horizon.svg'); }
 .icon-account { --icon: url('@phosphor-icons/core/assets/regular/user-circle.svg'); }
+.icon-alert { --icon: url('@phosphor-icons/core/assets/regular/first-aid-kit.svg'); }
+/* Un contenu à fournir ou à relire : visible en développement seulement. */
+.facade .valider { width: fit-content; font-size: 1.0625rem; font-weight: 600; background: linear-gradient(var(--beurre), var(--beurre)) 0 100% / 100% 100% no-repeat; padding: 0 .375rem; box-decoration-break: clone; }
+.facade .valider .valider { padding: 0; }

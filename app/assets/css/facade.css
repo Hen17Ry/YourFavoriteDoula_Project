@@ -1,18 +1,13 @@
-/* Propre aux maquettes. Couleurs, police et boutons : app/assets/css/marque.css. */
+/* Propre à la page d'accueil et aux maquettes. Couleurs, police et boutons : marque.css. */
 /* Un message : la seule forme arrondie de la page, parce que c'est la sienne. */
 .facade .bulle { position: relative; width: fit-content; max-width: 30rem; padding: .875rem 1.25rem; background: var(--craie); border-radius: 6px 24px 24px 24px; font-weight: 500; line-height: 1.4; }
 .facade .bulle.envoyee { background: var(--beurre); border-radius: 24px 24px 6px 24px; }
 .facade .bulle.reponse { background: var(--rose-clair); }
 .facade .bulle.jamais { background: color-mix(in srgb, var(--craie) 78%, transparent); border: 2px dashed var(--prune); }
 .facade .bulle small { display: block; margin-top: .25rem; font-size: 1rem; font-weight: 400; }
-.facade .valider { width: fit-content; font-size: 1.0625rem; font-weight: 600; background: linear-gradient(var(--beurre), var(--beurre)) 0 100% / 100% 100% no-repeat; padding: 0 .375rem; box-decoration-break: clone; }
 .facade :is([id="programme"], [id="doula"], [id="offres"], [id="questions"], [id="aide"]) { scroll-margin-top: 0; }
 
-/* Icônes Phosphor propres aux maquettes. Les autres : app/assets/css/marque.css. */
+/* Icônes Phosphor des écrans de l'application. Les autres : marque.css. */
 .icon-program { --icon: url('@phosphor-icons/core/assets/regular/headphones.svg'); }
 .icon-plans { --icon: url('@phosphor-icons/core/assets/regular/note-pencil.svg'); }
 .icon-messages { --icon: url('@phosphor-icons/core/assets/regular/chat-teardrop-text.svg'); }
-.icon-alert { --icon: url('@phosphor-icons/core/assets/regular/first-aid-kit.svg'); }
-
-.mock { position: relative; z-index: 9; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1rem; padding: .5rem 1.5rem; font-size: .875rem; background: var(--encre); color: #fff; }
-.mock a { display: inline-flex; align-items: center; min-height: 1.75rem; text-decoration: underline; text-underline-offset: 3px; --focus: #fff; }

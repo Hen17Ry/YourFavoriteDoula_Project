@@ -1,6 +1,12 @@
 <script setup lang="ts">
-const { t } = useI18n()
-const questions = ['price', 'time', 'miss', 'first', 'partner', 'midwife', 'privacy', 'refund'] as const
+const { t, localeProperties } = useI18n()
+const questions = ([
+  ['price', 'faqPrice'], ['time', 'faqTime'], ['miss', 'faqMiss'], ['first', 'faqFirst'], ['partner', 'faqPartner'], ['midwife', 'faqMidwife'], ['privacy', null], ['refund', 'faqRefund'],
+] as const)
+  // Une question sans réponse n'est montrée qu'en développement
+  .filter(([, contenu]) => import.meta.dev || !contenu || getContent(contenu).value)
+const prix = getContent('priceGroup').value
+const price = prix ? formatPrice(prix, localeProperties.value.language) : ''
 </script>
 
 <template>
@@ -9,7 +15,7 @@ const questions = ['price', 'time', 'miss', 'first', 'partner', 'midwife', 'priv
     class="questions"
   >
     <div class="cote">
-      <h2>{{ t('design.faq.title') }}</h2>
+      <h2>{{ t('landing.faq.title') }}</h2>
       <FacadeImage
         nom="boites"
         :largeur="1000"
@@ -18,12 +24,17 @@ const questions = ['price', 'time', 'miss', 'first', 'partner', 'midwife', 'priv
     </div>
     <div class="liste">
       <details
-        v-for="cle in questions"
+        v-for="[cle, contenu] in questions"
         :key="cle"
         name="questions"
       >
-        <summary><h3>{{ t(`design.faq.${cle}.q`) }}</h3></summary>
-        <p>{{ t(`design.faq.${cle}.a`) }}</p>
+        <summary><h3>{{ t(`landing.faq.${cle}.q`, { price }) }}</h3></summary>
+        <p v-if="contenu">
+          {{ getContent(contenu).value }} <ContentMark :of="contenu" />
+        </p>
+        <p v-else>
+          {{ t(`landing.faq.${cle}.a`) }}
+        </p>
       </details>
     </div>
   </section>

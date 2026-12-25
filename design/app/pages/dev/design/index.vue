@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import '~~/design/app/assets/facade.css'
+import '~/assets/css/facade.css'
 
 const { t } = useI18n()
 useMaquette(() => t('design.index.title'))
@@ -10,7 +10,9 @@ useMaquette(() => t('design.index.title'))
     <h1>{{ t('design.index.title') }}</h1>
     <p>{{ t('design.index.intro') }}</p>
     <ul>
-      <li><NuxtLink to="/dev/design/facade">{{ t('design.index.landing') }}</NuxtLink></li>
+      <li><NuxtLink to="/">{{ t('design.index.landing') }}</NuxtLink></li>
+      <li><NuxtLink to="/dev/design/doula/court">{{ t('design.index.short') }}</NuxtLink></li>
+      <li><NuxtLink to="/dev/design/doula/long">{{ t('design.index.long') }}</NuxtLink></li>
       <li><NuxtLink to="/connexion">{{ t('design.index.login') }}</NuxtLink></li>
       <li><NuxtLink to="/dev/design/facade/espace">{{ t('design.index.home') }}</NuxtLink></li>
       <li

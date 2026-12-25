@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const steps = getContent('session').value ?? []
+const length = getContent('sessionLength').value
 </script>
 
 <template>
@@ -14,32 +16,36 @@ const { t } = useI18n()
       :haut="[900, 1100]"
     />
     <div class="annonce">
-      <h2>{{ t('design.groupe.title') }}</h2>
-      <p>{{ t('design.groupe.text') }}</p>
+      <h2>{{ t('landing.groupe.title') }}</h2>
+      <p>{{ t('landing.groupe.text') }}</p>
     </div>
     <div class="seance">
-      <h3>{{ t('design.groupe.session') }}</h3>
+      <h3>{{ t('landing.groupe.session') }}</h3>
       <ol>
         <li
-          v-for="n in 4"
+          v-for="(step, n) in steps"
           :key="n"
         >
-          <h4>{{ t(`design.groupe.steps.${n}.name`) }}</h4>
-          <p>{{ t(`design.groupe.steps.${n}.text`) }}</p>
+          <h4>{{ step.name }}</h4>
+          <p>{{ step.text }}</p>
         </li>
       </ol>
-      <p class="valider">
-        {{ t('design.groupe.check') }}
+      <p v-if="length">
+        {{ length }}
       </p>
+      <ContentMark
+        of="session"
+        tag="p"
+      />
     </div>
     <div class="regles">
-      <h3>{{ t('design.groupe.rules') }}</h3>
+      <h3>{{ t('landing.groupe.rules') }}</h3>
       <ul>
         <li
           v-for="n in 3"
           :key="n"
         >
-          {{ t(`design.groupe.rule.${n}`) }}
+          {{ t(`landing.groupe.rule.${n}`) }}
         </li>
       </ul>
     </div>

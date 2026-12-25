@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
-const modules = ['prepare', 'body', 'feed', 'sleep', 'emotions', 'partner'] as const
+const modules = getContent('modules').value ?? []
 </script>
 
 <template>
@@ -11,32 +11,33 @@ const modules = ['prepare', 'body', 'feed', 'sleep', 'emotions', 'partner'] as c
     <div class="arret">
       <div class="rail">
         <div class="intro">
-          <h2>{{ t('design.programme.title') }}</h2>
-          <p>{{ t('design.programme.intro') }}</p>
-          <p class="valider">
-            {{ t('design.programme.check') }}
-          </p>
+          <h2>{{ t('landing.programme.title') }}</h2>
+          <p>{{ t('landing.programme.intro') }}</p>
+          <ContentMark
+            of="modules"
+            tag="p"
+          />
         </div>
         <ol>
           <li
-            v-for="(cle, i) in modules"
-            :key="cle"
+            v-for="(m, i) in modules"
+            :key="m.id"
           >
             <FacadeImage
-              :nom="`module-${cle}`"
+              :nom="`module-${m.id}`"
               :largeur="800"
               :hauteur="1000"
             />
             <div class="fiche">
               <p class="semaine">
-                {{ t('design.programme.week', { n: i + 1 }) }}
+                {{ t('landing.programme.week', { n: i + 1 }) }}
               </p>
-              <h3>{{ t(`design.programme.${cle}.name`) }}</h3>
+              <h3>{{ m.name }}</h3>
               <dl>
-                <dt>{{ t('design.programme.learn') }}</dt>
-                <dd>{{ t(`design.programme.${cle}.learn`) }}</dd>
-                <dt>{{ t('design.programme.take') }}</dt>
-                <dd>{{ t(`design.programme.${cle}.take`) }}</dd>
+                <dt>{{ t('landing.programme.learn') }}</dt>
+                <dd>{{ m.learn }}</dd>
+                <dt>{{ t('landing.programme.take') }}</dt>
+                <dd>{{ m.take }}</dd>
               </dl>
             </div>
           </li>

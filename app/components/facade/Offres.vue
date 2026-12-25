@@ -1,6 +1,6 @@
 <script setup lang="ts">
-const { t } = useI18n()
-const offres = [{ cle: 'group', lignes: 3 }, { cle: 'solo', lignes: 3 }] as const
+const { t, localeProperties } = useI18n()
+const offres = [{ cle: 'group', prix: 'priceGroup' }, { cle: 'solo', prix: 'priceSolo' }] as const
 </script>
 
 <template>
@@ -8,10 +8,10 @@ const offres = [{ cle: 'group', lignes: 3 }, { cle: 'solo', lignes: 3 }] as cons
     id="offres"
     class="offres"
   >
-    <h2>{{ t('design.offres.title') }}</h2>
+    <h2>{{ t('landing.offres.title') }}</h2>
     <div class="fil-linge">
       <article
-        v-for="{ cle, lignes } in offres"
+        v-for="{ cle, prix } in offres"
         :key="cle"
         :class="cle"
       >
@@ -22,40 +22,42 @@ const offres = [{ cle: 'group', lignes: 3 }, { cle: 'solo', lignes: 3 }] as cons
           class="pince droite"
           aria-hidden="true"
         />
-        <h3>{{ t(`design.offres.${cle}.name`) }}</h3>
+        <h3>{{ t(`landing.offres.${cle}.name`) }}</h3>
         <p class="prix">
-          <strong>{{ t(`design.offres.${cle}.price`) }}</strong> {{ t(`design.offres.${cle}.per`) }}
+          <strong v-if="getContent(prix).value">{{ formatPrice(getContent(prix).value!, localeProperties.language) }}</strong> {{ t(`landing.offres.${cle}.per`) }}
         </p>
-        <p>{{ t('design.offres.pay') }}. <span class="valider">{{ t('design.offres.check') }}</span></p>
+        <p v-if="getContent('installments').value">
+          {{ getContent('installments').value }}. <ContentMark :of="prix" />
+        </p>
         <ul class="contenu">
           <li
-            v-for="n in lignes"
+            v-for="n in 3"
             :key="n"
           >
-            {{ t(`design.offres.${cle}.${n}`) }}
+            {{ t(`landing.offres.${cle}.${n}`) }}
           </li>
         </ul>
         <div class="choisir">
-          <h4>{{ t('design.offres.choose') }}</h4>
+          <h4>{{ t('landing.offres.choose') }}</h4>
           <ul>
             <li
               v-for="n in 3"
               :key="n"
             >
-              {{ t(`design.offres.${cle}.if${n}`) }}
+              {{ t(`landing.offres.${cle}.if${n}`) }}
             </li>
           </ul>
         </div>
       </article>
     </div>
     <p class="hesite">
-      {{ t('design.offres.unsure') }}
+      {{ t('landing.offres.unsure') }}
     </p>
     <p class="actions">
-      <a
+      <NuxtLink
         class="btn"
-        href="#appel"
-      >{{ t('design.landing.book') }}</a>
+        to="/reserver"
+      >{{ t('landing.header.book') }}</NuxtLink>
     </p>
   </section>
 </template>

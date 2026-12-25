@@ -2,7 +2,8 @@
 /** Trois écrans de l'application. Même composant sur la landing page et en plein écran. */
 defineProps<{ nom: 'programme' | 'plan' | 'questions' }>()
 const { t } = useI18n()
-const s = (cle: string) => t(`design.appli.screen.${cle}`)
+const s = (cle: string) => t(`landing.appli.screen.${cle}`)
+const delay = getContent('answerDelay').value
 const plan = ['meals', 'visits', 'nights', 'people'] as const
 const nav = ['today', 'program', 'plans', 'messages'] as const
 const actif = { programme: 'program', plan: 'plans', questions: 'messages' } as const
@@ -63,7 +64,9 @@ const actif = { programme: 'program', plan: 'plans', questions: 'messages' } as 
       class="corps"
     >
       <h2>{{ s('talk') }}</h2>
-      <p>{{ s('delay') }}</p>
+      <p v-if="delay">
+        {{ t('landing.appli.screen.delay', { delay }) }} <ContentMark of="answerDelay" />
+      </p>
       <div class="fil">
         <p class="moi">
           {{ s('msg1') }} <small>{{ s('time1') }}</small>
@@ -81,7 +84,7 @@ const actif = { programme: 'program', plan: 'plans', questions: 'messages' } as 
         href="#"
       >{{ s('write') }}</a>
     </div>
-    <nav :aria-label="t('design.nav.label')">
+    <nav :aria-label="t('landing.nav.label')">
       <a
         v-for="item in nav"
         :key="item"
@@ -91,7 +94,7 @@ const actif = { programme: 'program', plan: 'plans', questions: 'messages' } as 
         class="icon"
         :class="`icon-${item}`"
         aria-hidden="true"
-      />{{ t(`design.nav.${item}`) }}</a>
+      />{{ t(`landing.nav.${item}`) }}</a>
     </nav>
   </div>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const later = getContent('later')
 const lignes = [
   { cle: 'prepare', bientot: false },
   { cle: 'ask', bientot: true },
@@ -13,14 +14,14 @@ const lignes = [
     id="aide"
     class="aide"
   >
-    <h2>{{ t('design.aide.title') }}</h2>
+    <h2>{{ t('landing.aide.title') }}</h2>
     <ul>
       <li
         v-for="{ cle, bientot } in lignes"
         :key="cle"
       >
         <p class="pese">
-          {{ t(`design.aide.${cle}.q`) }}
+          {{ t(`landing.aide.${cle}.q`) }}
         </p>
         <FacadeImage
           :nom="`aide-${cle}`"
@@ -28,12 +29,12 @@ const lignes = [
           :hauteur="900"
         />
         <div class="aide-texte">
-          <p>{{ t(`design.aide.${cle}.a`) }}</p>
+          <p>{{ t(`landing.aide.${cle}.a`) }}</p>
           <p
             v-if="bientot"
             class="valider"
           >
-            {{ t('design.aide.soon') }}
+            {{ later.value }} <ContentMark of="later" />
           </p>
         </div>
       </li>

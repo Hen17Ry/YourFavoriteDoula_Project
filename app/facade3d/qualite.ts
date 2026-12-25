@@ -9,7 +9,7 @@ export function qualiteForcee(): Qualite | undefined {
 }
 
 export function choisirQualite(): Qualite {
-  // Maquette : ?qualite=legere force un niveau, pour les captures et les mesures
+  // ?qualite=legere force un niveau, pour les captures et les mesures
   const force = qualiteForcee()
   if (force) return force
 

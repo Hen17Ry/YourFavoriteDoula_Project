@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import '~~/design/app/assets/facade.css'
+import '~/assets/css/facade.css'
 
 const { t } = useI18n()
 useMaquette(() => t('design.index.home'))
@@ -17,7 +17,7 @@ const items = [
   <div class="dev-design facade">
     <DevMock />
     <div class="shell">
-      <nav :aria-label="t('design.nav.label')">
+      <nav :aria-label="t('landing.nav.label')">
         <a
           v-for="(item, index) in nav"
           :key="item"
@@ -27,7 +27,7 @@ const items = [
           class="icon"
           :class="`icon-${item}`"
           aria-hidden="true"
-        />{{ t(`design.nav.${item}`) }}</a>
+        />{{ t(`landing.nav.${item}`) }}</a>
       </nav>
       <main>
         <header>

@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import '~~/design/app/assets/facade.css'
+import '~/assets/css/facade.css'
 
 type Nom = 'programme' | 'plan' | 'questions'
 definePageMeta({ validate: route => ['programme', 'plan', 'questions'].includes(String(route.params.ecran)) })
 const { t } = useI18n()
 const nom = useRoute().params.ecran as Nom
-useMaquette(() => t(`design.appli.${nom === 'programme' ? 'program' : nom}.name`))
+useMaquette(() => t(`landing.appli.${nom === 'programme' ? 'program' : nom}.name`))
 </script>
 
 <template>
   <div class="dev-design facade">
     <main>
       <h1 class="cache">
-        {{ t(`design.appli.${nom === 'programme' ? 'program' : nom}.name`) }}
+        {{ t(`landing.appli.${nom === 'programme' ? 'program' : nom}.name`) }}
       </h1><FacadeEcran :nom="nom" />
     </main>
     <DevMock />
