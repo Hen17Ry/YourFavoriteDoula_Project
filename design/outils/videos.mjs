@@ -13,11 +13,18 @@ for (const [nom, width, height, qualite] of formats) {
   await ouvrirRecit(page, adresse, qualite)
   await page.evaluate(async () => {
     const depart = performance.now()
-    const parSeconde = innerHeight * 0.4
+    // Un quart d'écran par seconde dans le récit, pour lire deux fois ; un peu plus vite dans les sections
+    const blocs = [...document.querySelectorAll('[data-bloc]')]
+    let avant = depart, y = 0
     await new Promise((fini) => {
       const pas = () => {
-        const fin = document.documentElement.scrollHeight - innerHeight
-        const y = Math.min(fin, (performance.now() - depart) / 1000 * parSeconde)
+        const maintenant = performance.now(), fin = document.documentElement.scrollHeight - innerHeight
+        const recit = blocs.some((b) => {
+          const { top, bottom } = b.getBoundingClientRect()
+          return top < innerHeight / 2 && bottom > innerHeight / 2
+        })
+        y = Math.min(fin, y + (maintenant - avant) / 1000 * innerHeight * (recit ? 0.25 : 0.45))
+        avant = maintenant
         window.scrollTo({ top: y, behavior: 'instant' })
         if (y < fin) requestAnimationFrame(pas)
         else fini()

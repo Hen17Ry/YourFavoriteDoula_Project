@@ -1,7 +1,7 @@
 """Prépare les images des sections de lecture et les pièces vues derrière les fenêtres.
 
 Usage : blender -b -P images.py -- <sources> <dossier de travail> [prepare body ... matin escalier bureau cour boites linge tasses valise nuit]
-Le dossier de travail contient chambre.blend et les deux mères. Sorties : <travail>/images/*.png,
+Le dossier de travail contient chambre.blend et les silhouettes, préparées par silhouettes.sh. Sorties : <travail>/images/*.png,
 converties en WebP par assemble.py.
 """
 import bpy, bmesh, math, os, random, sys
@@ -127,15 +127,30 @@ def panier(x, y, z, r=.2, h=.24):
     for i in range(6): tube('tresse', [(x + (r * (.86 + .14 * i / 5) + .004) * math.cos(t), y + (r * (.86 + .14 * i / 5) + .004) * math.sin(t), z + .02 + (h - .03) * i / 5) for t in np.linspace(0, 2 * math.pi, 13)[:-1]], .011, m_('osier'), 1, 6, True)
 
 
-def mere(pose, x, y, a, z=0., robe='brume', coupe=None):
-    """Elle, toujours de dos ou de trois quarts dos."""
-    with bpy.data.libraries.load(f'{L.OUT}/mere-{pose}.blend') as (dispo, lib): lib.objects = list(dispo.objects)
+def mere(nom, x, y, a, z=0., robe='brume', peau='#e9bfa6', cheveux='#6d4a52', cache=None, sans_main=None, jusque=None):
+    """Une silhouette de mere.py, habillée. Le corps sous la robe prend la couleur de la robe : rien ne perce.
+
+    sans_main : une main déjà cachée par le bébé, dont un doigt traverserait la couverture.
+    jusque : coupe tout ce qui dépasse à droite, derrière quelqu'un d'autre."""
+    with bpy.data.libraries.load(f'{L.OUT}/mere-{nom}.blend') as (dispo, lib): lib.objects = list(dispo.objects)
     T = Matrix.Translation((x, y, z)) @ Matrix.Rotation(a, 4, 'Z')
+    chair, chev, tissu = mat(f'peau{peau}', peau, noise=.03), mat(f'chev{cheveux}', cheveux, noise=.12), m_(f'{robe}_tissu')
     for o in lib.objects:
-        if o.type not in ('MESH', 'CURVE'): continue
+        if o.type not in ('MESH', 'CURVE') or (cache and o.name.startswith(cache)): continue
         link(o); n = o.name
-        k = 'cheveux' if n.startswith(('cheveux', 'chignon', 'meche')) else f'{robe}_tissu' if n.startswith('peignoir') else 'beurre' if n.startswith('bebe') and not n.startswith(('bebe_tete', 'bebe_nez')) else 'peau'
-        o.data.materials.clear(); o.data.materials.append(m_(k)); o.matrix_world = T @ o.matrix_world
+        k = chev if n.startswith(('cheveux', 'chignon', 'meche', 'tresse')) else m_('rose_tissu') if n.startswith('foulard') else tissu if n.startswith('peignoir') else m_('beurre') if n.startswith('bebe') and not n.startswith(('bebe_tete', 'bebe_nez')) else chair
+        o.data.materials.clear(); o.data.materials.append(k)
+        if n.startswith('GEO'):
+            g = {v.index: o.vertex_groups[max(v.groups, key=lambda q: q.weight).group].name for v in o.data.vertices if v.groups}
+            o.data.materials.append(tissu)
+            for f in o.data.polygons: f.material_index = int(not all(g.get(v, '').startswith(('hand', 'head', 'neck', 'foot', 'shin')) for v in f.vertices))
+            if sans_main:
+                bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+                bmesh.ops.delete(bm, geom=[v for v in bm.verts if any(c in g.get(v.index, '') for c in ('hand', 'finger', 'thumb')) and g[v.index].endswith(sans_main)], context='VERTS'); bm.to_mesh(o.data); bm.free()
+        # La racine des cheveux descend un peu sur le front
+        o.matrix_world = T @ (Matrix.Translation((0, -.018, -.004)) if n == 'cheveux' else Matrix()) @ o.matrix_world
+        if jusque is not None and o.type == 'MESH':
+            bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if (o.matrix_world @ v.co).x > jusque], context='VERTS'); bm.to_mesh(o.data); bm.free()
 
 
 def piece(mur, sol='parquet', demi=1.75, fond=3.1, bas='craie'):
@@ -219,9 +234,9 @@ PIECES = {'prepare': r_prepare, 'body': r_body, 'feed': r_feed, 'sleep': r_sleep
 
 
 def r_matin(f=3.4):
-    piece('beurre_mur', demi=2.1, fond=f); table(.38, 2.0, .74, .95, .7); bouquet(.52, 2.12, .74, 'brume', 1.25); tasse(.2, 1.85, .74, 'abricot', a=2.4); tasse(.62, 1.8, .74, 'craie', a=.5)
+    piece('rose_mur', demi=2.1, fond=f); table(.38, 2.0, .74, .95, .7); bouquet(.52, 2.12, .74, 'brume', 1.25); tasse(.2, 1.85, .74, 'abricot', a=2.4); tasse(.62, 1.8, .74, 'craie', a=.5)
     panier(.32, 2.15, .74, .13, .07); [boule('pain', (.32 + d * .05, 2.13, .83), (.075, .045, .04), m_('pain'), rot=(0, 0, d), sub=3) for d in (-1, 0, 1)]
-    chaise(.95, 2.1, -math.pi / 2, assise='sauge'); mere('epaule', -.42, 1.75, math.radians(155), robe='lilas')
+    chaise(.95, 2.1, -math.pi / 2, assise='sauge'); mere('epaule', -.42, 1.75, math.radians(155), robe='brume')
     cadre(-.05, f - .01, 1.5, .4, .52, 'craie', motif='abricot'); cadre(.45, f - .01, 1.62, .32, .4, 'sauge', motif='beurre'); plante(-1.0, 2.9, 0, 2.2); suspension(.38, 2.0, 2.05, 'abricot')
     o = area('rayon', (-1.9, -1.2, 3.1), (.4, 2.6, 1.0), .25, '#ffd49a', 7, spread=.5)
 
@@ -263,13 +278,66 @@ def module(nom):
     elif i == 1: plante(.42, -.12, .12, 1.15)
     elif i == 4:
         plante(-.4, -.12, .12, 1.0); plante(.45, -.14, .12, .75, 'brume')
-    for s in (-1, 1): box('voisin', (s * 2.4 - 1.2, 0, 0), (s * 2.4 + 1.2, .1, 3.1), mat('pierre', '#fbe7d3', noise=.07))
+    for s in (-1, 1): box('voisin', (s * 2.4 - 1.2, 0, 0), (s * 2.4 + 1.2, .1, 3.1), mat('pierre', '#fbdcd8', noise=.07))
     prendre(f'module-{nom}', (0, -9, 1.5), (0, 0, 1.5), 2 * math.degrees(math.atan(1.5 / 9)), (800, 1000))
 
 
 def matin():
     scene(soleil=2.0); r_matin(); area('ciel', (0, .2, 1.5), (0, 3, 1.1), 1.4, '#fff6ec', 26)
     prendre('matin', (0, -5, 1.35), (0, 0, 1.35), 2 * math.degrees(math.atan(1.6 / 6.6)), (1024, 1024))
+
+
+# SEULS=0,3 ne refait que ces silhouettes
+SEULS = [int(i) for i in os.environ.get('SEULS', '').split(',') if i]
+# Les autres mères : silhouette (voir mere.py), robe, peau, cheveux, angle. Âges, corps et couples différents.
+GENS = [
+    ('g0', 'beurre', '#8f5d4a', '#3f2a33', 24), ('g1', 'brume', '#c99475', '#3f2a33', -22), ('g2', 'rose', '#efcab2', '#a89a9c', 20), ('g3', 'lilas', '#dba889', '#4a3038', 12), ('g4', 'sauge', '#f0c9b0', '#c89a62', -28),
+    ('g5', 'abricot', '#a56f55', '#3f2a33', 32), ('g6', 'craie', '#74483c', '#3a2731', -30), ('g7', 'sauge', '#ecc4a0', '#33262f', 26), ('g8', 'lilas', '#f2cdb8', '#b5654a', -18), ('g9', 'rose', '#cf9b7b', '#5b3a35', 150),
+]
+
+
+def studio():
+    """Lampe chaude derrière, lumière douce devant, fond transparent."""
+    L.reset(); s = bpy.context.scene; world(lin('#b9a8e0'), .5); s.render.film_transparent = True
+    area('lampe', (1.1, 1.6, 1.9), (0, 0, 1.2), .5, '#ffcf9a', 90); area('lampe2', (-1.5, .9, 1.7), (0, 0, 1.2), .6, '#ffc18a', 45); area('face', (.3, -2.5, 1.9), (0, 0, 1.1), 1.2, '#ffe2cc', 26)
+
+
+def debout(nom, taille, haut, centre):
+    s = bpy.context.scene; c = bpy.data.cameras.new('c'); c.type, c.sensor_fit, c.ortho_scale = 'ORTHO', 'VERTICAL', haut
+    o = link(bpy.data.objects.new('c', c)); s.camera = o; o.location, o.rotation_euler = (0, -4, centre), (math.pi / 2, 0, 0)
+    s.cycles.samples, s.cycles.use_denoising = ECH, True; s.render.resolution_x, s.render.resolution_y = taille
+    s.view_settings.view_transform = 'Standard'; s.render.image_settings.file_format, s.render.image_settings.color_mode = 'PNG', 'RGBA'
+    s.render.filepath = f'{OUT}/{nom}.png'; bpy.ops.render.render(write_still=True); print('IMAGE', nom, flush=True)
+
+
+def berceuse():
+    """Léa derrière le voile : huit images, de la main sur le bébé à la main dans les cheveux."""
+    for i in SEULS or range(8):
+        studio(); mere(f'm{i}', 0, 0, math.radians(-14), robe='lilas', peau='#e7b89c', cheveux='#54363f', sans_main=None if i else '.R'); debout(f'berce-{i}', (256, 512), 2.0, 1.0)
+
+
+def gens():
+    for i, (nom, robe, peau, cheveux, a) in enumerate(GENS):
+        if SEULS and i not in SEULS: continue
+        studio(); main = '.R' if nom in ('g0', 'g2', 'g3', 'g7') else None
+        if i == 3:  # elles sont deux à se lever cette nuit-là
+            mere('g3b', -.2, .12, math.radians(4), robe='brume', peau='#b98468', cheveux='#3f2a33', jusque=.2); mere(nom, .16, 0, math.radians(a), robe=robe, peau=peau, cheveux=cheveux, sans_main=main)
+        else: mere(nom, 0, 0, math.radians(a), robe=robe, peau=peau, cheveux=cheveux, sans_main=main)
+        debout(f'gens-{i}', (256, 512), 2.12, 1.0)
+
+
+def r_doula(f=3.1):
+    """8 h 40, chez la doula : sa table, une tasse, son téléphone. On la devine de trois quarts, penchée sur la réponse."""
+    piece('abricot_mur', fond=f); table(.12, 1.42, .74, 1.15, .55)
+    mere('table', .1, 1.98, math.radians(-8), -.36, 'sauge', '#a56f55', '#4a3038'); chaise(.1, 2.12, math.pi, assise='rose')
+    # Une main sur la tasse, l'autre tient le téléphone, écran vers elle
+    tasse(.2, 1.47, .74, 'rose', a=-.6, k=1.4); o = B((-.042, -.006, -.085), (.042, .006, .085), 'prune', .005); move(o, (-.02, 1.655, .975), (-.35, .1, .25)); livre(.5, 1.42, .74, -.2, 'lilas', .2, .26, .025); bouquet(-.38, 1.5, .74, 'craie', .9)
+    cadre(-.55, f - .01, 1.45, .36, .48, 'craie', motif='rose'); cadre(.62, f - .01, 1.6, .3, .38, 'beurre', motif='sauge'); plante(-1.0, 2.7, 0, 2.1); lampe(.95, 2.75, 0, 1.6, allumee=False, r=.2)
+
+
+def doula():
+    scene(soleil=1.3); r_doula(); area('ciel', (0, .2, 1.5), (0, 3, 1.1), 1.4, '#fff1ea', 24)
+    prendre('doula', (0, -5, 1.4), (0, 0, 1.4), 2 * math.degrees(math.atan(1.6875 / 6.25)), (640, 800))
 
 
 def escalier():
@@ -328,7 +396,9 @@ def cour():
             elif s == 2: suspension(0, 1.5, 2.05, 'sauge'); table(0, 1.5, .74, .9, .5); tasse(-.2, 1.4, .74, 'beurre', k=1.3); tasse(.15, 1.45, .74, 'lilas', k=1.3); cadre(.3, f - .01, 1.4, .34, .44, 'brume', motif='beurre')
             elif s == 3: fauteuil(.05, 1.6, .3, 'craie_tissu', 'abricot_tissu'); cadre(-.35, f - .01, 1.5, .34, .44, 'lilas', motif='craie'); cadre(.15, f - .01, 1.6, .3, .36, 'beurre', motif='rose')
             else: B((-.6, f - .26, 1.3), (.6, f, 1.33), 'bois', .004); plante(-.4, f - .13, 1.33, .75); pile(.1, f - .13, 1.33, .3, .2, ('craie', 'beurre', 'rose')); lampe(.45, f - .13, 1.33, .36)
-            if k in (1, 6, 8): mere('epaule' if k != 6 else 'bras', -.12 if k != 8 else .15, 1.0, math.radians({1: 150, 6: 205, 8: 165}[k]), .0, {1: 'abricot', 6: 'brume', 8: 'beurre'}[k])
+            # Trois mères du groupe, les mêmes qu'à leur fenêtre pendant la nuit
+            if k in (1, 6, 8):
+                q, robe, peau, cheveux, a = GENS[{1: 0, 6: 2, 8: 4}[k]]; mere(q, -.12 if k != 8 else .15, 1.0, math.radians({1: 150, 6: 205, 8: 165}[k]), .0, robe, peau, cheveux)
             point('dedans', (0, 1.0, 2.3), .3, '#ffe2bd', 16)
             L.bay(0, 'o')
             if k in (0, 3, 7, 9): jardiniere(0)
@@ -397,4 +467,4 @@ if __name__ == '__main__':
         if nom in PIECES: module(nom)
         elif nom == 'valise': chambre('aide-prepare', (-.55, .55, 1.25), (-.98, 1.62, .15), 40)
         elif nom == 'nuit': chambre('aide-doubt', (.42, 3.15, 1.1), (.2, 4.15, .62), 34)
-        else: {'matin': matin, 'escalier': escalier, 'bureau': bureau, 'cour': cour, 'boites': boites, 'linge': linge, 'tasses': tasses}[nom]()
+        else: {'matin': matin, 'escalier': escalier, 'bureau': bureau, 'cour': cour, 'boites': boites, 'linge': linge, 'tasses': tasses, 'berceuse': berceuse, 'gens': gens, 'doula': doula}[nom]()

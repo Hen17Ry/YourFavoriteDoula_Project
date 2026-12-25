@@ -1,6 +1,6 @@
 """Construit la façade et la chambre, calcule leur lumière avec Cycles, puis exporte le tout.
 
-Usage : blender -b -P lieu.py -- <sources> <dossier de travail> [mere|facade|rue|chambre ...]
+Usage : blender -b -P lieu.py -- <sources> <dossier de travail> [mere|facade|rue|chambre|reprendre ...]
 Le dossier de travail contient déjà mere-bras.blend et mere-epaule.blend (voir mere.py).
 Sorties : une géométrie par lot (.npz), l'albédo et la lumière en images flottantes (.npy).
 Le mélange final est fait par assemble.py. Axes de Blender : x à droite, y vers la chambre, z en haut.
@@ -356,9 +356,10 @@ def bake(batch, objects, size, light=None, jour=None):
         a = np.empty(res * res * 4, np.float32); img.pixels.foreach_get(a)
         a = a.reshape(res, res, 4)[..., :3]
         return a
-    np.save(f'{OUT}/{batch}_albedo.npy', run('ALBEDO', size, 6, {'COLOR'}))
-    L = run('LUMIERE', light, SAMPLES, {'DIRECT', 'INDIRECT'})
-    np.save(f'{OUT}/{batch}_lumiere.npy', denoise(fill(L)) + run('EMIT', light, 1))
+    if not os.environ.get('JOUR_SEUL'):
+        np.save(f'{OUT}/{batch}_albedo.npy', run('ALBEDO', size, 6, {'COLOR'}))
+        L = run('LUMIERE', light, SAMPLES, {'DIRECT', 'INDIRECT'})
+        np.save(f'{OUT}/{batch}_lumiere.npy', denoise(fill(L)) + run('EMIT', light, 1))
     if jour:
         # Même dépliage, autre heure : la page passe d'une image à l'autre
         jour()
@@ -369,7 +370,11 @@ def bake(batch, objects, size, light=None, jour=None):
     vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi)
     co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co)
     uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].uv.foreach_get('vector', uv)
-    np.savez(f'{OUT}/{batch}.npz', tri=tri, vi=vi, co=co.reshape(-1, 3), uv=uv.reshape(-1, 2))
+    gestes = {}
+    for k in ('geste1', 'geste2'):
+        if k in me.attributes:
+            g = np.empty(len(me.vertices) * 3, np.float32); me.attributes[k].data.foreach_get('vector', g); gestes[k] = g.reshape(-1, 3)
+    np.savez(f'{OUT}/{batch}.npz', tri=tri, vi=vi, co=co.reshape(-1, 3), uv=uv.reshape(-1, 2), **gestes)
     print(f'LOT {batch} : {len(tri) // 3} triangles, {time.time() - t0:.0f} s', flush=True)
     return o
 
@@ -578,9 +583,9 @@ def crown(x0):
     return A
 
 
-JOUR = {'pierre': '#fbe7d3', 'moulure': '#fff3e4', 'menuiserie': '#fffaf2', 'fer': '#8d80b4', 'volet': '#b7d1f0', 'volet_a': '#cde7d1', 'vitre': '#b9d3ef',
-        'rideau_eteint': '#fdf0dc', 'zinc': '#b9c3e6', 'trottoir': '#f3e6dc', 'bordure': '#e2d8ea', 'chaussee': '#d3cfe6', 'devanture': '#b9dcc0', 'porte': '#b7a5e0',
-        'store_a': '#ffc9a6', 'feuille': '#9fcaa0', 'enseigne': '#fff7ea', 'cheminee': '#f6b795', 'dedans_boutique': '#ffe3a8', 'metal': '#8d80b4'}
+JOUR = {'pierre': '#fbdcd8', 'moulure': '#fff0ec', 'menuiserie': '#fff9f5', 'fer': '#8d80b4', 'volet': '#b7d1f0', 'volet_a': '#cde7d1', 'vitre': '#b9d3ef',
+        'rideau_eteint': '#fdf0dc', 'zinc': '#b9c3e6', 'trottoir': '#f6e1df', 'bordure': '#e2d8ea', 'chaussee': '#d3cfe6', 'devanture': '#b9dcc0', 'porte': '#b7a5e0',
+        'store_a': '#f4a9bb', 'feuille': '#9fcaa0', 'enseigne': '#fff7ea', 'cheminee': '#f2a8ac', 'dedans_boutique': '#ffe3a8', 'metal': '#8d80b4'}
 
 
 def matin():
@@ -588,7 +593,7 @@ def matin():
     repeindre(JOUR)
     world(lin('#dbe6ff'), .85)
     o = bpy.data.objects['lune']
-    o.data.angle, o.data.energy, o.data.color = .06, 3.1, lin('#ffd9ae')
+    o.data.angle, o.data.energy, o.data.color = .06, 3.1, lin('#ffd4b8')
     o.rotation_euler = (math.radians(58), 0, math.radians(-46))
     if 'voilage' in bpy.data.objects: bpy.data.objects['voilage'].hide_render = True
     m = bpy.data.materials.get('dedans_boutique')
@@ -770,6 +775,67 @@ def rue():
 
 
 # ---------- La chambre ----------
+def lendemain():
+    """8 h 40 : la lampe est éteinte, le jour rose entre par la fenêtre."""
+    world(lin('#f7d9e2'), .55)
+    for n in ('lampe', 'abat_jour_l'): bpy.data.objects[n].data.energy = 0
+    bpy.data.materials['abat'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = .12
+    c = bpy.data.objects['ciel'].data; c.energy, c.color = 105, lin('#ffe9e2')
+    s = bpy.data.lights.new('soleil', 'SUN'); s.angle, s.energy, s.color = .05, 1.5, lin('#ffd2c0')
+    o = link(bpy.data.objects.new('soleil', s)); o.rotation_euler = (math.radians(62), 0, math.radians(-24))
+
+
+def lea_assise():
+    """Léa, assise de dos dans le fauteuil, bébé contre l'épaule. Le berceau reste vide."""
+    butter, wood = mat('beurre', '#f6e3ae', image=f'{SRC}/rough_linen.jpg', scale=3.4, mix=.5, tint=2.2), mat('bois', '#eee3d8', noise=.03)
+    P = lambda n: f'{SRC}/{n}.jpg'
+    tissu = mat('fauteuil', '#cfc0ee', P('rough_linen'), 2.4, .45, tint=2.2, relief=froisse)
+    F = Matrix.Translation((1.22, 2.98, 0)) @ Matrix.Rotation(math.radians(168), 4, 'Z')
+    def rond(n, lo, hi, m, bev, w=1.6):
+        o = box(n, lo, hi, m, bev, w, seg=5); o.data.transform(F); return o
+    elle = [rond('assise', (-.33, -.36, .2), (.33, .26, .44), tissu, .07), rond('dossier', (-.4, .2, .16), (.4, .4, .86), tissu, .095, 2.4),
+            rond('bras', (-.45, -.36, .16), (-.31, .3, .6), tissu, .065), rond('bras', (.31, -.36, .16), (.45, .3, .6), tissu, .065)]
+    for x in (-.36, .36):
+        for y in (-.28, .32): o = lathe('pied', [(0, 0), (.016, 0), (.026, .17), (0, .17)], wood, (x, y, 0), 10); o.data.transform(F); elle.append(o)
+    with bpy.data.libraries.load(f'{OUT}/mere-epaule.blend') as (dispo, lib): lib.objects = [n for n in dispo.objects]
+    peau, chev, robe = mat('peau', '#e9bfa6', noise=.03), mat('cheveux', '#6d4a52', noise=.12), mat('robe', '#b7cdee', P('rough_linen'), 2.6, .35, tint=2.2, relief=froisse)
+    pose = F @ Matrix.Translation((0, .06, -.37))
+    with bpy.data.libraries.load(f'{OUT}/mere-epaule.blend') as (dispo, lib2): lib2.scenes = dispo.scenes[:1]
+    for k in ('main1', 'main2'):
+        m = pose @ Matrix([list(lib2.scenes[0][k])[i:i + 4] for i in range(0, 16, 4)])
+        print('MAIN', k, [round(v, 4) for v in m.translation], [round(v, 4) for l in m.to_3x3() for v in l], flush=True)
+    bpy.data.scenes.remove(lib2.scenes[0])
+    for o in lib.objects:
+        # Mèches trop fines pour ce plan : elles flotteraient comme un trait
+        if o.type not in ('MESH', 'CURVE') or o.name.startswith('meche'): continue
+        link(o); bpy.context.view_layer.update()
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); nom, mw = o.name, o.matrix_world.copy()
+        dessin, groupes = o.data, {g.index: g.name for g in o.vertex_groups}
+        bpy.data.objects.remove(o)
+        bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+        # Vue de dos : du corps, seuls la tête, le cou et la main droite se voient. Le reste percerait la robe allégée
+        corps = nom.startswith('GEO')
+        main = {bm.verts[v.index] for v in dessin.vertices if any(groupes[g.group] == 'hand.R' and g.weight > .3 for g in v.groups)} if corps else set()
+        def cache(v):
+            p = mw @ v.co
+            return p.z < .74 or (corps and v not in main and (p.z < 1.35 or (p.z < 1.42 and abs(p.x) > .1)))
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if cache(v)], context='VERTS')
+        for f in bm.faces: f.material_index = 0
+        me.materials.clear()
+        if not bm.faces: bm.free(); continue
+        m = chev if nom.startswith(('cheveux', 'chignon', 'meche')) else robe if nom.startswith('peignoir') else butter if nom.startswith('bebe') and not nom.startswith(('bebe_tete', 'bebe_nez')) else peau
+        bpy.data.meshes.remove(me)
+        q = add('elle_' + nom, bm, m, 2.4, True); q.data.transform(pose @ mw)
+        for k in ('geste1', 'geste2'):
+            if k not in q.data.attributes: continue
+            d = np.empty(len(q.data.vertices) * 3, np.float32); q.data.attributes[k].data.foreach_get('vector', d)
+            q.data.attributes[k].data.foreach_set('vector', (d.reshape(-1, 3) @ np.array((pose @ mw).to_3x3()).T).astype(np.float32).ravel())
+        garde = 4200 if m is robe else 3600 if corps else 2200
+        if len(q.data.polygons) > garde: decimate(q, garde / len(q.data.polygons))
+        elle.append(q)
+    for o in elle: o['lot'] = 'elle'
+
+
 def room():
     s = reset()
     P = lambda n: f'{SRC}/{n}.jpg'
@@ -917,8 +983,7 @@ def room():
     props.append(lathe('soucoupe', [(0, .004), (.03, .004), (.068, .013), (.072, .014), (.068, .009), (.032, 0), (0, 0)], ceram, (cx, cy, tz), 48, 5))
     for i in (0,):
         tube_ = tube('cuillere', [(cx - .055, cy - .05, tz + .016), (cx - .02, cy - .066, tz + .017), (cx + .045, cy - .06, tz + .021)], .0025, brass, 6, 8); props.append(tube_)
-    # Téléphone, écran vers le haut
-    tel = box('telephone', (-.036, -.075, 0), (.036, .075, .008), mat('coque_tel', '#5b4d74'), .0035, 7, seg=3); move(tel, (.115, 4.09, tz), (0, 0, .28)); props.append(tel)
+    # Le téléphone passe de la table à sa main : la page le dessine elle-même
     # Petit pot et livre
     livre = box('livre', (-.075, -.105, 0), (.075, .105, .022), lilac, .003, 4); move(livre, (.1, 4.29, tz), (0, 0, -.12)); props.append(livre)
     pages = box('pages', (-.07, -.1, .003), (.078, .102, .019), white, 0, 4); move(pages, (.1, 4.29, tz), (0, 0, -.12)); props.append(pages)
@@ -960,38 +1025,6 @@ def room():
             shell.append(tube('frange', [p, e, e + d * .02 + V((0, 0, -.022))], .0042, laine, 1.4, 4))
     bpy.data.objects.remove(ground)
 
-    # Elle, assise de dos dans le fauteuil, bébé contre l'épaule. Le berceau reste vide.
-    tissu = mat('fauteuil', '#cfc0ee', P('rough_linen'), 2.4, .45, tint=2.2, relief=froisse)
-    F = Matrix.Translation((1.22, 2.98, 0)) @ Matrix.Rotation(math.radians(168), 4, 'Z')
-    def rond(n, lo, hi, m, bev, w=1.6):
-        o = box(n, lo, hi, m, bev, w, seg=5); o.data.transform(F); return o
-    elle = [rond('assise', (-.33, -.36, .2), (.33, .26, .44), tissu, .07), rond('dossier', (-.4, .2, .16), (.4, .4, .86), tissu, .095, 2.4),
-            rond('bras', (-.45, -.36, .16), (-.31, .3, .6), tissu, .065), rond('bras', (.31, -.36, .16), (.45, .3, .6), tissu, .065)]
-    for x in (-.36, .36):
-        for y in (-.28, .32): o = lathe('pied', [(0, 0), (.016, 0), (.026, .17), (0, .17)], wood, (x, y, 0), 10); o.data.transform(F); elle.append(o)
-    with bpy.data.libraries.load(f'{OUT}/mere-epaule.blend') as (dispo, lib): lib.objects = [n for n in dispo.objects]
-    peau, chev, robe = mat('peau', '#e9bfa6', noise=.03), mat('cheveux', '#6d4a52', noise=.12), mat('robe', '#b7cdee', P('rough_linen'), 2.6, .35, tint=2.2, relief=froisse)
-    pose = F @ Matrix.Translation((0, .06, -.37))
-    for o in lib.objects:
-        # Mèches trop fines pour ce plan : elles flotteraient comme un trait
-        if o.type not in ('MESH', 'CURVE') or o.name.startswith('meche'): continue
-        link(o); bpy.context.view_layer.update()
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); nom, mw = o.name, o.matrix_world.copy()
-        bpy.data.objects.remove(o)
-        bm = bmesh.new(); bm.from_mesh(me)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw @ v.co).z < .74], context='VERTS')
-        for f in bm.faces: f.material_index = 0
-        me.materials.clear()
-        if not bm.faces: bm.free(); continue
-        m = chev if nom.startswith(('cheveux', 'chignon', 'meche')) else robe if nom.startswith('peignoir') else butter if nom.startswith('bebe') and not nom.startswith(('bebe_tete', 'bebe_nez')) else peau
-        bpy.data.meshes.remove(me)
-        # Vue de dos : du corps, seuls la tête et le cou se voient. Le reste percerait la robe allégée
-        if nom.startswith('GEO'): bmesh.ops.delete(bm, geom=[v for v in bm.verts if (mw @ v.co).z < 1.33 or ((mw @ v.co).z < 1.42 and abs((mw @ v.co).x) > .075)], context='VERTS')
-        q = add('elle_' + nom, bm, m, 2.4, True); q.data.transform(pose @ mw)
-        garde = 4200 if m is robe else 2200
-        if len(q.data.polygons) > garde: decimate(q, garde / len(q.data.polygons))
-        elle.append(q)
-
     # Le long du mur de droite, là où la caméra se retourne : la lampe, une commode, ses affaires
     elle_mur = []
     lx, ly = 2.22, 1.5
@@ -1016,14 +1049,39 @@ def room():
 
     # Lumière : une lampe basse hors champ, le ciel lilas par la fenêtre
     point('lampe', (2.25, 1.55, 1.35), .14, '#ffdcb8', 34)
-    area('abat_jour', (2.25, 1.55, 1.6), (2.0, 1.8, 3), .3, '#ffe0c0', 15)
+    area('abat_jour_l', (2.25, 1.55, 1.6), (2.0, 1.8, 3), .3, '#ffe0c0', 15)
     f = area('ciel', (0, OD - .1, 1.4), (0, 4, .8), 1, '#c4c0f4', 30); f.data.shape, f.data.size, f.data.size_y = 'RECTANGLE', 1.1, 2.2
-    for ob in shell: ob['x'] = 1
+    for ob in shell: ob['lot'] = 'murs'
+    for ob in props: ob['lot'] = 'objets'
+    lea_assise()
     bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/chambre.blend')
+    lumieres()
+
+
+def soir():
+    for n, e in (('lampe', 34), ('abat_jour_l', 15)): bpy.data.objects[n].data.energy = e
+    bpy.data.materials['abat'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 1.15
+    c = bpy.data.objects['ciel'].data; c.energy, c.color = 30, lin('#c4c0f4'); world(lin('#d3cbef'), .3)
+    if 'soleil' in bpy.data.objects: bpy.data.objects.remove(bpy.data.objects['soleil'])
+
+
+def lumieres():
+    """Un lot après l'autre : la nuit d'abord, puis le matin."""
     if os.environ.get('SANS_CALCUL'): return
-    bake('elle', elle, ATLAS // 2)
-    bake('murs', shell, ATLAS)
-    bake('objets', props, ATLAS)
+    lots = os.environ.get('LOTS', 'elle,murs,objets').split(',')
+    # La lumière de la chambre est douce : une image deux fois plus petite suffit
+    for nom, taille, light in (('elle', ATLAS // 2, None), ('murs', ATLAS, ATLAS // 2), ('objets', ATLAS, ATLAS // 2)):
+        if nom in lots: soir(); bake(nom, [o for o in bpy.context.scene.objects if o.get('lot') == nom], taille, light, jour=lendemain)
+
+
+def reprendre():
+    """Repart de chambre.blend, tissus déjà posés : seule Léa est reconstruite."""
+    bpy.ops.wm.open_mainfile(filepath=f'{OUT}/chambre.blend')
+    for o in list(bpy.context.scene.objects):
+        if o.get('lot') == 'elle': bpy.data.objects.remove(o)
+    lea_assise()
+    bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/chambre.blend')
+    lumieres()
 
 
 # ---------- La mère derrière le voilage ----------
@@ -1056,4 +1114,4 @@ def mere():
 
 
 if __name__ == '__main__':
-    for nom in PARTS: {'mere': mere, 'facade': facade, 'rue': rue, 'chambre': room}[nom]()
+    for nom in PARTS: {'mere': mere, 'facade': facade, 'rue': rue, 'chambre': room, 'reprendre': reprendre}[nom]()

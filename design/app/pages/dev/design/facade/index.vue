@@ -2,11 +2,13 @@
 import '~~/design/app/assets/design.css'
 import '~~/design/app/assets/facade.css'
 import '@fontsource-variable/familjen-grotesk'
+import police from '@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2?url'
 
 const { t } = useI18n()
 useMaquette(() => t('design.facade.name'))
 useHead({
   link: [
+    { rel: 'preload', as: 'font', type: 'font/woff2', href: police, crossorigin: 'anonymous' },
     { rel: 'preload', as: 'image', href: '/facade/images/scene-1-haut.webp', media: '(max-aspect-ratio: 19/20)', fetchpriority: 'high' },
     { rel: 'preload', as: 'image', href: '/facade/images/scene-1-large.webp', media: '(min-aspect-ratio: 19/20)', fetchpriority: 'high' },
   ],

@@ -1,9 +1,31 @@
 import {
-  BufferAttribute, BufferGeometry, Color, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry,
-  Points, Quaternion, Scene, SRGBColorSpace, NoColorSpace, Texture, Vector3, WebGLRenderer, LinearFilter, LinearMipmapLinearFilter,
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Euler,
+  Group,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  NoColorSpace,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Points,
+  Quaternion,
+  SRGBColorSpace,
+  Scene,
+  Texture,
+  Vector3,
+  WebGLRenderer,
 } from 'three'
 import type { Material, ShaderMaterial } from 'three'
 import { BLOCS } from './decoupage'
+import { desserrer } from './geometrie'
 import {
   commun, matiereCalculee, matiereCiel, matiereEcran, matiereFenetres, matiereLueur, matierePiece, matierePoussiere, matiereVoilage,
 } from './matieres'
@@ -18,21 +40,47 @@ export interface Etat {
   doula: number
   autres: number
   aube: number
+  /** Elle se tourne vers la fenêtre, puis la caméra sort. */
+  tourner: number
+  dehors: number
+  tenir: number
+  lacher: number
+  /** 0 : les messages reçus ; 1 : le sien ; 2 : la réponse. */
+  moment: number
   six: number
   final: number
 }
 
 export const etatInitial = (): Etat => ({
-  t: 0, lampe: 1, ouvert: 0, chambre: 0, telephone: 0, voile: 0.42, doula: 0, autres: 0, aube: 0, six: 0, final: 0,
+  t: 0, lampe: 1, ouvert: 0, chambre: 0, telephone: 0, voile: 0.42, doula: 0, autres: 0, aube: 0, tourner: 0, dehors: 0, tenir: 0, lacher: 0, moment: 0, six: 0, final: 0,
 })
 
-interface Lot { min: number[], size: number[], vertices: number, indices: number, wide: boolean, position: number, uv: number, index: number }
+interface Lot { min: number[], size: number[], vertices: number, indices: number, wide: boolean, position: number, uv: number, index: number, gestes?: { echelle: number, ou: number[] } }
 
 const DOSSIER = '/facade'
 const TRAVEE = 2.4
 const ETAGE = 3.1
 /** Semaine du programme derrière chacune des six premières fenêtres : l'étage du haut d'abord, de gauche à droite. */
 const RANGS = [5, 4, 3, 2, 1, 0]
+/**
+ * Les fenêtres d'en face : colonne, étage, couleur de la lampe, personne dans la planche. Les six premières
+ * sont celles du programme. La dernière est celle de la doula : elle dort la nuit, et répond le matin.
+ */
+const AUTRES: [number, number, string, number][] = [
+  [-1, 0, '#ffd9a0', 3], [0, 0, '#ffcfa6', 0], [1, 0, '#f8d3dd', 5], [-1, 1, '#ffd9b0', 2], [0, 1, '#ffedbd', 1], [1, 1, '#e4d5ff', 6],
+  [2, 1, '#ffd3a8', 4], [0, 2, '#ffe0b0', 7], [2, 0, '#ffdcae', 8], [-1, 2, '#fbd0c4', 9], [-2, 0, '#a7a3d3', -1],
+]
+const DOULA = AUTRES.length - 1
+/** Où elle tient son téléphone : tendue, puis détendue. Poignet, paume et direction des doigts, donnés par lieu.py. */
+const MAINS: { poignet: [number, number, number], paume: [number, number, number], doigts: [number, number, number] }[] = [
+  { poignet: [1.5187, 0.8541, -3.2644], paume: [-0.5209, 0.496, 0.6947], doigts: [0.0169, 0.8197, -0.5725] },
+  { poignet: [1.5076, 0.7898, -3.2506], paume: [-0.0138, 0.5728, 0.8196], doigts: [0.0169, 0.8197, -0.5725] },
+]
+/** De temps en temps, derrière le rideau, elle remet une mèche : la main monte, reste un peu, redescend. */
+function geste(temps: number) {
+  const s = (temps + 9) % 14, d = (x: number) => Math.min(1, Math.max(0, x)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, x)))
+  return d(s / 1.5) * (1 - d((s - 2.3) / 1.7))
+}
 /** Profondeur de la rue. */
 const RUE = 9
 
@@ -40,6 +88,12 @@ async function lire(url: string, signal: AbortSignal) {
   const reponse = await fetch(url, { signal })
   if (!reponse.ok) throw new Error(`Fichier 3D indisponible (${reponse.status})`)
   return reponse
+}
+
+/** La géométrie arrive compressée ; le navigateur sait la décompresser seul, sans WebAssembly. */
+async function lireGeometrie(signal: AbortSignal) {
+  const { body } = await lire(`${DOSSIER}/lieu.bin`, signal)
+  return new Response(body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 }
 
 async function lireTexture(nom: string, signal: AbortSignal, couleur = true) {
@@ -57,12 +111,13 @@ async function lireTexture(nom: string, signal: AbortSignal, couleur = true) {
 /** Construit le lieu entier. `leger` réduit textures et répétitions, pas le récit. */
 export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, signal: AbortSignal) {
   const taille = leger ? '-1024' : ''
-  const [brut, facade, facadeJour, rue, rueJour, murs, objets, elle, mere, pieces, matin] = await Promise.all([
-    lire(`${DOSSIER}/lieu.bin`, signal).then(r => r.arrayBuffer()),
-    ...['facade', 'facade_jour', 'rue', 'rue_jour', 'murs', 'objets', 'elle'].map(nom => lireTexture(`${nom}${taille}`, signal)),
-    ...['mere', 'pieces', 'matin'].map(nom => lireTexture(nom, signal)),
-  ] as [Promise<ArrayBuffer>, ...Promise<Texture>[]]) as [ArrayBuffer, ...Texture[]] as [ArrayBuffer, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture]
-  const textures = [facade, facadeJour, rue, rueJour, murs, objets, elle, mere, pieces, matin]
+  const charger = (noms: string[], suffixe: string) => noms.map(nom => lireTexture(`${nom}${suffixe}`, signal))
+  const [brut, ...textures] = await Promise.all([
+    lireGeometrie(signal),
+    ...charger(['facade', 'facade_jour', 'rue', 'rue_jour', 'murs', 'murs_jour', 'objets', 'objets_jour', 'elle', 'elle_jour'], taille),
+    ...charger(['mere', 'gens', 'pieces', 'doula', 'matin'], ''),
+  ])
+  const [facade, facadeJour, rue, rueJour, murs, mursJour, objets, objetsJour, elle, elleJour, mere, gens, pieces, doula, matin] = textures as [Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture, Texture]
   signal.throwIfAborted()
 
   const longueur = new DataView(brut).getUint32(0, true)
@@ -72,12 +127,16 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
   const geometrie = (nom: string) => {
     const l = lots[nom]!
     const g = new BufferGeometry()
-    // Le fichier a trois nombres par sommet ; la carte graphique les lit par quatre
-    const serre = new Uint16Array(brut, base + l.position, l.vertices * 3), place4 = new Uint16Array(l.vertices * 4)
-    for (let i = 0, j = 0; j < serre.length; i += 4, j += 3) place4.set(serre.subarray(j, j + 3), i)
-    g.setAttribute('position', new BufferAttribute(place4, 4, true))
-    g.setAttribute('uv', new BufferAttribute(new Uint16Array(brut, base + l.uv, l.vertices * 2), 2, true))
-    g.setIndex(new BufferAttribute(new (l.wide ? Uint32Array : Uint16Array)(brut, base + l.index, l.indices), 1))
+    const lu = (ou: number, n: number, composantes: number, large = false, sortie = composantes) =>
+      desserrer(new Uint8Array(brut, base + ou, n * composantes * (large ? 4 : 2)), n, composantes, large, sortie)
+    // La carte graphique lit les positions par quatre
+    g.setAttribute('position', new BufferAttribute(lu(l.position, l.vertices, 3, false, 4), 4, true))
+    g.setAttribute('uv', new BufferAttribute(lu(l.uv, l.vertices, 2), 2, true))
+    g.setIndex(new BufferAttribute(lu(l.index, l.indices, 1, l.wide), 1))
+    l.gestes?.ou.forEach((ou, i) => {
+      const serre = lu(ou, l.vertices, 3)
+      g.setAttribute(`geste${i + 1}`, new BufferAttribute(Float32Array.from(serre, v => (v / 32767 - 1) * l.gestes!.echelle), 3))
+    })
     return { g, pose: new Matrix4().compose(new Vector3(...l.min), new Quaternion(), new Vector3(...l.size)) }
   }
 
@@ -119,9 +178,10 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
     for (let x = debut; x <= fin; x++) {
       for (let y = -2; y <= toit; y++) {
         const ici = place(x * TRAVEE, y * ETAGE)
-        const ouverte = enFace && Math.abs(x) <= 1 && (y === 0 || y === 1)
+        const ouverte = enFace && ((Math.abs(x) <= 1 && (y === 0 || y === 1)) || (x === 2 && y === 0))
+        const habitee = enFace && AUTRES.some(([ax, ay]) => ax === -x && ay === y)
         if (y === toit) poser('facade_t', ici)
-        else if (y > -2) poser(!enFace && !x && !y ? 'facade_c' : ouverte ? 'facade_o' : hasard(x * 7.3 + y * 3.1 + (enFace ? 5 : 1)) < (enFace ? 0.25 : 0.5) ? 'facade_a' : 'facade_b', ici)
+        else if (y > -2) poser(!enFace && !x && !y ? 'facade_c' : ouverte ? 'facade_o' : !habitee && hasard(x * 7.3 + y * 3.1 + (enFace ? 5 : 1)) < (enFace ? 0.25 : 0.5) ? 'facade_a' : 'facade_b', ici)
         else poser(enFace ? (x === 1 ? 'boulangerie' : x === -1 ? 'porte' : 'vitrine') : x === 1 ? 'porte' : 'vitrine', ici)
       }
     }
@@ -130,11 +190,11 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
     for (const x of enFace ? [2.45] : [-1.55, 2.5]) poser('reverbere', place(x * TRAVEE, SOL, 1.55))
     // Peu d'objets, chacun à une place crédible
     if (enFace) {
-      for (const [x, y] of [[-1, 0], [1, 1], [2, 1], [-3, 0], [0, 2]] as const) poser('jardiniere', place(x * TRAVEE, y * ETAGE + 0.72, 0.36, 0, 0.95))
+      for (const [x, y] of [[-1, 0], [1, 1], [-2, 1], [-3, 0], [0, 2]] as const) poser('jardiniere', place(x * TRAVEE, y * ETAGE + 0.72, 0.36, 0, 0.95))
       for (const [x, y, d] of [[0, 0, 0.42], [-2, 1, -0.4]] as const) poser('plante', place(x * TRAVEE + d, y * ETAGE + 0.12, 0.12, x, 0.8))
       poser('linge', place(-1 * TRAVEE, ETAGE + 0.52, 0.2))
       poser('velo', place(-1.35 * TRAVEE, SOL, 0.42, 0.06))
-      poser('chat', place(1 * TRAVEE - 0.32, 0.12, 0.17, 0.5, 1.15))
+      poser('chat', place(2 * TRAVEE - 0.34, 0.12, 0.17, 0.5, 1.15))
     }
     else {
       for (const [x, y] of [[-1, 0], [1, -1], [2, 0]] as const) poser('jardiniere', place(x * TRAVEE, y * ETAGE + 0.72, 0.36, 0, 0.95))
@@ -155,16 +215,17 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
   const enFace = immeuble(true)
 
   // Sa chambre, et elle, assise de dos
-  const chambre = ([['murs', murs], ['objets', objets], ['elle', elle]] as const).map(([nom, t]) => {
+  const chambre = ([['murs', murs, mursJour], ['objets', objets, objetsJour], ['elle', elle, elleJour]] as const).map(([nom, soir, jour]) => {
     const { g, pose } = geometrie(nom)
-    const m = new Mesh(g, matiereCalculee(t))
-    if (nom === 'elle') m.material.defines.BERCER = 1
+    const m = new Mesh(g, matiereCalculee(soir, jour, true))
+    if (nom === 'elle') m.material.defines.GESTES = 1
     m.matrixAutoUpdate = false
     m.matrix.copy(pose)
     m.frustumCulled = false
     scene.add(m)
     return m
   })
+  const lea = chambre[2]!
 
   // Voilage : une fenêtre pour elle, une autre pour la dernière scène
   const pan = (() => {
@@ -209,31 +270,37 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
   const lueur = plan(4.6, 5.2, matiereLueur('#fbc79a'))
   lueur.position.set(0, 1.3, 0.42)
   lueur.renderOrder = 6
+  // Son téléphone : sur la table de nuit, puis dans sa main
+  const telephone = new Group()
+  const coque = new Mesh(new BoxGeometry(0.072, 0.15, 0.008), new MeshBasicMaterial({ color: '#6a5a86' }))
   const ecran = plan(0.066, 0.142, matiereEcran())
-  ecran.position.set(0.115, 0.5695, -4.09)
-  ecran.rotation.set(-Math.PI / 2, 0, 0.28)
+  ecran.position.z = 0.0045
   ecran.renderOrder = 2
+  telephone.add(coque, ecran)
+  scene.add(telephone)
   const lueurEcran = plan(0.62, 0.62, matiereLueur('#b9b4f5'))
-  lueurEcran.position.set(0.115, 0.574, -4.09)
-  lueurEcran.rotation.x = -Math.PI / 2
   lueurEcran.renderOrder = 3
+  const surTable = { p: new Vector3(0.115, 0.5645, -4.09), q: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0.28)) }
+  const enMain = MAINS.map(({ poignet, paume, doigts }) => {
+    const haut = new Vector3(...doigts), face = new Vector3(...paume)
+    return {
+      p: new Vector3(...poignet).addScaledVector(haut, 0.095).addScaledVector(face, 0.022),
+      q: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(haut.clone().cross(face), haut, face)),
+    }
+  })
 
-  // Les fenêtres d'en face. La première est celle de la doula ; les six premières, celles du programme.
-  const autres: [number, number, string][] = [
-    [-1, 0, '#ffe0a3'], [0, 0, '#ffcfa6'], [1, 0, '#f6d0e0'], [-1, 1, '#ffd9b0'], [0, 1, '#fff0c2'], [1, 1, '#dfd0ff'],
-    [0, 2, '#ffd3a8'], [-2, 1, '#ffe6b0'], [2, 0, '#ffcab0'], [-3, 0, '#ffe0b8'], [2, 2, '#e6d6ff'], [-2, -1, '#ffd9a8'], [3, 1, '#ffe9bd'],
-  ]
-  const fenetres = new InstancedMesh(new PlaneGeometry(1.15, 2.3), matiereFenetres(), autres.length)
+  // Les fenêtres d'en face
+  const fenetres = new InstancedMesh(new PlaneGeometry(1.15, 2.3), matiereFenetres(gens), AUTRES.length)
   const attribut = (nom: string, valeurs: number[], taille = 1) => {
     const a = new InstancedBufferAttribute(new Float32Array(valeurs), taille)
     fenetres.geometry.setAttribute(nom, a)
     return a
   }
-  const forces = attribut('force', autres.map(() => 0))
-  const ecarts = attribut('ecart', autres.map(() => 0))
-  attribut('passe', autres.map((_, i) => [0, 6, 8].includes(i) ? 0.3 + i / 10 : 0))
-  attribut('teinte', autres.flatMap(([, , c]) => new Color(c).toArray()), 3)
-  autres.forEach(([x, y], i) => fenetres.setMatrixAt(i, demiTour.clone().multiply(place(-x * TRAVEE, y * ETAGE + 1.27, i < 6 ? -0.36 : -0.2))))
+  const forces = attribut('force', AUTRES.map(() => 0))
+  const ecarts = attribut('ecart', AUTRES.map(() => 0))
+  attribut('qui', AUTRES.map(([, , , qui]) => qui))
+  attribut('teinte', AUTRES.flatMap(([, , c]) => new Color(c).toArray()), 3)
+  AUTRES.forEach(([x, y], i) => fenetres.setMatrixAt(i, demiTour.clone().multiply(place(-x * TRAVEE, y * ETAGE + 1.27, i < 6 || i === DOULA ? -0.36 : -0.2))))
   fenetres.frustumCulled = false
   fenetres.renderOrder = 3
   scene.add(fenetres)
@@ -246,11 +313,19 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
     const c = RANGS[i]!
     for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) + c % 3) / 3, (Math.floor(c / 3) + 1 - uv.getY(k)) / 2)
     const m = new Mesh(g, matierePieces)
-    const [x, y] = autres[i]!
+    const [x, y] = AUTRES[i]!
     m.applyMatrix4(demiTour.clone().multiply(place(-x * TRAVEE, y * ETAGE + 1.4, -1.25)))
     scene.add(m)
     return m
   })
+  // La doula, à sa table
+  const gDoula = new PlaneGeometry(2.7, 3.375)
+  const uvDoula = gDoula.getAttribute('uv') as BufferAttribute
+  for (let k = 0; k < uvDoula.count; k++) uvDoula.setY(k, 1 - uvDoula.getY(k))
+  const chezDoula = new Mesh(gDoula, matierePiece(doula))
+  chezDoula.applyMatrix4(demiTour.clone().multiply(place(2 * TRAVEE, 1.4, -1.25)))
+  scene.add(chezDoula)
+
   const gMatin = new PlaneGeometry(3.2, 3.2)
   const uvMatin = gMatin.getAttribute('uv') as BufferAttribute
   for (let k = 0; k < uvMatin.count; k++) uvMatin.setY(k, 1 - uvMatin.getY(k))
@@ -292,7 +367,6 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
     regler(etat: Etat, temps: number) {
       commun.temps.value = temps
       commun.aube.value = etat.aube
-      commun.dedans.value = etat.chambre * (1 - doux(etat.autres * 20))
       commun.voile.value = etat.voile
       const z = camera.position.z
       const dansLaRue = z > -0.35
@@ -300,11 +374,15 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
       ciel.quaternion.copy(camera.quaternion)
       ciel.scale.setScalar(70)
 
-      sienne.forEach(m => (m.visible = etat.chambre < 0.5 || (etat.doula > 0 && etat.autres === 0)))
-      const bloc3 = etat.t > BLOCS[2]!.debut
+      const bloc3 = etat.t > BLOCS[2]!.debut, bloc2 = !bloc3 && etat.t > BLOCS[1]!.debut
+      // Chez elle, ou dans la rue : on ne dessine que ce qui peut se voir
+      const chezElle = bloc2 ? z < 0.2 && camera.position.x < 1.9 && etat.dehors < 0.5 : !bloc3 && etat.autres < 0.02
+      commun.dedans.value = etat.chambre * Number(chezElle)
+      sienne.forEach(m => (m.visible = etat.chambre < 0.5 || (chezElle && etat.tourner > 0)))
       enFace.forEach(m => (m.visible = etat.chambre > 0.5))
-      chambre.forEach(m => (m.visible = etat.ouvert > 0.002 && etat.autres < 0.02))
-      voilage.visible = etat.autres < 0.02
+      chambre.forEach(m => (m.visible = etat.ouvert > 0.002 && chezElle))
+      voilage.visible = chezElle
+      voilage.material.uniforms.meche!.value = geste(temps) * Number(etat.ouvert < 0.02)
       voilage.material.uniforms.ouvert!.value = etat.ouvert
       voilage.material.uniforms.lampe!.value = etat.lampe
       voilage.material.uniforms.presence!.value = 1 - doux((etat.ouvert - 0.02) * 6)
@@ -314,24 +392,40 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
 
       lueur.visible = dansLaRue && etat.autres < 0.02
       lueur.material.uniforms.force!.value = 0.2 * etat.lampe * doux((z - 1.2) / 3) * (1 + 0.03 * Math.sin(temps * 1.3))
-      ecran.visible = lueurEcran.visible = poussiere.visible = etat.ouvert > 0.3 && etat.autres < 0.02
+      // Son téléphone quitte la table pendant qu'on regarde ailleurs, puis suit sa main
+      const pris = etat.tenir > 0.5
+      telephone.visible = chezElle && etat.ouvert > 0.3 && (pris || etat.moment < 0.5)
+      telephone.position.copy(pris ? enMain[0]!.p : surTable.p)
+      telephone.quaternion.copy(pris ? enMain[0]!.q : surTable.q)
+      if (pris) {
+        telephone.position.lerp(enMain[1]!.p, etat.lacher)
+        telephone.quaternion.slerp(enMain[1]!.q, etat.lacher)
+      }
+      lueurEcran.visible = telephone.visible
+      lueurEcran.position.copy(telephone.position)
+      lueurEcran.quaternion.copy(camera.quaternion)
       ecran.material.uniforms.force!.value = etat.telephone
-      lueurEcran.material.uniforms.force!.value = etat.telephone * 0.3
-      poussiere.material.uniforms.force!.value = doux((etat.ouvert - 0.4) * 2) * (1 - doux(etat.doula * 2)) * 0.8
+      ecran.material.uniforms.moment!.value = etat.moment
+      lueurEcran.material.uniforms.force!.value = etat.telephone * 0.3 * (1 - etat.aube * 0.8)
+      lea.material.uniforms.tenir!.value = etat.tenir
+      lea.material.uniforms.lacher!.value = etat.lacher
+      poussiere.visible = chezElle && etat.ouvert > 0.3
+      poussiere.material.uniforms.force!.value = doux((etat.ouvert - 0.4) * 2) * (1 - doux(etat.tourner * 2)) * 0.8
 
-      autres.forEach((_, i) => {
-        const allumee = i === 0 ? etat.doula : doux(etat.autres * (autres.length - 1) - i + 1)
+      AUTRES.forEach((_, i) => {
         // Le programme ouvre ses fenêtres dans l'ordre, en commençant par l'étage du haut
         const ouverture = i < 6 ? doux(etat.six * 6 - RANGS[i]!) : 0
-        forces.setX(i, bloc3 && i === 4 ? 0 : allumee * (i < 6 ? 1 : 1 - etat.aube * 0.55))
-        ecarts.setX(i, bloc3 && i < 6 ? 0.85 : ouverture)
+        const allumee = i === DOULA ? 1 : doux(etat.autres * AUTRES.length - i)
+        forces.setX(i, bloc3 && i === 4 ? 0 : allumee * (i < 6 || i === DOULA ? 1 : 1 - etat.aube * 0.55))
+        ecarts.setX(i, bloc3 && i < 6 ? 0.85 : i === DOULA ? etat.doula * 0.8 : Math.max(ouverture, i < 6 ? 0.42 * allumee * (1 - etat.aube) : 0))
       })
       forces.needsUpdate = ecarts.needsUpdate = true
       interieurs.forEach((m, i) => (m.visible = etat.six > 0 && !(bloc3 && i === 4)))
       interieurMatin.visible = bloc3
+      chezDoula.visible = etat.aube > 0.5
       const scintille = 1 + 0.03 * Math.sin(temps * 2.1)
       lampes.forEach((l, i) => {
-        l.visible = i < 2 ? etat.chambre < 0.5 : etat.autres > 0 || etat.doula > 0
+        l.visible = i < 2 ? etat.chambre < 0.5 : etat.autres > 0 || etat.tourner > 0
         l.quaternion.copy(camera.quaternion)
         l.material.uniforms.force!.value = 0.5 * (1 - doux(etat.aube * 1.4)) * scintille
       })

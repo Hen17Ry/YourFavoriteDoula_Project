@@ -7,7 +7,7 @@ import { aller, lancer, ouvrirRecit } from './recit.mjs'
 const [adresse = 'http://127.0.0.1:3000', seul] = process.argv.slice(2)
 const dossier = 'design/public/facade/images'
 // Moment de chaque image, compté depuis le début de sa scène
-const moments = [0, 1.15, 2.7, 1.2, 1.3, 1.7, 0.6].map((m, i) => DEBUTS[i] + m)
+const moments = [0, 1.9, 2.4, 1.2, 1.5, 5.6, 0.6].map((m, i) => DEBUTS[i] + m)
 const formats = [['large', 1600, 1000, 'complete'], ['haut', 900, 1600, 'legere']].filter(([nom]) => !seul || nom === seul)
 
 const navigateur = await lancer()

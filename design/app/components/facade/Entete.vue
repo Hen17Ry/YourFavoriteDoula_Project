@@ -99,14 +99,17 @@ onMounted(() => {
         class="ouvrir"
         type="button"
         aria-haspopup="dialog"
+        commandfor="menu-facade"
+        command="show-modal"
         @click="ouvrir"
       >
         {{ t('design.landing.menu') }}
       </button>
     </div>
-    <!-- Dialogue natif : le focus reste dedans, Échap le ferme et rend le focus au bouton -->
+    <!-- Dialogue natif, ouvert par le HTML même avant le JavaScript : le focus reste dedans, Échap le ferme et rend le focus au bouton -->
     <dialog
       v-if="!fige"
+      id="menu-facade"
       ref="menu"
       class="menu"
       :aria-label="t('design.landing.menu')"
@@ -129,6 +132,8 @@ onMounted(() => {
           >
           <button
             type="button"
+            commandfor="menu-facade"
+            command="close"
             @click="fermer"
           >
             {{ t('design.landing.close') }}

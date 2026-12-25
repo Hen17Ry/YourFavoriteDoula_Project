@@ -1,7 +1,10 @@
+/* Avant l'arrivée de la police : même largeur et même hauteur de ligne, pour que rien ne bouge. */
+@font-face { font-family: 'Familjen secours'; src: local('Arial'), local('Liberation Sans'), local('Helvetica'), local('Roboto'); size-adjust: 94.5%; ascent-override: 109%; descent-override: 24.5%; line-gap-override: 0%; font-weight: 400 500; }
+@font-face { font-family: 'Familjen secours'; src: local('Arial Bold'), local('Liberation Sans Bold'), local('Helvetica Bold'), local('Roboto Bold'); size-adjust: 90%; ascent-override: 114%; descent-override: 25.5%; line-gap-override: 0%; font-weight: 600 700; }
 /* La façade : le rose pastel est la couleur de la marque, le prune porte les textes et les actions.
    Lilas, brume, abricot, beurre et sauge accompagnent. Contrastes mesurés : docs/design.md. */
 .facade {
-  --texte: 'Familjen Grotesk Variable', sans-serif; --titre: var(--texte);
+  --texte: 'Familjen Grotesk Variable', 'Familjen secours', sans-serif; --titre: var(--texte);
   --rose: #ec93ab; --rose-clair: #f4b4c3; --rose-peche: #f9d3cf; --aube: #fdeeea;
   --lilas: #d9cff0; --brume: #cfe0f2; --lilas-profond: #a99cd0;
   --abricot: #fbd3b9; --beurre: #fbebbe; --sauge: #d3e5d3; --craie: #fffbf6;

@@ -1,9 +1,10 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { BLOCS, cadrage, DEBUTS, HAUT, LARGE, momentDuRecit, TOTAL } from './decoupage'
+import { BLOCS, brume, cadrage, DEBUTS, HAUT, LARGE, momentDuRecit, TOTAL } from './decoupage'
 import { construireLieu, etatInitial } from './lieu'
 import type { Lieu } from './lieu'
+import { commun } from './matieres'
 import type { Qualite } from './qualite'
 import { creerRegulateur } from './regulateur'
 
@@ -53,6 +54,9 @@ export async function lancerRecit({ page, canvas, qualite, adaptatif, signal, pr
     lieu.camera.lookAt(cx, cy, cz)
     lieu.camera.fov = champ
     lieu.camera.updateProjectionMatrix()
+    // La brume qui garde une zone calme pour les mots
+    const vertical = cadres === HAUT
+    commun.lisiere.value.set(brume(etat.t, vertical ? 2 : 1), 1.7, Number(vertical))
     lieu.regler(etat, temps)
     lieu.dessiner()
   }
@@ -64,16 +68,29 @@ export async function lancerRecit({ page, canvas, qualite, adaptatif, signal, pr
   contexte.add(() => {
     const a = (scene: number, ecran: number) => DEBUTS[scene - 1]! + ecran
     tl.to(etat, { t: TOTAL, duration: TOTAL }, 0)
-      .to(etat, { ouvert: 1, duration: 0.6, ease: 'sine.inOut' }, a(2, 1.5))
-      .to(etat, { chambre: 1, duration: 0.01 }, a(3, 0.05))
-      .to(etat, { telephone: 1, duration: 0.3 }, a(3, 1.2))
-      .to(etat, { telephone: 0, duration: 0.25 }, a(3, 1.95))
       .to(etat, { voile: 1, duration: 1.4 }, a(1, 0.4))
-      .to(etat, { voile: 0.55, duration: 1.4 }, a(6, -0.6))
-      .to(etat, { doula: 1, duration: 0.3, ease: 'power1.in' }, a(4, 0.22))
-      .to(etat, { autres: 1, duration: 1.1 }, a(5, 0.05))
-      .to(etat, { aube: 1, duration: 1.7, ease: 'sine.inOut' }, a(6, -0.6))
-      .to(etat, { six: 1, duration: 1.4 }, a(6, 0.1))
+      .to(etat, { ouvert: 1, duration: 0.6, ease: 'sine.inOut' }, a(2, 2.35))
+      .to(etat, { chambre: 1, duration: 0.01 }, a(3, 0.05))
+      // Des messages arrivent, tous pour le bébé. Puis le téléphone s'éteint.
+      .to(etat, { telephone: 1, duration: 0.6 }, a(3, 0.4))
+      .to(etat, { telephone: 0, duration: 0.2 }, a(3, 1.5))
+      .set(etat, { moment: 1 }, a(3, 1.75))
+      // Elle le prend et écrit à sa doula
+      .to(etat, { tenir: 1, duration: 0.5, ease: 'sine.inOut' }, a(3, 2.7))
+      .to(etat, { telephone: 1, duration: 0.2 }, a(4, 0))
+      .to(etat, { telephone: 0, duration: 0.2 }, a(4, 2.2))
+      .to(etat, { tourner: 1, duration: 0.15 }, a(4, 2.25))
+      .to(etat, { autres: 1, duration: 1.4 }, a(5, 0.3))
+      // Une section de lecture couvre l'écran : la nuit a passé
+      .set(etat, { aube: 0.72, tourner: 0, telephone: 1, voile: 0.55 }, a(6, -1))
+      .to(etat, { aube: 1, duration: 1.3, ease: 'sine.out' }, a(6, -1))
+      .to(etat, { moment: 2, duration: 0.4 }, a(6, -0.5))
+      // Elle lit, et ses épaules redescendent
+      .to(etat, { lacher: 1, duration: 1.2, ease: 'sine.inOut' }, a(6, 0.7))
+      .set(etat, { tourner: 1 }, a(6, 2.4))
+      .to(etat, { doula: 1, duration: 0.6, ease: 'sine.inOut' }, a(6, 2.75))
+      .set(etat, { dehors: 1 }, a(6, 3.35))
+      .to(etat, { six: 1, duration: 1.1 }, a(6, 4.1))
       .to(etat, { final: 1, duration: 1.2, ease: 'sine.inOut' }, a(7, -0.6))
 
     // Textes : dans une scène, ils se relaient sans jamais se croiser

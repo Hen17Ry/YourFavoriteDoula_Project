@@ -134,6 +134,8 @@ def tr(lettres): return ''.join(tracer(np.array(b.coords)) for l in lettres for 
 def svg(nom, vue, corps, fond=''):
     x, y, l, h = vue
     t = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {l} {h}" width="{l}" height="{h}" role="img" aria-label="YourFavoriteDoula">{fond}{corps}</svg>\n'
+    # Dessinée 20 fois plus petite que ses unités : les décimales ne se voient pas
+    if nom.startswith('navbar'): t = re.sub(r'(?<![\d.])(\d+\.\d+)', lambda m: str(round(float(m[0]))), t)
     open(f'{OUT}/{nom}.svg', 'w').write(t); print(f'{nom:18}{len(t) / 1024:6.1f} Ko')
 
 
