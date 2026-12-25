@@ -46,10 +46,17 @@
 .facade .check input { flex: none; width: 1.625rem; height: 1.625rem; margin: 0; accent-color: var(--action); cursor: pointer; }
 /* Icônes Phosphor (licence MIT), colorées par le texte. */
 .icon { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; background: currentColor; mask: var(--icon) center / contain no-repeat; }
-.icon-today { --icon: url('@phosphor-icons/core/assets/regular/sun-horizon.svg'); }
+.icon-today, .icon-home { --icon: url('@phosphor-icons/core/assets/regular/sun-horizon.svg'); }
 .icon-calls { --icon: url('@phosphor-icons/core/assets/regular/chats-circle.svg'); }
 .icon-hours { --icon: url('@phosphor-icons/core/assets/regular/clock.svg'); }
 .icon-account { --icon: url('@phosphor-icons/core/assets/regular/user-circle.svg'); }
+.icon-clients { --icon: url('@phosphor-icons/core/assets/regular/users.svg'); }
+.icon-doulas { --icon: url('@phosphor-icons/core/assets/regular/users.svg'); }
+.icon-cohorts { --icon: url('@phosphor-icons/core/assets/regular/users-three.svg'); }
+.icon-offers { --icon: url('@phosphor-icons/core/assets/regular/tag.svg'); }
+.icon-settings { --icon: url('@phosphor-icons/core/assets/regular/gear-six.svg'); }
+.icon-journal { --icon: url('@phosphor-icons/core/assets/regular/clock-counter-clockwise.svg'); }
+.icon-more { --icon: url('@phosphor-icons/core/assets/regular/dots-three.svg'); }
 .icon-alert { --icon: url('@phosphor-icons/core/assets/regular/first-aid-kit.svg'); }
 /* Un contenu à fournir ou à relire : visible en développement seulement. */
 .facade .valider { width: fit-content; font-size: 1.0625rem; font-weight: 600; background: linear-gradient(var(--beurre), var(--beurre)) 0 100% / 100% 100% no-repeat; padding: 0 .375rem; box-decoration-break: clone; }

@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import type { Locator, Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { createUser } from '../db/factories'
-import { Client, forgetLastTotp, forgetPace, loginDoula, readMail, totpNow, unknownEmail, wrongCode } from './client'
+import { Client, finishSetup, forgetLastTotp, forgetPace, loginDoula, readMail, totpNow, unknownEmail, wrongCode } from './client'
 import { checkScreen } from './screen'
 import { expect, startTunnel, test } from './test'
 
@@ -146,6 +146,7 @@ test('trop de codes faux, trop de demandes, service en panne : chaque état a sa
 
 test('une doula active son application et garde ses codes', async ({ page }) => {
   const user = await createUser('DOULA')
+  await finishSetup(user.id)
   await askCode(page, user.email)
   await page.getByLabel(t.code.label).fill((await readMail(user.email))!.code)
   await button(page, t.code.submit).click()
@@ -222,6 +223,7 @@ test('activer sans téléphone, au clavier seulement, avec la clé en texte', as
     await expect(target).toBeFocused()
   }
   const user = await createUser('DOULA')
+  await finishSetup(user.id)
   const requests: string[] = []
   page.on('request', request => requests.push(request.url()))
   await askCode(page, user.email)

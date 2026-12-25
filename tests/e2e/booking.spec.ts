@@ -2,7 +2,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { formatMoment, formatTime } from '../../shared/utils/zones'
-import { db } from '../db/factories'
+import { createCallDoula, db } from '../db/factories'
 import { BASE, Client, dropMails, loginMother, unknownEmail } from './client'
 import { test, waitMail } from './agenda'
 import { checkScreen } from './screen'
@@ -127,7 +127,7 @@ test('créneau pris entre-temps : rien n\'est perdu, une autre heure suffit', as
   await hours(page).filter({ hasText: new RegExp(`^${formatTime(Date.parse(slot!), MONTREAL)}$`) }).click()
   await page.getByLabel(t.firstName).fill('Nina')
   await page.getByLabel(t.email).fill(email)
-  expect((await new Client().send('POST', '/api/calls/book', { startsAt: slot, firstName: 'Zoé', email: other, phone: null, timezone: MONTREAL, website: '' })).status).toBe(200)
+  expect((await new Client().send('POST', '/api/calls/book', { startsAt: slot, doulaId: doula.id, firstName: 'Zoé', email: other, phone: null, timezone: MONTREAL, website: '' })).status).toBe(200)
   await submit(page).click()
   await expect(page.getByText(t.taken)).toBeVisible()
   await expect(page.locator('.picker legend').first()).toBeFocused()
@@ -172,4 +172,54 @@ test('une mère connectée retrouve son prénom et son e-mail', async ({ page, d
   await expect(page.getByRole('heading', { level: 1, name: 'C’est réservé, Claire' })).toBeVisible()
   expect((await db.discoveryCall.findFirstOrThrow({ where: { email: user.email } })).userId).toBe(user.id)
   for (const to of [user.email, doula.email]) await dropMails(to)
+})
+
+test('plusieurs doulas : l\'heure d\'abord, la doula si on veut, une autre si elle vient d\'être prise', async ({ page, doula }) => {
+  const other = await createCallDoula()
+  await db.user.update({ where: { id: doula.id }, data: { firstName: 'Awa' } })
+  await db.user.update({ where: { id: other.id }, data: { firstName: 'Noor' } })
+  const [slot] = await doula.slots()
+  const book = (doulaId: string) => new Client().send('POST', '/api/calls/book', { startsAt: slot, doulaId, firstName: 'Zoé', email: unknownEmail(), phone: null, timezone: MONTREAL, website: '' })
+  const hour = hours(page).filter({ hasText: new RegExp(`^${formatTime(Date.parse(slot!), MONTREAL)}$`) })
+  const email = unknownEmail()
+
+  await page.goto('/reserver', { waitUntil: 'networkidle' })
+  await expect(page.getByText(t.anyone)).toBeVisible()
+  await hour.click()
+  // Son prénom est là avant la confirmation
+  await expect(page.locator('.with')).toHaveText(/^Avec (?:Awa|Noor)\.$/)
+  await page.getByRole('button', { name: t.choose }).click()
+  await expect(page.getByLabel(t.doula, { exact: true })).toBeFocused()
+  await page.getByLabel(t.doula, { exact: true }).selectOption('Awa')
+  await expect(page.locator('.with')).toHaveText('Avec Awa.')
+  await page.getByLabel(t.firstName).fill('Nina')
+  await page.getByLabel(t.email).fill(email)
+  await check(page, '10-deux-doulas')
+
+  expect((await book(doula.id)).status).toBe(200)
+  await submit(page).click()
+  await expect(page.getByText(t.other.replace('{doula}', 'Awa').replace('{other}', 'Noor'))).toBeVisible()
+  // Rien n'est réservé sans son accord
+  expect(await db.discoveryCall.count({ where: { email } })).toBe(0)
+  await check(page, '11-une-autre')
+  await page.getByRole('button', { name: t.submitWith.replace('{doula}', 'Noor') }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'C’est réservé, Nina' })).toBeVisible()
+  await expect(page.getByText('Avec Noor.')).toBeVisible()
+  const call = await db.discoveryCall.findFirstOrThrow({ where: { email } })
+  expect([call.doulaId, call.startsAt.toISOString()]).toEqual([other.id, slot])
+
+  // Noor n'a plus aucune place : le lien personnel propose clairement une autre doula
+  await db.availabilityHours.deleteMany({ where: { doulaId: other.id } })
+  const { token } = await waitMail(email, 'Ton appel')
+  await page.goto(`/mon-appel#${token}`)
+  await expect(page.getByText(/en visio avec Noor/)).toBeVisible()
+  await page.getByRole('button', { name: fr.call.move }).click()
+  await expect(page.getByText(fr.call.other.replace('{doula}', 'Noor'))).toBeVisible()
+  await hours(page).first().click()
+  await expect(page.locator('.with')).toHaveText('Avec Awa.')
+  await check(page, '12-deplacer-ailleurs')
+  await page.locator('form .btn').click()
+  await expect(page.getByRole('heading', { level: 1, name: fr.call.moved })).toBeVisible()
+  expect((await db.discoveryCall.findFirstOrThrow({ where: { email } })).doulaId).toBe(doula.id)
+  for (const to of [email, doula.email, other.email]) await dropMails(to)
 })

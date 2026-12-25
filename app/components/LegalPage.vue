@@ -18,6 +18,7 @@ const date = ready ? new Intl.DateTimeFormat(language.value, { dateStyle: 'long'
 const group = getContent('priceGroup').value, solo = getContent('priceSolo').value
 const role = getContent('doulaRole').value
 const retention = getContent('callRetentionDays')
+const { contact, retentionDays } = useSite()
 const anchor = (index: number) => `partie-${index + 1}`
 </script>
 
@@ -71,7 +72,7 @@ const anchor = (index: number) => `partie-${index + 1}`
                 :key="key"
               >
                 <dt>{{ getContent(key).label }}</dt>
-                <dd>{{ getContent(key).value ?? t('site.legal.missing') }}</dd>
+                <dd>{{ (key === 'contactEmail' ? contact : getContent(key).value) ?? t('site.legal.missing') }}</dd>
               </div>
             </dl>
             <ul v-else-if="'prices' in block">
@@ -103,7 +104,7 @@ const anchor = (index: number) => `partie-${index + 1}`
               </ul>
             </template>
             <p v-else-if="'retention' in block">
-              {{ t(getContentStatus(retention) === 'ready' ? 'site.legal.retention' : 'site.legal.retentionDraft', { n: retention.value! }) }}
+              {{ t(retentionDays ? 'site.legal.retention' : 'site.legal.retentionDraft', { n: retentionDays ?? retention.value! }) }}
             </p>
             <a
               v-else-if="'alert' in block"

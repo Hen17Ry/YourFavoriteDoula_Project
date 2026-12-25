@@ -108,13 +108,13 @@ test.describe('connexion', () => {
 })
 
 test.describe('double authentification', () => {
-  test('doula sans TOTP : aucune page ni API de son espace', async () => {
-    for (const role of ['DOULA', 'ADMIN'] as const) {
+  test('doula ou administrateur sans TOTP : aucune page ni API de son espace', async () => {
+    for (const [role, home] of [['DOULA', '/doula'], ['ADMIN', '/admin']] as const) {
       const client = new Client()
       const { email } = await createUser(role)
       expect((await client.login(email)).data).toEqual({ next: '/connexion/activation' })
-      expect((await client.send('GET', '/api/doula/overview')).status).toBe(401)
-      const page = await client.send('GET', '/doula')
+      expect((await client.send('GET', `/api${home}/overview`)).status).toBe(401)
+      const page = await client.send('GET', home)
       expect([page.status, page.headers.get('location')]).toEqual([302, '/connexion/activation'])
       // On ne peut pas sauter l'activation en passant par la vérification.
       expect((await client.send('POST', '/api/mfa/verify', { code: '000000' })).status).toBe(401)
@@ -195,7 +195,7 @@ test.describe('sessions et droits', () => {
   test('rôle changé ou compte supprimé, même directement en base : accès coupé', async () => {
     const [a, b, c, d] = [await loginMother(), await loginMother(), await loginMother(), await loginMother()]
     await changeRole(db, redis, a.user.id, 'DOULA')
-    await db.user.update({ where: { id: b.user.id }, data: { role: 'ADMIN' } })
+    await db.user.update({ where: { id: b.user.id }, data: { role: 'ADMIN', staffStatus: 'ACTIVE' } })
     await deleteAccount(db, redis, c.user.id)
     await db.user.delete({ where: { id: d.user.id } })
     for (const { client } of [a, b, c, d]) {

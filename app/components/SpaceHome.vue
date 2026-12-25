@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Accueil d'un espace : un bonjour, puis ce qui compte aujourd'hui. */
-defineProps<{ home: '/espace' | '/doula', title: string, text?: string }>()
+defineProps<{ home: '/espace' | '/doula' | '/admin', title: string, text?: string }>()
 </script>
 
 <template>

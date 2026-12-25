@@ -51,6 +51,36 @@ Fiches : Authorization, Insecure Direct Object Reference Prevention, Mass Assign
 - Choisir les champs renvoyés avec `select`. Ne jamais renvoyer un objet Prisma entier.
 - Les champs `role`, `userId` et les montants ne viennent jamais du navigateur.
 
+### Tableau des droits
+Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau est identique et que chaque route y figure.
+`tests/e2e/rights.api.spec.ts` essaie chaque case avec un vrai compte.
+
+« Le sien » : seulement ses propres données. Celle d'une autre répond comme si elle n'existait pas.
+
+| Action | Sans compte | Mère | Doula | Administrateur |
+| --- | --- | --- | --- | --- |
+| Voir les heures libres et réserver un appel | oui | oui | oui | oui |
+| Ouvrir, déplacer ou annuler un appel avec son lien personnel | oui | oui | oui | oui |
+| Accepter une invitation avec son lien personnel | oui | oui | oui | oui |
+| Se connecter, lire l'adresse de contact, savoir si le site marche | oui | oui | oui | oui |
+| Se déconnecter | non | le sien | le sien | le sien |
+| Voir et changer ses informations, son adresse et ses appareils | non | le sien | le sien | le sien |
+| Retirer sa double authentification | non | le sien | non | non |
+| Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non |
+| Exporter ou supprimer son compte | non | le sien | non | non |
+| Voir, annuler et noter ses appels | non | non | le sien | non |
+| Régler ses horaires et son lien visio | non | non | le sien | non |
+| Voir ses clientes et ses groupes | non | non | le sien | non |
+| Accueil et journal de l'administration | non | non | non | oui |
+| Voir l'équipe, inviter une doula, annuler une invitation | non | non | non | oui |
+| Réinitialiser la double authentification d'une doula, arrêter son accès | non | non | non | oui |
+| Voir tous les appels, les confier ou les annuler | non | non | non | oui |
+| Confier une cliente à une autre doula | non | non | non | oui |
+| Créer, modifier et effacer les groupes | non | non | non | oui |
+| Changer les offres et les réglages | non | non | non | oui |
+| Messages, plans, notes et dates de grossesse | non | le sien, dans son export | non, avant l'étape 8 | non, jamais |
+| Se connecter à la place de quelqu'un | non | non | non | non |
+
 ### Connexion
 Fiches : Authentication, Forgot Password, Credential Stuffing Prevention. Code :
 `server/utils/login-requests.ts`, `server/utils/rate-limit.ts`.

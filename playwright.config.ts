@@ -16,9 +16,9 @@ export default defineConfig({
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    // Les deux autres moteurs, sur les pages publiques, la connexion et la réservation. « webkit » est le moteur de Safari.
-    { name: 'firefox', testMatch: /(public|login|booking)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
-    { name: 'webkit', testMatch: /(public|login|booking)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
+    // Les deux autres moteurs, sur les pages publiques, la connexion, la réservation, l'administration et l'invitation. « webkit » est le moteur de Safari.
+    { name: 'firefox', testMatch: /(public|login|booking|admin|invitation)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    { name: 'webkit', testMatch: /(public|login|booking|admin|invitation)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
     // Sans écran : une seule fois suffit.
     { name: 'api', testMatch: /\.api\.spec\.ts$/ },
   ].map(project => ({ testIgnore: project.name === 'api' ? undefined : /\.api\.spec\.ts$/, ...project })),

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** « On vérifie que c'est toi » : s'ouvre au moment d'une action sensible, qui repart ensuite toute seule. */
 const { t } = useI18n()
-const { account } = useAccount()
+// Ailleurs que dans « Mon compte », le code vient toujours de l'application : l'adresse ne sert pas.
+const account = inject(accountKey, null)?.account
 const { pending, problem, minutes, send } = useAuthRequest()
 const dialog = useTemplateRef('dialog')
 const code = useTemplateRef('code')
@@ -59,7 +60,7 @@ async function submit() {
       @submit.prevent="method ? submit() : start()"
     >
       <template v-if="method">
-        <p>{{ method === 'app' ? t('account.check.app') : t('account.check.email', { email: account.email }) }}</p>
+        <p>{{ method === 'app' ? t('account.check.app') : t('account.check.email', { email: account?.email ?? '' }) }}</p>
         <FactorField
           ref="code"
           :only-code="method === 'email'"

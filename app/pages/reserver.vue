@@ -5,7 +5,7 @@ import { formatMoment, getZoneCity } from '#shared/utils/zones'
 definePageMeta({ access: 'public' })
 const { t } = useI18n()
 usePublicPage({ title: () => `${t('site.booking.title')} · ${t('home.title')}`, description: () => t('site.booking.description') })
-const contact = getContent('contactEmail').value
+const { contact } = useSite()
 
 // Une mère connectée retrouve son prénom et son adresse. Une panne ici ne bloque personne.
 const request = useRequestFetch()
@@ -17,10 +17,31 @@ const { data: known } = await useAsyncData('booking-known', async () => {
 })
 
 const { data, status, refresh } = await useFetch('/api/calls/slots', { server: false, lazy: true })
-const slots = computed(() => data.value?.slots ?? [])
+// Une seule doula : rien ne parle du choix. À partir de deux, la mère choisit l'heure, et sa doula si elle veut.
+const doulas = computed(() => data.value?.doulas ?? [])
+const isTeam = computed(() => doulas.value.length > 1)
+const wanted = ref('')
+const choosing = ref(false)
+const free = computed(() => (data.value?.slots ?? []).filter(({ doulas: list }) => !wanted.value || list.some(index => doulas.value[index]!.id === wanted.value)))
+const slots = computed(() => free.value.map(({ at }) => at))
 const zone = ref('Europe/Paris')
 const slot = ref('')
 const channel = ref<'VIDEO' | 'PHONE'>('VIDEO')
+/** Celle qui prendra l'appel : la sienne, ou la moins occupée cette semaine-là. Le serveur les a déjà rangées. */
+const doula = computed(() => {
+  const index = free.value.find(({ at }) => at === slot.value)?.doulas[0]
+  return doulas.value.find(({ id }) => id === wanted.value) ?? (index === undefined ? null : doulas.value[index]!)
+})
+const select = useTemplateRef('select')
+async function choose() {
+  choosing.value = true
+  await nextTick()
+  select.value?.focus()
+}
+// Une heure que cette doula n'a pas ne peut pas rester choisie
+watch(slots, (list) => {
+  if (slot.value && !list.includes(slot.value)) slot.value = ''
+})
 const when = computed(() => slot.value && formatMoment(Date.parse(slot.value), zone.value))
 const ready = ref(false)
 onMounted(() => {
@@ -28,13 +49,20 @@ onMounted(() => {
   ready.value = true
 })
 
-const { pending, problem, minutes, send } = useAuthRequest()
+const { pending, problem, minutes, details, send } = useAuthRequest()
+/** Heure prise entre-temps, encore libre chez une autre : on le propose, la mère décide. */
+const other = shallowRef<{ id: string, firstName: string } | null>(null)
+const offer = useTemplateRef('offer')
+watch([slot, wanted], () => {
+  other.value = null
+})
 const errors = reactive({ slot: '', firstName: '', email: '', phone: '' })
 const picker = useTemplateRef('picker'), firstName = useTemplateRef('firstName'), email = useTemplateRef('email'), phone = useTemplateRef('phone'), trap = useTemplateRef('trap')
 const page = useTemplateRef('page')
-const done = shallowRef<{ id: string, firstName: string, email: string, startsAt: string, zone: string, channel: 'VIDEO' | 'PHONE' } | null>(null)
+const done = shallowRef<{ id: string, firstName: string, email: string, startsAt: string, zone: string, channel: 'VIDEO' | 'PHONE', doula: string, isTeam: boolean } | null>(null)
 
 async function submit() {
+  if (pending.value) return
   const values = { firstName: firstName.value!.read(), email: email.value!.read(), phone: phone.value?.read() ?? '' }
   errors.slot = slot.value ? '' : t('site.booking.pick')
   errors.firstName = firstNameSchema.safeParse(values.firstName).success ? '' : t('site.booking.firstNameError')
@@ -45,9 +73,10 @@ async function submit() {
   if (errors.email) return email.value!.focus()
   if (errors.phone) return phone.value!.focus()
 
-  const chosen = { startsAt: slot.value, zone: zone.value, channel: channel.value }
+  const taker = other.value ?? doula.value!
+  const chosen = { startsAt: slot.value, zone: zone.value, channel: channel.value, doula: taker.firstName, isTeam: isTeam.value }
   const result = await send<{ id: string }>('/api/calls/book', {
-    startsAt: chosen.startsAt, firstName: values.firstName, email: values.email, timezone: chosen.zone,
+    startsAt: chosen.startsAt, doulaId: taker.id, firstName: values.firstName, email: values.email, timezone: chosen.zone,
     phone: chosen.channel === 'PHONE' ? values.phone.replace(/^00/, '+') : null, website: trap.value!.value,
   })
   if (result) {
@@ -55,12 +84,26 @@ async function submit() {
     await nextTick()
     page.value?.focusTitle()
   }
+  else if (problem.value === 'other') {
+    other.value = details.value.doula ?? null
+    await nextTick()
+    offer.value?.focus()
+  }
   else if (problem.value === 'taken' || problem.value === 'full') {
     slot.value = ''
+    other.value = null
     await refresh()
     await nextTick()
     picker.value?.focus()
   }
+}
+
+async function pickAgain() {
+  slot.value = ''
+  problem.value = null
+  await refresh()
+  await nextTick()
+  picker.value?.focus()
 }
 
 const doneWhen = computed(() => done.value ? { when: formatMoment(Date.parse(done.value.startsAt), done.value.zone), city: getZoneCity(done.value.zone) } : { when: '', city: '' })
@@ -86,6 +129,9 @@ function addToCalendar() {
       class="done"
     >
       <div>
+        <p v-if="done.isTeam">
+          <strong>{{ t('site.booking.with', { doula: done.doula }) }}</strong>
+        </p>
         <p>{{ t('site.booking.done.mail', { email: done.email }) }}</p>
         <button
           class="btn"
@@ -99,7 +145,7 @@ function addToCalendar() {
       <div class="next">
         <h2>{{ t('site.booking.done.next') }}</h2>
         <ol>
-          <li>{{ t(`site.booking.done.steps.${done.channel === 'PHONE' ? 'phone' : 'video'}`) }}</li>
+          <li>{{ done.channel === 'VIDEO' ? t('site.booking.done.steps.video') : done.isTeam ? t('site.booking.done.steps.phoneWith', { doula: done.doula }) : t('site.booking.done.steps.phone') }}</li>
           <li>{{ t('site.booking.done.steps.talk') }}</li>
           <li>{{ t('site.booking.done.steps.after') }}</li>
         </ol>
@@ -143,7 +189,7 @@ function addToCalendar() {
           </button>
         </div>
         <div
-          v-else-if="!slots.length"
+          v-else-if="!data?.slots.length"
           class="none"
         >
           <h2>{{ t('site.booking.none.title') }}</h2>
@@ -162,6 +208,43 @@ function addToCalendar() {
           >{{ t('site.booking.none.programLink') }}</NuxtLink>
         </div>
         <template v-else>
+          <div
+            v-if="isTeam"
+            class="team"
+          >
+            <template v-if="!choosing">
+              <p>{{ t('site.booking.anyone') }}</p>
+              <button
+                class="lien"
+                type="button"
+                @click="choose"
+              >
+                {{ t('site.booking.choose') }}
+              </button>
+            </template>
+            <div
+              v-else
+              class="field"
+            >
+              <label for="doula">{{ t('site.booking.doula') }}</label>
+              <select
+                id="doula"
+                ref="select"
+                v-model="wanted"
+              >
+                <option value="">
+                  {{ t('site.booking.any') }}
+                </option>
+                <option
+                  v-for="item in doulas"
+                  :key="item.id"
+                  :value="item.id"
+                >
+                  {{ item.firstName }}
+                </option>
+              </select>
+            </div>
+          </div>
           <BookingSlotPicker
             ref="picker"
             v-model:slot="slot"
@@ -178,7 +261,7 @@ function addToCalendar() {
         </template>
       </div>
       <div
-        v-show="slots.length"
+        v-show="data?.slots.length"
         class="who"
       >
         <h2>{{ t('site.booking.you') }}</h2>
@@ -248,11 +331,34 @@ function addToCalendar() {
           :problem="problem"
           :minutes="minutes"
         />
+        <div
+          v-if="other"
+          ref="offer"
+          class="notice"
+          tabindex="-1"
+          role="alert"
+        >
+          <p>{{ t('site.booking.other', { doula: doula?.firstName ?? '', other: other.firstName }) }}</p>
+          <button
+            class="lien"
+            type="button"
+            @click="pickAgain"
+          >
+            {{ t('site.booking.otherHour') }}
+          </button>
+        </div>
+        <p
+          v-else-if="isTeam && doula"
+          class="with"
+          role="status"
+        >
+          {{ t('site.booking.with', { doula: doula.firstName }) }}
+        </p>
         <button
           class="btn"
           :aria-disabled="pending"
         >
-          {{ pending ? t('site.booking.sending') : when ? t('site.booking.submit', { when }) : t('site.booking.submitEmpty') }}
+          {{ pending ? t('site.booking.sending') : other ? t('site.booking.submitWith', { doula: other.firstName }) : when ? t('site.booking.submit', { when }) : t('site.booking.submitEmpty') }}
         </button>
         <p class="privacy">
           {{ t('site.booking.privacy') }}
@@ -284,6 +390,10 @@ fieldset input:checked + span { background: var(--action); color: var(--craie); 
 fieldset input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 3px; }
 .trap { position: absolute; left: -200vw; width: 1px; height: 1px; overflow: hidden; }
 .who .btn { width: 100%; }
+.team { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-bottom: .75rem; }
+.team .field { width: 100%; }
+.with { margin-bottom: 1rem; font-size: 1.1875rem; font-weight: 600; }
+.who .notice { outline: none; }
 .privacy { margin-top: 1rem; }
 .done > div:first-child { display: grid; gap: 1.5rem; justify-items: start; align-content: start; font-size: 1.1875rem; }
 .next { background: var(--sauge); }

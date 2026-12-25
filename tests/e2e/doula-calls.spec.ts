@@ -4,9 +4,9 @@ import type { Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { db } from '../db/factories'
 import { BASE, dropMails, loginDoula, unknownEmail } from './client'
-import { waitMail } from './agenda'
+import { test, waitMail } from './agenda'
 import { checkScreen } from './screen'
-import { expect, test } from './test'
+import { expect } from './test'
 
 const captures = 'design/captures/doula'
 test.use({ timezoneId: 'Europe/Paris' })
@@ -16,7 +16,9 @@ const h = fr.doula.hours, c = fr.doula.calls
 const check = (page: Page, name: string) => checkScreen(page, `${captures}/${name}`)
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE
 
-test('la doula règle ses horaires, voit un conflit, annule un appel et note le précédent', async ({ page }) => {
+test('la doula règle ses horaires, voit un conflit, annule un appel et note le précédent', async ({ page, doula }) => {
+  // Le verrou de l'agenda : cette doula-ci devient réservable pendant le test
+  expect(doula.id).toBeTruthy()
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => message.type() === 'error' && errors.push(message.text()))
@@ -44,8 +46,6 @@ test('la doula règle ses horaires, voit un conflit, annule un appel et note le 
   await expect(page.getByText('9 h à 12 h, 14 h à 16 h')).toBeVisible()
   await expect(button(`${h.edit} : ${h.days[1]}`)).toBeFocused()
 
-  // Cet agenda ne doit pas servir aux réservations des autres tests
-  await db.doulaCalendar.update({ where: { doulaId: user.id }, data: { createdAt: new Date('2100-01-01') } })
   await button(`${h.edit} : ${h.link}`).click()
   await page.getByLabel(h.newLink).fill('http://visio.example.com')
   await button(fr.account.save).click()

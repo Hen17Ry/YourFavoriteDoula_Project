@@ -7,6 +7,8 @@ useSeoMeta({ title: () => `${t('doula.title')} · ${t('home.title')}`, robots: '
 
 const { data, error } = await useFetch('/api/doula/overview')
 if (error.value) throw createError({ status: error.value.statusCode ?? 503, fatal: true })
+// Invitée depuis peu, ou de retour : l'installation d'abord
+if (!data.value!.ready) await navigateTo('/doula/installation')
 </script>
 
 <template>

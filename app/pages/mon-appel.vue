@@ -5,7 +5,7 @@ definePageMeta({ access: 'public' })
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('call.title')} · ${t('home.title')}`, robots: 'noindex' })
 
-interface Call { startsAt: string, timezone: string, channel: 'VIDEO' | 'PHONE', cancelled: boolean, canChange: boolean, slots: string[] }
+interface Call { startsAt: string, timezone: string, channel: 'VIDEO' | 'PHONE', cancelled: boolean, canChange: boolean, doula: string, move: { doulas: { id: string, firstName: string }[], slots: { at: string, doulas: number[] }[], other: boolean } }
 // Lu une fois, retiré de l'adresse. Ouvrir le lien ne change rien : chaque changement demande un geste.
 const { token, read } = useLinkToken()
 const { pending, problem, minutes, send } = useAuthRequest()
@@ -15,6 +15,12 @@ const slot = ref('')
 const zone = ref('Europe/Paris')
 const pickError = ref('')
 const picker = useTemplateRef('picker')
+const slots = computed(() => call.value?.move.slots.map(({ at }) => at) ?? [])
+/** La sienne. Une autre seulement si la sienne n'a plus aucune heure, et c'est écrit. */
+const doula = computed(() => {
+  const index = call.value?.move.slots.find(({ at }) => at === slot.value)?.doulas[0]
+  return index === undefined ? null : call.value!.move.doulas[index]!
+})
 const moment = computed(() => call.value ? { when: formatMoment(Date.parse(call.value.startsAt), call.value.timezone), city: getZoneCity(call.value.timezone) } : { when: '', city: '' })
 const heading = useTemplateRef<HTMLElement>('heading')
 
@@ -40,9 +46,9 @@ async function move() {
     pickError.value = t('site.booking.pick')
     return picker.value?.focus()
   }
-  const startsAt = slot.value
-  if (await send('/api/calls/move', { token: token.value, startsAt })) {
-    call.value = { ...call.value!, startsAt }
+  const startsAt = slot.value, taker = doula.value!
+  if (await send('/api/calls/move', { token: token.value, startsAt, doulaId: taker.id })) {
+    call.value = { ...call.value!, startsAt, doula: taker.firstName }
     step.value = 'moved'
   }
   else if (problem.value === 'taken') {
@@ -85,7 +91,7 @@ async function cancel() {
     <AuthState
       v-else-if="step === 'moved'"
       :title="t('call.moved')"
-      :text="t('call.movedText', moment)"
+      :text="t('call.movedText', { ...moment, doula: call!.doula })"
       :action="t('call.home')"
       to="/"
     />
@@ -132,7 +138,7 @@ async function cancel() {
         {{ t(problem === 'taken' ? 'site.booking.taken' : 'account.problem.unavailable') }}
       </p>
       <template v-if="step === 'view'">
-        <p>{{ t(call.channel === 'PHONE' ? 'call.phone' : 'call.video') }}</p>
+        <p>{{ t(call.channel === 'PHONE' ? 'call.phone' : 'call.video', { doula: call.doula }) }}</p>
         <p v-if="!call.canChange">
           {{ t('call.started') }}
         </p>
@@ -157,13 +163,19 @@ async function cancel() {
         v-else-if="step === 'move'"
         @submit.prevent="move"
       >
-        <template v-if="call.slots.length">
+        <template v-if="slots.length">
           <p>{{ t('call.moveText') }}</p>
+          <p
+            v-if="call.move.other"
+            class="notice"
+          >
+            {{ t('call.other', { doula: call.doula }) }}
+          </p>
           <BookingSlotPicker
             ref="picker"
             v-model:slot="slot"
             v-model:zone="zone"
-            :slots="call.slots"
+            :slots="slots"
             @update:slot="pickError = ''"
           />
           <p
@@ -171,6 +183,13 @@ async function cancel() {
             role="alert"
           >
             {{ pickError }}
+          </p>
+          <p
+            v-if="call.move.other && doula"
+            class="with"
+            role="status"
+          >
+            {{ t('site.booking.with', { doula: doula.firstName }) }}
           </p>
           <button
             class="btn"
@@ -222,4 +241,5 @@ async function cancel() {
 .picker { margin-top: 1.5rem; }
 .error { min-height: 1.75rem; padding-top: .375rem; font-weight: 600; }
 .error + .btn { margin-top: .25rem; }
+.with { font-weight: 600; }
 </style>

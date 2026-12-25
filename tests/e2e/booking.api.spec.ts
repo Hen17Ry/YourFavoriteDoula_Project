@@ -6,7 +6,11 @@ import { countMails, test, waitMail } from './agenda'
 import { startServer } from './server'
 import { expect } from './test'
 
-const body = (startsAt: string, data: object = {}) => ({ startsAt, firstName: 'Nina', email: unknownEmail(), phone: null, timezone: 'America/Toronto', website: '', ...data })
+let doulaId = ''
+test.beforeEach(({ doula }) => {
+  doulaId = doula.id
+})
+const body = (startsAt: string, data: object = {}) => ({ startsAt, doulaId, firstName: 'Nina', email: unknownEmail(), phone: null, timezone: 'America/Toronto', website: '', ...data })
 const book = (data: object, client = new Client()) => client.send('POST', '/api/calls/book', data)
 const HOUR = 3_600_000
 
@@ -22,12 +26,16 @@ test('l\'API publique ne donne que des heures libres, et la même réponse à to
     expect(data).toEqual({ id: expect.stringMatching(/^[0-9a-f-]{36}$/) })
   }
   const slots = await new Client().send('GET', '/api/calls/slots')
-  expect(Object.keys(slots.data)).toEqual(['slots'])
-  for (const slot of slots.data.slots as string[]) expect(slot).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:00\.000Z$/)
+  // Rien d'autre que l'heure et le prénom : ni e-mail, ni lien visio, ni nombre d'appels
+  expect(Object.keys(slots.data)).toEqual(['doulas', 'slots'])
+  expect(slots.data.doulas).toEqual([{ id: doula.id, firstName: 'Test' }])
+  const free = slots.data.slots as { at: string, doulas: number[] }[]
+  for (const slot of free) expect(slot).toEqual({ at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:00\.000Z$/), doulas: [0] })
+  const times = free.map(({ at }) => at)
   // L'heure « réservée » par une adresse déjà connue disparaît comme les autres ; celle du robot reste
-  expect(slots.data.slots).not.toContain(first)
-  expect(slots.data.slots).not.toContain(second)
-  expect(slots.data.slots).toContain(third)
+  expect(times).not.toContain(first)
+  expect(times).not.toContain(second)
+  expect(times).toContain(third)
   expect(slots.headers.get('cache-control') ?? '').not.toMatch(/public|max-age=[1-9]/)
   expect(await db.discoveryCall.count({ where: { doulaId: doula.id } })).toBe(1)
   // L'e-mail, lui, renvoie vers l'appel existant
@@ -45,8 +53,10 @@ test('heure modifiée dans la requête, champs en trop ou faux : refusés', asyn
   }
   for (const wrong of [
     { startsAt: 'demain' }, { startsAt: `${slot!.slice(0, 19)}+02:00` }, { firstName: '<img src=x>' }, { firstName: 'www.piege.fr' }, { email: 'nina' }, { email: 'a@example.com\nBcc: b@example.com' },
-    { phone: 'appelle-moi' }, { timezone: 'Mars/Olympus' }, { doulaId: doula.id }, { userId: randomUUID() }, { status: 'COMPLETED' }, { website: undefined }, { message: 'Je suis enceinte' },
+    { phone: 'appelle-moi' }, { timezone: 'Mars/Olympus' }, { doulaId: 'awa' }, { doulaId: undefined }, { role: 'ADMIN' }, { userId: randomUUID() }, { status: 'COMPLETED' }, { website: undefined }, { message: 'Je suis enceinte' },
   ]) expect((await book({ ...body(slot!), ...wrong })).status, JSON.stringify(wrong)).toBe(400)
+  // Une doula inventée répond comme une heure prise. Une autre doula est libre : elle est proposée, jamais imposée
+  expect((await book(body(slot!, { doulaId: randomUUID() }))).data.data).toEqual({ code: 'other', doula: { id: doula.id, firstName: 'Test' } })
   expect(await db.discoveryCall.count({ where: { doulaId: doula.id } })).toBe(0)
 })
 
@@ -95,19 +105,20 @@ test('lien personnel : celui d\'une autre, inconnu, réutilisé, ou après l\'ap
 
   const opened = await open(token)
   expect(opened.data).toMatchObject({ startsAt: first, cancelled: false, canChange: true })
-  expect(JSON.stringify(opened.data)).not.toMatch(/Nina|example\.com|doula|"id"/)
+  expect(JSON.stringify(opened.data)).not.toMatch(/Nina|example\.com/)
+  expect(Object.keys(opened.data).sort()).toEqual(['canChange', 'cancelled', 'channel', 'doula', 'endsAt', 'move', 'startsAt', 'timezone'])
   expect((await open('a'.repeat(43))).status).toBe(410)
   for (const wrong of ['', 'abc', null, { $ne: '' }]) expect((await open(wrong)).status).toBe(400)
   // Un jeton dans l'adresse ne sert à rien
   expect((await client.send('GET', `/api/calls/open?token=${token}`)).status).toBeGreaterThanOrEqual(401)
 
-  expect((await client.send('POST', '/api/calls/move', { token, startsAt: second })).data.data?.code).toBe('taken')
-  expect((await client.send('POST', '/api/calls/move', { token, startsAt: third })).status).toBe(200)
+  expect((await client.send('POST', '/api/calls/move', { token, doulaId, startsAt: second })).data.data?.code).toBe('taken')
+  expect((await client.send('POST', '/api/calls/move', { token, doulaId, startsAt: third })).status).toBe(200)
   // Son jeton ne touche que son appel
   expect((await client.send('POST', '/api/calls/cancel', { token })).status).toBe(200)
   expect((await client.send('POST', '/api/calls/cancel', { token })).status).toBe(409)
-  expect((await client.send('POST', '/api/calls/move', { token, startsAt: first })).status).toBe(409)
-  expect((await open(token)).data).toMatchObject({ cancelled: true, canChange: false, slots: [] })
+  expect((await client.send('POST', '/api/calls/move', { token, doulaId, startsAt: first })).status).toBe(409)
+  expect((await open(token)).data).toMatchObject({ cancelled: true, canChange: false, move: { slots: [] } })
   expect((await db.discoveryCall.findFirstOrThrow({ where: { email: hers } })).status).toBe('BOOKED')
 
   await db.discoveryCall.updateMany({ where: { email: hers }, data: { startsAt: new Date(Date.now() - HOUR), endsAt: new Date(Date.now() - HOUR / 2) } })
@@ -148,7 +159,7 @@ test('journaux : ni prénom, ni e-mail, ni numéro, ni jeton', async ({ doula })
     await client.send('POST', '/api/calls/book', body(slot!, { email, firstName: 'Philomène', phone: '+33612345678' }))
     const { token } = await waitMail(email, 'Ton appel')
     await client.send('POST', '/api/calls/open', { token })
-    await client.send('POST', '/api/calls/move', { token, startsAt: next })
+    await client.send('POST', '/api/calls/move', { token, doulaId, startsAt: next })
     await client.send('POST', '/api/calls/cancel', { token })
     await client.send('POST', '/api/calls/book', { email, token })
     await raw(`/mon-appel/${token}`, { base: server.url, ip: '127.0.0.1' })

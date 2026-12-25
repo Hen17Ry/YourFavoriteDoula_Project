@@ -3,7 +3,7 @@ const { accueil = false } = defineProps<{ accueil?: boolean }>()
 const { t } = useI18n()
 const espace = useSpacePath()
 const base = accueil ? '' : '/'
-const contact = getContent('contactEmail').value
+const { contact } = useSite()
 </script>
 
 <template>

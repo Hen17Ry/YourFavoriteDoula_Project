@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { home } = defineProps<{ home: '/espace' | '/doula' }>()
+const { home } = defineProps<{ home: '/espace' | '/doula' | '/admin' }>()
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('account.title')} · ${t('home.title')}`, robots: 'noindex' })
 

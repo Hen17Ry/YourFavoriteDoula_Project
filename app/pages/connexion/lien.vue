@@ -38,7 +38,7 @@ async function submit() {
     <template v-else>
       <h1>{{ t('auth.link.title') }}</h1>
       <p>{{ t('auth.link.text') }}</p>
-      <noscript><p>{{ t('auth.link.noscript') }}</p></noscript>
+      <noscript>{{ t('auth.link.noscript') }}</noscript>
       <p
         v-if="problem === 'unavailable'"
         class="notice"

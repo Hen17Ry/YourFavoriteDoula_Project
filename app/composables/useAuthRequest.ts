@@ -1,19 +1,24 @@
 import type { InjectionKey } from 'vue'
 import type { FetchError } from 'ofetch'
 
-export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'taken' | 'full' | 'unavailable'
-type AuthError = FetchError<{ data?: { code?: AuthProblem | 'recent-login', retryAfter?: number } }>
-const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full']
+export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'taken' | 'full' | 'unavailable' | AdminProblem
+/** Refus propres à l'administration et au choix d'une doula : leurs textes sont dans « admin.problem ». */
+export type AdminProblem = 'other' | 'known' | 'changed' | 'order' | 'past' | 'offer' | 'doula' | 'capacity' | 'enrolled'
+/** Ce que le serveur ajoute à un refus : une autre doula libre, ou le numéro de la séance en conflit. */
+export interface ProblemDetails { doula?: { id: string, firstName: string }, session?: number }
+type AuthError = FetchError<{ data?: { code?: AuthProblem | 'recent-login', retryAfter?: number } & ProblemDetails }>
+const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full', 'other', 'known', 'changed', 'order', 'past', 'offer', 'doula', 'capacity', 'enrolled']
 
 /** Fournie par « Mon compte » : redemande une preuve d'identité. Renvoie false si la personne renonce. */
 export const recentCheckKey: InjectionKey<() => Promise<boolean>> = Symbol('vérification récente')
 
 /** Envoie une demande et traduit le refus du serveur en un état d'écran. */
-export function useAuthRequest() {
+export function useAuthRequest(confirm?: () => Promise<boolean>) {
   const pending = ref(false)
   const problem = ref<AuthProblem | null>(null)
   const minutes = ref(1)
-  const confirmIdentity = inject(recentCheckKey, null)
+  const details = shallowRef<ProblemDetails>({})
+  const confirmIdentity = confirm ?? inject(recentCheckKey, null)
 
   async function send<T>(url: string, body: Record<string, unknown> = {}, method: 'POST' | 'PUT' | 'DELETE' = 'POST'): Promise<T | null> {
     if (pending.value) return null
@@ -29,6 +34,7 @@ export function useAuthRequest() {
     }
     catch (error) {
       const data = (error as AuthError).data?.data
+      details.value = data ?? {}
       minutes.value = Math.max(1, Math.ceil((data?.retryAfter ?? 60) / 60))
       problem.value = data?.code && (KNOWN as string[]).includes(data.code) ? data.code as AuthProblem : 'unavailable'
       return null
@@ -38,7 +44,7 @@ export function useAuthRequest() {
     }
   }
 
-  return { pending, problem, minutes, send }
+  return { pending, problem, minutes, details, send }
 }
 
 /** Après un changement de session, la page suivante vient toujours du serveur. */
