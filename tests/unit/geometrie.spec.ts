@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { desserrer } from '../../design/app/facade3d/geometrie'
+import { desserrer } from '../../app/facade3d/geometrie'
 
 /** La même écriture que `serrer`, dans assemble.py. */
 function serrer(valeurs: number[], composantes: number, poids: number) {

@@ -6,7 +6,8 @@ import { expect } from '@playwright/test'
 export async function checkScreen(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(250)
-  await page.screenshot({ path: `${name}-${page.viewportSize()!.width}.png`, fullPage: true })
+  // Une seule série de captures : celles de Chromium. Les contrôles, eux, passent dans chaque navigateur.
+  if (page.context().browser()?.browserType().name() === 'chromium') await page.screenshot({ path: `${name}-${page.viewportSize()!.width}.png`, fullPage: true })
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
   expect(violations.map(v => `${v.id} : ${v.nodes.map(n => n.target.join(' ')).join(', ')}`), name).toEqual([])
   const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('a, button, select, summary, label.check, input:not([type=checkbox])')]

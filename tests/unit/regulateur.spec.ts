@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { creerRegulateur } from '../../design/app/facade3d/regulateur'
+import { creerRegulateur } from '../../app/facade3d/regulateur'
 
 /** Simule un appareil : la durée d'une image dépend de la netteté. */
 function simuler(duree: (nettete: number) => number, images = 900) {

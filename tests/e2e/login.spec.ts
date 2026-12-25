@@ -205,8 +205,9 @@ test('une doula active son application, garde ses codes, puis revient avec', asy
   await expect(page).toHaveURL('/doula')
 })
 
-test('activer sans téléphone, au clavier seulement, avec la clé en texte', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+test('activer sans téléphone, au clavier seulement, avec la clé en texte', async ({ page, context, browserName }) => {
+  // Seul Chromium demande cette permission. Ailleurs, le test lit la clé affichée au lieu du presse-papiers.
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const reach = async (target: Locator) => {
     for (let i = 0; i < 8 && !await target.evaluate(e => e === document.activeElement); i++) await page.keyboard.press('Tab')
     await expect(target).toBeFocused()
@@ -227,7 +228,9 @@ test('activer sans téléphone, au clavier seulement, avec la clé en texte', as
   await page.keyboard.press('Enter')
   await expect(page.getByText(t.activate.copied)).toBeVisible()
   // Ce que KeePassXC reçoit : la clé, sans espace
-  const secret = await page.evaluate(() => navigator.clipboard.readText())
+  const secret = browserName === 'chromium'
+    ? await page.evaluate(() => navigator.clipboard.readText())
+    : (await page.locator('.secret').innerText()).replace(/\s/g, '')
   expect(secret).toMatch(/^[A-Z2-7]{32}$/)
 
   const field = page.getByLabel(t.activate.label)
@@ -254,4 +257,30 @@ test('la connexion ne charge ni 3D ni animation, et reste légère', async ({ pa
   await page.goto('/connexion', { waitUntil: 'networkidle' })
   expect(files.filter(file => /three|gsap|lenis|facade|dev\/design/.test(file))).toEqual([])
   expect(bytes / 1024).toBeLessThan(500)
+})
+
+test('la page d\'accueil propose « Mon espace » dès le HTML du serveur, sans décalage', async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const user = await createUser()
+  expect(await (await request.get('/')).text()).toContain(fr.landing.header.login)
+  await askCode(page, user.email)
+  await page.getByLabel(t.code.label).fill((await readMail(user.email))!.code)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL('/espace')
+
+  const response = await page.goto('/')
+  const html = (await response!.text()).replace(/<script[\s\S]*?<\/script>/g, '')
+  expect(html).toContain(fr.landing.header.space)
+  expect(html).not.toContain(`>${fr.landing.header.login}<`)
+  await page.waitForLoadState('networkidle')
+  // Chromium seul sait mesurer les décalages
+  const shift = await page.evaluate(() => new Promise<number>((resolve) => {
+    if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return resolve(0)
+    let sum = 0
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[]) sum += entry.value
+    }).observe({ type: 'layout-shift', buffered: true })
+    setTimeout(() => resolve(sum), 500)
+  }))
+  expect(shift).toBeLessThan(0.02)
 })

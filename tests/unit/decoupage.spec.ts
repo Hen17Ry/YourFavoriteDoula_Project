@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BLOCS, BRUMES, brume, cadrage, DEBUTS, HAUT, LARGE, momentDuRecit, SCENES, TOTAL } from '../../design/app/facade3d/decoupage'
-import textes from '../../design/i18n/locales/fr.json'
+import { BLOCS, BRUMES, brume, cadrage, DEBUTS, HAUT, LARGE, momentDuRecit, SCENES, TOTAL } from '../../app/facade3d/decoupage'
+import textes from '../../i18n/locales/fr.json'
 
 const LISTES = [['large', LARGE], ['haut', HAUT]] as const
 
@@ -55,7 +55,7 @@ describe('moment du récit', () => {
 })
 
 describe('textes du récit', () => {
-  const recit = textes.design.recit as unknown as Record<string, Record<string, string>>
+  const recit = textes.landing.recit as unknown as Record<string, Record<string, string>>
 
   it('restent assez longtemps pour être lus deux fois', () => {
     for (const { id, duree, temps } of SCENES) {

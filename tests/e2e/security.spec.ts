@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { PUBLIC_PAGES } from '../../shared/utils/public-pages'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 
 test('chaque réponse porte les en-têtes de sécurité', async ({ request }) => {
@@ -75,8 +76,8 @@ test('un corps de requête trop grand ou de taille inconnue est refusé', async 
   expect(status).toBe(411)
 })
 
-test('les maquettes /dev/design n\'existent pas en production', async ({ request }) => {
-  for (const path of ['/dev/design', '/dev/design/facade', '/dev/design/facade/connexion', '/facade/lieu.bin', '/facade/images/scene-1-haut.webp']) {
+test('les maquettes n\'existent pas en production, et la 3D reste hors des autres pages', async ({ request }) => {
+  for (const path of ['/dev/design', '/dev/design/facade', '/dev/design/facade/espace', '/dev/design/facade/application/plan', '/dev/design/doula/long']) {
     expect((await request.get(path)).status(), path).toBe(404)
   }
 
@@ -85,9 +86,40 @@ test('les maquettes /dev/design n\'existent pas en production', async ({ request
     .map(file => join(file.parentPath, file.name))
   expect(files.length).toBeGreaterThan(10)
   for (const file of files) {
-    expect(file).not.toMatch(/design|facade|gsap|lenis|three/i)
     if (/\.(m?js|css|html|json)$/.test(file)) {
-      expect(await readFile(file, 'utf8'), file).not.toMatch(/dev\/design|dev-design|ScrollTrigger|WebGLRenderer|lenis/)
+      expect(await readFile(file, 'utf8'), file).not.toMatch(/dev\/design|dev-design/)
     }
   }
+})
+
+test('pages publiques : ni l\'en-tête Host ni un paramètre n\'entre dans la page', async ({ request }) => {
+  const attack = '"><script>alert(1)</script>'
+  for (const path of [...PUBLIC_PAGES, '/connexion', '/inconnue']) {
+    const response = await request.get(`${path}?qualite=${encodeURIComponent(attack)}&retour=//evil.test&x=evil.test`, {
+      headers: { 'host': 'evil.test', 'x-forwarded-host': 'evil.test', 'x-forwarded-proto': 'javascript' },
+    })
+    const html = await response.text()
+    expect(html, path).not.toContain('<script>alert')
+    // Hors du nom de la page courante, que Nuxt garde dans ses données pour lui-même
+    for (const [, url] of html.matchAll(/(?:href|src|content|action)="([^"]*)"/g)) expect(url, path).not.toMatch(/evil\.test|^javascript:/i)
+    expect(response.headers()['cache-control'], path).toContain('no-store')
+    // Rien n'est publié tant que « pnpm check:publication » échoue
+    expect(response.headers()['x-robots-tag'], path).toContain('noindex')
+  }
+  const robots = await (await request.get('/robots.txt', { headers: { host: 'evil.test' } })).text()
+  const sitemap = await (await request.get('/sitemap.xml', { headers: { host: 'evil.test' } })).text()
+  expect(robots + sitemap).not.toContain('evil.test')
+  expect(robots).not.toContain('Sitemap')
+})
+
+test('signes d\'alerte : un seul script, court, avec son nonce', async ({ request }) => {
+  const html = await (await request.get('/signes-alerte')).text()
+  const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].filter(([, attributes]) => !attributes!.includes('application/json'))
+  expect(scripts).toHaveLength(1)
+  // Aucune liste des adresses privées
+  for (const path of ['/', '/connexion']) expect(await (await request.get(path)).text(), path).not.toContain('speculationrules')
+  expect(html).not.toMatch(/\/espace|\/doula/)
+  expect(scripts[0]![1]).toMatch(/nonce="[^"]{20,}"/)
+  expect(scripts[0]![1]).not.toContain('src=')
+  for (const [link] of html.matchAll(/<a[^>]+href="https?:[^>]+>/g)) expect(link).toContain('rel="noopener noreferrer"')
 })

@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { BLOCS, DEBUTS, SCENES } from '../../design/app/facade3d/decoupage'
+import { BLOCS, DEBUTS, SCENES } from '../../app/facade3d/decoupage'
 
 const formats = [
   { nom: '390', width: 390, height: 844, qualite: 'legere' },
@@ -9,7 +9,7 @@ const formats = [
   { nom: '1440', width: 1440, height: 900, qualite: 'complete' },
 ]
 const captures = 'design/captures'
-const facade = '/dev/design/facade'
+const maquettes = '/dev/design/facade'
 const SECTIONS = ['aide', 'modules', 'etapes', 'doula', 'application', 'groupe', 'offres', 'questions', 'pied']
 
 test.beforeAll(() => mkdir(captures, { recursive: true }))
@@ -21,7 +21,7 @@ async function ouvrir(page: Page, chemin: string) {
 }
 
 async function ouvrirRecit(page: Page, qualite: string) {
-  await ouvrir(page, `${facade}?qualite=${qualite}`)
+  await ouvrir(page, `/?qualite=${qualite}`)
   await expect(page.locator('.en-scene')).toBeAttached({ timeout: 60_000 })
   await page.waitForTimeout(1000)
 }
@@ -115,7 +115,7 @@ for (const { nom, qualite, ...taille } of formats) {
     const erreurs = ecouter(page)
     await page.setViewportSize(taille)
     for (const ecran of ['espace', 'application/programme', 'application/plan', 'application/questions']) {
-      await ouvrir(page, `${facade}/${ecran}`)
+      await ouvrir(page, `${maquettes}/${ecran}`)
       await page.screenshot({ path: `${captures}/${ecran.replace('/', '-')}-${nom}.png` })
       await verifierAcces(page)
       expect(await largeurEnTrop(page)).toBeLessThanOrEqual(0)
@@ -160,7 +160,7 @@ for (const { nom, width, height, qualite } of [formats[0]!, formats[2]!]) {
 test('texte et image arrivent du serveur, sans JavaScript', async ({ browser }) => {
   const contexte = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
   const page = await contexte.newPage()
-  await page.goto(facade)
+  await page.goto('/')
   await expect(page.locator('.recit-scene')).toHaveCount(SCENES.length)
   for (const phrase of await page.locator('.temps').all()) await expect(phrase).toHaveCSS('opacity', '1')
   await expect(page.locator('.plateau')).toBeHidden()
@@ -173,7 +173,7 @@ test('mouvement réduit : images fixes, aucun téléchargement de la 3D', async 
   const page = await contexte.newPage()
   const fichiers: string[] = []
   page.on('request', r => fichiers.push(r.url()))
-  await ouvrir(page, facade)
+  await ouvrir(page, '/')
   await page.waitForTimeout(2500)
   await expect(page.locator('main')).toHaveAttribute('data-qualite', 'fixe')
   expect(fichiers.filter(f => /lieu\.bin|three|lenis|gsap/.test(f))).toEqual([])
@@ -185,7 +185,7 @@ test('économie de données : images fixes, aucun téléchargement de la 3D', as
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }))
   const fichiers: string[] = []
   page.on('request', r => fichiers.push(r.url()))
-  await ouvrir(page, facade)
+  await ouvrir(page, '/')
   await expect(page.locator('main')).toHaveAttribute('data-qualite', 'fixe')
   await page.waitForTimeout(2500)
   expect(fichiers.filter(f => /lieu\.bin|three|lenis|gsap/.test(f))).toEqual([])
@@ -195,12 +195,12 @@ test('sans WebGL, ou si un fichier 3D manque, les images fixes restent', async (
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null
   })
-  await ouvrir(page, facade)
+  await ouvrir(page, '/')
   await expect(page.locator('main')).toHaveAttribute('data-qualite', 'fixe')
 
   const autre = await page.context().newPage()
   await autre.route('**/facade/lieu.bin', r => r.abort())
-  await ouvrir(autre, `${facade}?qualite=complete`)
+  await ouvrir(autre, `/?qualite=complete`)
   await expect(autre.locator('main')).toHaveAttribute('data-qualite', 'fixe', { timeout: 30_000 })
   await expect(autre.locator('.recit-scene img').first()).toBeVisible()
 })
@@ -208,7 +208,7 @@ test('sans WebGL, ou si un fichier 3D manque, les images fixes restent', async (
 test('la 3D se charge sur le récit seulement, et disparaît en le quittant', async ({ page }) => {
   const fichiers: string[] = []
   page.on('request', r => fichiers.push(r.url()))
-  for (const chemin of ['/', '/dev/design', '/connexion', `${facade}/espace`]) await ouvrir(page, chemin)
+  for (const chemin of ['/reserver', '/signes-alerte', '/dev/design', '/connexion', `${maquettes}/espace`]) await ouvrir(page, chemin)
   expect(fichiers.filter(f => /lieu\.bin|\/three|lenis|gsap/.test(f))).toEqual([])
 
   await ouvrirRecit(page, 'legere')
@@ -225,7 +225,7 @@ test('la 3D se charge sur le récit seulement, et disparaît en le quittant', as
 
 test('clavier, zones tactiles et recherche dans la page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const chemin of [`${facade}?qualite=legere`, '/connexion', `${facade}/espace`]) {
+  for (const chemin of [`/?qualite=legere`, '/connexion', `${maquettes}/espace`]) {
     await ouvrir(page, chemin)
     // Tout ce qui est affiché, questions repliées comprises : chacun reçoit un numéro
     const total = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.facade :is(a, button, input, summary)')]
@@ -255,7 +255,7 @@ test('clavier, zones tactiles et recherche dans la page', async ({ page }) => {
 
 test('menu mobile : volets, focus, Échap et retour au bouton', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await ouvrir(page, `${facade}?qualite=fixe`)
+  await ouvrir(page, `/?qualite=fixe`)
   const bouton = page.getByRole('button', { name: 'Menu' }), menu = page.getByRole('dialog', { name: 'Menu' })
   await bouton.click()
   await expect(menu).toBeVisible()
@@ -279,7 +279,7 @@ test('menu mobile : volets, focus, Échap et retour au bouton', async ({ page })
 
 test('navbar : teinte de la scène et section allumée', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await ouvrir(page, `${facade}?qualite=complete`)
+  await ouvrir(page, `/?qualite=complete`)
   await expect(page.locator('.en-scene')).toBeAttached({ timeout: 60_000 })
   const barre = page.getByRole('banner')
   await expect(barre).toHaveAttribute('data-teinte', 'haut')
@@ -301,7 +301,7 @@ test('navbar : teinte de la scène et section allumée', async ({ page }) => {
 
 test('programme : aucun texte ne se superpose pendant le défilement horizontal', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await ouvrir(page, `${facade}?qualite=legere`)
+  await ouvrir(page, `/?qualite=legere`)
   await expect(page.locator('.en-scene')).toBeAttached({ timeout: 60_000 })
   const chocs = await page.locator('.balcon').evaluate(async (balcon) => {
     const trouves = new Set<string>(), haut = balcon.getBoundingClientRect().top + scrollY, course = (balcon as HTMLElement).offsetHeight - innerHeight
