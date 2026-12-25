@@ -35,9 +35,9 @@ function write(key: string, value: unknown) {
   return typeof value === 'boolean' ? t(value ? 'admin.journal.yes' : 'admin.journal.no') : String(value)
 }
 /** Des phrases courtes, à partir de nombres, de dates et d'états : le journal ne contient pas de texte libre. */
-function details({ doula, details: { changes = {}, fields = [], startsAt, ...counts } }: Event): string[] {
+function details({ action, doula, details: { changes = {}, fields = [], startsAt, ...counts } }: Event): string[] {
   return [
-    ...doula ? [t('admin.journal.to', { name: doula })] : [],
+    ...doula ? [t(`admin.journal.${['call_cancelled', 'cohort_deleted'].includes(action) ? 'with' : 'to'}`, { name: doula })] : [],
     ...startsAt ? [t('admin.journal.at', { when: when(startsAt) })] : [],
     ...Object.entries(counts).filter(([key, n]) => Number(n) > 0 && te(`admin.journal.counts.${key}`)).map(([key, n]) => t(`admin.journal.counts.${key}`, { n: Number(n) }, Number(n))),
     ...Object.entries(changes).map(([key, pair]) => t('admin.journal.change', { name: t(`admin.journal.names.${key}`), before: write(key, pair?.[0]), after: write(key, pair?.[1]) })),

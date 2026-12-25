@@ -1197,6 +1197,7 @@
       "yes": "oui",
       "no": "non",
       "to": "Confié à {name}.",
+      "with": "Avec {name}.",
       "at": "Prévu {when}.",
       "change": "{name} : {before}, puis {after}.",
       "counts": {

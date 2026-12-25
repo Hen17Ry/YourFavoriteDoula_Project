@@ -83,6 +83,10 @@ test('appels et groupes : changer de doula, éviter un conflit, annuler', async 
   await saved(page, t.calls.cancelled)
   await waitMail(call.email, 'Appel annulé')
 
+  await go(page, fr.space.journal)
+  await expect(page.getByText(t.journal.with.replace('{name}', noor)).first()).toBeVisible()
+  await expect(page.getByText(t.journal.to.replace('{name}', noor)).first()).toBeVisible()
+
   // Un groupe : la première date remplit les autres, et un appel déjà pris bloque la bonne séance
   await createOffer('GROUP')
   const first = addDays(getLocalDay(Date.parse(slots[0]!), 'Europe/Paris'), 7)
