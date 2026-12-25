@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import '~~/design/app/assets/design.css'
 import '~~/design/app/assets/facade.css'
-import '@fontsource-variable/familjen-grotesk'
 
 type Nom = 'programme' | 'plan' | 'questions'
 definePageMeta({ validate: route => ['programme', 'plan', 'questions'].includes(String(route.params.ecran)) })

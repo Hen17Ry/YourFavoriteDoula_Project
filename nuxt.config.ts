@@ -7,11 +7,14 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   app: {
     head: {
-      // Pas encore de logo : évite une requête 404 vers /favicon.ico.
-      link: [{ rel: 'icon', href: 'data:,' }],
+      link: [
+        { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/logo/favicon-16.png' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/logo/favicon-32.png' },
+        { rel: 'apple-touch-icon', href: '/logo/icone-180.png' },
+      ],
     },
   },
-  css: ['~/assets/css/main.css'],
+  css: ['@fontsource-variable/familjen-grotesk', '~/assets/css/main.css'],
   // « pnpm dev » garde .nuxt pour lui seul. Les autres commandes choisissent le leur dans
   // package.json et vitest.config.ts : deux écritures simultanées cassent le serveur.
   buildDir: process.env.BUILD_DIR || '.nuxt',
@@ -26,7 +29,7 @@ export default defineNuxtConfig({
     strict: true,
     nodeTsConfig: {
       // Ajoute ces fichiers à « pnpm typecheck » (tests/nuxt l'est déjà par défaut).
-      include: ['../*.config.ts', '../prisma/*.ts', '../tests/unit/**/*', '../tests/db/**/*', '../tests/e2e/**/*'],
+      include: ['../*.config.ts', '../prisma/*.ts', '../scripts/*.ts', '../tests/unit/**/*', '../tests/db/**/*', '../tests/e2e/**/*'],
     },
   },
   telemetry: false,

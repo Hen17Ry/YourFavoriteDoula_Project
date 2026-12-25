@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import '~~/design/app/assets/design.css'
 import '~~/design/app/assets/facade.css'
-import '@fontsource-variable/familjen-grotesk'
 
 const { t } = useI18n()
 useMaquette(() => t('design.index.home'))

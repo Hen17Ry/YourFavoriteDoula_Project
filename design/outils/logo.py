@@ -2,7 +2,7 @@
 
 Les silhouettes gardent leur forme : seuls leurs tracés sont allégés. Pour les lettres, l'épaisseur des
 traits est rapprochée d'un mot à l'autre, sans changer la place ni la taille de chaque lettre.
-Usage, avec shapely et numpy : python3 design/outils/logo.py design/references/logo design/public/logo
+Usage, avec shapely et numpy : python3 design/outils/logo.py design/references/logo public/logo
 """
 import os, re, sys
 import numpy as np

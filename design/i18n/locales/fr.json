@@ -8,8 +8,7 @@
       "login": "Connexion",
       "home": "Espace mère",
       "back": "Toutes les maquettes",
-      "screens": "Écrans de l’application",
-      "navbars": "Les deux navbars"
+      "screens": "Écrans de l’application"
     },
     "facade": {
       "name": "La façade"
@@ -30,13 +29,6 @@
       "check": "À VALIDER",
       "bookMobile": "Réserver",
       "current": "section affichée"
-    },
-    "login": {
-      "title": "Contente de te revoir",
-      "text": "Écris ton adresse e-mail. On t’envoie un lien pour entrer. Tu n’as pas besoin de mot de passe.",
-      "email": "Adresse e-mail",
-      "submit": "Recevoir mon lien",
-      "new": "Tu n’es pas encore inscrite ?"
     },
     "home": {
       "hello": "Bonjour Léa",
@@ -361,19 +353,6 @@
       "baseline": "De la fin de grossesse aux trois mois de ton bébé.",
       "lea": "Léa est un personnage fictif. Son histoire est inventée.",
       "top": "Revenir en haut"
-    },
-    "navbars": {
-      "title": "Deux navbars, quatre moments",
-      "intro": "Même contenu, même récit derrière. La version A est recommandée.",
-      "a": "Version A : la corniche",
-      "b": "Version B : le linteau",
-      "aText": "Toute la largeur. Son bord inférieur reprend la corniche et ses petits blocs.",
-      "bText": "Une pierre posée au centre, comme au-dessus d’une fenêtre. Le ciel reste visible autour.",
-      "live": "Voir en vrai sur la page",
-      "sky": "En haut de page",
-      "night": "La nuit",
-      "dawn": "À l’aube",
-      "reading": "Dans une section"
     }
   }
 }

@@ -55,6 +55,6 @@ compressés courants (Draco, Meshopt, KTX2) demandent WebAssembly, que notre CSP
 ## Refaire les logos
 
 ```sh
-python3 design/outils/logo.py design/references/logo design/public/logo   # demande NumPy et Shapely
+python3 design/outils/logo.py design/references/logo public/logo   # demande NumPy et Shapely
 node design/outils/icones.mjs
 ```

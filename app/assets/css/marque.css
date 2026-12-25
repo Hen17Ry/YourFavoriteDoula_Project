@@ -1,0 +1,42 @@
+/* Base visuelle du site et des maquettes : police, couleurs, boutons, champs. Une seule source.
+   Règles et contrastes : docs/design.md. S'applique sous la classe .facade. */
+/* Avant l'arrivée de la police : même largeur et même hauteur de ligne, pour que rien ne bouge. */
+@font-face { font-family: 'Familjen secours'; src: local('Arial'), local('Liberation Sans'), local('Helvetica'), local('Roboto'); size-adjust: 94.5%; ascent-override: 109%; descent-override: 24.5%; line-gap-override: 0%; font-weight: 400 500; }
+@font-face { font-family: 'Familjen secours'; src: local('Arial Bold'), local('Liberation Sans Bold'), local('Helvetica Bold'), local('Roboto Bold'); size-adjust: 90%; ascent-override: 114%; descent-override: 25.5%; line-gap-override: 0%; font-weight: 600 700; }
+/* La façade : le rose pastel est la couleur de la marque, le prune porte les textes et les actions.
+   Lilas, brume, abricot, beurre et sauge accompagnent. Contrastes mesurés : docs/design.md. */
+.facade {
+  --texte: 'Familjen Grotesk Variable', 'Familjen secours', sans-serif; --titre: var(--texte);
+  --rose: #ec93ab; --rose-clair: #f4b4c3; --rose-peche: #f9d3cf; --aube: #fdeeea;
+  --lilas: #d9cff0; --brume: #cfe0f2; --lilas-profond: #a99cd0;
+  --abricot: #fbd3b9; --beurre: #fbebbe; --sauge: #d3e5d3; --craie: #fffbf6;
+  --prune: #3a2e4a; --prune-clair: #54436b;
+  --encre: var(--prune); --fond: var(--craie); --action: var(--prune);
+}
+.facade { min-height: 100dvh; font-family: var(--texte); color: var(--encre); background: var(--fond); font-size: 1.0625rem; line-height: 1.55; overflow-wrap: break-word; }
+.facade :is(h1, h2, h3) { font-family: var(--titre); text-wrap: balance; }
+.facade :is(p, h1, h2, h3, ul) { margin: 0; }
+/* 65 caractères au plus par ligne */
+.facade :is(p, dd, li) { max-width: 36em; }
+.facade :is(li:has(> *), nav li) { max-width: none; }
+.facade ul { list-style: none; padding: 0; }
+.facade :is(a, button, input):focus-visible { outline: 3px solid var(--focus, var(--encre)); outline-offset: 3px; }
+.facade :is(a, button) { min-height: 2.75rem; }
+.facade :is(h1, h2) { font-weight: 600; letter-spacing: -.02em; line-height: 1.08; }
+/* Le bouton est une fenêtre : le haut cintré, l'appui de pierre dessous. */
+.facade .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 3.375rem; margin-bottom: 9px; padding: .75rem 1.75rem .5rem; background: var(--action); color: var(--craie); font: inherit; font-weight: 600; font-size: 1.0625rem; line-height: 1.2; text-align: center; border: 0; border-radius: 50% 50% 0 0 / .8rem .8rem 0 0; cursor: pointer; }
+.facade .btn::after { content: ''; position: absolute; inset: auto -6px -8px; height: 6px; background: var(--rose); border-radius: 1px; transition: background-color .2s; }
+.facade .btn:hover { background: var(--prune-clair); }
+.facade .btn:hover::after { background: var(--prune-clair); }
+.facade .lien { display: inline-flex; align-items: center; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+.facade .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 64rem) { .facade.facade { font-size: 1.125rem; line-height: 1.6; } .facade .btn { font-size: 1.125rem; } }
+/* Champs : le bord prune porte l'information, l'erreur s'annonce par un trait épais et une phrase. */
+.facade .field label { display: block; margin-bottom: .375rem; font-weight: 600; }
+.facade .field input { display: block; width: 100%; min-height: 3.25rem; padding: 0 .875rem; font: inherit; font-size: 1.125rem; color: inherit; background: var(--craie); border: 2px solid var(--action); border-radius: 2px; }
+.facade .field input[aria-invalid] { border-width: 4px; }
+.facade .field .error { min-height: 1.75rem; padding: .375rem 0 .75rem; font-weight: 600; }
+/* Six cases dessinées derrière un seul champ : traits verticaux, puis haut et bas. Une case mesure --case. */
+.facade .field input.code { --case: min(3rem, (100vw - 6.75rem) / 6); --large: calc(var(--case) * 6); --t: var(--action); width: calc(var(--large) + 1ch); height: 3.75rem; padding: 0 0 0 calc((var(--case) - 1ch) / 2 - 3px); font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: calc(var(--case) - 1ch); border: 0; border-radius: 0; background: repeating-linear-gradient(90deg, transparent 0 4px, var(--t) 4px calc(var(--case) - 2px), transparent calc(var(--case) - 2px) var(--case)) -4px 0 / var(--large) 2px no-repeat, repeating-linear-gradient(90deg, transparent 0 4px, var(--t) 4px calc(var(--case) - 2px), transparent calc(var(--case) - 2px) var(--case)) -4px 100% / var(--large) 2px no-repeat, repeating-linear-gradient(90deg, transparent 0 4px, var(--t) 4px 6px, var(--craie) 6px calc(var(--case) - 4px), var(--t) calc(var(--case) - 4px) calc(var(--case) - 2px), transparent calc(var(--case) - 2px) var(--case)) -4px 0 / var(--large) 100% no-repeat; }
+.facade .notice { margin-bottom: 1rem; padding: .75rem 1rem; background: var(--beurre); border-left: 4px solid var(--action); font-weight: 600; }
+.facade .btn[aria-disabled='true'] { background: var(--prune-clair); cursor: progress; }

@@ -1,10 +1,5 @@
 <script setup lang="ts">
 type Ciel = 'haut' | 'nuit' | 'aube' | 'craie'
-/**
- * La navbar, en deux versions : `a`, la corniche ; `b`, le linteau. `fige` montre un seul état, pour la
- * page de comparaison.
- */
-const { version = 'a', fige } = defineProps<{ version?: 'a' | 'b', fige?: Ciel }>()
 const { t } = useI18n()
 const liens = [
   { cle: 'program', ancre: '#programme', sections: ['programme', 'modules', 'etapes'] },
@@ -15,15 +10,12 @@ const liens = [
 
 const defilement = ref<Ciel>('haut')
 const actif = ref<string>()
-const ciel = computed(() => fige ?? defilement.value)
-const visible = computed(() => fige ? (fige === 'craie' ? 'doula' : fige === 'aube' ? 'program' : undefined) : actif.value)
 
 const menu = useTemplateRef<HTMLDialogElement>('menu')
 const ouvrir = () => menu.value?.open || menu.value?.showModal()
 const fermer = () => menu.value?.close()
 
 onMounted(() => {
-  if (fige) return
   // Ce qui passe sous la navbar décide de sa couleur ; ce qui est au milieu de l'écran, du lien allumé
   const dessous = new Set<Element>()
   const teinter = () => {
@@ -60,8 +52,7 @@ onMounted(() => {
 <template>
   <header
     class="entete"
-    :class="[`version-${version}`, { fige }]"
-    :data-teinte="ciel"
+    :data-teinte="defilement"
   >
     <div class="barre">
       <a
@@ -81,7 +72,7 @@ onMounted(() => {
           v-for="lien in liens"
           :key="lien.cle"
           :href="lien.ancre"
-          :aria-current="visible === lien.cle ? 'true' : undefined"
+          :aria-current="actif === lien.cle ? 'true' : undefined"
         ><span
           class="lucarne"
           aria-hidden="true"
@@ -89,7 +80,7 @@ onMounted(() => {
       </nav>
       <NuxtLink
         class="connexion"
-        to="/dev/design/facade/connexion"
+        to="/connexion"
       >{{ t('design.landing.login') }}</NuxtLink>
       <a
         class="btn"
@@ -108,7 +99,6 @@ onMounted(() => {
     </div>
     <!-- Dialogue natif, ouvert par le HTML même avant le JavaScript : le focus reste dedans, Échap le ferme et rend le focus au bouton -->
     <dialog
-      v-if="!fige"
       id="menu-facade"
       ref="menu"
       class="menu"
@@ -144,13 +134,13 @@ onMounted(() => {
             v-for="lien in liens"
             :key="lien.cle"
             :href="lien.ancre"
-            :aria-current="visible === lien.cle ? 'true' : undefined"
+            :aria-current="actif === lien.cle ? 'true' : undefined"
             @click="fermer"
           ><span
             class="lucarne"
             aria-hidden="true"
           />{{ t(`design.landing.${lien.cle}`) }}</a>
-          <NuxtLink to="/dev/design/facade/connexion"><span
+          <NuxtLink to="/connexion"><span
             class="lucarne"
             aria-hidden="true"
           />{{ t('design.landing.login') }}</NuxtLink>
@@ -168,7 +158,6 @@ onMounted(() => {
 <style scoped>
 /* Posée dans le ciel en haut de page, puis de la même pierre que l'immeuble. Toujours opaque : aucun effet verre. */
 .entete { --pierre: var(--craie); --moulure: var(--rose-clair); position: fixed; z-index: 8; inset: 0 0 auto; container-type: inline-size; pointer-events: none; }
-.entete.fige { position: relative; }
 [data-teinte='nuit'] { --pierre: var(--lilas); --moulure: var(--lilas-profond); }
 [data-teinte='aube'] { --pierre: var(--rose-peche); --moulure: var(--rose); }
 .barre { position: relative; display: flex; align-items: center; gap: .375rem; padding: .5rem .5rem .375rem 1.25rem; pointer-events: auto; transition: padding .3s; }
@@ -176,12 +165,8 @@ onMounted(() => {
 .barre::before, .barre::after { content: ''; position: absolute; z-index: -1; pointer-events: none; transition: opacity .25s, background-color .5s; }
 .barre::before { inset: 0; background: var(--pierre); }
 [data-teinte='haut'] .barre::before, [data-teinte='haut'] .barre::after { opacity: 0; }
-/* A. La corniche : un bandeau, puis ses modillons */
-.version-a .barre::after { inset: 100% 0 auto; height: 11px; background-color: var(--moulure); mask: linear-gradient(#000 0 0) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, #000 12px, transparent 0) 6px 4px / 26px 7px repeat-x; }
-/* B. Le linteau : une pierre au centre, plus large que son appui */
-.version-b .barre { width: min(100% - 1.5rem, 78rem); margin: .5rem auto 0; }
-.version-b .barre::before { clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%); inset: 0 -4px; }
-.version-b .barre::after { inset: 100% 2px auto; height: 6px; background-color: var(--moulure); }
+/* La corniche : un bandeau, puis ses modillons */
+.barre::after { inset: 100% 0 auto; height: 11px; background-color: var(--moulure); mask: linear-gradient(#000 0 0) 0 0 / 100% 4px no-repeat, linear-gradient(90deg, #000 12px, transparent 0) 6px 4px / 26px 7px repeat-x; }
 
 .marque { display: inline-flex; align-items: center; margin-right: auto; }
 .marque img, .menu-haut img { display: block; width: auto; height: 2.125rem; }
@@ -201,7 +186,6 @@ onMounted(() => {
 @container (min-width: 64rem) {
   .barre { gap: 1.25rem; padding: .375rem 3.5rem .25rem; }
   [data-teinte='haut'] .barre { padding-block: 1.125rem .75rem; }
-  .version-b .barre { padding-inline: 2rem; }
   .marque { flex: 1; margin: 0; }
   .ouvrir { display: none; }
   .large { display: flex; gap: 1.25rem; }

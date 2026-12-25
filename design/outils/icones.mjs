@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
 
-const dossier = 'design/public/logo'
+const dossier = 'public/logo'
 const navigateur = await chromium.launch({ channel: 'chromium' })
 for (const [source, sortie, taille] of [['favicon-16', 'favicon-16', 16], ['favicon-32', 'favicon-32', 32], ['icone', 'icone-180', 180], ['icone', 'icone-512', 512]]) {
   const page = await navigateur.newPage({ viewport: { width: taille, height: taille } })

@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import '~~/design/app/assets/design.css'
 import '~~/design/app/assets/facade.css'
-import '@fontsource-variable/familjen-grotesk'
 
 const { t } = useI18n()
 useMaquette(() => t('design.index.title'))
@@ -13,8 +11,7 @@ useMaquette(() => t('design.index.title'))
     <p>{{ t('design.index.intro') }}</p>
     <ul>
       <li><NuxtLink to="/dev/design/facade">{{ t('design.index.landing') }}</NuxtLink></li>
-      <li><NuxtLink to="/dev/design/facade/navbars">{{ t('design.index.navbars') }}</NuxtLink></li>
-      <li><NuxtLink to="/dev/design/facade/connexion">{{ t('design.index.login') }}</NuxtLink></li>
+      <li><NuxtLink to="/connexion">{{ t('design.index.login') }}</NuxtLink></li>
       <li><NuxtLink to="/dev/design/facade/espace">{{ t('design.index.home') }}</NuxtLink></li>
       <li
         v-for="ecran in ['programme', 'plan', 'questions']"

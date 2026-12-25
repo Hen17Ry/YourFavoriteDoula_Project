@@ -44,7 +44,7 @@ const { t } = useI18n()
       </nav>
       <nav :aria-label="t('design.pied.space')">
         <h3>{{ t('design.pied.space') }}</h3>
-        <NuxtLink to="/dev/design/facade/connexion">{{ t('design.landing.login') }}</NuxtLink>
+        <NuxtLink to="/connexion">{{ t('design.landing.login') }}</NuxtLink>
         <a href="#appel">{{ t('design.landing.book') }}</a>
       </nav>
       <nav :aria-label="t('design.pied.legal')">

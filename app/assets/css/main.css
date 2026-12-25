@@ -1,7 +1,6 @@
 @import "tailwindcss";
+@import "./marque.css";
 
 @layer base {
-  body {
-    @apply bg-stone-50 text-stone-900 antialiased;
-  }
+  body { background: #fffbf6; -webkit-font-smoothing: antialiased; }
 }
