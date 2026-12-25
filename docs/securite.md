@@ -460,11 +460,18 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
   et peut annuler les faux appels. Sans CAPTCHA ni confirmation de l'e-mail, il n'y a pas de meilleure réponse.
 - Un inconnu peut réserver avec l'e-mail d'une autre personne. Elle reçoit la confirmation et peut annuler, mais ne pourra pas prendre un
   second appel d'ici là. Au plus, 6 e-mails par jour partent vers elle.
-- Si Redis est vidé, les leurres disparaissent : une heure peut alors redevenir libre et trahir qu'une adresse avait déjà un appel. Même
-  effet si quelqu'un remplit exprès les 12 leurres, ce qui prend une journée et prévient la doula.
+- **Savoir qu'une adresse a déjà un appel reste possible, avec beaucoup d'efforts.** Il faut remplir exprès les 12 leurres pour que le plus
+  ancien libère son heure : plus d'une journée, plusieurs adresses ayant déjà un appel, et la doula est prévenue. Même effet si Redis est vidé.
+  Ce n'est pas anodin : un appel chez une doula peut révéler une grossesse. Choix accepté le 25 décembre 2026, car l'autre solution
+  laisserait un robot fermer les réservations. **À réexaminer à l'étape 12.**
 - Un e-mail coupé au milieu de l'envoi n'est pas renvoyé si c'est un rappel : mieux vaut un rappel manquant que deux.
 - Le nom de l'expéditeur, « YourFavoriteDoula », se voit dans la boîte e-mail, même si l'objet reste neutre.
 - Qui reçoit le lien personnel, même transféré par erreur, peut déplacer ou annuler l'appel.
+
+### À réexaminer à l'étape 12
+
+- Les leurres de la réservation : peut-on cacher qu'une adresse a déjà un appel, sans qu'un robot puisse fermer l'agenda ? Piste : ne garder
+  une heure qu'une fois l'e-mail confirmé, au prix d'un geste de plus pour la mère.
 
 ### Autres limites
 
@@ -538,6 +545,7 @@ Le 25 décembre 2026, sur la version de production construite en local. Les essa
 | La même chose, avec deux demandes au même moment | **Trouvé en relisant :** deux « oui » si l'adresse avait déjà un appel, « oui » et « prise » sinon | Leurre posé sous le même verrou que l'appel |
 | Accumuler des leurres, que la doula ne voit pas, jour après jour | **Trouvé en relisant :** l'agenda pouvait se remplir | 12 leurres au plus à la fois |
 | Garder un ancien lien d'appel dans une boîte e-mail quittée | **Trouvé en relisant :** il marchait encore après le changement d'adresse | Liens effacés, un lien neuf part à la nouvelle adresse |
+| Changer d'e-mail alors qu'un appel a été pris avec une autre adresse | **Trouvé en relisant, mineur :** cet appel passait aussi à la nouvelle adresse | Seuls les appels pris avec l'ancienne adresse du compte suivent |
 | Changer l'heure dans la requête : décalée, passée, trop proche, trop loin, hors horaires | 409, rien n'est écrit | Aucune |
 | Ajouter `doulaId`, `userId`, `status` ou un message, mettre une adresse de site dans le prénom | 400 | Aucune |
 | Cinq personnes sur la même heure, au même moment | Une seule réussit | Aucune |

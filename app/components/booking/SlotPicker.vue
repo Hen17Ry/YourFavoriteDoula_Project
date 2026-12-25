@@ -126,7 +126,7 @@ defineExpose({ focus: () => first.value?.focus() })
 </template>
 
 <style scoped>
-.picker { display: grid; gap: 1.5rem; }
+.picker { display: grid; gap: 1.5rem; container-type: inline-size; }
 .zone { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
 .zone .field { width: 100%; margin-top: .5rem; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -145,5 +145,6 @@ input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opac
 label:hover > span { background: var(--rose-peche); }
 input:checked + span { background: var(--action); color: var(--craie); }
 input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 3px; }
-@media (min-width: 40rem) { .days { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; row-gap: 1.125rem; overflow: visible; } }
+/* Selon la place du choix, pas celle de l'écran : dans une fenêtre étroite, les jours défilent, et l'heure reste visible */
+@container (min-width: 36rem) { .days { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; row-gap: 1.125rem; overflow: visible; } }
 </style>

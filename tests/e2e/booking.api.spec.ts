@@ -76,7 +76,10 @@ test('robot qui insiste : limite par adresse IP, par e-mail, puis plafond du jou
   for (const slot of slots.slice(0, MAX_NEW_CALLS + 4)) accepted += (await book(body(slot))).status === 200 ? 1 : 0
   expect(accepted).toBe(MAX_NEW_CALLS)
   expect((await new Client().send('GET', '/api/calls/slots')).data.slots).toEqual([])
-  await waitMail(doula.email, 'Beaucoup de réservations')
+  // L'avis dit quoi faire, avec le nombre exact
+  const { text } = await waitMail(doula.email, 'Beaucoup de réservations')
+  expect(text).toContain(`${MAX_NEW_CALLS} réservations`)
+  expect(text).toContain('Annuler cet appel')
   await dropMails(doula.email)
 })
 const at = (slot: string, minutes: number) => new Date(Date.parse(slot) + (minutes + 1) * 60_000).toISOString()

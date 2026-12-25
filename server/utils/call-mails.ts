@@ -58,9 +58,9 @@ function buildDoulaMail({ kind, call, siteUrl }: CallMail): Mail {
 }
 
 /** Le plafond de réservations est atteint : peut-être un robot. */
-export function buildLimitMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
+export function buildLimitMail({ to, firstName, siteUrl, max }: { to: string, firstName: string, siteUrl: string, max: number }): Mail {
   const t = fr.mail.callLimit
-  return buildMail(to, t.subject, [hello(firstName), t.text, t.check, { link: `${siteUrl}/doula/appels`, button: fr.mail.callDoula.button }])
+  return buildMail(to, t.subject, [hello(firstName), fill(t.text, { n: String(max) }), t.check, t.fake, { link: `${siteUrl}/doula/appels`, button: fr.mail.callDoula.button }, t.hidden, t.again])
 }
 
 /** Un compte supprimé emporte ses appels : la doula apprend seulement que l'heure est libre. */

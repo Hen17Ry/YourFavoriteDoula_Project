@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import type { Locator, Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { createUser } from '../db/factories'
-import { Client, forgetLastTotp, readMail, totpNow, unknownEmail, wrongCode } from './client'
+import { Client, forgetLastTotp, forgetPace, loginDoula, readMail, totpNow, unknownEmail, wrongCode } from './client'
 import { checkScreen } from './screen'
 import { expect, startTunnel, test } from './test'
 
@@ -144,7 +144,7 @@ test('trop de codes faux, trop de demandes, service en panne : chaque état a sa
   await check(page, '09-trop-d-essais')
 })
 
-test('une doula active son application, garde ses codes, puis revient avec', async ({ page, context }) => {
+test('une doula active son application et garde ses codes', async ({ page }) => {
   const user = await createUser('DOULA')
   await askCode(page, user.email)
   await page.getByLabel(t.code.label).fill((await readMail(user.email))!.code)
@@ -175,7 +175,16 @@ test('une doula active son application, garde ses codes, puis revient avec', asy
   await page.goto('/connexion/activation')
   await expect(page).toHaveURL('/doula')
 
-  await context.clearCookies()
+  // Les codes affichés sont les vrais : l'un d'eux ouvre une autre session
+  await forgetPace(user.email)
+  const other = new Client()
+  await other.login(user.email)
+  expect((await other.send('POST', '/api/mfa/verify', { recoveryCode: codes[0]! })).status).toBe(200)
+})
+
+test('une doula revient avec un code de secours, puis avec son application', async ({ page, context }) => {
+  const { user, secret, recoveryCodes: codes } = await loginDoula()
+  await forgetPace(user.email)
   await new Client().start(user.email)
   await page.goto((await readMail(user.email))!.link, { waitUntil: 'networkidle' })
   await button(page, t.link.submit).click()
@@ -194,6 +203,7 @@ test('une doula active son application, garde ses codes, puis revient avec', asy
 
   await context.clearCookies()
   await forgetLastTotp(user.id)
+  await forgetPace(user.email)
   await askCode(page, user.email)
   await page.getByLabel(t.code.label).fill((await readMail(user.email))!.code)
   await button(page, t.code.submit).click()

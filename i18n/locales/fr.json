@@ -140,7 +140,7 @@
       "title": "Mes appels",
       "zone": "Heures de {city}, ton fuseau.",
       "upcoming": "À venir",
-      "past": "Passés",
+      "past": "Passés ou annulés",
       "noUpcoming": "Aucun appel prévu.",
       "noPast": "Rien ici pour le moment.",
       "see": "Voir",
@@ -328,8 +328,11 @@
     },
     "callLimit": {
       "subject": "Beaucoup de réservations aujourd’hui",
-      "text": "Le nombre maximum de nouvelles réservations en 24 heures est atteint. Les réservations s’arrêtent toutes seules, puis reprennent dans la journée ou demain.",
-      "check": "Cela peut venir d’un robot. Regarde tes appels, et annule ceux qui te semblent faux."
+      "text": "{n} réservations sont arrivées en 24 heures. C’est le maximum. La page n’en accepte plus pour le moment. Elle rouvrira toute seule, dans la journée ou demain.",
+      "check": "Que faire ? Ouvre « Mes appels ». Si tout te paraît normal, tu n’as rien à faire.",
+      "fake": "Tu vois des prénoms étranges, ou beaucoup d’appels arrivés d’un coup ? C’est peut-être un robot. Ouvre chaque appel qui te paraît faux et choisis « Annuler cet appel ». L’heure redevient libre.",
+      "hidden": "Certaines heures peuvent manquer sur la page de réservation sans qu’un appel s’affiche chez toi. C’est une protection. Elles se libèrent toutes seules.",
+      "again": "Si ce message revient plusieurs jours de suite, préviens la personne qui s’occupe du site."
     },
     "callFreed": {
       "subject": "Appel annulé : {when}",
