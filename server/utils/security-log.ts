@@ -4,6 +4,7 @@ export type SecurityEvent
     | 'two_factor_disabled' | 'recovery_code_used' | 'identity_confirmed' | 'identity_failed'
     | 'email_change_requested' | 'email_changed' | 'session_closed' | 'data_exported' | 'account_deleted'
     | 'limit_reached' | 'email_failed' | 'logout' | 'logout_all' | 'access_denied' | 'origin_refused'
+    | 'call_booked' | 'call_moved' | 'call_cancelled' | 'call_trap' | 'call_cap_reached' | 'call_mail_failed' | 'calls_purged'
 
 interface Details {
   /** Identifiant interne, jamais l'e-mail. */
@@ -13,6 +14,7 @@ interface Details {
   method?: 'link' | 'code' | 'totp' | 'recovery_code'
   reason?: string
   path?: string
+  count?: number
 }
 
 /** Une ligne JSON par événement. Le type n'accepte ni e-mail, ni code, ni jeton. */

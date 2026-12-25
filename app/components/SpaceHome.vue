@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Accueil encore vide, le même pour la mère et la doula. */
-defineProps<{ home: '/espace' | '/doula', title: string, text: string }>()
+/** Accueil d'un espace : un bonjour, puis ce qui compte aujourd'hui. */
+defineProps<{ home: '/espace' | '/doula', title: string, text?: string }>()
 </script>
 
 <template>
@@ -8,7 +8,10 @@ defineProps<{ home: '/espace' | '/doula', title: string, text: string }>()
     <div class="sill">
       <div>
         <h1>{{ title }}</h1>
-        <p>{{ text }}</p>
+        <p v-if="text">
+          {{ text }}
+        </p>
+        <slot />
       </div>
     </div>
   </SpaceShell>

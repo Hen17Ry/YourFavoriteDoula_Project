@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { DELETE_WORD } from '../../../shared/utils/consents'
 import { deleteAccount } from '../../utils/accounts'
 import { clearSessionCookie, enforceLimit, getIpMark, orUnavailable, requireRecentLogin } from '../../utils/auth'
+import { buildFreedMail } from '../../utils/call-mails'
 import { readInput } from '../../utils/input'
+import { sendLater } from '../../utils/notify'
 import { usePrisma } from '../../utils/prisma'
 import { useRedis } from '../../utils/redis'
 import { logSecurity } from '../../utils/security-log'
@@ -14,7 +16,8 @@ export default defineEventHandler(async (event) => {
   await readInput(event, schema)
   return orUnavailable(async () => {
     await enforceLimit(event, 'deleteByUser', userId)
-    await deleteAccount(usePrisma(), useRedis(), userId)
+    const freed = await deleteAccount(usePrisma(), useRedis(), userId)
+    for (const { startsAt, doula } of freed) sendLater(event, doula.id, buildFreedMail({ ...doula, to: doula.email, startsAt }))
     logSecurity('account_deleted', { userId, ip: getIpMark(event) })
     clearSessionCookie(event)
     return { ok: true }

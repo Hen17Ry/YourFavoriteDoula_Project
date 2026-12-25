@@ -4,8 +4,9 @@ const { home } = defineProps<{ home: '/espace' | '/doula' }>()
 const { t } = useI18n()
 const links = [
   { to: home, key: 'home', icon: 'today' },
+  ...home === '/doula' ? [{ to: '/doula/appels', key: 'calls', icon: 'calls' }, { to: '/doula/disponibilites', key: 'hours', icon: 'hours' }] : [],
   { to: `${home}/compte`, key: 'account', icon: 'account' },
-] as const
+]
 </script>
 
 <template>

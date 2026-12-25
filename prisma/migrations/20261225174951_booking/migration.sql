@@ -54,6 +54,7 @@ CREATE TABLE "call_notices" (
     "expires_at" TIMESTAMPTZ(3) NOT NULL,
     "note" TEXT,
     "claimed_at" TIMESTAMPTZ(3),
+    "tries" INTEGER NOT NULL DEFAULT 0,
     "sent_at" TIMESTAMPTZ(3),
     "cancelled_at" TIMESTAMPTZ(3),
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

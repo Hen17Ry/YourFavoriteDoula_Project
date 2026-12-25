@@ -29,6 +29,13 @@ export const LIMITS = {
   deleteByUser: { free: 5, wait: MINUTE, max: HOUR, window: HOUR },
   /** Enregistrements ordinaires : informations, dates, accords, appareils. */
   writeByUser: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Réserver un appel : par adresse IP, puis par e-mail. Un essai compte même si le créneau est pris. */
+  callByIp: { free: 10, wait: 10 * MINUTE, max: HOUR, window: HOUR },
+  callByEmail: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },
+  callSlotsByIp: { free: 240, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
+  /** Lien personnel d'un appel : liens essayés par une adresse IP, puis déplacements d'un même appel. */
+  callLinkByIp: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
+  callMoves: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },
 } satisfies Record<string, Limit>
 
 // Compter et bloquer en une seule opération : des essais simultanés ne passent pas entre les deux.

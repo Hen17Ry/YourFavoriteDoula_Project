@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { COUNTRIES, getTimeZones, normalizeTimeZone } from '#shared/utils/places'
+import { COUNTRIES, normalizeTimeZone } from '#shared/utils/places'
 
-const { t, te, locale } = useI18n()
+const { t, locale } = useI18n()
+const { readable, list } = useZones()
 const { account, refresh, open } = useAccount()
 const { pending, problem, minutes, send } = useAuthRequest()
 const { draft, reset } = useDraft(() => account.value.profile)
@@ -10,15 +11,9 @@ const error = ref('')
 const firstName = useTemplateRef('firstName')
 
 const names = new Intl.DisplayNames([locale.value], { type: 'region' })
-/** « Africa/Porto-Novo » devient « Porto-Novo (Afrique) ». */
-function readable(zone: string) {
-  const [region = '', ...city] = zone.replaceAll('_', ' ').split('/')
-  const key = `account.profile.regions.${region}`
-  return city.length ? `${city.join(', ')} (${te(key) ? t(key) : region})` : zone
-}
 // Calculées à l'ouverture : 249 pays et plus de 400 fuseaux, inutiles avant.
 const countries = computed(() => COUNTRIES.map(code => ({ code, name: names.of(code)! })).sort((a, b) => a.name.localeCompare(b.name, locale.value)))
-const zones = computed(() => getTimeZones().concat(getTimeZones().includes(draft.timezone) ? [] : [draft.timezone]).map(id => ({ id, name: readable(id) })).sort((a, b) => a.name.localeCompare(b.name)))
+const zones = computed(() => list(draft.timezone))
 
 const browserZone = ref<string | null>(null)
 onMounted(() => {

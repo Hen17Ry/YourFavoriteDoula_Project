@@ -5,7 +5,7 @@ import { normalizeTimeZone } from './places'
 export const CALL_MINUTES = 20
 
 /** Ni chiffre, ni point, ni barre : le prénom est recopié dans un e-mail, il ne doit pas pouvoir contenir une adresse. */
-export const firstNameSchema = z.string().trim().max(40).regex(/^\p{L}[\p{L}\p{M}'’ -]*$/u)
+export const firstNameSchema = z.string().trim().max(50).regex(/^\p{L}[\p{L}\p{M}'’ -]*$/u)
 
 /** Avec ou sans indicatif, espaces et tirets permis. Gardé avec ses seuls chiffres. */
 export const phoneSchema = z.string().max(30).regex(/^[\d\s().+-]+$/).transform(value => value.replace(/[^\d+]/g, '')).pipe(z.string().regex(/^\+?\d{8,15}$/))
@@ -53,3 +53,27 @@ export function buildCalendar({ uid, startsAt, endsAt, title, description, url, 
     'END:VEVENT', 'END:VCALENDAR', '',
   ].map(fold).join('\r\n')
 }
+
+/** Message de la doula quand elle annule. */
+export const CALL_NOTE_MAX = 200
+
+const minuteSchema = z.number().int().min(0).max(1440)
+const isRange = ({ startMinute, endMinute }: { startMinute: number, endMinute: number }) => endMinute - startMinute >= CALL_MINUTES
+
+export const weeklyHoursSchema = z.array(z.strictObject({ weekday: z.number().int().min(1).max(7), startMinute: minuteSchema, endMinute: minuteSchema }).refine(isRange)).max(42)
+  // Deux plages d'un même jour ne se chevauchent pas
+  .refine(list => !list.some((a, i) => list.some((b, j) => i < j && a.weekday === b.weekday && a.startMinute < b.endMinute && b.startMinute < a.endMinute)))
+export type WeeklyHours = z.output<typeof weeklyHoursSchema>[number]
+
+const daySchema = z.iso.date().refine(day => day >= '2026-01-01' && day <= '2100-01-01')
+export const exceptionSchema = z.strictObject({ kind: z.enum(['BLOCKED', 'OPEN']), firstDay: daySchema, lastDay: daySchema, startMinute: minuteSchema, endMinute: minuteSchema })
+  .refine(isRange)
+  .refine(({ firstDay, lastDay }) => lastDay >= firstDay && Date.parse(lastDay) - Date.parse(firstDay) <= 366 * 86_400_000)
+
+/** Mêmes limites que les contraintes de la base. */
+export const SETTING_RANGES = { minNoticeHours: [1, 336], openDays: [1, 90], breakMinutes: [0, 120], maxPerDay: [1, 20] } as const
+const setting = (name: keyof typeof SETTING_RANGES) => z.number().int().min(SETTING_RANGES[name][0]).max(SETTING_RANGES[name][1])
+export const settingsSchema = z.strictObject({
+  meetingUrl: meetingUrlSchema, minNoticeHours: setting('minNoticeHours'), openDays: setting('openDays'), breakMinutes: setting('breakMinutes'), maxPerDay: setting('maxPerDay'),
+})
+export type CalendarSettings = z.output<typeof settingsSchema>

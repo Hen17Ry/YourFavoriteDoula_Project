@@ -1,0 +1,71 @@
+import type { CallNoticeKind, CallParty, DiscoveryCall } from '../../prisma/generated/client'
+import fr from '../../i18n/locales/fr.json'
+import { buildCalendar } from '../../shared/utils/calls'
+import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
+import type { Mail } from './mail'
+import { buildMail, fill, hello } from './mail-templates'
+import type { Block } from './mail-templates'
+
+export interface CallMail {
+  kind: CallNoticeKind
+  party: CallParty
+  note: string | null
+  call: DiscoveryCall & { doula: { email: string, firstName: string, timezone: string, calendar: { meetingUrl: string | null } | null } }
+  /** Lien personnel de cet e-mail, pour la mère seulement. */
+  token?: string
+  siteUrl: string
+}
+
+/** Chacune lit l'heure de son propre fuseau. L'objet ne parle ni de grossesse, ni de bébé, ni de doula. */
+export function buildCallMail(mail: CallMail): Mail {
+  return mail.party === 'GUEST' ? buildGuestMail(mail) : buildDoulaMail(mail)
+}
+
+const moment = (date: Date, zone: string) => ({ when: formatMoment(date.getTime(), zone), time: formatTime(date.getTime(), zone), city: getZoneCity(zone) })
+
+function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
+  const t = fr.mail.call
+  const at = moment(call.startsAt, call.timezone)
+  const url = call.doula.calendar?.meetingUrl ?? undefined
+  const blocks: Block[] = [hello(call.firstName), fill(t.text[kind], at)]
+  if (kind === 'CANCELLED') {
+    if (note) blocks.push(t.note, { note })
+    blocks.push(t.removeEvent, { link: `${siteUrl}/reserver`, button: t.again })
+    return buildMail(call.email, fill(t.subject[kind], at), blocks)
+  }
+  blocks.push(fill(t.zone, at))
+  if (call.channel === 'PHONE') blocks.push(fill(t.phone, { phone: call.phone! }))
+  else if (url) blocks.push(t.video, { link: url, button: t.join })
+  // Après « # » : le navigateur n'envoie jamais cette partie à un serveur
+  blocks.push(t.manage, { link: `${siteUrl}/mon-appel#${token}`, button: t.manageButton }, { note: t.secret })
+  if (kind === 'BOOKED' || kind === 'EXISTING') blocks.push(t.notYou)
+  const calendar = buildCalendar({
+    uid: call.id, startsAt: call.startsAt, endsAt: call.endsAt, title: fr.call.event, sequence: call.moves,
+    description: call.channel === 'PHONE' ? fr.call.eventPhone : fr.call.eventVideo, url: call.channel === 'VIDEO' ? url : undefined,
+  })
+  return { ...buildMail(call.email, fill(t.subject[kind], at), blocks), calendar }
+}
+
+function buildDoulaMail({ kind, call, siteUrl }: CallMail): Mail {
+  const t = fr.mail.callDoula
+  const at = moment(call.startsAt, call.doula.timezone)
+  const theirs = moment(call.startsAt, call.timezone)
+  const blocks: Block[] = [hello(call.doula.firstName), fill(t.text[kind as keyof typeof t.text], { ...at, name: call.firstName })]
+  if (kind !== 'CANCELLED') blocks.push(call.channel === 'PHONE' ? t.phone : t.video)
+  if (call.timezone !== call.doula.timezone) blocks.push(fill(t.theirs, theirs))
+  blocks.push({ link: `${siteUrl}/doula/appels`, button: t.button })
+  return buildMail(call.doula.email, fill(t.subject[kind as keyof typeof t.subject], at), blocks)
+}
+
+/** Le plafond de réservations est atteint : peut-être un robot. */
+export function buildLimitMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
+  const t = fr.mail.callLimit
+  return buildMail(to, t.subject, [hello(firstName), t.text, t.check, { link: `${siteUrl}/doula/appels`, button: fr.mail.callDoula.button }])
+}
+
+/** Un compte supprimé emporte ses appels : la doula apprend seulement que l'heure est libre. */
+export function buildFreedMail({ to, firstName, timezone, startsAt }: { to: string, firstName: string, timezone: string, startsAt: Date }): Mail {
+  const t = fr.mail.callFreed
+  const at = moment(startsAt, timezone)
+  return buildMail(to, fill(t.subject, at), [hello(firstName), fill(t.text, at)])
+}

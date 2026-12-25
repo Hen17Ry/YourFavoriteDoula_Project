@@ -73,3 +73,15 @@ export const createWeeklyMessage = (week: number) =>
     update: {},
     create: { stage: 'POSTPARTUM', week },
   })
+
+/** Une doula à Paris qui reçoit tous les jours de 9 h à 12 h. */
+export async function createCallDoula(settings: { maxPerDay?: number, breakMinutes?: number } = {}) {
+  const doula = await createUser('DOULA')
+  await db.doulaCalendar.create({
+    data: {
+      doulaId: doula.id, meetingUrl: 'https://visio.example.com/appel', maxPerDay: 20, ...settings,
+      hours: { create: [1, 2, 3, 4, 5, 6, 7].map(weekday => ({ weekday, startMinute: 9 * 60, endMinute: 12 * 60 })) },
+    },
+  })
+  return doula
+}

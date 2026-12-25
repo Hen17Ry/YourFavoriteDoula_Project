@@ -3,7 +3,7 @@ import type { ContentKey } from '~/composables/useContent'
 import { getContentStatus } from '#shared/utils/content'
 
 /** Mentions légales, confidentialité, conditions de vente et charte. Les textes sont dans i18n/pages/. */
-type Block = string | { list: string[] } | { contents: ContentKey[] } | { prices: true } | { role: true } | { alert: true }
+type Block = string | { list: string[] } | { contents: ContentKey[] } | { prices: true } | { role: true } | { retention: true } | { alert: true }
 interface Text { title: string, description: string, lead: string, sections: { title: string, body: Block[] }[] }
 const { text, review } = defineProps<{ text: unknown, review: ContentKey }>()
 
@@ -17,6 +17,7 @@ const language = computed(() => localeProperties.value.language)
 const date = ready ? new Intl.DateTimeFormat(language.value, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(entry.reviewedOn!)) : ''
 const group = getContent('priceGroup').value, solo = getContent('priceSolo').value
 const role = getContent('doulaRole').value
+const retention = getContent('callRetentionDays')
 const anchor = (index: number) => `partie-${index + 1}`
 </script>
 
@@ -101,6 +102,9 @@ const anchor = (index: number) => `partie-${index + 1}`
                 </li>
               </ul>
             </template>
+            <p v-else-if="'retention' in block">
+              {{ t(getContentStatus(retention) === 'ready' ? 'site.legal.retention' : 'site.legal.retentionDraft', { n: retention.value! }) }}
+            </p>
             <a
               v-else-if="'alert' in block"
               class="lien"

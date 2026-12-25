@@ -1,0 +1,56 @@
+import { randomUUID } from 'node:crypto'
+import { createError } from 'h3'
+import { z } from 'zod'
+import { firstNameSchema, phoneSchema, zoneSchema } from '../../../shared/utils/calls'
+import { enforceLimit, enforceSubjectLimit, getAuth, getIpMark, orUnavailable } from '../../utils/auth'
+import { bookCall, getCallDoulaId, MAX_NEW_CALLS } from '../../utils/calls'
+import { buildLimitMail } from '../../utils/call-mails'
+import { wakeWorker } from '../../utils/call-queue'
+import { keyedHash } from '../../utils/crypto'
+import { getEnv } from '../../utils/env'
+import { emailSchema, readInput } from '../../utils/input'
+import { sendLater } from '../../utils/notify'
+import { usePrisma } from '../../utils/prisma'
+import { useRedis } from '../../utils/redis'
+import { logSecurity } from '../../utils/security-log'
+
+const schema = z.strictObject({
+  startsAt: z.iso.datetime({ precision: 3 }),
+  firstName: firstNameSchema,
+  email: emailSchema,
+  phone: phoneSchema.nullable(),
+  timezone: zoneSchema,
+  /** Champ piège, invisible : seul un robot le remplit. */
+  website: z.string().max(500),
+})
+
+/** La réponse est la même pour une adresse qui a déjà un appel : c'est l'e-mail qui le dit, à elle seule. */
+export default defineEventHandler(async (event) => {
+  const { website, email, phone, startsAt, ...data } = await readInput(event, schema)
+  return orUnavailable(async () => {
+    await enforceLimit(event, 'callByIp')
+    const id = randomUUID()
+    if (website) {
+      logSecurity('call_trap', { ip: getIpMark(event) })
+      return { id }
+    }
+    await enforceSubjectLimit(event, 'callByEmail', keyedHash('email', email))
+
+    const auth = await getAuth(event)
+    const userId = auth?.stage === 'full' && auth.role === 'MOTHER' ? auth.userId : null
+    const db = usePrisma()
+    const doulaId = await getCallDoulaId(db)
+    const result = doulaId === null ? { status: 'taken' as const } : await bookCall(db, useRedis(), doulaId, { ...data, id, email, phone, channel: phone ? 'PHONE' : 'VIDEO', userId, startsAt: new Date(startsAt) })
+    if (doulaId === null || result.status !== 'booked') throw createError({ statusCode: 409, statusMessage: 'Conflict', data: { code: result.status } })
+    wakeWorker(event)
+    logSecurity('call_booked', { ip: getIpMark(event) })
+
+    // Plafond atteint : la doula le sait, une fois par jour
+    if (result.count >= MAX_NEW_CALLS && await useRedis().set(`call-cap:${doulaId}`, '1', 'EX', 86_400, 'NX')) {
+      logSecurity('call_cap_reached', { count: result.count })
+      const doula = await db.user.findUniqueOrThrow({ where: { id: doulaId }, select: { email: true, firstName: true } })
+      sendLater(event, doulaId, buildLimitMail({ to: doula.email, firstName: doula.firstName, siteUrl: getEnv().APP_URL }))
+    }
+    return { id }
+  })
+})

@@ -9,6 +9,7 @@ export interface ContentTypes {
   priceGroup: { amount: number, currency: string }
   priceSolo: { amount: number, currency: string }
   modules: { id: string, name: string, learn: string, take: string }[]
+  callRetentionDays: number
   session: { name: string, text: string }[]
 }
 type Value<K extends ContentKey> = K extends keyof ContentTypes ? ContentTypes[K] : string

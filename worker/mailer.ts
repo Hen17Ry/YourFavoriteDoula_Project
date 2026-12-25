@@ -1,0 +1,72 @@
+import { Queue, Worker } from 'bullmq'
+import { Redis } from 'ioredis'
+import type { PrismaClient } from '../prisma/generated/client'
+import { deliverNotice, findDueNotices } from '../server/utils/call-notices'
+import { CALL_QUEUE } from '../server/utils/call-queue'
+import type { Mail } from '../server/utils/mail'
+
+export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: Mail) => Promise<void>, everyMs?: number }
+
+/**
+ * Envoie les messages des appels. PostgreSQL dit quoi envoyer et quand ; Redis ne fait que réveiller au bon
+ * moment. Si Redis est vidé ou si ce processus s'arrête, la relecture de la base recrée tout.
+ */
+export async function startMailer({ db, redisUrl, siteUrl, send, everyMs = 60_000 }: MailerOptions) {
+  let reported = false
+  const connect = () => {
+    const redis = new Redis(redisUrl, { maxRetriesPerRequest: null, retryStrategy: attempt => Math.min(attempt * 200, 5000) })
+    redis.on('error', () => {
+      if (!reported) console.error('[envois] Redis ne répond pas, nouvelles tentatives en cours')
+      reported = true
+    })
+    redis.on('ready', () => {
+      reported = false
+    })
+    return redis
+  }
+  const connections = [connect(), connect()] as const
+  const queue = new Queue(CALL_QUEUE, { connection: connections[0] })
+
+  /** Un même message n'est jamais deux fois dans la file : son numéro sert d'identifiant. */
+  async function sweep(): Promise<number> {
+    const now = new Date()
+    const notices = await findDueNotices(db, now)
+    for (const { id, sendAt } of notices) {
+      await queue.add('send', { id }, {
+        jobId: `notice-${id}`, delay: Math.max(0, sendAt.getTime() - now.getTime()),
+        attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true,
+      })
+    }
+    return notices.length
+  }
+
+  const worker = new Worker<{ id: string }>(CALL_QUEUE, async (job) => {
+    try {
+      if (job.name === 'send') await deliverNotice(db, job.data.id, send, siteUrl)
+      else await sweep()
+    }
+    catch {
+      // Redis garde le message d'une erreur, et celui de Prisma peut contenir une adresse
+      throw new Error('Nouvel essai plus tard')
+    }
+  }, { connection: connections[1], concurrency: 4 })
+  // Déjà notées par deliverNotice() ou par les événements de Redis
+  worker.on('error', () => {})
+  queue.on('error', () => {})
+
+  // Redis ou la base ne répond pas : la prochaine relecture rattrape tout
+  const safeSweep = () => sweep().catch(() => 0)
+  await worker.waitUntilReady()
+  await safeSweep()
+  const timer = setInterval(safeSweep, everyMs)
+  return {
+    sweep,
+    async close() {
+      clearInterval(timer)
+      // Attend la fin des envois commencés
+      await worker.close()
+      await queue.close()
+      for (const redis of connections) redis.disconnect()
+    },
+  }
+}

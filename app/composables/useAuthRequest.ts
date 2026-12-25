@@ -1,9 +1,9 @@
 import type { InjectionKey } from 'vue'
 import type { FetchError } from 'ofetch'
 
-export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'unavailable'
+export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'taken' | 'full' | 'unavailable'
 type AuthError = FetchError<{ data?: { code?: AuthProblem | 'recent-login', retryAfter?: number } }>
-const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login']
+const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full']
 
 /** Fournie par « Mon compte » : redemande une preuve d'identité. Renvoie false si la personne renonce. */
 export const recentCheckKey: InjectionKey<() => Promise<boolean>> = Symbol('vérification récente')

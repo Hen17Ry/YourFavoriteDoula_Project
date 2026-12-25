@@ -227,6 +227,8 @@ model CallNotice {
   note        String?
   /// Pris par un processus. Un rappel pris n'est jamais repris : il pourrait partir deux fois.
   claimedAt   DateTime?      @map("claimed_at") @db.Timestamptz(3)
+  /// Envois dont l'issue est inconnue. Limités : un message ne se répète pas sans fin.
+  tries       Int            @default(0)
   sentAt      DateTime?      @map("sent_at") @db.Timestamptz(3)
   cancelledAt DateTime?      @map("cancelled_at") @db.Timestamptz(3)
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)

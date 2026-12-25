@@ -127,7 +127,107 @@
   "doula": {
     "hello": "Bonjour {name}",
     "title": "Espace doula",
-    "text": "Tes rendez-vous et tes messages arriveront ici."
+    "next": "Tes prochains appels",
+    "none": "Aucun appel prévu pour le moment.",
+    "open": "Tes horaires sont ouverts. Les appels arriveront ici.",
+    "allCalls": "Voir tous mes appels",
+    "missing": {
+      "link": "Pour recevoir des appels, ajoute ton lien visio et tes horaires.",
+      "hours": "Pour recevoir des appels, ajoute tes horaires."
+    },
+    "missingAction": "Régler mes disponibilités",
+    "calls": {
+      "title": "Mes appels",
+      "zone": "Heures de {city}, ton fuseau.",
+      "upcoming": "À venir",
+      "past": "Passés",
+      "noUpcoming": "Aucun appel prévu.",
+      "noPast": "Rien ici pour le moment.",
+      "see": "Voir",
+      "video": "En visio",
+      "phone": "Par téléphone",
+      "join": "Ouvrir la visio",
+      "email": "E-mail",
+      "number": "Téléphone",
+      "theirs": "Chez elle : {when}, heure de {city}.",
+      "conflict": "Hors de tes horaires",
+      "conflictText": "Cet appel ne tient plus dans tes horaires. Il reste prévu tant que tu ne l’annules pas.",
+      "cancel": "Annuler cet appel",
+      "note": "Un petit mot pour elle (facultatif)",
+      "noteHelp": "200 lettres au plus. Il part dans l’e-mail d’annulation.",
+      "cancelSubmit": "Annuler et la prévenir",
+      "cancelled": "L’appel est annulé. Elle reçoit un e-mail.",
+      "how": "Comment ça s’est passé ?",
+      "done": "Fait",
+      "absent": "Absente",
+      "marked": "C’est noté.",
+      "status": {
+        "BOOKED": "À noter",
+        "COMPLETED": "Fait",
+        "NO_SHOW": "Absente",
+        "CANCELLED": "Annulé"
+      },
+      "gone": "Cet appel a déjà commencé ou changé. La liste vient d’être mise à jour."
+    },
+    "hours": {
+      "title": "Mes disponibilités",
+      "zone": "Heures de {city}. Ton fuseau se change dans « Mon compte ».",
+      "saved": "Enregistré.",
+      "conflicts": "Un appel déjà pris ne tient plus dans tes horaires. Il reste prévu. | {n} appels déjà pris ne tiennent plus dans tes horaires. Ils restent prévus.",
+      "seeConflicts": "Voir mes appels",
+      "week": "Ma semaine",
+      "days": {
+        "1": "Lundi",
+        "2": "Mardi",
+        "3": "Mercredi",
+        "4": "Jeudi",
+        "5": "Vendredi",
+        "6": "Samedi",
+        "7": "Dimanche"
+      },
+      "closed": "Fermé",
+      "range": "{from} à {to}",
+      "edit": "Modifier",
+      "from": "De",
+      "to": "À",
+      "midnight": "minuit",
+      "add": "Ajouter une plage",
+      "remove": "Retirer",
+      "removeRange": "Retirer la plage de {from}",
+      "closedHelp": "Aucune plage : tu ne reçois pas d’appel ce jour-là.",
+      "rangeError": "Chaque plage dure au moins 20 minutes, sans en chevaucher une autre.",
+      "exceptions": "Dates à part",
+      "exceptionsHelp": "Bloque des congés ou un rendez-vous. Ouvre une heure en plus.",
+      "noException": "Aucune date à part.",
+      "new": "Ajouter une date",
+      "kind": "Que veux-tu faire ?",
+      "BLOCKED": "Bloquer",
+      "OPEN": "Ouvrir en plus",
+      "isBlocked": "Bloqué",
+      "isOpen": "Ouvert en plus",
+      "firstDay": "Premier jour",
+      "lastDay": "Dernier jour",
+      "allDay": "Toute la journée",
+      "allDayValue": "toute la journée",
+      "days2": "Du {from} au {to}",
+      "dateError": "Choisis un premier jour, puis un dernier jour égal ou plus tard, un an au plus.",
+      "full": "La liste est pleine. Retire des dates, puis réessaie.",
+      "removeException": "Retirer : {what}",
+      "settings": "Réglages",
+      "link": "Lien visio habituel",
+      "linkHelp": "Le même pour tous tes appels. Il commence par https://.",
+      "linkError": "Écris l’adresse complète, qui commence par https://.",
+      "noLink": "Pas encore ajouté",
+      "rules": "Règles",
+      "minNotice": "Délai avant un appel",
+      "minNoticeValue": "{n} heure | {n} heures",
+      "openDays": "Réservations ouvertes",
+      "openDaysValue": "sur {n} jour | sur {n} jours",
+      "break": "Pause entre deux appels",
+      "breakValue": "{n} minute | {n} minutes",
+      "max": "Appels par jour, au plus",
+      "maxValue": "{n} appel | {n} appels"
+    }
   },
   "mail": {
     "hello": "Bonjour {name},",
@@ -173,12 +273,72 @@
         "subject": "Un code de secours a servi",
         "text": "Un de tes codes de secours vient d’être utilisé sur ton compte. Il ne marchera plus."
       }
+    },
+    "call": {
+      "subject": {
+        "BOOKED": "Ton appel : {when}",
+        "MOVED": "Nouvelle heure pour ton appel : {when}",
+        "CANCELLED": "Appel annulé : {when}",
+        "EXISTING": "Ton appel : {when}",
+        "DAY_BEFORE": "Rappel, ton appel : {when}",
+        "HOUR_BEFORE": "Rappel, ton appel est à {time}"
+      },
+      "text": {
+        "BOOKED": "Ton appel de 20 minutes est réservé : {when}.",
+        "MOVED": "Ton appel a changé d’heure. C’est maintenant : {when}.",
+        "CANCELLED": "Ton appel prévu {when} est annulé.",
+        "EXISTING": "Tu as déjà un appel prévu : {when}. On garde celui-ci, et l’heure que tu viens de choisir n’est pas réservée. Pour en changer, utilise le lien plus bas.",
+        "DAY_BEFORE": "On se parle bientôt : {when}.",
+        "HOUR_BEFORE": "On se parle aujourd’hui, à {time}."
+      },
+      "zone": "C’est l’heure de {city}.",
+      "phone": "La doula t’appelle au {phone}.",
+      "video": "À l’heure dite, ouvre ce lien :",
+      "join": "Ouvrir la visio",
+      "manage": "Un empêchement ? Tu peux changer d’heure ou annuler :",
+      "manageButton": "Changer ou annuler",
+      "secret": "Ce lien est personnel. Ne le donne à personne.",
+      "notYou": "Tu n’as rien demandé ? Annule avec ce lien, ou oublie ce message.",
+      "note": "Un mot de la doula :",
+      "removeEvent": "Si tu l’avais ajouté à ton calendrier, pense à le retirer. Tu peux choisir une autre heure quand tu veux :",
+      "again": "Choisir une autre heure"
+    },
+    "callDoula": {
+      "subject": {
+        "BOOKED": "Nouvel appel : {when}",
+        "MOVED": "Appel déplacé : {when}",
+        "CANCELLED": "Appel annulé : {when}",
+        "DAY_BEFORE": "Rappel, appel : {when}",
+        "HOUR_BEFORE": "Rappel, appel à {time}"
+      },
+      "text": {
+        "BOOKED": "{name} a réservé un appel : {when}, heure de {city}.",
+        "MOVED": "{name} a déplacé son appel. C’est maintenant : {when}, heure de {city}.",
+        "CANCELLED": "{name} a annulé son appel prévu {when}, heure de {city}. L’heure est de nouveau libre.",
+        "DAY_BEFORE": "Tu as un appel avec {name} : {when}, heure de {city}.",
+        "HOUR_BEFORE": "Tu as un appel avec {name} aujourd’hui, à {time}, heure de {city}."
+      },
+      "video": "C’est un appel en visio, sur ton lien habituel.",
+      "phone": "C’est un appel par téléphone. Son numéro est dans ton espace.",
+      "theirs": "Chez elle, ce sera {when}, heure de {city}.",
+      "button": "Voir mes appels"
+    },
+    "callLimit": {
+      "subject": "Beaucoup de réservations aujourd’hui",
+      "text": "Le nombre maximum de nouvelles réservations en 24 heures est atteint. Les réservations s’arrêtent toutes seules, puis reprennent dans la journée ou demain.",
+      "check": "Cela peut venir d’un robot. Regarde tes appels, et annule ceux qui te semblent faux."
+    },
+    "callFreed": {
+      "subject": "Appel annulé : {when}",
+      "text": "Une personne a supprimé son compte. Son appel prévu {when}, heure de {city}, disparaît avec lui. L’heure est de nouveau libre."
     }
   },
   "space": {
     "nav": "Navigation",
     "home": "Accueil",
-    "account": "Mon compte"
+    "account": "Mon compte",
+    "calls": "Appels",
+    "hours": "Horaires"
   },
   "account": {
     "title": "Mon compte",
@@ -420,7 +580,7 @@
       "title": "Comment ça se passe ?",
       "call": {
         "name": "On fait connaissance",
-        "text": "On s’appelle en visio pendant 20 minutes. Tu racontes où tu en es et tu poses tes questions. C’est gratuit, sans créer de compte."
+        "text": "On s’appelle pendant 20 minutes, en visio ou par téléphone. Tu racontes où tu en es et tu poses tes questions. C’est gratuit, sans créer de compte."
       },
       "join": {
         "name": "Tu t’inscris, si tu en as envie",
@@ -585,20 +745,62 @@
     "alert": "Signes d’alerte",
     "back": "Revenir à l’accueil",
     "booking": {
-      "title": "Réserver un appel découverte",
-      "description": "L’appel découverte de 20 minutes, gratuit et sans créer de compte. La réservation en ligne n’est pas encore ouverte.",
-      "lead": "La réservation en ligne n’est pas encore ouverte.",
-      "text": "Bientôt, tu choisiras ici le jour et l’heure de ton appel. Il dure 20 minutes, il est gratuit, et tu n’auras pas besoin de créer un compte.",
-      "write": "En attendant, tu peux nous écrire. On te répond en journée.",
-      "email": "Écrire un e-mail",
-      "later": "Pour le moment, cette page ne garde aucune information sur toi. Reviens un peu plus tard.",
-      "expect": "Pendant l’appel",
-      "points": {
-        "1": "Tu racontes où tu en es.",
-        "2": "Tu poses tes questions sur le groupe ou l’accompagnement individuel.",
-        "3": "Tu décides ensuite, sans te presser."
+      "title": "Choisis l’heure de ton appel",
+      "description": "Réserve ton appel découverte : 20 minutes, gratuit, en visio ou par téléphone, sans créer de compte.",
+      "lead": "20 minutes, gratuit, sans créer de compte.",
+      "loading": "On cherche les heures libres…",
+      "day": "Le jour",
+      "hour": "L’heure",
+      "zone": "Heures de {city}, où il est {time}.",
+      "zoneChange": "Changer de ville",
+      "zoneLabel": "Ta ville, ou la grande ville la plus proche dans ton fuseau",
+      "you": "Où te joindre ?",
+      "firstName": "Ton prénom",
+      "firstNameError": "Écris ton prénom, avec des lettres seulement.",
+      "email": "Ton e-mail",
+      "emailError": "Vérifie ton adresse. Elle ressemble à prenom{'@'}exemple.fr.",
+      "channel": "On s’appelle comment ?",
+      "video": "En visio",
+      "phoneChoice": "Par téléphone",
+      "phone": "Ton numéro, avec l’indicatif du pays",
+      "phoneHelp": "Par exemple +33 6 12 34 56 78 ou +1 514 555 0123.",
+      "phoneError": "Écris ton numéro avec l’indicatif de ton pays, comme +33 ou +1.",
+      "trap": "Ne remplis pas ce champ",
+      "submit": "Réserver {when}",
+      "submitEmpty": "Réserver mon appel",
+      "sending": "On réserve…",
+      "pick": "Choisis d’abord une heure.",
+      "taken": "Cette heure vient d’être prise. Rien n’est perdu : choisis-en une autre, le reste est déjà rempli.",
+      "privacy": "On garde seulement ce que tu écris ici, pour l’appel.",
+      "privacyLink": "Tes données",
+      "urgent": "Un doute sur ta santé ou celle de ton bébé ? N’attends pas l’appel.",
+      "none": {
+        "title": "Aucune heure libre pour le moment",
+        "text": "De nouvelles heures s’ouvrent souvent. Reviens dans un jour ou deux.",
+        "write": "Tu peux aussi nous écrire. On te répond en journée.",
+        "email": "Écrire un e-mail",
+        "program": "En attendant, tu peux découvrir le programme et les prix.",
+        "programLink": "Voir le programme",
+        "retry": "Regarder à nouveau"
       },
-      "urgent": "Tu as un doute sur ta santé ou sur celle de ton bébé ? N’attends pas un appel."
+      "failed": "Les heures libres ne s’affichent pas. Vérifie ta connexion, puis réessaie.",
+      "noscript": "Cette page a besoin de JavaScript pour montrer les heures libres. Active-le dans ton navigateur, puis recharge la page.",
+      "done": {
+        "title": "C’est réservé, {name}",
+        "lead": "{when}, heure de {city}.",
+        "mail": "Un e-mail est en route vers {email}. Il confirme l’heure de ton appel. S’il n’arrive pas dans quelques minutes, regarde dans les courriers indésirables.",
+        "next": "Et maintenant ?",
+        "steps": {
+          "video": "À l’heure dite, ouvre le lien de visio. Il est dans l’e-mail.",
+          "phone": "À l’heure dite, garde ton téléphone près de toi. La doula t’appelle.",
+          "talk": "Tu racontes où tu en es et tu poses tes questions. Rien à préparer.",
+          "after": "Tu décides ensuite, sans te presser."
+        },
+        "remind": "On t’envoie un rappel la veille, puis une heure avant.",
+        "change": "Pour changer d’heure ou annuler, utilise le lien dans l’e-mail.",
+        "calendar": "Ajouter à mon calendrier",
+        "home": "Revenir à l’accueil"
+      }
     },
     "legal": {
       "draft": "Projet de texte, à valider par un juriste. Il peut encore changer.",
@@ -608,7 +810,39 @@
       "doesNot": "Ce qu’elle ne fait pas",
       "group": "En groupe : {price} par personne.",
       "solo": "En individuel : {price} pour cinq rendez-vous.",
-      "others": "Les autres pages"
+      "others": "Les autres pages",
+      "retention": "Ce délai est de {n} jours après l’appel.",
+      "retentionDraft": "Délai proposé : {n} jours après l’appel. Il attend l’avis d’un juriste. D’ici là, rien n’est effacé tout seul."
     }
+  },
+  "call": {
+    "event": "Appel",
+    "eventVideo": "Appel de 20 minutes en visio.",
+    "eventPhone": "Appel de 20 minutes par téléphone.",
+    "title": "Ton appel",
+    "loading": "On ouvre ton appel…",
+    "when": "{when}, heure de {city}.",
+    "video": "20 minutes, en visio. Le lien est dans ton e-mail.",
+    "phone": "20 minutes, par téléphone. La doula t’appelle.",
+    "move": "Changer d’heure",
+    "cancel": "Annuler l’appel",
+    "back": "Garder mon heure",
+    "moveTitle": "Choisis une autre heure",
+    "moveText": "Ton heure actuelle reste réservée jusqu’à ton choix.",
+    "moveSubmit": "Déplacer à {when}",
+    "moveEmpty": "Déplacer l’appel",
+    "noSlots": "Aucune autre heure n’est libre pour le moment. Tu peux garder la tienne, ou revenir plus tard avec le même lien.",
+    "cancelTitle": "Annuler cet appel ?",
+    "cancelText": "L’heure sera libre pour quelqu’un d’autre. Tu pourras réserver à nouveau quand tu veux.",
+    "cancelSubmit": "Oui, annuler",
+    "moved": "C’est déplacé",
+    "movedText": "{when}, heure de {city}. Un nouvel e-mail est en route.",
+    "cancelled": "L’appel est annulé",
+    "cancelledText": "Un e-mail le confirme. Tu peux réserver une autre heure quand tu veux.",
+    "again": "Choisir une autre heure",
+    "started": "Cet appel a déjà commencé. Il ne peut plus être changé ici.",
+    "expired": "Ce lien ne marche plus",
+    "expiredText": "L’appel est passé, ou le lien est incomplet. Ouvre le dernier e-mail reçu, ou réserve une autre heure.",
+    "home": "Revenir à l’accueil"
   }
 }

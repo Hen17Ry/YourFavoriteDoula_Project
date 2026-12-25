@@ -4,10 +4,10 @@ import type { Mail } from './mail'
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
 
-type Block = string | { title: string } | { link: string, button: string } | { code: string } | { note: string }
+export type Block = string | { title: string } | { link: string, button: string } | { code: string } | { note: string }
 
 /** Une seule mise en page, en texte et en HTML. Aucune image distante : rien ne dit que l'e-mail a été ouvert. */
-function buildMail(to: string, subject: string, blocks: Block[]): Mail {
+export function buildMail(to: string, subject: string, blocks: Block[]): Mail {
   const text = [...blocks.map((block) => {
     if (typeof block === 'string') return block
     if ('title' in block) return block.title
@@ -19,7 +19,7 @@ function buildMail(to: string, subject: string, blocks: Block[]): Mail {
   const body = blocks.map((block) => {
     if (typeof block === 'string') return p(escapeHtml(block))
     if ('title' in block) return p(escapeHtml(block.title), 'font-size:24px;font-weight:bold')
-    if ('link' in block) return p(`<a href="${escapeHtml(block.link)}" style="display:inline-block;padding:16px 28px;background:#3a2e4a;color:#fffbf6;font-weight:bold;text-decoration:none">${block.button}</a>`)
+    if ('link' in block) return p(`<a href="${escapeHtml(block.link)}" style="display:inline-block;padding:16px 28px;background:#3a2e4a;color:#fffbf6;font-weight:bold;text-decoration:none">${escapeHtml(block.button)}</a>`)
     if ('code' in block) return p(spaced(block.code), 'font-size:34px;font-weight:bold;letter-spacing:4px')
     return p(escapeHtml(block.note), 'padding:12px 16px;background:#fbebbe;font-weight:bold')
   }).join('\n')
@@ -34,7 +34,9 @@ ${body}
   return { to, subject, text, html }
 }
 
-const hello = (firstName: string) => ({ title: fr.mail.hello.replace('{name}', firstName) })
+/** Remplace {mot} par sa valeur. Une valeur n'est jamais relue : elle ne peut pas en appeler une autre. */
+export const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all)
+export const hello = (firstName: string) => ({ title: fill(fr.mail.hello, { name: firstName }) })
 
 export function buildLoginMail({ to, firstName, link, code }: { to: string, firstName: string, link: string, code: string }): Mail {
   const t = fr.mail.login

@@ -23,6 +23,25 @@
       ]
     },
     {
+      "title": "Quand tu réserves un appel",
+      "body": [
+        "On garde ce que tu écris pour l’appel :",
+        {
+          "list": [
+            "ton prénom et ton adresse e-mail ;",
+            "ton numéro, seulement si tu choisis le téléphone ;",
+            "la date et l’heure de l’appel, et ton fuseau horaire ;",
+            "si l’appel a eu lieu ou non."
+          ]
+        },
+        "On ne te pose aucune question sur ta santé. Seule la doula voit ces informations. Elles servent à te confirmer l’appel et à te le rappeler.",
+        "Si tu ne crées pas de compte, elles sont effacées après un délai. Si tu as un compte, elles restent avec lui, et partent avec lui.",
+        {
+          "retention": true
+        }
+      ]
+    },
+    {
       "title": "Quand tu as un compte",
       "body": [
         "On garde ce qu’il faut pour t’accompagner :",

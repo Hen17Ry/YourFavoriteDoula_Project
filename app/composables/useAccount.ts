@@ -15,10 +15,13 @@ interface AccountContext {
 export const accountKey: InjectionKey<AccountContext> = Symbol('compte')
 export const useAccount = () => inject(accountKey)!
 
+/** Ligne ouverte d'une page faite de lignes : « Mon compte », disponibilités et appels de la doula. */
+export const openRowKey: InjectionKey<Ref<string | null>> = Symbol('ligne ouverte')
+
 /** Message de confirmation d'une fenêtre. Il s'efface quand autre chose s'ouvre. */
 export function useStatus() {
   const status = ref('')
-  watch(useAccount().open, (name) => {
+  watch(inject(openRowKey)!, (name) => {
     if (name) status.value = ''
   })
   return status

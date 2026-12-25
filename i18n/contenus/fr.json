@@ -352,5 +352,13 @@
     "note": "À VALIDER par un juriste",
     "reviewedBy": null,
     "reviewedOn": null
+  },
+  "callRetentionDays": {
+    "label": "Durée de conservation des appels découverte sans compte, en jours",
+    "reviewer": "juriste",
+    "value": 365,
+    "note": "365 jours, À VALIDER par un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null
   }
 }

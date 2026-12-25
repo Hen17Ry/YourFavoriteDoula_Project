@@ -1,0 +1,99 @@
+import type { CallNoticeKind, CallParty, DiscoveryCall, Prisma, PrismaClient } from '../../prisma/generated/client'
+import { randomToken, sha256 } from './crypto'
+import { buildCallMail } from './call-mails'
+import type { Mail } from './mail'
+import { logSecurity } from './security-log'
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+const REMINDERS: CallNoticeKind[] = ['DAY_BEFORE', 'HOUR_BEFORE']
+/** Un message pris par un processus qui s'est arrêté peut repartir après ce temps. Jamais un rappel. */
+const STALE = 5 * MINUTE
+
+type Call = Pick<DiscoveryCall, 'id' | 'startsAt'>
+
+/** Un appel annulé ou déplacé : plus aucun ancien message ne part. */
+const dropPending = (tx: Prisma.TransactionClient, callId: string, now: Date) =>
+  tx.callNotice.updateMany({ where: { callId, sentAt: null, cancelledAt: null }, data: { cancelledAt: now, note: null } })
+
+/**
+ * Écrit les messages à envoyer, dans la même transaction que l'appel : soit les deux existent, soit aucun.
+ * Le processus d'envoi (worker/) les lit ensuite ici, et jamais dans Redis.
+ */
+export async function planNotices(tx: Prisma.TransactionClient, call: Call, kind: CallNoticeKind, parties: CallParty[], now: Date, note?: string): Promise<void> {
+  if (kind !== 'EXISTING') await dropPending(tx, call.id, now)
+  const forStart = call.startsAt
+  const start = forStart.getTime()
+  const base = parties.map(party => ({ callId: call.id, party, forStart }))
+  const planned: Prisma.CallNoticeCreateManyInput[] = base.map(item => ({ ...item, kind, sendAt: now, expiresAt: new Date(kind === 'CANCELLED' ? now.getTime() + DAY : Math.min(start, now.getTime() + DAY)), note }))
+  if (kind === 'BOOKED' || kind === 'MOVED') {
+    // Un rappel déjà en retard ne sert à rien : la confirmation vient de partir
+    if (start - DAY > now.getTime()) planned.push(...base.map(item => ({ ...item, kind: 'DAY_BEFORE' as const, sendAt: new Date(start - DAY), expiresAt: new Date(start - 2 * HOUR) })))
+    if (start - HOUR > now.getTime()) planned.push(...base.map(item => ({ ...item, kind: 'HOUR_BEFORE' as const, sendAt: new Date(start - HOUR), expiresAt: forStart })))
+  }
+  // Un appel remis à une heure dont le rappel est déjà parti : l'index unique garde un seul rappel
+  await tx.callNotice.createMany({ data: planned, skipDuplicates: true })
+}
+
+const isWaiting = (now: Date) => ({
+  sentAt: null, cancelledAt: null, expiresAt: { gt: now },
+  OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - STALE) }, kind: { notIn: REMINDERS }, tries: { lt: 2 } }],
+})
+
+/** Messages à confier à la file : ceux des dix prochaines minutes, et ceux qui n'ont pas pu partir. */
+export const findDueNotices = (db: PrismaClient, now: Date, ahead = 10 * MINUTE) => db.callNotice.findMany({
+  where: { ...isWaiting(now), sendAt: { lte: new Date(now.getTime() + ahead) } },
+  orderBy: { sendAt: 'asc' }, take: 500, select: { id: true, sendAt: true },
+})
+
+/** Refus définitif, par exemple une adresse qui n'existe pas : réessayer ne servirait à rien. */
+const isRefused = (error: unknown) => Number((error as { responseCode?: unknown } | null)?.responseCode) >= 500
+
+/** Le serveur d'e-mail a-t-il refusé avant de recevoir le message ? Sinon, il est peut-être déjà parti. */
+function isSurelyNotSent(error: unknown): boolean {
+  const { responseCode, code, syscall, timeoutType } = (error ?? {}) as { responseCode?: unknown, code?: unknown, syscall?: unknown, timeoutType?: unknown }
+  return typeof responseCode === 'number' || syscall === 'connect' || ['EDNS', 'EAUTH', 'ETLS', 'EENVELOPE'].includes(String(code))
+    || (typeof timeoutType === 'string' && timeoutType !== 'SOCKET_TIMEOUT')
+}
+
+/**
+ * Envoie un message, une seule fois. La base est relue ici : une annulation arrivée entre-temps l'arrête.
+ * Lève une erreur sans détail si un nouvel essai est utile.
+ */
+export async function deliverNotice(db: PrismaClient, id: string, send: (mail: Mail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
+  const claimedAt = now
+  const { count } = await db.callNotice.updateMany({ where: { id, ...isWaiting(now), sendAt: { lte: new Date(now.getTime() + 1000) } }, data: { claimedAt, tries: { increment: 1 } } })
+  if (!count) return 'skipped'
+
+  const { call, ...notice } = await db.callNotice.findUniqueOrThrow({
+    where: { id },
+    include: { call: { include: { doula: { select: { email: true, firstName: true, timezone: true, calendar: { select: { meetingUrl: true } } } } } } },
+  })
+  const isStale = call.startsAt.getTime() !== notice.forStart.getTime() || (call.status !== 'BOOKED' && notice.kind !== 'CANCELLED')
+  if (isStale || notice.cancelledAt) {
+    await db.callNotice.update({ where: { id }, data: { cancelledAt: notice.cancelledAt ?? now, note: null } })
+    return 'skipped'
+  }
+
+  // Un jeton neuf par e-mail : la base n'en garde que l'empreinte, et ne pourrait pas redonner l'ancien.
+  const token = notice.party === 'GUEST' && notice.kind !== 'CANCELLED' ? randomToken() : undefined
+  if (token) await db.callLink.create({ data: { tokenHash: sha256(token), callId: call.id } })
+  try {
+    await send(buildCallMail({ ...notice, call, token, siteUrl }))
+  }
+  catch (error) {
+    const code = (error as { code?: unknown } | null)?.code
+    const again = isSurelyNotSent(error) && !isRefused(error)
+    logSecurity('call_mail_failed', { reason: `${typeof code === 'string' && /^\w+$/.test(code) ? code : 'error'}${again ? '' : ' uncertain'}` })
+    if (isRefused(error)) await db.callNotice.update({ where: { id }, data: { cancelledAt: now, note: null } })
+    if (!again) return 'skipped'
+    if (token) await db.callLink.deleteMany({ where: { tokenHash: sha256(token) } })
+    await db.callNotice.updateMany({ where: { id, claimedAt }, data: { claimedAt: null, tries: { decrement: 1 } } })
+    // Sans la cause : la file garde le message d'erreur dans Redis, et il peut contenir une adresse
+    // eslint-disable-next-line preserve-caught-error
+    throw new Error('Envoi impossible')
+  }
+  await db.callNotice.updateMany({ where: { id }, data: { sentAt: new Date(), note: null } })
+  return 'sent'
+}

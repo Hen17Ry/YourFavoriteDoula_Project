@@ -1,0 +1,53 @@
+import 'dotenv/config'
+import { getApprovedRetention, purgeCalls } from '../server/utils/call-retention'
+import { getEnv } from '../server/utils/env'
+import { sendMail } from '../server/utils/mail'
+import { closePrisma, usePrisma } from '../server/utils/prisma'
+import { describeUncaught } from '../server/utils/uncaught'
+import { startMailer } from './mailer'
+
+/** Processus séparé du site : pnpm worker. Envoie les e-mails des appels et leurs rappels, et efface les anciens appels. */
+for (const name of ['uncaughtException', 'unhandledRejection'] as const) {
+  process.on(name, (error) => {
+    console.error(describeUncaught('worker', error))
+    process.exit(1)
+  })
+}
+
+const HOUR = 60 * 60_000
+const say = (text: string) => console.info(`[envois] ${text}`)
+
+function readEnv() {
+  try {
+    return getEnv()
+  }
+  catch (error) {
+    console.error(error instanceof Error ? error.message : 'Configuration invalide')
+    process.exit(1)
+  }
+}
+const { REDIS_URL, APP_URL } = readEnv()
+
+const db = usePrisma()
+const mailer = await startMailer({ db, redisUrl: REDIS_URL, siteUrl: APP_URL, send: sendMail })
+
+const retention = getApprovedRetention()
+const purge = () => purgeCalls(db, retention).catch(error => console.error(describeUncaught('worker', error)))
+const timer = setInterval(purge, 6 * HOUR)
+void purge()
+
+say('prêt')
+say(retention ? `suppression automatique des appels de plus de ${retention} jours` : 'suppression automatique désactivée : durée pas encore validée par un juriste')
+
+let stopping = false
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, async () => {
+    if (stopping) return
+    stopping = true
+    clearInterval(timer)
+    await mailer.close()
+    await closePrisma()
+    say('arrêté')
+    process.exit(0)
+  })
+}

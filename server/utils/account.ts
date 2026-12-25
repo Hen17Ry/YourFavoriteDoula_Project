@@ -70,6 +70,8 @@ export async function changeEmail(db: PrismaClient, userId: string, email: strin
       const { email: previous } = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
       // Un appel pris sans compte n'est relié que par l'ancienne adresse : il doit suivre, pour l'export et la suppression.
       await tx.discoveryCall.updateMany({ where: { email: previous, userId: null }, data: { userId } })
+      // Les prochains messages partent vers la nouvelle adresse.
+      await tx.discoveryCall.updateMany({ where: { userId, email: previous, status: 'BOOKED', startsAt: { gt: new Date() } }, data: { email } })
       await tx.user.update({ where: { id: userId }, data: { email } })
     })
     return true

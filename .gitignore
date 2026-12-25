@@ -35,3 +35,6 @@ docs/*.pdf
 .DS_Store
 .idea
 .claude/settings.local.json
+
+# Sauvegardes de la base de développement
+sauvegardes

@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "nuxt dev",
+    "worker": "tsx worker/index.ts",
+    "local": "tsx scripts/start-local.ts",
     "build": "BUILD_DIR=.nuxt-build nuxt build",
     "start": "node --env-file=.env .output/server/index.mjs",
     "lint": "eslint .",
@@ -19,6 +21,7 @@
     "postinstall": "prisma generate && nuxt prepare",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "calls:simulate": "tsx scripts/simulate-call-purge.ts",
     "mfa:reset": "tsx scripts/reset-two-factor.ts"
   },
   "type": "module",

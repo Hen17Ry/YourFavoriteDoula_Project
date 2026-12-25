@@ -3,7 +3,7 @@
  * Un champ, son étiquette et son erreur. `code` : six cases à l'œil, un seul champ pour le clavier, le
  * collage, le remplissage automatique et le lecteur d'écran.
  */
-const { name, label, error = '', initial = '', kind } = defineProps<{ name: string, label: string, error?: string, initial?: string, kind: 'email' | 'code' | 'text' }>()
+const { name, label, error = '', initial = '', kind } = defineProps<{ name: string, label: string, error?: string, initial?: string, kind: 'email' | 'code' | 'text' | 'tel' }>()
 defineOptions({ inheritAttrs: false })
 
 // Deux champs du même nom peuvent être ouverts : l'activation et la vérification demandent chacune un code.
@@ -12,6 +12,7 @@ const input = useTemplateRef<HTMLInputElement>('input')
 const attributes = computed(() => ({
   email: { type: 'email', autocomplete: 'email', inputmode: 'email' },
   code: { type: 'text', autocomplete: 'one-time-code', inputmode: 'numeric' },
+  tel: { type: 'tel', autocomplete: 'tel', inputmode: 'tel' },
   text: { type: 'text', autocomplete: 'off', inputmode: 'text' },
 } as const)[kind])
 

@@ -20,6 +20,7 @@ async function confirmIdentity() {
   return confirmed
 }
 provide(recentCheckKey, confirmIdentity)
+provide(openRowKey, open)
 provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, removed })
 </script>
 

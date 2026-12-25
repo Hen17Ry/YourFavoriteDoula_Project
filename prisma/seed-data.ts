@@ -49,6 +49,16 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
     })
 
   const doula = await createUser('doula@example.com', 'Awa', 'DOULA')
+  // Du lundi au vendredi, 9 h à 12 h et 14 h à 17 h, à l'heure de Paris. Le lien visio est fictif.
+  await db.doulaCalendar.upsert({
+    where: { doulaId: doula.id },
+    update: {},
+    create: {
+      doulaId: doula.id,
+      meetingUrl: 'https://visio.example.com/appel',
+      hours: { create: [1, 2, 3, 4, 5].flatMap(weekday => [{ weekday, startMinute: 540, endMinute: 720 }, { weekday, startMinute: 840, endMinute: 1020 }]) },
+    },
+  })
   const claire = await createUser('claire@example.com', 'Claire', 'MOTHER')
   const ines = await createUser('ines@example.com', 'Inès', 'MOTHER')
   const julie = await createUser('julie@example.com', 'Julie', 'MOTHER')

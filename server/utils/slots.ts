@@ -101,6 +101,8 @@ export async function readAgenda(db: Db, doulaId: string, now: Date, ignoreCallI
   }
 }
 
-export async function getFreeSlots(db: Db, doulaId: string, now: Date, { minutes, ignoreCallId }: { minutes?: number, ignoreCallId?: string } = {}): Promise<number[]> {
-  return computeSlots(await readAgenda(db, doulaId, now, ignoreCallId), now, minutes)
+interface SlotOptions { minutes?: number, ignoreCallId?: string, extraBusy?: Agenda['busy'] }
+export async function getFreeSlots(db: Db, doulaId: string, now: Date, { minutes, ignoreCallId, extraBusy = [] }: SlotOptions = {}): Promise<number[]> {
+  const agenda = await readAgenda(db, doulaId, now, ignoreCallId)
+  return computeSlots({ ...agenda, busy: [...agenda.busy, ...extraBusy] }, now, minutes)
 }

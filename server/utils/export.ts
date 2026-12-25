@@ -47,7 +47,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
   const calls = await db.discoveryCall.findMany({
     where: { OR: [{ userId }, { email: user.email, userId: null }] },
     orderBy: { startsAt: 'asc' },
-    select: { firstName: true, email: true, timezone: true, startsAt: true, endsAt: true, status: true },
+    select: { firstName: true, email: true, phone: true, channel: true, timezone: true, createdAt: true, startsAt: true, endsAt: true, status: true },
   })
 
   return {
@@ -81,6 +81,6 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     notes: user.medicalNotes.map(n => ({ type: n.kind, texte: n.body, rendezVousLe: n.visitAt, faite: n.isDone, partageAvecLaDoula: n.sharedWithDoula, creeLe: n.createdAt })),
     messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: m.body, envoyeLe: m.createdAt, luLe: m.readAt })),
     messagesHebdomadaires: user.weeklyDeliveries.map(d => ({ periode: d.weeklyMessage.stage, semaine: d.weeklyMessage.week, canal: d.channel, statut: d.status, envoyeLe: d.sentAt })),
-    appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, fuseauHoraire: c.timezone, debut: c.startsAt, fin: c.endsAt, statut: c.status })),
+    appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, telephone: c.phone, moyen: c.channel, fuseauHoraire: c.timezone, reserveLe: c.createdAt, debut: c.startsAt, fin: c.endsAt, statut: c.status })),
   }
 }

@@ -7,6 +7,8 @@ export interface Mail {
   subject: string
   text: string
   html: string
+  /** Fichier calendrier joint. */
+  calendar?: string
 }
 
 let transport: Transporter | undefined
@@ -27,5 +29,10 @@ export async function sendMail(mail: Mail): Promise<void> {
     greetingTimeout: 5000,
     socketTimeout: 10_000,
   })
-  await transport.sendMail({ from: MAIL_FROM, ...mail })
+  const { calendar, ...message } = mail
+  await transport.sendMail({
+    from: MAIL_FROM,
+    ...message,
+    attachments: calendar ? [{ filename: 'appel.ics', content: calendar, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }] : undefined,
+  })
 }

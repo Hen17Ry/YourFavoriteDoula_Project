@@ -9,6 +9,12 @@ export const PUBLIC_API = [
   'POST /api/auth/start',
   'POST /api/auth/code',
   'POST /api/auth/link',
+  'GET /api/calls/slots',
+  'POST /api/calls/book',
+  // Protégées par le jeton du lien personnel : requireCallLink()
+  'POST /api/calls/open',
+  'POST /api/calls/move',
+  'POST /api/calls/cancel',
 ]
 
 /** Ouvertes à une connexion arrêtée à la double authentification. */

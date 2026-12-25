@@ -2,7 +2,7 @@
 /** Une ligne : ce qui est enregistré, et un bouton qui ouvre le détail dessous. Sans `action`, rien ne s'ouvre. */
 const { name, action = '' } = defineProps<{ name: string, label?: string, value?: string, action?: string }>()
 const { t } = useI18n()
-const { open } = useAccount()
+const open = inject(openRowKey)!
 const isOpen = computed(() => open.value === name)
 const button = useTemplateRef('button')
 

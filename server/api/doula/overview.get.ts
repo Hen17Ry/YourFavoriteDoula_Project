@@ -1,7 +1,18 @@
-import { requireRole } from '../../utils/auth'
+import { orUnavailable, requireRole } from '../../utils/auth'
+import { listUpcomingCalls } from '../../utils/calls'
+import { usePrisma } from '../../utils/prisma'
 
-/** Accueil de la doula. Vide pour l'instant : seulement son prénom. */
+/** Accueil de la doula : ses prochains appels, et ce qui manque pour en recevoir. */
 export default defineEventHandler(async (event) => {
-  const { firstName } = await requireRole(event, 'DOULA', 'ADMIN')
-  return { firstName }
+  const { userId, firstName } = await requireRole(event, 'DOULA', 'ADMIN')
+  return orUnavailable(async () => {
+    const db = usePrisma()
+    const calls = await listUpcomingCalls(db, userId, new Date(), 4)
+    const { timezone, calendar } = await db.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { timezone: true, calendar: { select: { meetingUrl: true, _count: { select: { hours: true, exceptions: { where: { kind: 'OPEN' } } } } } } },
+    })
+    const hasHours = Boolean(calendar && calendar._count.hours + calendar._count.exceptions)
+    return { firstName, timezone, calls, missing: calendar?.meetingUrl ? hasHours ? null : 'hours' as const : 'link' as const }
+  })
 })

@@ -181,11 +181,16 @@ function getIpHash(event: H3Event): string {
 export const getIpMark = (event: H3Event) => getIpHash(event).slice(0, 12)
 
 /** Compte un essai, et répond 429 avec le temps d'attente s'il y en a trop. */
-export async function enforceLimit(event: H3Event, name: keyof typeof LIMITS, userId?: string): Promise<void> {
-  const wait = await hitLimit(useRedis(), name, userId ?? getIpHash(event))
+export function enforceLimit(event: H3Event, name: keyof typeof LIMITS, userId?: string): Promise<void> {
+  return enforceSubjectLimit(event, name, userId ?? getIpHash(event), userId)
+}
+
+/** La même chose pour ce qui n'est pas un compte : empreinte d'un e-mail, numéro d'un appel. */
+export async function enforceSubjectLimit(event: H3Event, name: keyof typeof LIMITS, subject: string, userId?: string): Promise<void> {
+  const wait = await hitLimit(useRedis(), name, subject)
   if (wait === 0) return
   const seconds = Math.ceil(wait / 1000)
-  const blocked = name === 'twoFactorByUser' ? 'two_factor_blocked' : name.endsWith('ByIp') ? 'login_blocked' : 'limit_reached'
+  const blocked = name === 'twoFactorByUser' ? 'two_factor_blocked' : name === 'startByIp' || name === 'checkByIp' ? 'login_blocked' : 'limit_reached'
   logSecurity(blocked, { userId, ip: getIpMark(event), reason: name })
   setResponseHeader(event, 'Retry-After', seconds)
   throw createError({ statusCode: 429, statusMessage: 'Too Many Requests', data: { code: 'too-many', retryAfter: seconds } })
