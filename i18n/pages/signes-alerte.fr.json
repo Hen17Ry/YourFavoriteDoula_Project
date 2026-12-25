@@ -1,0 +1,159 @@
+{
+  "title": "Signes d’alerte",
+  "description": "Qui appeler en urgence en France, en Belgique, en Suisse et au Québec, et quels signes surveiller chez toi et chez ton bébé.",
+  "lead": "Quelqu’un est en danger ? Appelle maintenant.",
+  "back": "Aller sur le site",
+  "doula": "Ta doula ne répond pas aux urgences. N’attends pas sa réponse.",
+  "country": "Choisis ton pays",
+  "guessed": "Pays choisi d’après l’heure de ton téléphone. Tu peux en changer.",
+  "call": "Appeler le {number}",
+  "listen": "Pour parler à quelqu’un",
+  "unreviewed": "Cette page n’est pas encore relue par un soignant. En cas de doute, appelle.",
+  "reviewed": "Page relue par {name}, le {date}.",
+  "all": [
+    { "country": "France", "number": "15", "tel": "15", "source": "service-public" },
+    { "country": "Belgique", "number": "112", "tel": "112", "source": "be-112" },
+    { "country": "Suisse", "number": "144", "tel": "144", "source": "ch-ch" },
+    { "country": "Québec", "number": "911", "tel": "911", "source": "qc-811" }
+  ],
+  "countries": [
+    {
+      "id": "fr",
+      "name": "France",
+      "urgent": [
+        { "number": "15", "tel": "15", "text": "Samu, urgence médicale", "source": "service-public" },
+        { "number": "112", "tel": "112", "text": "Toutes les urgences, partout dans l’Union européenne", "source": "service-public" },
+        { "number": "114", "tel": "114", "sms": true, "text": "Par SMS, si tu es sourde, malentendante ou aphasique", "source": "service-public" }
+      ],
+      "listen": [
+        { "number": "3114", "tel": "3114", "text": "Prévention du suicide. Gratuit, jour et nuit.", "source": "fr-3114" },
+        { "number": "0 800 00 34 56", "tel": "0800003456", "text": "Allo Parents Bébé, pour les parents. Horaires : À VALIDER.", "source": "fr-psycom" }
+      ]
+    },
+    {
+      "id": "be",
+      "name": "Belgique",
+      "urgent": [
+        { "number": "112", "tel": "112", "text": "Ambulance, urgence médicale", "source": "be-112" },
+        { "number": "1733", "tel": "1733", "text": "Médecin de garde, si aucune vie n’est en danger. Pas encore partout.", "source": "be-1733" }
+      ],
+      "listen": [
+        { "number": "0800 32 123", "tel": "080032123", "text": "Prévention du suicide. Gratuit, jour et nuit.", "source": "be-suicide" },
+        { "number": "107", "tel": "107", "text": "Télé-Accueil. Gratuit, jour et nuit.", "source": "be-107" }
+      ]
+    },
+    {
+      "id": "ch",
+      "name": "Suisse",
+      "urgent": [
+        { "number": "144", "tel": "144", "text": "Ambulance, urgence médicale", "source": "ch-ch" },
+        { "number": "112", "tel": "112", "text": "Toutes les urgences. La police te répond.", "source": "ch-ch" }
+      ],
+      "listen": [
+        { "number": "143", "tel": "143", "text": "La Main Tendue, jour et nuit. De 20 à 70 centimes par appel.", "source": "ch-ofsp" },
+        { "number": "058 261 61 61", "tel": "+41582616161", "text": "Pro Juventute, conseil aux parents, jour et nuit.", "source": "ch-ofsp" }
+      ]
+    },
+    {
+      "id": "qc",
+      "name": "Québec",
+      "urgent": [
+        { "number": "911", "tel": "911", "text": "Urgence, ambulance", "source": "qc-811" },
+        { "number": "811", "tel": "811", "text": "Info-Santé, option 1 : une infirmière répond, si ce n’est pas urgent. Gratuit, jour et nuit.", "source": "qc-811" }
+      ],
+      "listen": [
+        { "number": "1 866 277-3553", "tel": "+18662773553", "text": "Prévention du suicide. Gratuit, jour et nuit.", "source": "qc-866" },
+        { "number": "811", "tel": "811", "text": "Info-Social : une personne formée t’écoute. Gratuit, jour et nuit.", "source": "qc-social" }
+      ]
+    }
+  ],
+  "other": {
+    "name": "Autre pays",
+    "text": "Appelle le numéro d’urgence de ton pays. Dans toute l’Union européenne, c’est le 112. Si tu ne le connais pas, demande à quelqu’un près de toi.",
+    "source": "service-public"
+  },
+  "now": "Appelle les urgences",
+  "soon": "Vois un soignant sans attendre",
+  "numbers": "Voir les numéros",
+  "parts": [
+    {
+      "id": "toi",
+      "title": "Pour toi",
+      "now": [
+        { "text": "Tu as du mal à respirer.", "source": ["ca-guide:14", "cdc"] },
+        { "text": "Tu as mal dans la poitrine.", "source": ["ca-guide:14", "cdc"] },
+        { "text": "Tu tousses du sang.", "source": ["ca-guide:14"] },
+        { "text": "Tu as des convulsions.", "source": ["ca-guide:14"] },
+        { "text": "Tu t’évanouis ou tu perds connaissance.", "source": ["ca-guide:14", "cdc"] },
+        { "text": "Tu penses à te faire du mal, ou à faire du mal à ton bébé.", "source": ["ca-guide:14", "cdc"] }
+      ],
+      "soon": [
+        { "text": "Tu saignes beaucoup : une serviette trempée en une heure, deux fois de suite.", "source": ["ca-guide:9"] },
+        { "text": "Tu perds un caillot plus gros qu’une prune ou qu’un œuf.", "source": ["ca-guide:9"] },
+        { "text": "Tes pertes sentent mauvais.", "source": ["ca-guide:9", "cdc"] },
+        { "text": "Tu as 38 °C ou plus.", "source": ["ca-guide:9", "cdc"] },
+        { "text": "Tu as très mal à la tête, ou ta vue se trouble.", "source": ["ca-guide:14", "cdc"] },
+        { "text": "Ta jambe ou ton aine est gonflée, rouge ou douloureuse.", "source": ["ca-guide:14", "cdc"] },
+        { "text": "Ton visage, tes mains ou tes pieds gonflent.", "source": ["ca-guide:14", "cdc"] },
+        { "text": "Tu as très mal au ventre et ça ne passe pas.", "source": ["ca-guide:9", "cdc"] },
+        { "text": "Tu as des vertiges, ou tu vomis et tu ne gardes pas les liquides.", "source": ["ca-guide:14", "cdc"] }
+      ],
+      "extra": {
+        "title": "Si tu es encore enceinte",
+        "items": [
+          { "text": "Ton bébé bouge moins, ou ne bouge plus.", "source": ["cdc"] },
+          { "text": "Tu saignes, ou tu as des pertes inhabituelles.", "source": ["cdc"] }
+        ]
+      }
+    },
+    {
+      "id": "bebe",
+      "title": "Pour ton bébé",
+      "now": [
+        { "text": "Il a du mal à respirer ou à avaler.", "source": ["ca-guide:52"] },
+        { "text": "Il s’étouffe.", "source": ["ca-guide:52"] },
+        { "text": "Son visage ou ses lèvres sont bleus, gris ou très pâles.", "source": ["ca-guide:52", "fr-fievre"] },
+        { "text": "Il est inconscient, ou il ne réagit pas quand il est éveillé.", "source": ["ca-guide:52", "fr-fievre"] },
+        { "text": "Il a des convulsions.", "source": ["fr-fievre"] },
+        { "text": "Sa langue, sa bouche ou sa gorge est enflée, ou son cri est rauque.", "source": ["ca-guide:52"] },
+        { "text": "Il a peut-être avalé un médicament, un produit, de l’alcool ou une drogue.", "source": ["ca-guide:52"] }
+      ],
+      "soon": [
+        { "text": "Il a moins de 3 mois et 38 °C ou plus, température prise dans les fesses.", "source": ["ca-guide:51", "qc-fievre"] },
+        { "text": "Il boit peu et il est très endormi, difficile à réveiller.", "source": ["ca-guide:51"] },
+        { "text": "Il est tout mou.", "source": ["fr-fievre"] },
+        { "text": "Il respire vite, même au calme, ou il force pour respirer.", "source": ["ca-guide:51"] },
+        { "text": "Il n’a pas fait pipi depuis 24 heures.", "source": ["ca-guide:51"] },
+        { "text": "Il vomit souvent, en jet.", "source": ["ca-guide:51"] },
+        { "text": "Il pleure tout le temps et rien ne le console.", "source": ["ca-guide:51"] }
+      ]
+    },
+    {
+      "id": "moral",
+      "title": "Pour ton moral",
+      "words": [
+        { "text": "Après une naissance, on peut passer par toutes sortes d’émotions. Tu n’as pas à en avoir honte.", "source": ["ca-guide:28", "fr-spf"] },
+        { "text": "La dépression après une naissance est une maladie, et elle se soigne. En parler tôt aide à aller mieux plus vite.", "source": ["fr-spf", "ca-guide:28"] }
+      ],
+      "now": [
+        { "text": "Tu penses à te faire du mal, à faire du mal à ton bébé ou à quelqu’un d’autre.", "source": ["ca-guide:33", "cdc"] },
+        { "text": "Tu vois ou tu entends des choses que les autres ne voient pas et n’entendent pas.", "source": ["ca-guide:31", "fr-dpp"] },
+        { "text": "Tu es très agitée, ou tes idées s’embrouillent d’un coup.", "source": ["fr-dpp"] }
+      ],
+      "nowNote": { "text": "Ne reste pas seule, ni seule avec ton bébé.", "source": ["ca-guide:31"] },
+      "soon": [
+        { "text": "Tu es triste ou découragée depuis plus de deux semaines.", "source": ["fr-dpp", "fr-spf"] },
+        { "text": "Tu n’as plus envie de rien, ou plus d’énergie.", "source": ["fr-dpp", "fr-spf"] },
+        { "text": "Tu te sens coupable, ou incapable de t’occuper de ton bébé.", "source": ["fr-dpp", "fr-spf"] },
+        { "text": "Tu n’arrives pas à dormir, même quand ton bébé dort.", "source": ["fr-dpp", "fr-spf"] },
+        { "text": "Tu as du mal à créer un lien avec ton bébé.", "source": ["fr-dpp"] }
+      ],
+      "listen": true
+    }
+  ],
+  "incomplete": "Cette liste n’est pas complète. Quelque chose t’inquiète et n’y est pas ? Appelle quand même.",
+  "incompleteSource": ["ca-guide:14", "ca-guide:52"],
+  "sourcesTitle": "D’où viennent ces informations",
+  "sourcesText": "Ministères, agences de santé publique et services d’urgence. Pages lues le {date}.",
+  "print": "Tu peux imprimer cette page et la mettre sur le frigo."
+}

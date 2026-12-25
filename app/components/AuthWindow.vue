@@ -32,6 +32,13 @@ const { t } = useI18n()
       >
         <slot name="after" />
       </div>
+      <a
+        class="lien alert"
+        href="/signes-alerte"
+      ><span
+        class="icon icon-alert"
+        aria-hidden="true"
+      />{{ t('site.alert') }}</a>
     </main>
   </div>
 </template>
@@ -43,6 +50,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 .window { flex: 0 1 28rem; min-width: 0; background: linear-gradient(var(--aube), var(--craie) 55%); border: 12px solid var(--craie); border-bottom: 0; padding: 1.75rem 1.25rem 2rem; }
 .logo { display: block; width: auto; height: 4.5rem; margin-bottom: 1.25rem; }
 .shutter { flex: 1 1 .75rem; max-width: 12rem; background: var(--rose); }
+.alert { gap: .5rem; margin-top: 1rem; }
 .after { padding: 1rem 1.5rem 0; }
 .window :slotted(h1) { font-size: 2.25rem; outline: none; }
 .window :slotted(h1 + p) { margin-top: .75rem; }

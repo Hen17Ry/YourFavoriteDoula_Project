@@ -1,0 +1,23 @@
+{
+  "readOn": "2026-12-25",
+  "list": [
+    { "id": "service-public", "name": "Service Public (France), numéros d’urgence et d’écoute", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954" },
+    { "id": "fr-3114", "name": "3114, numéro national de prévention du suicide (France)", "url": "https://3114.fr/3114-qui-sommes-nous/" },
+    { "id": "fr-psycom", "name": "Agence régionale de santé Centre-Val de Loire, brochure Psycom", "url": "https://www.centre-val-de-loire.ars.sante.fr/system/files/2023-06/PSYCOM_Brochures-A5_SM_Grossesse_Parentalite_WEB-1.pdf" },
+    { "id": "fr-fievre", "name": "Santé.fr, fièvre de l’enfant (France)", "url": "https://www.sante.fr/fievre-de-lenfant" },
+    { "id": "fr-dpp", "name": "Santé.fr, baby blues, dépression et psychose après la naissance (France)", "url": "https://www.sante.fr/depression-post-partum-baby-blues-ou-psychose-puerperale-comment-reconnaitre-et-surmonter-les" },
+    { "id": "fr-spf", "name": "Santé publique France, sur Santé.fr, baby blues et dépression", "url": "https://www.sante.fr/le-baby-blues-et-la-depression-post-partum" },
+    { "id": "be-112", "name": "112, service public fédéral Intérieur (Belgique)", "url": "https://112.be/fr" },
+    { "id": "be-1733", "name": "Service public fédéral Santé publique, 1733 (Belgique)", "url": "https://www.health.belgium.be/fr/themes/sante/aide-medicale-urgente/acteurs-laide-medicale-urgente/medecin-garde" },
+    { "id": "be-suicide", "name": "Centre de Prévention du Suicide (Belgique)", "url": "https://www.preventionsuicide.be/la-ligne-decoute-0800-32-123" },
+    { "id": "be-107", "name": "Télé-Accueil (Belgique)", "url": "https://tele-accueil.be/" },
+    { "id": "ch-ch", "name": "ch.ch, portail des autorités suisses", "url": "https://www.ch.ch/fr/securite-et-droit/dangers-et-urgences/" },
+    { "id": "ch-ofsp", "name": "Office fédéral de la santé publique (Suisse)", "url": "https://www.bag.admin.ch/fr/offres-daide-sante-mentale" },
+    { "id": "qc-811", "name": "Gouvernement du Québec, Info-Santé 811", "url": "https://www.quebec.ca/sante/trouver-une-ressource/info-sante-811" },
+    { "id": "qc-social", "name": "Gouvernement du Québec, Info-Social 811", "url": "https://www.quebec.ca/sante/trouver-une-ressource/info-social-811" },
+    { "id": "qc-866", "name": "Suicide.ca, 1 866 APPELLE (Québec)", "url": "https://suicide.ca/bibliotheque/1866-appelle" },
+    { "id": "qc-fievre", "name": "Gouvernement du Québec, fièvre chez l’enfant", "url": "https://www.quebec.ca/sante/problemes-de-sante/a-z/fievre-chez-enfant" },
+    { "id": "ca-guide", "name": "Agence de la santé publique du Canada, guide de santé post-partum", "url": "https://www.canada.ca/content/dam/phac-aspc/documents/services/child-infant-health/postpartum-health-guide/guide-sante-post-partum.pdf" },
+    { "id": "cdc", "name": "CDC, agence de santé publique des États-Unis, signes d’urgence pour la mère", "url": "https://www.cdc.gov/hearher/docs/pdf/other-languages/conversation-guides/Hear-Her-Womens-Conv-Guide-Final-9-1-21_French.pdf" }
+  ]
+}
