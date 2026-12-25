@@ -8,9 +8,7 @@
 .facade .valider { width: fit-content; font-size: 1.0625rem; font-weight: 600; background: linear-gradient(var(--beurre), var(--beurre)) 0 100% / 100% 100% no-repeat; padding: 0 .375rem; box-decoration-break: clone; }
 .facade :is([id="programme"], [id="doula"], [id="offres"], [id="questions"], [id="aide"]) { scroll-margin-top: 0; }
 
-/* Icônes Phosphor (licence MIT), colorées par le texte. */
-.icon { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; background: currentColor; mask: var(--icon) center / contain no-repeat; }
-.icon-today { --icon: url('@phosphor-icons/core/assets/regular/sun-horizon.svg'); }
+/* Icônes Phosphor propres aux maquettes. Les autres : app/assets/css/marque.css. */
 .icon-program { --icon: url('@phosphor-icons/core/assets/regular/headphones.svg'); }
 .icon-plans { --icon: url('@phosphor-icons/core/assets/regular/note-pencil.svg'); }
 .icon-messages { --icon: url('@phosphor-icons/core/assets/regular/chat-teardrop-text.svg'); }

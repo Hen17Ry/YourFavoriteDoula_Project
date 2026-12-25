@@ -20,7 +20,7 @@
 .facade :is(p, dd, li) { max-width: 36em; }
 .facade :is(li:has(> *), nav li) { max-width: none; }
 .facade ul { list-style: none; padding: 0; }
-.facade :is(a, button, input):focus-visible { outline: 3px solid var(--focus, var(--encre)); outline-offset: 3px; }
+.facade :is(a, button, input, select, summary):focus-visible { outline: 3px solid var(--focus, var(--encre)); outline-offset: 3px; }
 .facade :is(a, button) { min-height: 2.75rem; }
 .facade :is(h1, h2) { font-weight: 600; letter-spacing: -.02em; line-height: 1.08; }
 /* Le bouton est une fenêtre : le haut cintré, l'appui de pierre dessous. */
@@ -33,10 +33,17 @@
 @media (min-width: 64rem) { .facade.facade { font-size: 1.125rem; line-height: 1.6; } .facade .btn { font-size: 1.125rem; } }
 /* Champs : le bord prune porte l'information, l'erreur s'annonce par un trait épais et une phrase. */
 .facade .field label { display: block; margin-bottom: .375rem; font-weight: 600; }
-.facade .field input { display: block; width: 100%; min-height: 3.25rem; padding: 0 .875rem; font: inherit; font-size: 1.125rem; color: inherit; background: var(--craie); border: 2px solid var(--action); border-radius: 2px; }
-.facade .field input[aria-invalid] { border-width: 4px; }
+.facade .field :is(input, select) { display: block; width: 100%; min-height: 3.25rem; padding: 0 .875rem; font: inherit; font-size: 1.125rem; color: inherit; background: var(--craie); border: 2px solid var(--action); border-radius: 2px; }
+.facade .field :is(input, select)[aria-invalid] { border-width: 4px; }
 .facade .field .error { min-height: 1.75rem; padding: .375rem 0 .75rem; font-weight: 600; }
 /* Six cases dessinées derrière un seul champ : traits verticaux, puis haut et bas. Une case mesure --case. */
 .facade .field input.code { --case: min(3rem, (100vw - 6.75rem) / 6); --large: calc(var(--case) * 6); --t: var(--action); width: calc(var(--large) + 1ch); height: 3.75rem; padding: 0 0 0 calc((var(--case) - 1ch) / 2 - 3px); font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: calc(var(--case) - 1ch); border: 0; border-radius: 0; background: repeating-linear-gradient(90deg, transparent 0 4px, var(--t) 4px calc(var(--case) - 2px), transparent calc(var(--case) - 2px) var(--case)) -4px 0 / var(--large) 2px no-repeat, repeating-linear-gradient(90deg, transparent 0 4px, var(--t) 4px calc(var(--case) - 2px), transparent calc(var(--case) - 2px) var(--case)) -4px 100% / var(--large) 2px no-repeat, repeating-linear-gradient(90deg, transparent 0 4px, var(--t) 4px 6px, var(--craie) 6px calc(var(--case) - 4px), var(--t) calc(var(--case) - 4px) calc(var(--case) - 2px), transparent calc(var(--case) - 2px) var(--case)) -4px 0 / var(--large) 100% no-repeat; }
 .facade .notice { margin-bottom: 1rem; padding: .75rem 1rem; background: var(--beurre); border-left: 4px solid var(--action); font-weight: 600; }
 .facade .btn[aria-disabled='true'] { background: var(--prune-clair); cursor: progress; }
+/* Une case à cocher : l'étiquette entière se touche. */
+.facade .check { display: flex; gap: .75rem; align-items: flex-start; min-height: 2.75rem; padding: .5rem 0; cursor: pointer; }
+.facade .check input { flex: none; width: 1.625rem; height: 1.625rem; margin: 0; accent-color: var(--action); cursor: pointer; }
+/* Icônes Phosphor (licence MIT), colorées par le texte. */
+.icon { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; background: currentColor; mask: var(--icon) center / contain no-repeat; }
+.icon-today { --icon: url('@phosphor-icons/core/assets/regular/sun-horizon.svg'); }
+.icon-account { --icon: url('@phosphor-icons/core/assets/regular/user-circle.svg'); }

@@ -3,16 +3,8 @@ definePageMeta({ access: 'public' })
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('auth.link.submit')} · ${t('home.title')}`, robots: 'noindex' })
 
-// Lu une fois, retiré de l'adresse aussitôt, gardé en mémoire seulement. Ouvrir la page ne consomme rien.
-const token = ref('')
-const read = ref(false)
-onMounted(() => {
-  const value = window.location.hash.slice(1)
-  window.history.replaceState(window.history.state, '', window.location.pathname)
-  if (/^[\w-]{43}$/.test(value)) token.value = value
-  read.value = true
-})
-
+// Ouvrir la page ne consomme rien.
+const { token, read } = useLinkToken()
 const { pending, problem, minutes, send } = useAuthRequest()
 async function submit() {
   const result = await send<{ next: string }>('/api/auth/link', { token: token.value })

@@ -1,25 +1,36 @@
+import type { InjectionKey } from 'vue'
 import type { FetchError } from 'ofetch'
 
-export type AuthProblem = 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'unavailable'
-const KNOWN: AuthProblem[] = ['invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login']
+export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'unavailable'
+type AuthError = FetchError<{ data?: { code?: AuthProblem | 'recent-login', retryAfter?: number } }>
+const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login']
 
-/** Envoie une étape de connexion et traduit le refus du serveur en un état d'écran. */
+/** Fournie par « Mon compte » : redemande une preuve d'identité. Renvoie false si la personne renonce. */
+export const recentCheckKey: InjectionKey<() => Promise<boolean>> = Symbol('vérification récente')
+
+/** Envoie une demande et traduit le refus du serveur en un état d'écran. */
 export function useAuthRequest() {
   const pending = ref(false)
   const problem = ref<AuthProblem | null>(null)
   const minutes = ref(1)
+  const confirmIdentity = inject(recentCheckKey, null)
 
-  async function send<T>(url: string, body: Record<string, unknown> = {}): Promise<T | null> {
+  async function send<T>(url: string, body: Record<string, unknown> = {}, method: 'POST' | 'PUT' | 'DELETE' = 'POST'): Promise<T | null> {
     if (pending.value) return null
     pending.value = true
     problem.value = null
+    const request = () => $fetch<T>(url, { method, body, retry: 0, timeout: 15_000 }) as Promise<T>
     try {
-      return await $fetch<T>(url, { method: 'POST', body, retry: 0, timeout: 15_000 }) as T
+      return await request().catch(async (error: AuthError) => {
+        // Vérification trop ancienne : on la refait, puis la même demande repart avec la même saisie.
+        if (error.data?.data?.code !== 'recent-login' || !confirmIdentity) throw error
+        return await confirmIdentity() ? request() : null
+      })
     }
     catch (error) {
-      const data = (error as FetchError<{ data?: { code?: AuthProblem, retryAfter?: number } }>).data?.data
+      const data = (error as AuthError).data?.data
       minutes.value = Math.max(1, Math.ceil((data?.retryAfter ?? 60) / 60))
-      problem.value = data?.code && KNOWN.includes(data.code) ? data.code : 'unavailable'
+      problem.value = data?.code && (KNOWN as string[]).includes(data.code) ? data.code as AuthProblem : 'unavailable'
       return null
     }
     finally {

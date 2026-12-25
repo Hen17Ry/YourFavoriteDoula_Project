@@ -6,6 +6,8 @@
 const { name, label, error = '', initial = '', kind } = defineProps<{ name: string, label: string, error?: string, initial?: string, kind: 'email' | 'code' | 'text' }>()
 defineOptions({ inheritAttrs: false })
 
+// Deux champs du même nom peuvent être ouverts : l'activation et la vérification demandent chacune un code.
+const id = useId()
 const input = useTemplateRef<HTMLInputElement>('input')
 const attributes = computed(() => ({
   email: { type: 'email', autocomplete: 'email', inputmode: 'email' },
@@ -34,9 +36,9 @@ defineExpose({
 
 <template>
   <div class="field">
-    <label :for="name">{{ label }}</label>
+    <label :for="id">{{ label }}</label>
     <input
-      :id="name"
+      :id="id"
       ref="input"
       :name="name"
       :class="kind"
@@ -45,11 +47,11 @@ defineExpose({
       autocorrect="off"
       spellcheck="false"
       :aria-invalid="error ? 'true' : undefined"
-      :aria-describedby="`${name}-error`"
+      :aria-describedby="`${id}-error`"
       @input="clean"
     >
     <p
-      :id="`${name}-error`"
+      :id="`${id}-error`"
       class="error"
       role="alert"
     >

@@ -34,8 +34,8 @@ const items = [
           <img
             class="logo"
             src="/logo/navbar.svg"
-            width="2655"
-            height="672"
+            width="2656"
+            height="547"
             :alt="t('home.title')"
           >
           <h1>{{ t('design.home.hello') }}</h1>
@@ -90,7 +90,7 @@ const items = [
 
 <style scoped>
 main { padding: 1.75rem 1.25rem 7rem; }
-.logo { display: block; width: auto; height: 2.5rem; margin-bottom: 1.5rem; }
+.logo { display: block; width: auto; height: 2.125rem; margin-bottom: 1.5rem; }
 h1 { font-size: 2rem; }
 .today { margin-top: 1.5rem; background: var(--rose-clair); padding: 12px 12px 0; border-bottom: 12px solid var(--rose); }
 .today > div { background: linear-gradient(var(--aube), var(--craie) 60%); padding: 1.75rem 1.25rem; }

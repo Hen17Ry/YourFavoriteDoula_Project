@@ -9,6 +9,7 @@ if (error.value) throw createError({ status: error.value.statusCode ?? 503, fata
 
 <template>
   <SpaceHome
+    home="/espace"
     :title="t('mother.hello', { name: data!.firstName })"
     :text="t('mother.text')"
   />
