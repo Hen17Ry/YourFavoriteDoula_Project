@@ -19,6 +19,17 @@ enum UserRole {
   @@map("user_role")
 }
 
+/// État d'une doula ou d'un administrateur. Vide pour une mère.
+enum StaffStatus {
+  /// Invitation envoyée, pas encore acceptée : aucune connexion possible.
+  INVITED
+  ACTIVE
+  /// Accès coupé, historique gardé.
+  DISABLED
+
+  @@map("staff_status")
+}
+
 enum Locale {
   FR
   EN
@@ -27,19 +38,21 @@ enum Locale {
 }
 
 model User {
-  id               String   @id @default(uuid(7)) @db.Uuid
+  id               String       @id @default(uuid(7)) @db.Uuid
   /// Toujours en minuscules.
-  email            String   @unique
-  firstName        String   @map("first_name")
-  role             UserRole @default(MOTHER)
-  locale           Locale   @default(FR)
+  email            String       @unique
+  firstName        String       @map("first_name")
+  role             UserRole     @default(MOTHER)
+  /// Obligatoire pour une doula et un administrateur, interdit pour une mère.
+  staffStatus      StaffStatus? @map("staff_status")
+  locale           Locale       @default(FR)
   /// Code ISO à deux lettres majuscules.
-  country          String   @db.Char(2)
+  country          String       @db.Char(2)
   /// Fuseau IANA, validé par le serveur.
   timezone         String
-  stripeCustomerId String?  @unique @map("stripe_customer_id")
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  stripeCustomerId String?      @unique @map("stripe_customer_id")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   journey             Journey?
   consents            Consent[]
@@ -55,10 +68,94 @@ model User {
   doulaDiscoveryCalls DiscoveryCall[]         @relation("CallDoula")
   doulaCohorts        Cohort[]
   doulaAppointments   Appointment[]
+  doulaEnrollments    Enrollment[]            @relation("ClientDoula")
+  doulaMessages       Message[]               @relation("MessageDoula")
+  doulaNotices        CallNotice[]
+  sharedPlans         Plan[]                  @relation("PlanDoula")
+  sharedNotes         MedicalNote[]           @relation("NoteDoula")
   twoFactor           TwoFactor?
   calendar            DoulaCalendar?
+  invitation          DoulaInvitation?
+  accountNotices      AccountNotice[]         @relation("NoticeReader")
+  aboutNotices        AccountNotice[]         @relation("NoticeDoula")
 
   @@map("users")
+}
+
+/// Lien d'invitation d'une doula : un seul à la fois, effacé dès qu'il a servi. Seule l'empreinte du jeton est gardée.
+model DoulaInvitation {
+  doulaId   String   @id @map("doula_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  doula User @relation(fields: [doulaId], references: [id], onDelete: Cascade)
+
+  @@map("doula_invitations")
+}
+
+enum AccountNoticeKind {
+  /// À une mère : sa doula a changé.
+  DOULA_CHANGED
+  /// À une doula : un groupe ou une cliente lui est confié.
+  WORK_GIVEN
+
+  @@map("account_notice_kind")
+}
+
+/// E-mails à envoyer à une personne qui a un compte. Même règle que call_notices : cette table décide, pas Redis.
+model AccountNotice {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  kind        AccountNoticeKind
+  /// Sa nouvelle doula.
+  doulaId     String?           @map("doula_id") @db.Uuid
+  expiresAt   DateTime          @map("expires_at") @db.Timestamptz(3)
+  claimedAt   DateTime?         @map("claimed_at") @db.Timestamptz(3)
+  tries       Int               @default(0)
+  sentAt      DateTime?         @map("sent_at") @db.Timestamptz(3)
+  cancelledAt DateTime?         @map("cancelled_at") @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User  @relation("NoticeReader", fields: [userId], references: [id], onDelete: Cascade)
+  doula User? @relation("NoticeDoula", fields: [doulaId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account_notices")
+}
+
+/// Journal de l'administration. La base refuse de modifier ou d'effacer une ligne. Ni nom, ni e-mail, ni donnée de
+/// santé : des identifiants, sans lien vers les comptes, pour que la ligne reste quand un compte disparaît.
+model AdminEvent {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  /// Vide : une commande lancée sur le serveur.
+  actorId  String?  @map("actor_id") @db.Uuid
+  action   String
+  targetId String?  @map("target_id") @db.Uuid
+  /// Nombres, états et dates seulement : voir server/utils/journal.ts.
+  details  Json     @default("{}") @db.JsonB
+  at       DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([at])
+  @@map("admin_events")
+}
+
+/// Réglages de l'entreprise : une seule ligne.
+model Setting {
+  id                  Int       @id @default(1)
+  /// Limites communes : une doula peut être plus stricte, jamais moins.
+  minNoticeHours      Int       @default(1) @map("min_notice_hours")
+  openDays            Int       @default(90) @map("open_days")
+  /// Vide : la durée écrite dans i18n/contenus/fr.json.
+  callRetentionDays   Int?      @map("call_retention_days")
+  /// Le juriste qui a validé cette durée. Sans lui, rien n'est effacé.
+  retentionReviewedBy String?   @map("retention_reviewed_by")
+  retentionReviewedOn DateTime? @map("retention_reviewed_on") @db.Date
+  /// Vide : l'adresse écrite dans i18n/contenus/fr.json.
+  contactEmail        String?   @map("contact_email")
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
 }
 
 /// Double authentification active. Une ligne n'existe qu'après un premier code juste.
@@ -201,6 +298,10 @@ enum CallNoticeKind {
   EXISTING
   DAY_BEFORE
   HOUR_BEFORE
+  /// À la mère : même heure, une autre doula.
+  REASSIGNED
+  /// À l'ancienne doula : cet appel n'est plus dans son agenda.
+  HANDED_OVER
 
   @@map("call_notice_kind")
 }
@@ -218,6 +319,8 @@ model CallNotice {
   callId      String         @map("call_id") @db.Uuid
   kind        CallNoticeKind
   party       CallParty
+  /// La doula qui reçoit ce message. Vide quand il est pour la mère.
+  doulaId     String?        @map("doula_id") @db.Uuid
   /// Heure de l'appel annoncée par ce message. Si l'appel bouge, le message ne part plus.
   forStart    DateTime       @map("for_start") @db.Timestamptz(3)
   sendAt      DateTime       @map("send_at") @db.Timestamptz(3)
@@ -233,7 +336,8 @@ model CallNotice {
   cancelledAt DateTime?      @map("cancelled_at") @db.Timestamptz(3)
   createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  call DiscoveryCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+  call  DiscoveryCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+  doula User?         @relation(fields: [doulaId], references: [id], onDelete: Cascade)
 
   @@index([callId])
   @@map("call_notices")
@@ -241,15 +345,17 @@ model CallNotice {
 
 /// Agenda d'une doula. Les règles sont écrites à l'heure de son fuseau, celui de son compte.
 model DoulaCalendar {
-  doulaId        String   @id @map("doula_id") @db.Uuid
+  doulaId        String    @id @map("doula_id") @db.Uuid
   /// Lien visio habituel, en https. Sans lui, aucun créneau n'est proposé.
-  meetingUrl     String?  @map("meeting_url")
-  minNoticeHours Int      @default(24) @map("min_notice_hours")
-  openDays       Int      @default(30) @map("open_days")
-  breakMinutes   Int      @default(10) @map("break_minutes")
-  maxPerDay      Int      @default(4) @map("max_per_day")
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  meetingUrl     String?   @map("meeting_url")
+  minNoticeHours Int       @default(24) @map("min_notice_hours")
+  openDays       Int       @default(30) @map("open_days")
+  breakMinutes   Int       @default(10) @map("break_minutes")
+  maxPerDay      Int       @default(4) @map("max_per_day")
+  /// Installation terminée : fuseau, horaires et lien choisis. Avant, aucun créneau n'est proposé.
+  readyAt        DateTime? @map("ready_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   doula      User                    @relation(fields: [doulaId], references: [id], onDelete: Cascade)
   hours      AvailabilityHours[]
@@ -365,6 +471,8 @@ model Cohort {
   orders      Order[]
   enrollments Enrollment[]
 
+  @@unique([id, doulaId])
+  @@index([doulaId])
   @@map("cohorts")
 }
 
@@ -502,6 +610,8 @@ model Enrollment {
   userId               String           @map("user_id") @db.Uuid
   offerId              String           @map("offer_id") @db.Uuid
   cohortId             String?          @map("cohort_id") @db.Uuid
+  /// Sa doula. Pour un groupe, toujours celle du groupe : la base la fait suivre.
+  doulaId              String           @map("doula_id") @db.Uuid
   orderId              String?          @unique @map("order_id") @db.Uuid
   /// Quantité achetée, copiée depuis l'offre. Ce n'est pas un compteur : ne jamais la décrémenter.
   includedAppointments Int              @default(0) @map("included_appointments")
@@ -514,12 +624,14 @@ model Enrollment {
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   offer        Offer         @relation(fields: [offerId], references: [id], onDelete: Restrict)
-  cohort       Cohort?       @relation(fields: [cohortId], references: [id], onDelete: Restrict)
+  cohort       Cohort?       @relation(fields: [cohortId, doulaId], references: [id, doulaId], onDelete: Restrict, onUpdate: Cascade)
+  doula        User          @relation("ClientDoula", fields: [doulaId], references: [id], onDelete: Restrict)
   order        Order?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
   appointments Appointment[]
 
   @@unique([userId, cohortId])
   @@index([cohortId])
+  @@index([doulaId])
   @@map("enrollments")
 }
 
@@ -609,9 +721,12 @@ model Appointment {
 }
 
 /// La conversation appartient à la mère : elle disparaît entièrement avec son compte.
+/// Une nouvelle doula ne lit jamais les messages échangés avec une autre sans l'accord de la mère (étape 8).
 model Message {
   id        String    @id @default(uuid(7)) @db.Uuid
   motherId  String    @map("mother_id") @db.Uuid
+  /// La doula de cet échange, même quand c'est la mère qui écrit. Ne change jamais.
+  doulaId   String    @map("doula_id") @db.Uuid
   senderId  String?   @map("sender_id") @db.Uuid
   body      String
   readAt    DateTime? @map("read_at") @db.Timestamptz(3)
@@ -619,9 +734,10 @@ model Message {
   updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   mother User  @relation("Conversation", fields: [motherId], references: [id], onDelete: Cascade)
+  doula  User  @relation("MessageDoula", fields: [doulaId], references: [id], onDelete: Restrict)
   sender User? @relation("Sender", fields: [senderId], references: [id], onDelete: SetNull)
 
-  @@index([motherId, createdAt])
+  @@index([motherId, doulaId, createdAt])
   @@map("messages")
 }
 
@@ -709,15 +825,17 @@ enum PlanType {
 
 /// Reste accessible à la mère après la fin de son accès au programme.
 model Plan {
-  id              String   @id @default(uuid(7)) @db.Uuid
-  userId          String   @map("user_id") @db.Uuid
-  type            PlanType
-  content         Json     @db.JsonB
-  sharedWithDoula Boolean  @default(false) @map("shared_with_doula")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String   @id @default(uuid(7)) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  type              PlanType
+  content           Json     @db.JsonB
+  /// La doula avec qui elle le partage. Vide : personne d'autre qu'elle.
+  sharedWithDoulaId String?  @map("shared_with_doula_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sharedWithDoula User? @relation("PlanDoula", fields: [sharedWithDoulaId], references: [id], onDelete: SetNull)
 
   @@unique([userId, type])
   @@map("plans")
@@ -732,17 +850,19 @@ enum MedicalNoteKind {
 
 /// Reste accessible à la mère après la fin de son accès au programme.
 model MedicalNote {
-  id              String          @id @default(uuid(7)) @db.Uuid
-  userId          String          @map("user_id") @db.Uuid
-  kind            MedicalNoteKind
-  body            String
-  visitAt         DateTime?       @map("visit_at") @db.Timestamptz(3)
-  isDone          Boolean         @default(false) @map("is_done")
-  sharedWithDoula Boolean         @default(false) @map("shared_with_doula")
-  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                String          @id @default(uuid(7)) @db.Uuid
+  userId            String          @map("user_id") @db.Uuid
+  kind              MedicalNoteKind
+  body              String
+  visitAt           DateTime?       @map("visit_at") @db.Timestamptz(3)
+  isDone            Boolean         @default(false) @map("is_done")
+  /// La doula avec qui elle la partage. Vide : personne d'autre qu'elle.
+  sharedWithDoulaId String?         @map("shared_with_doula_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sharedWithDoula User? @relation("NoteDoula", fields: [sharedWithDoulaId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@map("medical_notes")

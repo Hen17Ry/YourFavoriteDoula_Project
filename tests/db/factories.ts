@@ -26,6 +26,7 @@ export const createUser = (role: 'MOTHER' | 'DOULA' | 'ADMIN' = 'MOTHER') =>
       email: `${randomUUID()}@example.com`,
       firstName: 'Test',
       role,
+      staffStatus: role === 'MOTHER' ? null : 'ACTIVE',
       country: 'FR',
       timezone: 'Europe/Paris',
     },
@@ -62,7 +63,7 @@ export async function createEnrollment(includedAppointments = 5) {
   const doula = await createUser('DOULA')
   const offer = await createOffer()
   const enrollment = await db.enrollment.create({
-    data: { userId: mother.id, offerId: offer.id, includedAppointments, startsAt: at(0), endsAt: at(9000) },
+    data: { userId: mother.id, offerId: offer.id, doulaId: doula.id, includedAppointments, startsAt: at(0), endsAt: at(9000) },
   })
   return { mother, doula, offer, enrollment }
 }
@@ -79,7 +80,7 @@ export async function createCallDoula(settings: { maxPerDay?: number, breakMinut
   const doula = await createUser('DOULA')
   await db.doulaCalendar.create({
     data: {
-      doulaId: doula.id, meetingUrl: 'https://visio.example.com/appel', maxPerDay: 20, ...settings,
+      doulaId: doula.id, meetingUrl: 'https://visio.example.com/appel', readyAt: new Date(), maxPerDay: 20, ...settings,
       hours: { create: [1, 2, 3, 4, 5, 6, 7].map(weekday => ({ weekday, startMinute: 9 * 60, endMinute: 12 * 60 })) },
     },
   })

@@ -15,6 +15,10 @@ export const PUBLIC_API = [
   'POST /api/calls/open',
   'POST /api/calls/move',
   'POST /api/calls/cancel',
+  // Protégée par le jeton de l'invitation, valable une seule fois
+  'POST /api/invitations/accept',
+  // Adresse de contact et durée de conservation, écrites sur les pages publiques
+  'GET /api/site',
 ]
 
 /** Ouvertes à une connexion arrêtée à la double authentification. */

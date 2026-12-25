@@ -11,7 +11,7 @@ import { logSecurity } from '../../../utils/security-log'
 const schema = z.strictObject({ id: z.uuid(), note: z.string().trim().max(CALL_NOTE_MAX).regex(/^[^\p{C}<>]*$/u) })
 
 export default defineEventHandler(async (event) => {
-  const { userId } = await requireRole(event, 'DOULA', 'ADMIN')
+  const { userId } = await requireRole(event, 'DOULA')
   const { id, note } = await readInput(event, schema)
   const db = usePrisma()
   const call = await requireOwned(event, doulaId => db.discoveryCall.findFirst({ where: { id, doulaId }, select: { id: true, doulaId: true } }))

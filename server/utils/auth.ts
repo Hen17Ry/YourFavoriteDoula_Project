@@ -59,19 +59,22 @@ export async function orUnavailable<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Une doula invitée ou désactivée n'entre pas. Partout, elle reçoit la même réponse qu'un compte qui n'existe pas. */
+export const canEnter = ({ staffStatus }: { staffStatus: string | null }) => staffStatus === null || staffStatus === 'ACTIVE'
+
 async function readAuth(event: H3Event): Promise<Auth | null> {
   const token = readToken(event, SESSION_COOKIE)
   if (!token) return null
   const session = await readSession(useRedis(), token)
   if (!session) return null
 
-  // La base décide : compte supprimé, rôle changé ou double authentification retirée coupent l'accès aussitôt.
+  // La base décide : compte supprimé ou désactivé, rôle changé ou double authentification retirée coupent l'accès aussitôt.
   const user = await usePrisma().user.findUnique({
     where: { id: session.userId },
-    select: { role: true, firstName: true, email: true, twoFactor: { select: { userId: true } } },
+    select: { role: true, staffStatus: true, firstName: true, email: true, twoFactor: { select: { userId: true } } },
   })
   const missingFactor = user?.role !== 'MOTHER' && session.stage === 'full' && !user?.twoFactor
-  if (!user || user.role !== session.role || missingFactor) {
+  if (!user || !canEnter(user) || user.role !== session.role || missingFactor) {
     await closeSession(useRedis(), token)
     return null
   }
@@ -137,10 +140,10 @@ export async function requireOwned<T>(event: H3Event, find: (userId: string) => 
   return row
 }
 
-/** Ouvre une session et renvoie la page suivante. Null si le compte n'existe plus. */
-export async function openSession(event: H3Event, userId: string, method: 'link' | 'code', returnTo?: string): Promise<string | null> {
-  const user = await usePrisma().user.findUnique({ where: { id: userId }, select: { role: true, twoFactor: { select: { userId: true } } } })
-  if (!user) return null
+/** Ouvre une session et renvoie la page suivante. Null si le compte n'existe plus, ou n'a plus d'accès. */
+export async function openSession(event: H3Event, userId: string, method: 'link' | 'code' | 'invitation', returnTo?: string): Promise<string | null> {
+  const user = await usePrisma().user.findUnique({ where: { id: userId }, select: { role: true, staffStatus: true, twoFactor: { select: { userId: true } } } })
+  if (!user || !canEnter(user)) return null
   // Obligatoire pour la doula et l'admin, facultative pour une mère.
   const stage = user.twoFactor ? 'verify' : user.role === 'MOTHER' ? 'full' : 'setup'
   await writeSession(event, { userId, role: user.role, stage })

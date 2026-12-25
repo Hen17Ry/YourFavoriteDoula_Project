@@ -9,14 +9,14 @@ import { usePrisma } from '../../utils/prisma'
 import { useRedis } from '../../utils/redis'
 import { logSecurity } from '../../utils/security-log'
 
-const schema = z.strictObject({ token: tokenSchema, startsAt: z.iso.datetime({ precision: 3 }) })
+const schema = z.strictObject({ token: tokenSchema, startsAt: z.iso.datetime({ precision: 3 }), doulaId: z.uuid() })
 
 export default defineEventHandler(async (event) => {
-  const { token, startsAt } = await readInput(event, schema)
+  const { token, startsAt, doulaId } = await readInput(event, schema)
   return orUnavailable(async () => {
     const call = await requireCallLink(event, token)
     await enforceSubjectLimit(event, 'callMoves', call.id)
-    const { status } = await moveCall(usePrisma(), useRedis(), call, new Date(startsAt))
+    const { status } = await moveCall(usePrisma(), useRedis(), call, new Date(startsAt), new Date(), doulaId)
     if (status !== 'moved') throw createError({ statusCode: 409, statusMessage: 'Conflict', data: { code: status === 'taken' ? 'taken' : 'expired' } })
     wakeWorker(event)
     logSecurity('call_moved', { ip: getIpMark(event) })

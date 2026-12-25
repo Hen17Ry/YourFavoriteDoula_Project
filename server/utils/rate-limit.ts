@@ -35,6 +35,9 @@ export const LIMITS = {
   callSlotsByIp: { free: 240, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   /** Lien personnel d'un appel : liens essayés par une adresse IP, puis déplacements d'un même appel. */
   callLinkByIp: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Invitations essayées par une adresse IP, et envoyées par un administrateur. */
+  invitationByIp: { free: 20, wait: MINUTE, max: HOUR, window: HOUR },
+  inviteByUser: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
   callMoves: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },
 } satisfies Record<string, Limit>
 

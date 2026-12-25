@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
     const call = await requireCallLink(event, token)
     const { startsAt, endsAt, timezone, channel, status } = call
     const canChange = isUpcoming(call)
-    return { startsAt, endsAt, timezone, channel, cancelled: status === 'CANCELLED', canChange, slots: canChange ? await getMoveSlots(usePrisma(), useRedis(), call) : [] }
+    const { firstName: doula } = await usePrisma().user.findUniqueOrThrow({ where: { id: call.doulaId }, select: { firstName: true } })
+    const move = canChange ? await getMoveSlots(usePrisma(), useRedis(), call) : { doulas: [], slots: [], other: false }
+    return { startsAt, endsAt, timezone, channel, doula, cancelled: status === 'CANCELLED', canChange, move }
   })
 })

@@ -3,7 +3,7 @@ import { listConflicts, listPastCalls, listUpcomingCalls } from '../../../utils/
 import { usePrisma } from '../../../utils/prisma'
 
 export default defineEventHandler(async (event) => {
-  const { userId } = await requireRole(event, 'DOULA', 'ADMIN')
+  const { userId } = await requireRole(event, 'DOULA')
   return orUnavailable(async () => {
     const db = usePrisma()
     const { timezone, calendar } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true, calendar: { select: { meetingUrl: true } } } })

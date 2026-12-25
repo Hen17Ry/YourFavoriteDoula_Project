@@ -6,7 +6,7 @@ declare module '#app' {
      * Qui peut ouvrir la page. Obligatoire : sans cette ligne, la page répond 404.
      * `guest` : page de connexion, qui renvoie à l'accueil une personne déjà connectée.
      */
-    access?: 'public' | 'guest' | 'setup' | 'verify' | 'mother' | 'doula'
+    access?: 'public' | 'guest' | 'setup' | 'verify' | 'mother' | 'doula' | 'admin'
   }
 }
 
@@ -33,5 +33,5 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (stage !== 'full') return access === stage ? undefined : navigateTo(getNextPath(stage, role, to.path))
   if (access === 'setup' || access === 'verify') return navigateTo(getHomePath(role))
   // Le même refus que pour une page qui n'existe pas.
-  if ((access === 'mother') !== (role === 'MOTHER')) throw createError({ status: 404, statusText: 'Not Found', fatal: true })
+  if (access !== role.toLowerCase()) throw createError({ status: 404, statusText: 'Not Found', fatal: true })
 })

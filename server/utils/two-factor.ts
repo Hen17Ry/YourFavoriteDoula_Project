@@ -102,7 +102,7 @@ export async function disableTwoFactor(db: PrismaClient, userId: string): Promis
   await db.twoFactor.deleteMany({ where: { userId, user: { role: 'MOTHER' } } })
 }
 
-/** Téléphone perdu. Appelée seulement par « pnpm mfa:reset », jamais par une route web. */
+/** Téléphone perdu. Appelée seulement par « pnpm mfa:reset ». Pour une doula, voir aussi resetDoulaFactor() dans doulas.ts. */
 export async function resetTwoFactor(db: PrismaClient, redis: Redis, userId: string): Promise<boolean> {
   // Avant : si Redis est arrêté, rien ne change. Après : une session ouverte entre-temps est coupée aussi.
   await closeAllSessions(redis, userId)

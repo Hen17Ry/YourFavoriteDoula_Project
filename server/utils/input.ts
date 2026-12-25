@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { createError, getRequestHeader, readBody } from 'h3'
+import { createError, getQuery, getRequestHeader, readBody } from 'h3'
 import { z } from 'zod'
 
 export const emailSchema = z.string().max(254).trim().toLowerCase().pipe(z.email())
@@ -16,3 +16,11 @@ export async function readInput<T extends z.ZodType>(event: H3Event, schema: T):
   if (!result?.success) throw createError({ statusCode: 400, statusMessage: 'Bad Request', data: { code: 'invalid' } })
   return result.data
 }
+
+/** Lit l'adresse d'une requête avec un schéma strict. Un identifiant mal écrit répond comme une donnée qui n'existe pas. */
+export function readQuery<T extends z.ZodType>(event: H3Event, schema: T): z.output<T> {
+  const result = schema.safeParse(getQuery(event))
+  if (!result.success) throw createError({ statusCode: 404, statusMessage: 'Not Found' })
+  return result.data
+}
+export const idSchema = z.strictObject({ id: z.uuid() })

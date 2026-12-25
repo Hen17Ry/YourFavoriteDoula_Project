@@ -44,8 +44,8 @@ describe('comptes', () => {
     const plan = await db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })
     const note = await db.medicalNote.create({ data: { userId, kind: 'QUESTION', body: 'Test' } })
 
-    expect(plan.sharedWithDoula).toBe(false)
-    expect(note.sharedWithDoula).toBe(false)
+    expect(plan.sharedWithDoulaId).toBeNull()
+    expect(note.sharedWithDoulaId).toBeNull()
     await expect(db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })).rejects.toMatchObject(uniqueError)
   })
 })
@@ -118,7 +118,7 @@ describe('vente', () => {
     const cohort = await createCohort()
     const order = await createOrder(userId)
     const data = {
-      userId, offerId: cohort.offerId, cohortId: cohort.id, orderId: order.id, startsAt: at(0), endsAt: at(1),
+      userId, offerId: cohort.offerId, cohortId: cohort.id, doulaId: cohort.doulaId, orderId: order.id, startsAt: at(0), endsAt: at(1),
     }
     await db.enrollment.create({ data })
 

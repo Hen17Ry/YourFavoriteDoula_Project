@@ -1,6 +1,7 @@
 import { Queue, Worker } from 'bullmq'
 import { Redis } from 'ioredis'
 import type { PrismaClient } from '../prisma/generated/client'
+import { deliverAccountNotice, findDueAccountNotices } from '../server/utils/account-notices'
 import { deliverNotice, findDueNotices } from '../server/utils/call-notices'
 import { CALL_QUEUE } from '../server/utils/call-queue'
 import type { Mail } from '../server/utils/mail'
@@ -37,12 +38,17 @@ export async function startMailer({ db, redisUrl, siteUrl, send, everyMs = 60_00
         attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true,
       })
     }
-    return notices.length
+    const letters = await findDueAccountNotices(db, now)
+    for (const { id } of letters) {
+      await queue.add('letter', { id }, { jobId: `letter-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true })
+    }
+    return notices.length + letters.length
   }
 
   const worker = new Worker<{ id: string }>(CALL_QUEUE, async (job) => {
     try {
       if (job.name === 'send') await deliverNotice(db, job.data.id, send, siteUrl)
+      else if (job.name === 'letter') await deliverAccountNotice(db, job.data.id, send, siteUrl)
       else await sweep()
     }
     catch {

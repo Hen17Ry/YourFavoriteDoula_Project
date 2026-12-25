@@ -1,6 +1,7 @@
 import type { ExceptionKind, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { CALL_MINUTES } from '../../shared/utils/calls'
 import { addDays, fromLocal, getLocalDay, getWeekday } from '../../shared/utils/zones'
+import { readSettings } from './settings'
 
 type Db = PrismaClient | Prisma.TransactionClient
 const MINUTE = 60_000
@@ -86,9 +87,13 @@ export async function readAgenda(db: Db, doulaId: string, now: Date, ignoreCallI
     where: { doulaId },
     include: { doula: { select: { timezone: true } }, hours: true, exceptions: { where: { lastDay: { gte: new Date(now.getTime() - 2 * DAY) } } } },
   })
-  const { doula, hours, exceptions, minNoticeHours, openDays, breakMinutes, maxPerDay } = calendar
-  // Un jour de marge de chaque côté : le nombre d'appels se compte par journée entière
-  const near = { endsAt: { gt: new Date(now.getTime() - DAY) }, startsAt: { lt: new Date(now.getTime() + (openDays + 2) * DAY) } }
+  const { doula, hours, exceptions, breakMinutes, maxPerDay } = calendar
+  // Les limites de l'entreprise s'ajoutent aux siennes : la plus stricte gagne
+  const company = await readSettings(db)
+  const minNoticeHours = Math.max(calendar.minNoticeHours, company.minNoticeHours)
+  const openDays = Math.min(calendar.openDays, company.openDays)
+  // Une marge de chaque côté : les appels se comptent par journée entière, et par semaine entière
+  const near = { endsAt: { gt: new Date(now.getTime() - 8 * DAY) }, startsAt: { lt: new Date(now.getTime() + (openDays + 2) * DAY) } }
   const select = { startsAt: true, endsAt: true }
   const calls = await db.discoveryCall.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, id: { not: ignoreCallId }, ...near }, select })
   const appointments = await db.appointment.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, ...near }, select })
@@ -99,6 +104,30 @@ export async function readAgenda(db: Db, doulaId: string, now: Date, ignoreCallI
     exceptions: exceptions.map(e => ({ ...e, firstDay: toDay(e.firstDay), lastDay: toDay(e.lastDay) })),
     busy: [...calls.map(call => ({ ...call, isCall: true })), ...[...appointments, ...sessions].map(item => ({ ...item, isCall: false }))],
   }
+}
+
+/** Lundi de la semaine d'un moment, à l'heure de ce fuseau. */
+export function getWeek(time: number, zone: string): string {
+  const day = getLocalDay(time, zone)
+  return addDays(day, 1 - getWeekday(day))
+}
+
+export interface TimeRange { startsAt: Date, endsAt: Date }
+
+/**
+ * Rang de la première de ces heures où la doula est déjà occupée, ou -1. Sans limite de date : un groupe se
+ * prépare des mois à l'avance. La base refait ce contrôle à l'écriture. `ignoreCohortId` : le groupe qu'on modifie.
+ */
+export async function findBusyRange(db: Db, doulaId: string, ranges: TimeRange[], ignoreCohortId?: string): Promise<number> {
+  if (!ranges.length) return -1
+  const OR = ranges.map(({ startsAt, endsAt }) => ({ startsAt: { lt: endsAt }, endsAt: { gt: startsAt } }))
+  const select = { startsAt: true, endsAt: true }
+  const busy = [
+    ...await db.discoveryCall.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, OR }, select }),
+    ...await db.appointment.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, OR }, select }),
+    ...await db.cohortSession.findMany({ where: { cohort: { doulaId, id: { not: ignoreCohortId } }, OR }, select }),
+  ]
+  return ranges.findIndex(range => busy.some(item => item.startsAt < range.endsAt && item.endsAt > range.startsAt))
 }
 
 interface SlotOptions { minutes?: number, ignoreCallId?: string, extraBusy?: Agenda['busy'] }

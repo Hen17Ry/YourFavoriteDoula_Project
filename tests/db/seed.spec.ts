@@ -6,7 +6,7 @@ afterAll(disconnect)
 
 const readSeed = async () => ({
   users: await db.user.findMany({
-    where: { email: { in: ['doula@example.com', 'claire@example.com', 'ines@example.com', 'julie@example.com'] } },
+    where: { email: { in: ['admin', 'doula', 'maelle', 'noor', 'claire', 'ines', 'julie', 'camille', 'lina'].map(name => `${name}@example.com`) } },
     include: { journey: true, enrollments: true, doulaCohorts: { include: { sessions: true } } },
     orderBy: { email: 'asc' },
   }),
@@ -29,7 +29,9 @@ describe('seedDatabase', () => {
     await seedDatabase(db, new Date(Date.now() + 60_000))
     expect(await readSeed()).toEqual(first)
 
-    expect(first.users).toHaveLength(4)
+    expect(first.users).toHaveLength(9)
+    expect(first.users.filter(({ role }) => role === 'ADMIN')).toHaveLength(1)
+    expect(new Set(first.users.filter(({ role }) => role === 'DOULA').map(({ timezone }) => timezone)).size).toBe(3)
     expect(first.offers.map(offer => offer.priceCents)).toEqual([49000, 14900])
     expect(first.users.flatMap(user => user.doulaCohorts).map(cohort => cohort.capacity)).toEqual([12])
     expect(first.modules).toHaveLength(6)

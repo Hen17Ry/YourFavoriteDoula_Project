@@ -4,14 +4,16 @@ export type SecurityEvent
     | 'two_factor_disabled' | 'recovery_code_used' | 'identity_confirmed' | 'identity_failed'
     | 'email_change_requested' | 'email_changed' | 'session_closed' | 'data_exported' | 'account_deleted'
     | 'limit_reached' | 'email_failed' | 'logout' | 'logout_all' | 'access_denied' | 'origin_refused'
-    | 'call_booked' | 'call_moved' | 'call_cancelled' | 'call_trap' | 'call_cap_reached' | 'call_mail_failed' | 'calls_purged'
+    | 'doula_invited' | 'invitation_cancelled' | 'invitation_accepted' | 'invitation_failed' | 'doula_disabled' | 'settings_changed'
+    | 'admin_created' | 'admin_disabled'
+    | 'call_booked' | 'call_moved' | 'call_cancelled' | 'call_reassigned' | 'call_trap' | 'call_cap_reached' | 'call_mail_failed' | 'calls_purged'
 
 interface Details {
   /** Identifiant interne, jamais l'e-mail. */
   userId?: string
   /** Empreinte raccourcie : relie deux événements, sans donner l'adresse. */
   ip?: string
-  method?: 'link' | 'code' | 'totp' | 'recovery_code'
+  method?: 'link' | 'code' | 'invitation' | 'totp' | 'recovery_code'
   reason?: string
   path?: string
   count?: number

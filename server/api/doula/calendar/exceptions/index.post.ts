@@ -6,7 +6,7 @@ import { readInput } from '../../../../utils/input'
 import { usePrisma } from '../../../../utils/prisma'
 
 export default defineEventHandler(async (event) => {
-  const { userId } = await requireRole(event, 'DOULA', 'ADMIN')
+  const { userId } = await requireRole(event, 'DOULA')
   const exception = await readInput(event, exceptionSchema)
   return orUnavailable(async () => {
     await enforceLimit(event, 'writeByUser', userId)

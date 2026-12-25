@@ -275,6 +275,10 @@
       "recoveryCodeUsed": {
         "subject": "Un code de secours a servi",
         "text": "Un de tes codes de secours vient d’être utilisé sur ton compte. Il ne marchera plus."
+      },
+      "twoFactorReset": {
+        "subject": "Ta double authentification a été réinitialisée",
+        "text": "Un administrateur a retiré l’ancienne double authentification de ton compte. Tous tes appareils ont été déconnectés. À ta prochaine connexion, tu en activeras une nouvelle."
       }
     },
     "call": {
@@ -284,7 +288,8 @@
         "CANCELLED": "Appel annulé : {when}",
         "EXISTING": "Ton appel : {when}",
         "DAY_BEFORE": "Rappel, ton appel : {when}",
-        "HOUR_BEFORE": "Rappel, ton appel est à {time}"
+        "HOUR_BEFORE": "Rappel, ton appel est à {time}",
+        "REASSIGNED": "Ton appel est maintenu : {when}"
       },
       "text": {
         "BOOKED": "Ton appel de 20 minutes est réservé : {when}.",
@@ -292,19 +297,21 @@
         "CANCELLED": "Ton appel prévu {when} est annulé.",
         "EXISTING": "Tu as déjà un appel prévu : {when}. On garde celui-ci, et l’heure que tu viens de choisir n’est pas réservée. Pour en changer, utilise le lien plus bas.",
         "DAY_BEFORE": "On se parle bientôt : {when}.",
-        "HOUR_BEFORE": "On se parle aujourd’hui, à {time}."
+        "HOUR_BEFORE": "On se parle aujourd’hui, à {time}.",
+        "REASSIGNED": "Ton appel garde la même heure : {when}. Un seul changement : c’est maintenant {doula} qui sera avec toi."
       },
       "zone": "C’est l’heure de {city}.",
-      "phone": "La doula t’appelle au {phone}.",
+      "phone": "{doula} t’appelle au {phone}.",
       "video": "À l’heure dite, ouvre ce lien :",
       "join": "Ouvrir la visio",
       "manage": "Un empêchement ? Tu peux changer d’heure ou annuler :",
       "manageButton": "Changer ou annuler",
       "secret": "Ce lien est personnel. Ne le donne à personne.",
       "notYou": "Tu n’as rien demandé ? Annule avec ce lien, ou oublie ce message.",
-      "note": "Un mot de la doula :",
+      "note": "Un mot de {doula} :",
       "removeEvent": "Si tu l’avais ajouté à ton calendrier, pense à le retirer. Tu peux choisir une autre heure quand tu veux :",
-      "again": "Choisir une autre heure"
+      "again": "Choisir une autre heure",
+      "with": "Tu parleras avec {doula}, ta doula pour cet appel."
     },
     "callDoula": {
       "subject": {
@@ -312,14 +319,16 @@
         "MOVED": "Appel déplacé : {when}",
         "CANCELLED": "Appel annulé : {when}",
         "DAY_BEFORE": "Rappel, appel : {when}",
-        "HOUR_BEFORE": "Rappel, appel à {time}"
+        "HOUR_BEFORE": "Rappel, appel à {time}",
+        "HANDED_OVER": "Cet appel n’est plus dans ton agenda : {when}"
       },
       "text": {
         "BOOKED": "{name} a réservé un appel : {when}, heure de {city}.",
         "MOVED": "{name} a déplacé son appel. C’est maintenant : {when}, heure de {city}.",
         "CANCELLED": "{name} a annulé son appel prévu {when}, heure de {city}. L’heure est de nouveau libre.",
         "DAY_BEFORE": "Tu as un appel avec {name} : {when}, heure de {city}.",
-        "HOUR_BEFORE": "Tu as un appel avec {name} aujourd’hui, à {time}, heure de {city}."
+        "HOUR_BEFORE": "Tu as un appel avec {name} aujourd’hui, à {time}, heure de {city}.",
+        "HANDED_OVER": "L’appel avec {name}, prévu {when}, heure de {city}, est maintenant avec une autre doula. Tu n’as rien à faire."
       },
       "video": "C’est un appel en visio, sur ton lien habituel.",
       "phone": "C’est un appel par téléphone. Son numéro est dans ton espace.",
@@ -337,6 +346,33 @@
     "callFreed": {
       "subject": "Appel annulé : {when}",
       "text": "Une personne a supprimé son compte. Son appel prévu {when}, heure de {city}, disparaît avec lui. L’heure est de nouveau libre."
+    },
+    "invitation": {
+      "subject": "Ton invitation sur YourFavoriteDoula",
+      "text": "Tu es invitée à rejoindre l’équipe de YourFavoriteDoula. Ouvre ce lien pour créer ton accès.",
+      "button": "Créer mon accès",
+      "steps": "Tu protégeras ton accès avec une application de codes. Ensuite, tu choisiras ton fuseau, tes horaires et ton lien visio. Compte environ dix minutes.",
+      "expires": "Le lien marche une seule fois, pendant 48 heures.",
+      "secret": "Ce lien est personnel. Ne le donne à personne.",
+      "ignore": "Tu n’attendais pas cette invitation ? Tu peux oublier ce message."
+    },
+    "doulaChanged": {
+      "subject": "Un changement dans ton accompagnement",
+      "text": "À partir d’aujourd’hui, c’est {doula} qui t’accompagne. Elle prend la suite de ta doula, et elle a hâte de faire ta connaissance.",
+      "same": "Tes séances et tes rendez-vous gardent les mêmes dates et les mêmes heures.",
+      "messages": "Tes échanges passés restent privés : ta nouvelle doula ne peut pas les lire sans ton accord.",
+      "nothing": "Tu n’as rien à faire. Si ce changement te pose question, réponds à ce message."
+    },
+    "workGiven": {
+      "subject": "Du nouveau dans ton espace",
+      "text": "Un groupe ou une cliente vient de t’être confié. Les dates déjà prévues ne changent pas. Tout est dans ton espace.",
+      "button": "Voir mes clientes"
+    },
+    "accessEnded": {
+      "subject": "Ton accès est fermé",
+      "text": "Ton accès à YourFavoriteDoula vient d’être fermé. Tes appareils sont déconnectés, et plus aucun appel ne peut être réservé avec toi.",
+      "kept": "Tes appels passés restent enregistrés. Les personnes que tu suivais sont prévenues par nos soins.",
+      "question": "Une question ? Réponds à ce message."
     }
   },
   "space": {

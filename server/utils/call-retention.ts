@@ -13,8 +13,8 @@ export const getRetentionDays = (value: unknown): number | null =>
   typeof value === 'number' && Number.isInteger(value) && value >= 30 && value <= 3650 ? value : null
 
 /**
- * Durée appliquée par la suppression automatique : la même que celle de la page Confidentialité, dans
- * i18n/contenus/fr.json. Null, donc rien n'est effacé, tant qu'un juriste ne l'a pas validée.
+ * Durée écrite dans i18n/contenus/fr.json. Elle sert tant que l'administrateur n'en a pas choisi une autre : voir
+ * getActiveRetention() dans settings.ts. Null, donc rien n'est effacé, tant qu'un juriste ne l'a pas validée.
  */
 export const getApprovedRetention = (entry: ContentEntry = contents.callRetentionDays, now = new Date()): number | null =>
   getContentStatus(entry, now) === 'ready' ? getRetentionDays(entry.value) : null

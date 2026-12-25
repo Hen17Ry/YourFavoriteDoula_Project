@@ -3,6 +3,6 @@ import { readCalendar } from '../../../utils/calendar'
 import { usePrisma } from '../../../utils/prisma'
 
 export default defineEventHandler(async (event) => {
-  const { userId } = await requireRole(event, 'DOULA', 'ADMIN')
+  const { userId } = await requireRole(event, 'DOULA')
   return orUnavailable(() => readCalendar(usePrisma(), userId))
 })

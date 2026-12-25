@@ -1,6 +1,6 @@
 import { CONSENT_VERSIONS } from '../shared/utils/consents'
 import { getAccessEnd } from '../server/utils/enrollments'
-import type { PrismaClient } from './generated/client'
+import type { PrismaClient, UserRole } from './generated/client'
 
 const TO_VALIDATE = 'À VALIDER'
 const DAY = 24 * 60 * 60 * 1000
@@ -41,27 +41,37 @@ const MODULES = [
 export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<void> {
   const inDays = (days: number) => new Date(now.getTime() + days * DAY)
 
-  const createUser = (email: string, firstName: string, role: 'MOTHER' | 'DOULA') =>
+  const createUser = (email: string, firstName: string, role: UserRole = 'MOTHER', country = 'FR', timezone = 'Europe/Paris') =>
     db.user.upsert({
       where: { email },
       update: {},
-      create: { email, firstName, role, country: 'FR', timezone: 'Europe/Paris' },
+      create: { email, firstName, role, staffStatus: role === 'MOTHER' ? null : 'ACTIVE', country, timezone },
     })
-
-  const doula = await createUser('doula@example.com', 'Awa', 'DOULA')
-  // Du lundi au vendredi, 9 h à 12 h et 14 h à 17 h, à l'heure de Paris. Le lien visio est fictif.
-  await db.doulaCalendar.upsert({
-    where: { doulaId: doula.id },
+  // Du lundi au vendredi, 9 h à 12 h et 14 h à 17 h, à l'heure de chacune. Les liens visio sont fictifs.
+  const openCalendar = (doulaId: string, room: string) => db.doulaCalendar.upsert({
+    where: { doulaId },
     update: {},
     create: {
-      doulaId: doula.id,
-      meetingUrl: 'https://visio.example.com/appel',
+      doulaId,
+      meetingUrl: `https://visio.example.com/${room}`,
+      readyAt: now,
       hours: { create: [1, 2, 3, 4, 5].flatMap(weekday => [{ weekday, startMinute: 540, endMinute: 720 }, { weekday, startMinute: 840, endMinute: 1020 }]) },
     },
   })
-  const claire = await createUser('claire@example.com', 'Claire', 'MOTHER')
-  const ines = await createUser('ines@example.com', 'Inès', 'MOTHER')
-  const julie = await createUser('julie@example.com', 'Julie', 'MOTHER')
+
+  // En production, le premier administrateur se crée avec « pnpm admin:create », jamais ici.
+  await createUser('admin@example.com', 'Sofia', 'ADMIN', 'CH', 'Europe/Zurich')
+  const doula = await createUser('doula@example.com', 'Awa', 'DOULA')
+  const maelle = await createUser('maelle@example.com', 'Maëlle', 'DOULA', 'CA', 'America/Toronto')
+  const noor = await createUser('noor@example.com', 'Noor', 'DOULA', 'RE', 'Indian/Reunion')
+  await openCalendar(doula.id, 'appel')
+  await openCalendar(maelle.id, 'maelle')
+  await openCalendar(noor.id, 'noor')
+  const claire = await createUser('claire@example.com', 'Claire')
+  const ines = await createUser('ines@example.com', 'Inès')
+  const julie = await createUser('julie@example.com', 'Julie')
+  const camille = await createUser('camille@example.com', 'Camille', 'MOTHER', 'CA', 'America/Toronto')
+  const lina = await createUser('lina@example.com', 'Lina', 'MOTHER', 'RE', 'Indian/Reunion')
 
   const journeys = [
     { userId: claire.id, dueDate: inDays(60) }, // enceinte
@@ -157,6 +167,7 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
       create: {
         id: seedId(10 + index),
         userId: user.id,
+        doulaId: cohort.doulaId,
         offerId: groupOffer.id,
         cohortId: cohort.id,
         startsAt: now,
@@ -168,20 +179,24 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
       },
     })
   }
-  await db.enrollment.upsert({
-    where: { id: seedId(20) },
-    update: {},
-    create: {
-      id: seedId(20),
-      userId: ines.id,
-      offerId: individualOffer.id,
-      includedAppointments: individualOffer.includedAppointments,
-      startsAt: now,
-      endsAt: getAccessEnd({
-        accessMonths: individualOffer.accessMonths,
-        purchasedAt: now,
-        cohortEndsAt: null,
-      }),
-    },
-  })
+  const alone = [{ user: ines, doulaId: doula.id }, { user: camille, doulaId: maelle.id }, { user: lina, doulaId: noor.id }]
+  for (const [index, { user, doulaId }] of alone.entries()) {
+    await db.enrollment.upsert({
+      where: { id: seedId(20 + index) },
+      update: {},
+      create: {
+        id: seedId(20 + index),
+        userId: user.id,
+        doulaId,
+        offerId: individualOffer.id,
+        includedAppointments: individualOffer.includedAppointments,
+        startsAt: now,
+        endsAt: getAccessEnd({
+          accessMonths: individualOffer.accessMonths,
+          purchasedAt: now,
+          cohortEndsAt: null,
+        }),
+      },
+    })
+  }
 }

@@ -1,8 +1,9 @@
 import 'dotenv/config'
-import { getApprovedRetention, purgeCalls } from '../server/utils/call-retention'
+import { purgeCalls } from '../server/utils/call-retention'
 import { getEnv } from '../server/utils/env'
 import { sendMail } from '../server/utils/mail'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
+import { getActiveRetention, readSettings } from '../server/utils/settings'
 import { describeUncaught } from '../server/utils/uncaught'
 import { startMailer } from './mailer'
 
@@ -31,13 +32,23 @@ const { REDIS_URL, APP_URL } = readEnv()
 const db = usePrisma()
 const mailer = await startMailer({ db, redisUrl: REDIS_URL, siteUrl: APP_URL, send: sendMail })
 
-const retention = getApprovedRetention()
-const purge = () => purgeCalls(db, retention).catch(error => console.error(describeUncaught('worker', error)))
+// Relue à chaque passage : une durée changée ou retirée dans les réglages compte dès le suivant
+let known: number | null | undefined
+async function purge(): Promise<void> {
+  try {
+    const retention = getActiveRetention(await readSettings(db))
+    if (retention !== known) say(retention ? `suppression automatique des appels de plus de ${retention} jours` : 'suppression automatique désactivée : durée pas encore validée par un juriste')
+    known = retention
+    await purgeCalls(db, retention)
+  }
+  catch (error) {
+    console.error(describeUncaught('worker', error))
+  }
+}
 const timer = setInterval(purge, 6 * HOUR)
 void purge()
 
 say('prêt')
-say(retention ? `suppression automatique des appels de plus de ${retention} jours` : 'suppression automatique désactivée : durée pas encore validée par un juriste')
 
 let stopping = false
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

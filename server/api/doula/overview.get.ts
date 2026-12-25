@@ -4,7 +4,7 @@ import { usePrisma } from '../../utils/prisma'
 
 /** Accueil de la doula : ses prochains appels, et ce qui manque pour en recevoir. */
 export default defineEventHandler(async (event) => {
-  const { userId, firstName } = await requireRole(event, 'DOULA', 'ADMIN')
+  const { userId, firstName } = await requireRole(event, 'DOULA')
   return orUnavailable(async () => {
     const db = usePrisma()
     const calls = await listUpcomingCalls(db, userId, new Date(), 4)

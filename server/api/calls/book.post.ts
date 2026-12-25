@@ -3,7 +3,7 @@ import { createError } from 'h3'
 import { z } from 'zod'
 import { firstNameSchema, phoneSchema, zoneSchema } from '../../../shared/utils/calls'
 import { enforceLimit, enforceSubjectLimit, getAuth, getIpMark, orUnavailable } from '../../utils/auth'
-import { bookCall, getCallDoulaId, MAX_NEW_CALLS } from '../../utils/calls'
+import { bookCall, getOpenSlots, MAX_NEW_CALLS } from '../../utils/calls'
 import { buildLimitMail } from '../../utils/call-mails'
 import { wakeWorker } from '../../utils/call-queue'
 import { keyedHash } from '../../utils/crypto'
@@ -16,6 +16,8 @@ import { logSecurity } from '../../utils/security-log'
 
 const schema = z.strictObject({
   startsAt: z.iso.datetime({ precision: 3 }),
+  /** La doula montrée sur la page. Le serveur revérifie qu'elle est réservable et libre. */
+  doulaId: z.uuid(),
   firstName: firstNameSchema,
   email: emailSchema,
   phone: phoneSchema.nullable(),
@@ -26,7 +28,7 @@ const schema = z.strictObject({
 
 /** La réponse est la même pour une adresse qui a déjà un appel : c'est l'e-mail qui le dit, à elle seule. */
 export default defineEventHandler(async (event) => {
-  const { website, email, phone, startsAt, ...data } = await readInput(event, schema)
+  const { website, email, phone, startsAt, doulaId, ...data } = await readInput(event, schema)
   return orUnavailable(async () => {
     await enforceLimit(event, 'callByIp')
     const id = randomUUID()
@@ -39,9 +41,13 @@ export default defineEventHandler(async (event) => {
     const auth = await getAuth(event)
     const userId = auth?.stage === 'full' && auth.role === 'MOTHER' ? auth.userId : null
     const db = usePrisma()
-    const doulaId = await getCallDoulaId(db)
-    const result = doulaId === null ? { status: 'taken' as const } : await bookCall(db, useRedis(), doulaId, { ...data, id, email, phone, channel: phone ? 'PHONE' : 'VIDEO', userId, startsAt: new Date(startsAt) })
-    if (doulaId === null || result.status !== 'booked') throw createError({ statusCode: 409, statusMessage: 'Conflict', data: { code: result.status } })
+    const result = await bookCall(db, useRedis(), doulaId, { ...data, id, email, phone, channel: phone ? 'PHONE' : 'VIDEO', userId, startsAt: new Date(startsAt) })
+    if (result.status !== 'booked') {
+      // Même heure avec une autre doula : proposé, jamais choisi à la place de la mère
+      const { doulas, slots } = await getOpenSlots(db, useRedis())
+      const other = slots.find(({ at }) => at === startsAt)?.doulas[0]
+      throw createError({ statusCode: 409, statusMessage: 'Conflict', data: other === undefined ? { code: result.status } : { code: 'other', doula: doulas[other] } })
+    }
     wakeWorker(event)
     logSecurity('call_booked', { ip: getIpMark(event) })
 

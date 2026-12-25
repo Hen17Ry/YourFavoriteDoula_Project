@@ -22,6 +22,8 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "calls:simulate": "tsx scripts/simulate-call-purge.ts",
+    "admin:create": "tsx scripts/create-admin.ts",
+    "admin:disable": "tsx scripts/disable-admin.ts",
     "mfa:reset": "tsx scripts/reset-two-factor.ts"
   },
   "type": "module",

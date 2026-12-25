@@ -8,7 +8,7 @@ import { usePrisma } from '../../../utils/prisma'
 const schema = z.strictObject({ id: z.uuid(), status: z.enum(['COMPLETED', 'NO_SHOW']) })
 
 export default defineEventHandler(async (event) => {
-  const { userId } = await requireRole(event, 'DOULA', 'ADMIN')
+  const { userId } = await requireRole(event, 'DOULA')
   const { id, status } = await readInput(event, schema)
   return orUnavailable(async () => {
     await enforceLimit(event, 'writeByUser', userId)

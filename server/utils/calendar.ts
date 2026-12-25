@@ -15,17 +15,17 @@ export async function readCalendar(db: PrismaClient, doulaId: string, now = new 
       timezone: true,
       calendar: {
         select: {
-          meetingUrl: true, minNoticeHours: true, openDays: true, breakMinutes: true, maxPerDay: true,
+          readyAt: true, meetingUrl: true, minNoticeHours: true, openDays: true, breakMinutes: true, maxPerDay: true,
           hours: { orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }], select: { weekday: true, startMinute: true, endMinute: true } },
           exceptions: { where: { lastDay: { gte: new Date(now.getTime() - DAY) } }, orderBy: [{ firstDay: 'asc' }, { startMinute: 'asc' }], select: { id: true, kind: true, firstDay: true, lastDay: true, startMinute: true, endMinute: true } },
         },
       },
     },
   })
-  const { hours = [], exceptions = [], ...settings } = calendar ?? DEFAULTS as typeof DEFAULTS & { hours?: never[], exceptions?: never[] }
+  const { hours = [], exceptions = [], readyAt = null, ...settings } = calendar ?? DEFAULTS as typeof DEFAULTS & { hours?: never[], exceptions?: never[], readyAt?: null }
   const toDay = (date: Date) => date.toISOString().slice(0, 10)
   return {
-    timezone, settings, hours,
+    timezone, settings, hours, ready: readyAt !== null,
     exceptions: exceptions.map(e => ({ ...e, firstDay: toDay(e.firstDay), lastDay: toDay(e.lastDay) })),
     /** Appels déjà pris hors des horaires. Jamais annulés tout seuls. */
     conflicts: calendar ? (await listConflicts(db, doulaId, now)).length : 0,

@@ -6,11 +6,17 @@ import type { Mail } from './mail'
 import { buildMail, fill, hello } from './mail-templates'
 import type { Block } from './mail-templates'
 
+interface Doula { email: string, firstName: string, timezone: string, calendar: { meetingUrl: string | null } | null }
+
 export interface CallMail {
   kind: CallNoticeKind
   party: CallParty
   note: string | null
-  call: DiscoveryCall & { doula: { email: string, firstName: string, timezone: string, calendar: { meetingUrl: string | null } | null } }
+  /** Heure annoncée : celle de l'appel, ou l'ancienne pour une doula qui ne l'a plus. */
+  forStart: Date
+  call: DiscoveryCall & { doula: Doula }
+  /** La doula qui lit ce message, si c'est une doula. */
+  reader: Doula
   /** Lien personnel de cet e-mail, pour la mère seulement. */
   token?: string
   siteUrl: string
@@ -25,16 +31,18 @@ const moment = (date: Date, zone: string) => ({ when: formatMoment(date.getTime(
 
 function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
   const t = fr.mail.call
-  const at = moment(call.startsAt, call.timezone)
+  if (kind === 'HANDED_OVER') throw new Error('Message pour une doula seulement')
+  const at = { ...moment(call.startsAt, call.timezone), doula: call.doula.firstName }
   const url = call.doula.calendar?.meetingUrl ?? undefined
   const blocks: Block[] = [hello(call.firstName), fill(t.text[kind], at)]
   if (kind === 'CANCELLED') {
-    if (note) blocks.push(t.note, { note })
+    if (note) blocks.push(fill(t.note, at), { note })
     blocks.push(t.removeEvent, { link: `${siteUrl}/reserver`, button: t.again })
     return buildMail(call.email, fill(t.subject[kind], at), blocks)
   }
   blocks.push(fill(t.zone, at))
-  if (call.channel === 'PHONE') blocks.push(fill(t.phone, { phone: call.phone! }))
+  if (kind !== 'REASSIGNED') blocks.push(fill(t.with, at))
+  if (call.channel === 'PHONE') blocks.push(fill(t.phone, { ...at, phone: call.phone! }))
   else if (url) blocks.push(t.video, { link: url, button: t.join })
   // Après « # » : le navigateur n'envoie jamais cette partie à un serveur
   blocks.push(t.manage, { link: `${siteUrl}/mon-appel#${token}`, button: t.manageButton }, { note: t.secret })
@@ -46,15 +54,16 @@ function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
   return { ...buildMail(call.email, fill(t.subject[kind], at), blocks), calendar }
 }
 
-function buildDoulaMail({ kind, call, siteUrl }: CallMail): Mail {
+function buildDoulaMail({ kind, call, reader, forStart, siteUrl }: CallMail): Mail {
   const t = fr.mail.callDoula
-  const at = moment(call.startsAt, call.doula.timezone)
-  const theirs = moment(call.startsAt, call.timezone)
-  const blocks: Block[] = [hello(call.doula.firstName), fill(t.text[kind as keyof typeof t.text], { ...at, name: call.firstName })]
-  if (kind !== 'CANCELLED') blocks.push(call.channel === 'PHONE' ? t.phone : t.video)
-  if (call.timezone !== call.doula.timezone) blocks.push(fill(t.theirs, theirs))
+  const at = moment(forStart, reader.timezone)
+  const theirs = moment(forStart, call.timezone)
+  const isGone = kind === 'CANCELLED' || kind === 'HANDED_OVER'
+  const blocks: Block[] = [hello(reader.firstName), fill(t.text[kind as keyof typeof t.text], { ...at, name: call.firstName })]
+  if (!isGone) blocks.push(call.channel === 'PHONE' ? t.phone : t.video)
+  if (!isGone && call.timezone !== reader.timezone) blocks.push(fill(t.theirs, theirs))
   blocks.push({ link: `${siteUrl}/doula/appels`, button: t.button })
-  return buildMail(call.doula.email, fill(t.subject[kind as keyof typeof t.subject], at), blocks)
+  return buildMail(reader.email, fill(t.subject[kind as keyof typeof t.subject], at), blocks)
 }
 
 /** Le plafond de réservations est atteint : peut-être un robot. */

@@ -11,11 +11,21 @@ const REMINDERS: CallNoticeKind[] = ['DAY_BEFORE', 'HOUR_BEFORE']
 /** Un message pris par un processus qui s'est arrêté peut repartir après ce temps. Jamais un rappel. */
 const STALE = 5 * MINUTE
 
-type Call = Pick<DiscoveryCall, 'id' | 'startsAt'>
+type Call = Pick<DiscoveryCall, 'id' | 'startsAt' | 'doulaId'>
 
-/** Un appel annulé ou déplacé : plus aucun ancien message ne part. */
+/** Un appel annulé ou déplacé : plus aucun ancien message ne part. Sauf « cet appel n'est plus à toi », qui reste vrai. */
 const dropPending = (tx: Prisma.TransactionClient, callId: string, now: Date) =>
-  tx.callNotice.updateMany({ where: { callId, sentAt: null, cancelledAt: null }, data: { cancelledAt: now, note: null } })
+  tx.callNotice.updateMany({ where: { callId, sentAt: null, cancelledAt: null, kind: { not: 'HANDED_OVER' } }, data: { cancelledAt: now, note: null } })
+
+/** Rappels de la veille et de l'heure d'avant. Un rappel déjà en retard ne sert à rien : la confirmation vient de partir. */
+function getReminders(base: { callId: string, party: CallParty, doulaId: string | null, forStart: Date }[], start: number, now: Date): Prisma.CallNoticeCreateManyInput[] {
+  return [
+    ...start - DAY > now.getTime() ? base.map(item => ({ ...item, kind: 'DAY_BEFORE' as const, sendAt: new Date(start - DAY), expiresAt: new Date(start - 2 * HOUR) })) : [],
+    ...start - HOUR > now.getTime() ? base.map(item => ({ ...item, kind: 'HOUR_BEFORE' as const, sendAt: new Date(start - HOUR), expiresAt: new Date(start) })) : [],
+  ]
+}
+const addressTo = (call: Call, party: CallParty) => ({ callId: call.id, party, doulaId: party === 'DOULA' ? call.doulaId : null, forStart: call.startsAt })
+const soon = (start: number, now: Date) => new Date(Math.min(start, now.getTime() + DAY))
 
 /**
  * Écrit les messages à envoyer, dans la même transaction que l'appel : soit les deux existent, soit aucun.
@@ -23,17 +33,29 @@ const dropPending = (tx: Prisma.TransactionClient, callId: string, now: Date) =>
  */
 export async function planNotices(tx: Prisma.TransactionClient, call: Call, kind: CallNoticeKind, parties: CallParty[], now: Date, note?: string): Promise<void> {
   if (kind !== 'EXISTING') await dropPending(tx, call.id, now)
-  const forStart = call.startsAt
-  const start = forStart.getTime()
-  const base = parties.map(party => ({ callId: call.id, party, forStart }))
-  const planned: Prisma.CallNoticeCreateManyInput[] = base.map(item => ({ ...item, kind, sendAt: now, expiresAt: new Date(kind === 'CANCELLED' ? now.getTime() + DAY : Math.min(start, now.getTime() + DAY)), note }))
-  if (kind === 'BOOKED' || kind === 'MOVED') {
-    // Un rappel déjà en retard ne sert à rien : la confirmation vient de partir
-    if (start - DAY > now.getTime()) planned.push(...base.map(item => ({ ...item, kind: 'DAY_BEFORE' as const, sendAt: new Date(start - DAY), expiresAt: new Date(start - 2 * HOUR) })))
-    if (start - HOUR > now.getTime()) planned.push(...base.map(item => ({ ...item, kind: 'HOUR_BEFORE' as const, sendAt: new Date(start - HOUR), expiresAt: forStart })))
-  }
+  const start = call.startsAt.getTime()
+  const base = parties.map(party => addressTo(call, party))
+  const planned: Prisma.CallNoticeCreateManyInput[] = base.map(item => ({ ...item, kind, sendAt: now, expiresAt: kind === 'CANCELLED' ? new Date(now.getTime() + DAY) : soon(start, now), note }))
+  if (kind === 'BOOKED' || kind === 'MOVED') planned.push(...getReminders(base, start, now))
   // Un appel remis à une heure dont le rappel est déjà parti : l'index unique garde un seul rappel
   await tx.callNotice.createMany({ data: planned, skipDuplicates: true })
+}
+
+/** L'appel change de doula : la mère, la nouvelle doula et l'ancienne reçoivent chacune leur message. */
+export async function planHandover(tx: Prisma.TransactionClient, previous: Call, moved: Call, now: Date): Promise<void> {
+  await dropPending(tx, moved.id, now)
+  const start = moved.startsAt.getTime()
+  const guest = addressTo(moved, 'GUEST'), next = addressTo(moved, 'DOULA')
+  const sameTime = previous.startsAt.getTime() === start
+  await tx.callNotice.createMany({
+    data: [
+      { ...guest, kind: sameTime ? 'REASSIGNED' : 'MOVED', sendAt: now, expiresAt: soon(start, now) },
+      { ...next, kind: 'BOOKED', sendAt: now, expiresAt: soon(start, now) },
+      { ...addressTo(previous, 'DOULA'), kind: 'HANDED_OVER', sendAt: now, expiresAt: new Date(now.getTime() + DAY) },
+      ...getReminders([guest, next], start, now),
+    ],
+    skipDuplicates: true,
+  })
 }
 
 /**
@@ -60,11 +82,13 @@ export const findDueNotices = (db: PrismaClient, now: Date, ahead = 10 * MINUTE)
   orderBy: { sendAt: 'asc' }, take: 500, select: { id: true, sendAt: true },
 })
 
+const DOULA = { email: true, firstName: true, timezone: true, staffStatus: true, calendar: { select: { meetingUrl: true } } } as const
+
 /** Refus définitif, par exemple une adresse qui n'existe pas : réessayer ne servirait à rien. */
-const isRefused = (error: unknown) => Number((error as { responseCode?: unknown } | null)?.responseCode) >= 500
+export const isRefused = (error: unknown) => Number((error as { responseCode?: unknown } | null)?.responseCode) >= 500
 
 /** Le serveur d'e-mail a-t-il refusé avant de recevoir le message ? Sinon, il est peut-être déjà parti. */
-function isSurelyNotSent(error: unknown): boolean {
+export function isSurelyNotSent(error: unknown): boolean {
   const { responseCode, code, syscall, timeoutType } = (error ?? {}) as { responseCode?: unknown, code?: unknown, syscall?: unknown, timeoutType?: unknown }
   return typeof responseCode === 'number' || syscall === 'connect' || ['EDNS', 'EAUTH', 'ETLS', 'EENVELOPE'].includes(String(code))
     || (typeof timeoutType === 'string' && timeoutType !== 'SOCKET_TIMEOUT')
@@ -81,9 +105,14 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: M
 
   const { call, ...notice } = await db.callNotice.findUniqueOrThrow({
     where: { id },
-    include: { call: { include: { doula: { select: { email: true, firstName: true, timezone: true, calendar: { select: { meetingUrl: true } } } } } } },
+    include: { doula: { select: DOULA }, call: { include: { doula: { select: DOULA } } } },
   })
-  const isStale = call.startsAt.getTime() !== notice.forStart.getTime() || (call.status !== 'BOOKED' && notice.kind !== 'CANCELLED')
+  const { doula: reader } = notice
+  const isHers = call.doulaId === notice.doulaId && call.startsAt.getTime() === notice.forStart.getTime()
+  const isStale = reader?.staffStatus === 'DISABLED' || (notice.kind === 'HANDED_OVER'
+    // Revenu chez elle entre-temps, à la même heure
+    ? isHers && call.status === 'BOOKED'
+    : call.startsAt.getTime() !== notice.forStart.getTime() || (reader && !isHers) || (call.status !== 'BOOKED' && notice.kind !== 'CANCELLED'))
   if (isStale || notice.cancelledAt) {
     await db.callNotice.update({ where: { id }, data: { cancelledAt: notice.cancelledAt ?? now, note: null } })
     return 'skipped'
@@ -93,7 +122,7 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: M
   const token = notice.party === 'GUEST' && notice.kind !== 'CANCELLED' ? randomToken() : undefined
   if (token) await db.callLink.create({ data: { tokenHash: sha256(token), callId: call.id } })
   try {
-    await send(buildCallMail({ ...notice, call, token, siteUrl }))
+    await send(buildCallMail({ ...notice, call, reader: reader ?? call.doula, token, siteUrl }))
   }
   catch (error) {
     const code = (error as { code?: unknown } | null)?.code

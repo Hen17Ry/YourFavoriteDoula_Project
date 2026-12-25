@@ -55,10 +55,34 @@ export function buildEmailChangeMail({ to, link }: { to: string, link: string })
   return buildMail(to, t.subject, [{ title: t.hello }, t.link, { link, button: t.button }, t.expires, t.ignore])
 }
 
-export type Notice = 'emailChanged' | 'twoFactorEnabled' | 'twoFactorDisabled' | 'recoveryCodeUsed'
+export type Notice = 'emailChanged' | 'twoFactorEnabled' | 'twoFactorDisabled' | 'recoveryCodeUsed' | 'twoFactorReset'
 
 /** Informe d'un changement de sécurité. Aucun lien : ce serait un modèle pour un faux message. */
 export function buildNoticeMail(to: string, firstName: string, notice: Notice): Mail {
   const { subject, text } = fr.mail.notices[notice]
   return buildMail(to, subject, [hello(firstName), text, { note: fr.mail.notices.notYou }])
+}
+
+/** Lien personnel vers la première connexion d'une doula. */
+export function buildInvitationMail({ to, firstName, link }: { to: string, firstName: string, link: string }): Mail {
+  const t = fr.mail.invitation
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link, button: t.button }, t.steps, t.expires, { note: t.secret }, t.ignore])
+}
+
+/** À une mère : une autre doula prend la suite. */
+export function buildDoulaChangedMail({ to, firstName, doula }: { to: string, firstName: string, doula: string }): Mail {
+  const t = fr.mail.doulaChanged
+  return buildMail(to, t.subject, [hello(firstName), fill(t.text, { doula }), t.same, t.messages, t.nothing])
+}
+
+/** À une doula : un groupe ou une cliente lui est confié. Le détail se lit dans son espace. */
+export function buildWorkGivenMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
+  const t = fr.mail.workGiven
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
+}
+
+/** À une doula dont l'accès vient de s'arrêter. */
+export function buildDisabledMail({ to, firstName }: { to: string, firstName: string }): Mail {
+  const t = fr.mail.accessEnded
+  return buildMail(to, t.subject, [hello(firstName), t.text, t.kept, t.question])
 }

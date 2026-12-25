@@ -26,8 +26,10 @@ export async function createFullAccount() {
   await db.weeklyMessageDelivery.create({ data: { userId, weeklyMessageId: weeklyMessage.id, channel: 'EMAIL' } })
   await db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })
   await db.medicalNote.create({ data: { userId, kind: 'NOTE', body: 'Test' } })
-  await db.message.create({ data: { motherId: userId, senderId: userId, body: 'Question' } })
-  await db.message.create({ data: { motherId: userId, senderId: doula.id, body: 'Réponse' } })
+  await db.message.create({ data: { motherId: userId, doulaId: doula.id, senderId: userId, body: 'Question' } })
+  await db.message.create({ data: { motherId: userId, doulaId: doula.id, senderId: doula.id, body: 'Réponse' } })
+
+  await db.accountNotice.create({ data: { userId, kind: 'DOULA_CHANGED', doulaId: doula.id, expiresAt: at(1) } })
 
   const call = { doulaId: doula.id, firstName: 'Test', email: mother.email, timezone: 'Europe/Paris' }
   await db.discoveryCall.create({ data: { ...call, userId, startsAt: at(1), endsAt: at(2) } })

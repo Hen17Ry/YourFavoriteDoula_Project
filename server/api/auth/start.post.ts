@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import { enforceLimit, ensureLoginBrowser, getIpMark, orUnavailable } from '../../utils/auth'
+import { canEnter, enforceLimit, ensureLoginBrowser, getIpMark, orUnavailable } from '../../utils/auth'
 import { getEnv } from '../../utils/env'
 import { emailSchema, readInput } from '../../utils/input'
 import { buildLoginMail } from '../../utils/mail-templates'
@@ -24,8 +24,8 @@ async function deliver(event: H3Event, email: string, login: NewLogin): Promise<
   let userId: string | undefined
   try {
     await sleep(randomInt(100, 1000))
-    const user = await usePrisma().user.findUnique({ where: { email }, select: { id: true, firstName: true } })
-    if (!user) return logSecurity('login_requested', { ip, reason: 'unknown' })
+    const user = await usePrisma().user.findUnique({ where: { email }, select: { id: true, firstName: true, staffStatus: true } })
+    if (!user || !canEnter(user)) return logSecurity('login_requested', { ip, reason: user ? 'inactive' : 'unknown' })
     userId = user.id
     if (!await attachLoginUser(useRedis(), login.id, user.id)) return
     // Après « # » : le navigateur n'envoie jamais cette partie à un serveur.

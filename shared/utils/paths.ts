@@ -1,7 +1,8 @@
 export type Role = 'MOTHER' | 'DOULA' | 'ADMIN'
 export type Stage = 'setup' | 'verify' | 'full'
 
-export const getHomePath = (role: Role) => role === 'MOTHER' ? '/espace' : '/doula'
+const HOMES = { MOTHER: '/espace', DOULA: '/doula', ADMIN: '/admin' } as const
+export const getHomePath = (role: Role) => HOMES[role]
 
 /**
  * Page à ouvrir après la connexion. Seules les adresses de son propre espace sont acceptées, en lettres

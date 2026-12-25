@@ -48,8 +48,8 @@ describe('fichier calendrier', () => {
 
 describe('e-mails', () => {
   const call = { id: 'x', firstName: 'Nina', email: 'nina@example.com', channel: 'VIDEO', phone: null, timezone: 'America/Toronto', doulaId: 'd', userId: null, startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), status: 'BOOKED', moves: 0, createdAt: new Date(), updatedAt: new Date(), doula: { email: 'doula@example.com', firstName: 'Awa', timezone: 'Europe/Paris', calendar: { meetingUrl: 'https://visio.example.com/appel' } } } satisfies CallMail['call']
-  const base = { note: null, siteUrl: 'https://site.example', token: 'jeton' }
-  const kinds = ['BOOKED', 'MOVED', 'CANCELLED', 'EXISTING', 'DAY_BEFORE', 'HOUR_BEFORE'] as const
+  const base = { note: null, forStart: call.startsAt, reader: call.doula, siteUrl: 'https://site.example', token: 'jeton' }
+  const kinds = ['BOOKED', 'MOVED', 'CANCELLED', 'EXISTING', 'DAY_BEFORE', 'HOUR_BEFORE', 'REASSIGNED', 'HANDED_OVER'] as const
 
   it('chacune lit l\'heure de son fuseau', () => {
     const guest = buildCallMail({ ...base, call, kind: 'BOOKED', party: 'GUEST' })
@@ -64,7 +64,8 @@ describe('e-mails', () => {
   it('l\'objet et le calendrier ne parlent ni de grossesse, ni de bébé, ni de doula', () => {
     for (const kind of kinds) {
       for (const party of ['GUEST', 'DOULA'] as const) {
-        if (party === 'DOULA' && kind === 'EXISTING') continue
+        // Chaque message n'a qu'un seul lecteur possible
+        if (kind === (party === 'DOULA' ? 'EXISTING' : 'HANDED_OVER') || (party === 'DOULA' && kind === 'REASSIGNED')) continue
         const { subject, calendar = '' } = buildCallMail({ ...base, call, kind, party })
         expect(subject + calendar, kind).not.toMatch(/doula|grossesse|enceinte|bébé|bebe|naissance|accouch|mère|maman/i)
         expect(subject, kind).not.toMatch(/undefined|\{|Nina/)

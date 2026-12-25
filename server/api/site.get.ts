@@ -1,0 +1,5 @@
+import { usePrisma } from '../utils/prisma'
+import { readSite } from '../utils/settings'
+
+/** Ce que les pages publiques écrivent : adresse de contact et durée de conservation. Répond même si la base est arrêtée. */
+export default defineEventHandler(() => readSite(usePrisma()))
