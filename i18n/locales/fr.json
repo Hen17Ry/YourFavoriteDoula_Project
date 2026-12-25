@@ -13,6 +13,129 @@
       "title": "La page n’a pas pu s’afficher",
       "text": "Le problème vient de notre côté. Recharge la page dans quelques instants."
     },
-    "home": "Revenir à l’accueil"
+    "home": "Revenir à l’accueil",
+    "unavailable": {
+      "title": "Le site fait une pause",
+      "text": "Il ne répond pas pour le moment. Rien n’est perdu. Réessaie dans quelques minutes."
+    },
+    "retry": "Réessayer"
+  },
+  "auth": {
+    "email": {
+      "title": "Contente de te revoir",
+      "text": "Écris ton adresse e-mail. On t’envoie un lien et un code pour entrer. Tu n’as pas besoin de mot de passe.",
+      "label": "Adresse e-mail",
+      "submit": "Recevoir mon lien",
+      "invalid": "Il manque quelque chose dans l’adresse. Elle ressemble à prenom{'@'}exemple.fr."
+    },
+    "code": {
+      "title": "Regarde tes e-mails",
+      "text": "Si un compte existe pour cette adresse, un message vient de partir. Ouvre son lien, ou écris son code ici.",
+      "textFor": "Si un compte existe pour {email}, un message vient de partir. Ouvre son lien, ou écris son code ici.",
+      "label": "Code à 6 chiffres",
+      "submit": "Me connecter",
+      "incomplete": "Le code a 6 chiffres. Il est dans l’e-mail.",
+      "wrong": "Ce code ne marche pas. Vérifie-le, ou ouvre le lien de l’e-mail.",
+      "nothing": "Rien reçu ? Regarde dans les courriers indésirables.",
+      "resend": "Renvoyer un e-mail",
+      "resendIn": "Renvoyer un e-mail dans {n} s",
+      "resent": "C’est demandé. Tu as déjà un e-mail récent ? Son lien marche encore.",
+      "change": "Changer d’adresse"
+    },
+    "link": {
+      "title": "Te voilà",
+      "text": "Il reste un geste pour entrer.",
+      "submit": "Me connecter",
+      "noscript": "Cette page a besoin de JavaScript. Tu peux aussi écrire le code de l’e-mail sur la page de connexion."
+    },
+    "expired": {
+      "title": "Ce message n’est plus valable",
+      "text": "Un lien ou un code sert une seule fois, pendant 15 minutes. On t’en envoie un autre tout de suite.",
+      "action": "Recevoir un nouvel e-mail"
+    },
+    "missing": {
+      "title": "Rouvre le lien",
+      "text": "Pour te protéger, on ne garde pas le lien quand la page se recharge. Rouvre-le depuis ton e-mail.",
+      "action": "Recevoir un nouvel e-mail"
+    },
+    "blocked": {
+      "title": "Passe plutôt par le lien",
+      "text": "Ce code a été essayé trop de fois. Le lien de ton e-mail marche encore. Tu peux aussi en demander un autre.",
+      "action": "Recevoir un nouvel e-mail"
+    },
+    "tooMany": {
+      "title": "On fait une petite pause",
+      "text": "Il y a eu beaucoup d’essais. Tu pourras réessayer dans une minute. | Il y a eu beaucoup d’essais. Tu pourras réessayer dans {n} minutes.",
+      "action": "Réessayer"
+    },
+    "ended": {
+      "title": "On reprend au début",
+      "text": "Cette étape est restée ouverte trop longtemps. Reconnecte-toi, c’est rapide.",
+      "action": "Me reconnecter"
+    },
+    "unavailable": "Le site ne répond pas. Vérifie ta connexion, puis réessaie dans un instant.",
+    "activate": {
+      "title": "Protège ton accès",
+      "text": "Ton espace contient des messages privés. Une application te donnera un code à chaque connexion.",
+      "step1": "Ouvre une application de codes, comme Google Authenticator ou Aegis.",
+      "step2": "Scanne ce dessin avec elle.",
+      "step3": "Écris ici le code qu’elle affiche.",
+      "qr": "QR code à scanner avec ton application",
+      "manual": "Tu ne peux pas scanner ?",
+      "open": "Ouvrir mon application",
+      "key": "Ou recopie cette clé :",
+      "copy": "Copier la clé",
+      "copied": "C’est copié",
+      "label": "Code de l’application",
+      "submit": "Activer",
+      "wrong": "Ce code ne marche pas. Attends le suivant dans l’application, puis écris-le."
+    },
+    "recovery": {
+      "title": "Garde ces 10 codes",
+      "text": "Si tu perds ton téléphone, chacun te laisse entrer une fois. On ne pourra plus te les montrer.",
+      "where": "Note-les sur papier, ou dans un gestionnaire de mots de passe.",
+      "list": "Codes de secours",
+      "copy": "Copier les codes",
+      "submit": "J’ai gardé mes codes"
+    },
+    "verify": {
+      "title": "Encore un code",
+      "text": "Ouvre ton application de codes. Écris celui de YourFavoriteDoula.",
+      "label": "Code de l’application",
+      "submit": "Entrer",
+      "wrong": "Ce code ne marche pas, ou il a déjà servi. Attends le suivant dans l’application.",
+      "useRecovery": "Je n’ai pas mon téléphone",
+      "recoveryTitle": "Utilise un code de secours",
+      "recoveryText": "C’est un des 10 codes gardés à l’activation. Il ne servira qu’une fois.",
+      "recoveryLabel": "Code de secours",
+      "recoveryWrong": "Ce code ne marche pas, ou il a déjà servi. Essaie le suivant sur ta liste.",
+      "useApp": "Revenir au code de l’application"
+    },
+    "logout": "Me déconnecter",
+    "logoutAll": "Me déconnecter de tous mes appareils",
+    "logoutError": "La déconnexion n’a pas marché. Réessaie dans un instant.",
+    "leave": "Changer de compte"
+  },
+  "mother": {
+    "hello": "Bonjour {name}",
+    "title": "Ton espace",
+    "text": "Tu es bien connectée. Ton programme, tes plans et tes messages arriveront ici."
+  },
+  "doula": {
+    "hello": "Bonjour {name}",
+    "title": "Espace doula",
+    "text": "Tu es bien connectée. Tes rendez-vous et tes messages arriveront ici."
+  },
+  "mail": {
+    "login": {
+      "subject": "Ton lien pour te connecter",
+      "hello": "Bonjour {name},",
+      "link": "Pour te connecter, ouvre ce lien. Il marche sur tous tes appareils.",
+      "button": "Ouvrir mon espace",
+      "code": "Ou écris ce code dans la page où tu l’as demandé :",
+      "expires": "Le lien et le code marchent une seule fois, pendant 15 minutes.",
+      "secret": "Ne donne jamais ce code ni ce lien. Personne de chez nous ne te les demandera.",
+      "ignore": "Tu n’as rien demandé ? Tu peux oublier ce message. Personne ne peut entrer sans lui."
+    }
   }
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+definePageMeta({ access: 'public' })
 const { t } = useI18n()
 
 useSeoMeta({
@@ -15,7 +16,7 @@ useSeoMeta({
     <p class="text-lg">
       {{ t('home.promise') }}
     </p>
-    <p class="text-base text-stone-700">
+    <p class="text-base">
       {{ t('home.status') }}
     </p>
   </main>

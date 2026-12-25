@@ -6,25 +6,37 @@ const { error } = defineProps<{ error: NuxtError }>()
 const { t, localeProperties } = useI18n()
 const localePath = useLocalePath()
 
-const kind = computed(() => error.status === 404 ? 'notFound' : 'unexpected')
+const kind = computed(() => error.status === 404 ? 'notFound' : error.status === 503 ? 'unavailable' : 'unexpected')
 
 useHead({ htmlAttrs: { lang: () => localeProperties.value.language } })
 useSeoMeta({ title: () => t(`error.${kind.value}.title`), robots: 'noindex' })
+const reload = () => window.location.reload()
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-6 py-12">
-    <h1 class="text-3xl font-semibold sm:text-4xl">
-      {{ t(`error.${kind}.title`) }}
-    </h1>
-    <p class="text-lg">
-      {{ t(`error.${kind}.text`) }}
-    </p>
-    <p>
-      <a
-        class="underline underline-offset-4"
-        :href="localePath('/')"
-      >{{ t('error.home') }}</a>
-    </p>
-  </main>
+  <div class="facade">
+    <AuthWindow>
+      <h1>{{ t(`error.${kind}.title`) }}</h1>
+      <p>{{ t(`error.${kind}.text`) }}</p>
+      <p class="action">
+        <button
+          v-if="kind === 'unavailable'"
+          class="btn"
+          type="button"
+          @click="reload"
+        >
+          {{ t('error.retry') }}
+        </button>
+        <a
+          v-else
+          class="lien"
+          :href="localePath('/')"
+        >{{ t('error.home') }}</a>
+      </p>
+    </AuthWindow>
+  </div>
 </template>
+
+<style scoped>
+.action { margin-top: 1.5rem; }
+</style>
