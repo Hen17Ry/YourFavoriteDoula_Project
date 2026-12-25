@@ -1,7 +1,9 @@
 export type SecurityEvent
   = | 'login_requested' | 'login_email_failed' | 'login_succeeded' | 'login_failed' | 'login_blocked'
     | 'two_factor_succeeded' | 'two_factor_failed' | 'two_factor_blocked' | 'two_factor_enabled' | 'two_factor_reset'
-    | 'recovery_code_used' | 'logout' | 'logout_all' | 'access_denied' | 'origin_refused'
+    | 'two_factor_disabled' | 'recovery_code_used' | 'identity_confirmed' | 'identity_failed'
+    | 'email_change_requested' | 'email_changed' | 'session_closed' | 'data_exported' | 'account_deleted'
+    | 'limit_reached' | 'email_failed' | 'logout' | 'logout_all' | 'access_denied' | 'origin_refused'
 
 interface Details {
   /** Identifiant interne, jamais l'e-mail. */

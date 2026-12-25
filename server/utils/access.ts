@@ -1,7 +1,7 @@
 /**
  * Tout est privé par défaut. Seules ces routes s'ouvrent sans session complète.
- * Une route privée appelle en plus requireUser(), requireRole(), requireOwned() ou requireStage() :
- * tests/unit/routes.spec.ts et tests/e2e/access.spec.ts le vérifient pour chacune.
+ * Une route privée appelle en plus requireUser(), requireRole(), requireOwned(), requireSetup() ou requireStage() :
+ * tests/unit/routes.spec.ts et tests/e2e/auth.api.spec.ts le vérifient pour chacune.
  */
 export const PUBLIC_API = [
   'GET /api/health',

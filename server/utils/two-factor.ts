@@ -27,6 +27,15 @@ export async function getSetupSecret(redis: Redis, sessionToken: string, userId:
   return decryptSecret(await redis.get(key) ?? fresh, `setup:${userId}`)
 }
 
+/** L'identité est confirmée pendant l'activation : la clé affichée reste valable dans la nouvelle session. */
+export async function moveSetupSecret(redis: Redis, from: string, to: string): Promise<void> {
+  const secret = await redis.getdel(`mfa-setup:${sha256(from)}`)
+  if (secret) await redis.set(`mfa-setup:${sha256(to)}`, secret, 'PX', SETUP_TTL)
+}
+
+/** Après l'activation : la clé ne peut plus être affichée. */
+export const forgetSetupSecret = (redis: Redis, sessionToken: string) => redis.del(`mfa-setup:${sha256(sessionToken)}`)
+
 export const getSetupUri = (secret: string, email: string) => totp(secret, email).toString()
 
 /** Renvoie l'intervalle du code, ou null. Accepte l'intervalle en cours et le précédent, pas le suivant. */
@@ -81,6 +90,16 @@ export async function consumeRecoveryCode(db: PrismaClient, userId: string, code
   const codeHash = await hashRecoveryCode(code, factor.recoverySalt)
   const { count } = await db.recoveryCode.updateMany({ where: { userId, codeHash, usedAt: null }, data: { usedAt: new Date() } })
   return count === 1
+}
+
+/** Vérifie le code de l'application ou un code de secours, une seule fois. */
+export function consumeFactor(db: PrismaClient, userId: string, input: { code: string } | { recoveryCode: string }): Promise<boolean> {
+  return 'code' in input ? consumeTotp(db, userId, input.code) : consumeRecoveryCode(db, userId, input.recoveryCode)
+}
+
+/** Choix d'une mère. La doula ne passe jamais par ici : la route exige le rôle MOTHER, et la requête aussi. */
+export async function disableTwoFactor(db: PrismaClient, userId: string): Promise<void> {
+  await db.twoFactor.deleteMany({ where: { userId, user: { role: 'MOTHER' } } })
 }
 
 /** Téléphone perdu. Appelée seulement par « pnpm mfa:reset », jamais par une route web. */

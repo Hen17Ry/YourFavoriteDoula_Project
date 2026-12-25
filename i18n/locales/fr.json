@@ -50,7 +50,7 @@
     },
     "expired": {
       "title": "Ce message n’est plus valable",
-      "text": "Un lien ou un code sert une seule fois, pendant 15 minutes. On t’en envoie un autre tout de suite.",
+      "text": "Un lien ou un code sert une seule fois, pendant 10 minutes. On t’en envoie un autre tout de suite.",
       "action": "Recevoir un nouvel e-mail"
     },
     "missing": {
@@ -77,18 +77,19 @@
     "activate": {
       "title": "Protège ton accès",
       "text": "Ton espace contient des messages privés. Une application te donnera un code à chaque connexion.",
-      "step1": "Ouvre une application de codes, comme Google Authenticator ou Aegis.",
-      "step2": "Scanne ce dessin avec elle.",
-      "step3": "Écris ici le code qu’elle affiche.",
       "qr": "QR code à scanner avec ton application",
-      "manual": "Tu ne peux pas scanner ?",
-      "open": "Ouvrir mon application",
-      "key": "Ou recopie cette clé :",
       "copy": "Copier la clé",
       "copied": "C’est copié",
       "label": "Code de l’application",
       "submit": "Activer",
-      "wrong": "Ce code ne marche pas. Attends le suivant dans l’application, puis écris-le."
+      "wrong": "Ce code ne marche pas. Attends le suivant dans l’application, puis écris-le.",
+      "computer": "Pas besoin de téléphone : une application sur ordinateur, comme KeePassXC, convient aussi. Copie la clé dans cette application, puis écris ici le code qu’elle affiche.",
+      "step1": "Ouvre une application de codes, comme Google Authenticator, Aegis ou KeePassXC.",
+      "step2": "Scanne ce dessin, ou copie la clé écrite dessous.",
+      "key": "Clé à copier",
+      "open": "Ouvrir mon application",
+      "step3": "Écris ici le code à 6 chiffres affiché.",
+      "others": "Tes autres appareils seront déconnectés. Ils te demanderont un code la prochaine fois."
     },
     "recovery": {
       "title": "Garde ces 10 codes",
@@ -109,33 +110,226 @@
       "recoveryText": "C’est un des 10 codes gardés à l’activation. Il ne servira qu’une fois.",
       "recoveryLabel": "Code de secours",
       "recoveryWrong": "Ce code ne marche pas, ou il a déjà servi. Essaie le suivant sur ta liste.",
-      "useApp": "Revenir au code de l’application"
+      "useApp": "Revenir au code de l’application",
+      "incomplete": "Le code a 6 chiffres. Il est dans ton application."
     },
     "logout": "Me déconnecter",
-    "logoutAll": "Me déconnecter de tous mes appareils",
     "logoutError": "La déconnexion n’a pas marché. Réessaie dans un instant.",
     "leave": "Changer de compte"
   },
   "mother": {
     "hello": "Bonjour {name}",
     "title": "Ton espace",
-    "text": "Tu es bien connectée. Ton programme, tes plans et tes messages arriveront ici."
+    "text": "Ton programme, tes plans et tes messages arriveront ici."
   },
   "doula": {
     "hello": "Bonjour {name}",
     "title": "Espace doula",
-    "text": "Tu es bien connectée. Tes rendez-vous et tes messages arriveront ici."
+    "text": "Tes rendez-vous et tes messages arriveront ici."
   },
   "mail": {
+    "hello": "Bonjour {name},",
     "login": {
       "subject": "Ton lien pour te connecter",
-      "hello": "Bonjour {name},",
       "link": "Pour te connecter, ouvre ce lien. Il marche sur tous tes appareils.",
       "button": "Ouvrir mon espace",
       "code": "Ou écris ce code dans la page où tu l’as demandé :",
-      "expires": "Le lien et le code marchent une seule fois, pendant 15 minutes.",
+      "expires": "Le lien et le code marchent une seule fois, pendant 10 minutes.",
       "secret": "Ne donne jamais ce code ni ce lien. Personne de chez nous ne te les demandera.",
       "ignore": "Tu n’as rien demandé ? Tu peux oublier ce message. Personne ne peut entrer sans lui."
+    },
+    "identity": {
+      "subject": "Ton code pour confirmer que c’est toi",
+      "code": "Écris ce code dans la page « Mon compte » :",
+      "expires": "Il marche une seule fois, pendant 10 minutes.",
+      "secret": "Ne donne jamais ce code. Personne de chez nous ne te le demandera.",
+      "ignore": "Tu n’as rien demandé ? Quelqu’un utilise peut-être ton compte. Ouvre « Mon compte » et ferme les autres appareils."
+    },
+    "emailChange": {
+      "subject": "Confirme ta nouvelle adresse",
+      "hello": "Bonjour,",
+      "link": "Quelqu’un veut utiliser cette adresse pour son compte YourFavoriteDoula. Si c’est toi, ouvre ce lien sur un appareil où tu es connectée.",
+      "button": "Confirmer mon adresse",
+      "expires": "Le lien marche une seule fois, pendant 10 minutes.",
+      "ignore": "Ce n’est pas toi ? Tu peux oublier ce message. Rien ne changera."
+    },
+    "notices": {
+      "notYou": "Ce n’était pas toi ? Réponds à ce message tout de suite.",
+      "emailChanged": {
+        "subject": "Ton adresse e-mail a changé",
+        "text": "Ton compte utilise maintenant une autre adresse. Celle-ci ne permet plus de te connecter. Tes autres appareils ont été déconnectés."
+      },
+      "twoFactorEnabled": {
+        "subject": "La double authentification est active",
+        "text": "Un code de ton application te sera demandé à chaque connexion. Tes autres appareils ont été déconnectés."
+      },
+      "twoFactorDisabled": {
+        "subject": "La double authentification est désactivée",
+        "text": "Ton compte ne demande plus le code de ton application. Ton e-mail suffit pour te connecter."
+      },
+      "recoveryCodeUsed": {
+        "subject": "Un code de secours a servi",
+        "text": "Un de tes codes de secours vient d’être utilisé sur ton compte. Il ne marchera plus."
+      }
+    }
+  },
+  "space": {
+    "nav": "Navigation",
+    "home": "Accueil",
+    "account": "Mon compte"
+  },
+  "account": {
+    "title": "Mon compte",
+    "close": "Fermer",
+    "save": "Enregistrer",
+    "saving": "Un instant…",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "saved": "C’est enregistré.",
+    "leave": "Tu as des changements non enregistrés. Quitter quand même ?",
+    "problem": {
+      "unavailable": "Rien n’a changé : le site ne répond pas. Ce que tu as écrit est toujours là. Vérifie ta connexion, puis réessaie.",
+      "login": "Ta session est terminée. Ce que tu as écrit est toujours là. Reconnecte-toi dans un autre onglet, puis réessaie ici.",
+      "loginLink": "Me reconnecter (nouvel onglet)",
+      "tooMany": "Il y a eu beaucoup d’essais. Tu pourras réessayer dans une minute. | Il y a eu beaucoup d’essais. Tu pourras réessayer dans {n} minutes.",
+      "invalid": "Quelque chose ne va pas dans ce que tu as écrit. Vérifie, puis réessaie."
+    },
+    "profile": {
+      "title": "Mes informations",
+      "firstName": "Prénom",
+      "firstNameError": "Écris un prénom, de 50 lettres au plus.",
+      "locale": "Langue",
+      "locales": {
+        "FR": "Français",
+        "EN": "Anglais"
+      },
+      "localeHelp": "Le site est en français pour le moment. L’anglais arrivera plus tard.",
+      "country": "Pays",
+      "timezone": "Fuseau",
+      "timezoneHelp": "Il sert à afficher les bonnes heures.",
+      "useBrowser": "Utiliser celui de cet appareil : {zone}",
+      "regions": {
+        "Africa": "Afrique",
+        "America": "Amérique",
+        "Antarctica": "Antarctique",
+        "Arctic": "Arctique",
+        "Asia": "Asie",
+        "Atlantic": "Atlantique",
+        "Australia": "Australie",
+        "Europe": "Europe",
+        "Indian": "Océan Indien",
+        "Pacific": "Pacifique"
+      },
+      "editing": "Change ce que tu veux, puis enregistre."
+    },
+    "journey": {
+      "title": "Ma grossesse, mon bébé",
+      "none": "Aucune date enregistrée. C’est facultatif.",
+      "add": "Ajouter une date",
+      "dueDate": "Date prévue",
+      "birthDate": "Date de naissance",
+      "empty": "Non indiquée",
+      "why": "Une date sert à te proposer les bons contenus au bon moment. C’est tout. Sans elle, ton compte marche quand même.",
+      "consent": "J’accepte que YourFavoriteDoula garde cette date, qui est une donnée de santé, pour adapter mon programme. Je peux changer d’avis quand je veux.",
+      "consentError": "Coche la case pour enregistrer une date.",
+      "optional": "Remplis celle que tu veux, ou aucune.",
+      "dateError": "Cette date semble trop lointaine. Vérifie l’année.",
+      "withdraw": "Retirer",
+      "withdrawText": "Tes dates seront effacées tout de suite. Les contenus ne suivront plus ta situation, et les messages de la semaine s’arrêteront. Le reste de ton compte ne change pas.",
+      "withdrawSubmit": "Retirer mon accord et effacer",
+      "withdrawn": "Ton accord est retiré et tes dates sont effacées.",
+      "agreement": "Mon accord",
+      "agreed": "Donné pour ces dates."
+    },
+    "security": {
+      "title": "Sécurité",
+      "email": "Adresse e-mail",
+      "change": "Changer",
+      "newEmail": "Nouvelle adresse e-mail",
+      "emailText": "On enverra un lien à la nouvelle adresse. Rien ne change avant que tu l’ouvres.",
+      "emailSubmit": "Envoyer le lien",
+      "emailSame": "C’est déjà ton adresse.",
+      "emailSent": "Si cette adresse peut être utilisée, un message vient d’y partir. Ouvre son lien sur un appareil où tu es connectée, dans les 10 minutes.",
+      "factor": "Double authentification",
+      "on": "Active",
+      "off": "Pas active",
+      "required": "Active. Elle est obligatoire pour ton rôle.",
+      "offText": "Un code en plus de ton e-mail, pour mieux protéger ton compte. C’est toi qui choisis.",
+      "codesLeft": "Il ne te reste plus de code de secours. | Il te reste 1 code de secours. | Il te reste {n} codes de secours.",
+      "enable": "Activer",
+      "disable": "Désactiver",
+      "enabled": "La double authentification est active.",
+      "disabled": "La double authentification est désactivée.",
+      "disableText": "Ton e-mail suffira pour te connecter. Pour confirmer, écris un nouveau code de ton application.",
+      "disableSubmit": "Désactiver",
+      "devices": "Appareils connectés",
+      "devicesCount": "{n} appareil | {n} appareil | {n} appareils",
+      "see": "Voir",
+      "device": {
+        "iphone": "iPhone",
+        "ipad": "iPad",
+        "android": "Téléphone ou tablette Android",
+        "windows": "Ordinateur Windows",
+        "mac": "Mac",
+        "linux": "Ordinateur Linux",
+        "other": "Appareil inconnu"
+      },
+      "current": "C’est cet appareil",
+      "seen": "Utilisé {when}",
+      "justNow": "à l’instant",
+      "closeOne": "Déconnecter",
+      "closeOneLabel": "Déconnecter : {device}, utilisé {when}",
+      "closeOthers": "Déconnecter tous les autres",
+      "closed": "C’est déconnecté."
+    },
+    "data": {
+      "title": "Mes données",
+      "marketing": "Recevoir les nouvelles de YourFavoriteDoula par e-mail",
+      "marketingHelp": "Par exemple, un nouveau contenu ou une nouvelle offre. Tu peux arrêter quand tu veux.",
+      "marketingOn": "C’est noté. Tu recevras nos nouvelles.",
+      "marketingOff": "C’est noté. Tu ne recevras pas nos nouvelles.",
+      "export": "Une copie de mes données",
+      "exportText": "Un fichier avec tout ce qui est lié à ton compte. Il contient des informations privées : garde-le en lieu sûr.",
+      "exportAction": "Télécharger",
+      "exported": "Le fichier est dans tes téléchargements.",
+      "delete": "Supprimer mon compte",
+      "deleteValue": "Tout de suite et pour toujours.",
+      "deleteAction": "Supprimer",
+      "erased": "Ce qui sera effacé",
+      "erasedText": "Tes informations, tes dates, ton programme, tes plans, tes notes, tes messages et ceux de la doula, tes rendez-vous, tes accords et tes appareils connectés.",
+      "kept": "Ce qui sera gardé",
+      "keptText": "La trace de tes achats, sans lien avec ton compte : offre, montants, dates, pays et numéros de paiement Stripe. Avec ces numéros, Stripe peut encore te reconnaître. Le journal de sécurité garde aussi un numéro interne, sans ton nom ni ton e-mail.",
+      "copyFirst": "Tu peux d’abord télécharger une copie de tes données.",
+      "word": "Écris « supprimer » pour confirmer",
+      "wordError": "Écris le mot « supprimer » en entier.",
+      "deleteSubmit": "Supprimer mon compte",
+      "gone": "Ton compte est supprimé",
+      "goneText": "Tes données sont effacées et tous tes appareils sont déconnectés.",
+      "goneAction": "Revenir à l’accueil"
+    },
+    "check": {
+      "title": "On vérifie que c’est toi",
+      "email": "Un code vient de partir à {email}. Écris-le ici.",
+      "app": "Écris le code de ton application.",
+      "submit": "Confirmer",
+      "resend": "Renvoyer un code",
+      "resendIn": "Renvoyer un code dans {n} s",
+      "wrong": "Ce code ne marche pas, ou il n’est plus valable. Vérifie-le, ou demande-en un autre.",
+      "retry": "Réessayer"
+    },
+    "newEmail": {
+      "title": "Ta nouvelle adresse",
+      "text": "Il reste un geste pour l’utiliser.",
+      "submit": "Confirmer cette adresse",
+      "done": "C’est fait",
+      "doneText": "Tu te connecteras maintenant avec ta nouvelle adresse. Tes autres appareils sont déconnectés.",
+      "doneAction": "Voir mon compte",
+      "expired": "Ce lien n’est plus valable",
+      "expiredText": "Il sert une seule fois, pendant 10 minutes. Recommence depuis « Mon compte ».",
+      "expiredAction": "Ouvrir mon compte",
+      "login": "Il faut d’abord te connecter",
+      "loginText": "Pour te protéger, ce lien marche seulement sur un appareil où tu es connectée. Connecte-toi avec ton adresse actuelle, puis rouvre le lien.",
+      "loginAction": "Me connecter"
     }
   }
 }

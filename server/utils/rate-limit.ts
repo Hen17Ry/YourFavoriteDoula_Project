@@ -20,6 +20,15 @@ export const LIMITS = {
   checkByIp: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
   /** Double authentification, par compte. Il faut déjà avoir accès à la boîte e-mail pour arriver là. */
   twoFactorByUser: { free: 5, wait: MINUTE, max: HOUR, window: 24 * HOUR },
+  /** « Mon compte », par compte : codes envoyés pour vérifier l'identité, puis codes essayés. */
+  identityMailByUser: { free: 5, wait: MINUTE, max: HOUR, window: 24 * HOUR },
+  identityByUser: { free: 10, wait: MINUTE, max: HOUR, window: 24 * HOUR },
+  emailChangeByUser: { free: 5, wait: 5 * MINUTE, max: HOUR, window: 24 * HOUR },
+  emailConfirmByUser: { free: 10, wait: MINUTE, max: HOUR, window: 24 * HOUR },
+  exportByUser: { free: 5, wait: MINUTE, max: HOUR, window: HOUR },
+  deleteByUser: { free: 5, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Enregistrements ordinaires : informations, dates, accords, appareils. */
+  writeByUser: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
 } satisfies Record<string, Limit>
 
 // Compter et bloquer en une seule opération : des essais simultanés ne passent pas entre les deux.

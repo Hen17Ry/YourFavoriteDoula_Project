@@ -3,14 +3,14 @@ import type { Redis } from 'ioredis'
 import { keyedHash, randomToken, sha256 } from './crypto'
 
 /**
- * Demandes de connexion, gardées 15 minutes dans Redis.
+ * Demandes de connexion, gardées 10 minutes dans Redis.
  *
  * - Un e-mail inconnu suit exactement le même chemin, avec une demande sans compte. Aucune réponse ne le dit.
  * - Cinq codes faux bloquent le code d'une demande, jamais son lien : sinon, un inconnu pourrait annuler
  *   les liens d'une mère.
  * - Un nouvel envoi n'est refusé que si un lien encore valable est déjà dans la boîte de la personne.
  */
-export const REQUEST_TTL = 15 * 60_000
+export const REQUEST_TTL = 10 * 60_000
 export const MAX_ACTIVE_REQUESTS = 3
 export const MAX_CODE_TRIES = 5
 /** Codes faux par compte et par jour. Au-delà, seul le lien marche : on ne peut pas tout essayer. */
@@ -134,6 +134,12 @@ export async function attachLoginUser(redis: Redis, id: string, userId: string):
 /** Si l'e-mail n'est pas parti : la demande ne doit pas compter. */
 export async function cancelLogin(redis: Redis, id: string): Promise<void> {
   await redis.eval(CANCEL, 0, id)
+}
+
+/** Annule toutes les demandes d'une adresse : elle a changé, ou son compte est supprimé. */
+export async function cancelAllLogins(redis: Redis, email: string): Promise<void> {
+  const hash = keyedHash('email', email)
+  await redis.eval(`${FINISH}\nfinish(ARGV[1])\nredis.call('DEL', 'login:misses:' .. ARGV[1])`, 0, hash)
 }
 
 /** Renvoie l'identifiant du compte, une seule fois. */

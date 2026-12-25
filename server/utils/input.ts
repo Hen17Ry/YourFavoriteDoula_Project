@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 export const emailSchema = z.string().max(254).trim().toLowerCase().pipe(z.email())
 export const codeSchema = z.string().regex(/^\d{6}$/)
+/** Code de l'application, ou code de secours. */
+export const factorSchema = z.union([z.strictObject({ code: codeSchema }), z.strictObject({ recoveryCode: z.string().min(12).max(20) })])
 /** Vérifiée ensuite par getReturnPath(). */
 export const returnSchema = z.string().max(200).optional()
 

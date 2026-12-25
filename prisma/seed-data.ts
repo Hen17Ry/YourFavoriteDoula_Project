@@ -1,3 +1,4 @@
+import { CONSENT_VERSIONS } from '../shared/utils/consents'
 import { getAccessEnd } from '../server/utils/enrollments'
 import type { PrismaClient } from './generated/client'
 
@@ -59,6 +60,11 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
   ]
   for (const journey of journeys) {
     await db.journey.upsert({ where: { userId: journey.userId }, update: {}, create: journey })
+    // Une date n'existe jamais sans accord. Un accord retiré à la main pendant un essai n'est pas remis.
+    const { userId } = journey
+    if (!await db.consent.count({ where: { userId, type: 'HEALTH_DATA' } })) {
+      await db.consent.create({ data: { userId, type: 'HEALTH_DATA', textVersion: CONSENT_VERSIONS.HEALTH_DATA, grantedAt: now } })
+    }
   }
 
   const groupOffer = await db.offer.upsert({

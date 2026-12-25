@@ -1,0 +1,86 @@
+import type { PrismaClient } from '../../prisma/generated/client'
+import type { OpenSession } from './sessions'
+
+const day = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) ?? null
+
+/**
+ * Toutes les données d'une mère, dans un objet lisible. Chaque champ est choisi : ni secret, ni identifiant
+ * technique ou Stripe, ni nom d'une autre personne. Une nouvelle table qui la concerne s'ajoute ici et dans
+ * deleteAccount() : tests/unit/personal-data.spec.ts le rappelle.
+ */
+export async function buildExport(db: PrismaClient, userId: string, sessions: OpenSession[]) {
+  const user = await db.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: {
+      email: true, firstName: true, locale: true, country: true, timezone: true, createdAt: true,
+      journey: { select: { dueDate: true, birthDate: true, pausedAt: true } },
+      consents: { orderBy: { grantedAt: 'asc' }, select: { type: true, textVersion: true, grantedAt: true, withdrawnAt: true } },
+      twoFactor: { select: { createdAt: true, recoveryCodes: { where: { usedAt: null }, select: { id: true } } } },
+      orders: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          createdAt: true, totalCents: true, currency: true, installmentCount: true, status: true,
+          termsVersion: true, termsAcceptedAt: true, billingCountry: true, offer: { select: { slug: true } },
+          payments: {
+            orderBy: { installmentNumber: 'asc' },
+            select: {
+              installmentNumber: true, amountCents: true, currency: true, status: true, dueAt: true, paidAt: true,
+              refunds: { orderBy: { createdAt: 'asc' }, select: { amountCents: true, currency: true, status: true, createdAt: true } },
+            },
+          },
+        },
+      },
+      enrollments: {
+        orderBy: { startsAt: 'asc' },
+        select: {
+          status: true, startsAt: true, endsAt: true, includedAppointments: true, offer: { select: { slug: true } }, cohort: { select: { name: true } },
+          appointments: { orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true, status: true } },
+        },
+      },
+      moduleProgress: { orderBy: { createdAt: 'asc' }, select: { videoPositionSeconds: true, audioPositionSeconds: true, completedAt: true, module: { select: { slug: true } } } },
+      plans: { orderBy: { createdAt: 'asc' }, select: { type: true, content: true, sharedWithDoula: true, updatedAt: true } },
+      medicalNotes: { orderBy: { createdAt: 'asc' }, select: { kind: true, body: true, visitAt: true, isDone: true, sharedWithDoula: true, createdAt: true } },
+      conversation: { orderBy: { createdAt: 'asc' }, select: { body: true, createdAt: true, readAt: true, senderId: true } },
+      weeklyDeliveries: { orderBy: { createdAt: 'asc' }, select: { channel: true, status: true, sentAt: true, weeklyMessage: { select: { stage: true, week: true } } } },
+    },
+  })
+  const calls = await db.discoveryCall.findMany({
+    where: { OR: [{ userId }, { email: user.email, userId: null }] },
+    orderBy: { startsAt: 'asc' },
+    select: { firstName: true, email: true, timezone: true, startsAt: true, endsAt: true, status: true },
+  })
+
+  return {
+    aPropos: {
+      contenu: 'Toutes les données liées à ton compte YourFavoriteDoula.',
+      creeLe: new Date(),
+      lecture: 'Les heures sont en temps universel (UTC). Les montants sont en centimes.',
+    },
+    informations: { prenom: user.firstName, email: user.email, langue: user.locale, pays: user.country, fuseauHoraire: user.timezone, compteCreeLe: user.createdAt },
+    dates: user.journey && { datePrevue: day(user.journey.dueDate), dateDeNaissance: day(user.journey.birthDate), pauseDepuis: user.journey.pausedAt },
+    accords: user.consents.map(c => ({ sujet: c.type, versionDuTexte: c.textVersion, donneLe: c.grantedAt, retireLe: c.withdrawnAt })),
+    securite: {
+      doubleAuthentificationDepuis: user.twoFactor?.createdAt ?? null,
+      codesDeSecoursRestants: user.twoFactor?.recoveryCodes.length ?? 0,
+      appareilsConnectes: sessions.map(({ device, seenAt }) => ({ type: device, derniereActivite: seenAt })),
+    },
+    commandes: user.orders.map(({ offer, payments, ...o }) => ({
+      offre: offer.slug, creeLe: o.createdAt, total: o.totalCents, devise: o.currency, nombreDePaiements: o.installmentCount, statut: o.status,
+      versionDesConditions: o.termsVersion, conditionsAccepteesLe: o.termsAcceptedAt, paysDeFacturation: o.billingCountry,
+      paiements: payments.map(p => ({
+        numero: p.installmentNumber, montant: p.amountCents, devise: p.currency, statut: p.status, prevuLe: p.dueAt, payeLe: p.paidAt,
+        remboursements: p.refunds.map(r => ({ montant: r.amountCents, devise: r.currency, statut: r.status, creeLe: r.createdAt })),
+      })),
+    })),
+    acces: user.enrollments.map(e => ({
+      offre: e.offer.slug, groupe: e.cohort?.name ?? null, statut: e.status, debut: e.startsAt, fin: e.endsAt, rendezVousAchetes: e.includedAppointments,
+      rendezVous: e.appointments.map(a => ({ debut: a.startsAt, fin: a.endsAt, statut: a.status })),
+    })),
+    programme: user.moduleProgress.map(m => ({ module: m.module.slug, positionVideoSecondes: m.videoPositionSeconds, positionAudioSecondes: m.audioPositionSeconds, termineLe: m.completedAt })),
+    plans: user.plans.map(p => ({ type: p.type, contenu: p.content, partageAvecLaDoula: p.sharedWithDoula, modifieLe: p.updatedAt })),
+    notes: user.medicalNotes.map(n => ({ type: n.kind, texte: n.body, rendezVousLe: n.visitAt, faite: n.isDone, partageAvecLaDoula: n.sharedWithDoula, creeLe: n.createdAt })),
+    messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: m.body, envoyeLe: m.createdAt, luLe: m.readAt })),
+    messagesHebdomadaires: user.weeklyDeliveries.map(d => ({ periode: d.weeklyMessage.stage, semaine: d.weeklyMessage.week, canal: d.channel, statut: d.status, envoyeLe: d.sentAt })),
+    appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, fuseauHoraire: c.timezone, debut: c.startsAt, fin: c.endsAt, statut: c.status })),
+  }
+}

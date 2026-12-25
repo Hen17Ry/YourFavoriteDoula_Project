@@ -4,11 +4,12 @@ import { getClientIp, getIpGroup } from './client-ip'
 import { keyedHash, randomToken } from './crypto'
 import { getEnv } from './env'
 import { usePrisma } from './prisma'
+import { REQUEST_TTL } from './login-requests'
 import { hitLimit } from './rate-limit'
 import type { LIMITS } from './rate-limit'
 import { useRedis } from './redis'
 import { logSecurity } from './security-log'
-import { closeSession, createSession, readSession } from './sessions'
+import { closeSession, createSession, getDevice, readSession } from './sessions'
 import { getNextPath } from '../../shared/utils/paths'
 import type { Role, Stage } from '../../shared/utils/paths'
 
@@ -19,6 +20,8 @@ export interface Auth {
   role: Role
   stage: Stage
   loginAt: number
+  expiresAt: number
+  hasFactor: boolean
   token: string
 }
 
@@ -35,7 +38,7 @@ const PREFIX = import.meta.dev ? '' : '__Host-'
 export const SESSION_COOKIE = `${PREFIX}session`
 export const LOGIN_COOKIE = `${PREFIX}login`
 const TOKEN = /^[\w-]{43}$/
-const RECENT_LOGIN = 10 * 60_000
+export const RECENT_LOGIN = 10 * 60_000
 
 const cookieOptions = (maxAge: number) => ({ httpOnly: true, secure: !import.meta.dev, sameSite: 'lax', path: '/', maxAge }) as const
 
@@ -71,7 +74,7 @@ async function readAuth(event: H3Event): Promise<Auth | null> {
     await closeSession(useRedis(), token)
     return null
   }
-  return { userId: session.userId, firstName: user.firstName, email: user.email, role: user.role, stage: session.stage, loginAt: session.loginAt, token }
+  return { userId: session.userId, firstName: user.firstName, email: user.email, role: user.role, stage: session.stage, loginAt: session.loginAt, expiresAt: session.expiresAt, hasFactor: Boolean(user.twoFactor), token }
 }
 
 /** Session de la requête, lue une seule fois. */
@@ -98,9 +101,12 @@ export async function requireRole(event: H3Event, ...roles: Role[]): Promise<Aut
   return auth
 }
 
-/** Pour une action sensible : la personne s'est connectée il y a moins de 10 minutes. */
-export async function requireRecentLogin(event: H3Event): Promise<Auth> {
-  const auth = await requireUser(event)
+/**
+ * Pour une action sensible : connexion, ou identité confirmée, il y a moins de 10 minutes. Le second facteur
+ * est compris : une session complète l'a déjà donné, et /api/account/verify le redemande.
+ */
+export async function requireRecentLogin(event: H3Event, ...roles: Role[]): Promise<Auth> {
+  const auth = roles.length ? await requireRole(event, ...roles) : await requireUser(event)
   if (Date.now() - auth.loginAt > RECENT_LOGIN) deny(event, 403, 'recent-login', auth.userId)
   return auth
 }
@@ -110,6 +116,13 @@ export async function requireStage(event: H3Event, stage: 'setup' | 'verify'): P
   const auth = await getAuth(event)
   if (auth?.stage !== stage) deny(event, 401, 'login', auth?.userId)
   return auth
+}
+
+/** Exige le droit d'activer une application : étape obligatoire de la doula, ou choix d'une mère déjà connectée. */
+export async function requireSetup(event: H3Event): Promise<Auth> {
+  const auth = await getAuth(event)
+  if (auth?.stage === 'full' && auth.role === 'MOTHER' && !auth.hasFactor) return requireRecentLogin(event)
+  return requireStage(event, 'setup')
 }
 
 /**
@@ -136,9 +149,11 @@ export async function openSession(event: H3Event, userId: string, method: 'link'
 }
 
 /** Nouvel identifiant à chaque changement de droits. L'ancien ne marche plus. */
-export async function writeSession(event: H3Event, session: { userId: string, role: Role, stage: Stage }): Promise<void> {
-  const { token, maxAge } = await createSession(useRedis(), session, readToken(event, SESSION_COOKIE))
+export async function writeSession(event: H3Event, session: { userId: string, role: Role, stage: Stage, expiresAt?: number, loginAt?: number }): Promise<string> {
+  const device = getDevice(getRequestHeader(event, 'user-agent'))
+  const { token, maxAge } = await createSession(useRedis(), { ...session, device }, readToken(event, SESSION_COOKIE))
   setCookie(event, SESSION_COOKIE, token, cookieOptions(maxAge))
+  return token
 }
 
 export function clearSessionCookie(event: H3Event): void {
@@ -152,7 +167,7 @@ export function getLoginBrowser(event: H3Event): string | undefined {
 
 export function ensureLoginBrowser(event: H3Event): string {
   const id = getLoginBrowser(event) ?? randomToken()
-  setCookie(event, LOGIN_COOKIE, id, cookieOptions(15 * 60))
+  setCookie(event, LOGIN_COOKIE, id, cookieOptions(REQUEST_TTL / 1000))
   return id
 }
 
@@ -169,7 +184,8 @@ export async function enforceLimit(event: H3Event, name: keyof typeof LIMITS, us
   const wait = await hitLimit(useRedis(), name, userId ?? getIpHash(event))
   if (wait === 0) return
   const seconds = Math.ceil(wait / 1000)
-  logSecurity(name === 'twoFactorByUser' ? 'two_factor_blocked' : 'login_blocked', { userId, ip: getIpMark(event), reason: name })
+  const blocked = name === 'twoFactorByUser' ? 'two_factor_blocked' : name.endsWith('ByIp') ? 'login_blocked' : 'limit_reached'
+  logSecurity(blocked, { userId, ip: getIpMark(event), reason: name })
   setResponseHeader(event, 'Retry-After', seconds)
   throw createError({ statusCode: 429, statusMessage: 'Too Many Requests', data: { code: 'too-many', retryAfter: seconds } })
 }
