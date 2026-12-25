@@ -56,6 +56,7 @@ model User {
   doulaCohorts        Cohort[]
   doulaAppointments   Appointment[]
   twoFactor           TwoFactor?
+  calendar            DoulaCalendar?
 
   @@map("users")
 }
@@ -141,28 +142,157 @@ enum DiscoveryCallStatus {
   @@map("discovery_call_status")
 }
 
-/// Possible sans compte.
-model DiscoveryCall {
-  id            String              @id @default(uuid(7)) @db.Uuid
-  firstName     String              @map("first_name")
-  email         String
-  timezone      String
-  doulaId       String              @map("doula_id") @db.Uuid
-  userId        String?             @map("user_id") @db.Uuid
-  startsAt      DateTime            @map("starts_at") @db.Timestamptz(3)
-  endsAt        DateTime            @map("ends_at") @db.Timestamptz(3)
-  status        DiscoveryCallStatus @default(BOOKED)
-  meetingUrl    String?             @map("meeting_url")
-  calBookingUid String?             @unique @map("cal_booking_uid")
-  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+enum CallChannel {
+  VIDEO
+  PHONE
 
-  doula User  @relation("CallDoula", fields: [doulaId], references: [id], onDelete: Restrict)
-  user  User? @relation("CallGuest", fields: [userId], references: [id], onDelete: Cascade)
+  @@map("call_channel")
+}
+
+/// Possible sans compte. Sans aucune question sur la santé ou la grossesse.
+model DiscoveryCall {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  firstName String              @map("first_name")
+  /// Toujours en minuscules.
+  email     String
+  channel   CallChannel         @default(VIDEO)
+  /// Seulement pour un appel par téléphone : « + » et chiffres.
+  phone     String?
+  /// Fuseau IANA de la personne, pour ses e-mails.
+  timezone  String
+  doulaId   String              @map("doula_id") @db.Uuid
+  userId    String?             @map("user_id") @db.Uuid
+  startsAt  DateTime            @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime            @map("ends_at") @db.Timestamptz(3)
+  status    DiscoveryCallStatus @default(BOOKED)
+  /// Augmente à chaque déplacement : un calendrier remplace alors l'ancienne heure.
+  moves     Int                 @default(0)
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doula   User         @relation("CallDoula", fields: [doulaId], references: [id], onDelete: Restrict)
+  user    User?        @relation("CallGuest", fields: [userId], references: [id], onDelete: Cascade)
+  links   CallLink[]
+  notices CallNotice[]
 
   @@index([email])
   @@index([doulaId, startsAt])
+  @@index([startsAt])
   @@map("discovery_calls")
+}
+
+/// Lien personnel d'un e-mail, pour déplacer ou annuler. Seule l'empreinte du jeton est gardée.
+model CallLink {
+  tokenHash String   @id @map("token_hash")
+  callId    String   @map("call_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  call DiscoveryCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId])
+  @@map("call_links")
+}
+
+enum CallNoticeKind {
+  BOOKED
+  MOVED
+  CANCELLED
+  /// Une seconde réservation avec la même adresse : l'e-mail renvoie vers l'appel existant.
+  EXISTING
+  DAY_BEFORE
+  HOUR_BEFORE
+
+  @@map("call_notice_kind")
+}
+
+enum CallParty {
+  GUEST
+  DOULA
+
+  @@map("call_party")
+}
+
+/// E-mails à envoyer. Cette table décide ; Redis ne fait que réveiller le processus d'envoi.
+model CallNotice {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  callId      String         @map("call_id") @db.Uuid
+  kind        CallNoticeKind
+  party       CallParty
+  /// Heure de l'appel annoncée par ce message. Si l'appel bouge, le message ne part plus.
+  forStart    DateTime       @map("for_start") @db.Timestamptz(3)
+  sendAt      DateTime       @map("send_at") @db.Timestamptz(3)
+  /// Passé ce moment, le message n'a plus de sens et ne part plus.
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
+  /// Court message de la doula, effacé après l'envoi.
+  note        String?
+  /// Pris par un processus. Un rappel pris n'est jamais repris : il pourrait partir deux fois.
+  claimedAt   DateTime?      @map("claimed_at") @db.Timestamptz(3)
+  sentAt      DateTime?      @map("sent_at") @db.Timestamptz(3)
+  cancelledAt DateTime?      @map("cancelled_at") @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  call DiscoveryCall @relation(fields: [callId], references: [id], onDelete: Cascade)
+
+  @@index([callId])
+  @@map("call_notices")
+}
+
+/// Agenda d'une doula. Les règles sont écrites à l'heure de son fuseau, celui de son compte.
+model DoulaCalendar {
+  doulaId        String   @id @map("doula_id") @db.Uuid
+  /// Lien visio habituel, en https. Sans lui, aucun créneau n'est proposé.
+  meetingUrl     String?  @map("meeting_url")
+  minNoticeHours Int      @default(24) @map("min_notice_hours")
+  openDays       Int      @default(30) @map("open_days")
+  breakMinutes   Int      @default(10) @map("break_minutes")
+  maxPerDay      Int      @default(4) @map("max_per_day")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  doula      User                    @relation(fields: [doulaId], references: [id], onDelete: Cascade)
+  hours      AvailabilityHours[]
+  exceptions AvailabilityException[]
+
+  @@map("doula_calendars")
+}
+
+/// Une plage de chaque semaine. Minutes depuis minuit, à l'heure de la doula ; 1440 : minuit, le soir.
+model AvailabilityHours {
+  id          String @id @default(uuid(7)) @db.Uuid
+  doulaId     String @map("doula_id") @db.Uuid
+  /// 1 : lundi, 7 : dimanche.
+  weekday     Int
+  startMinute Int    @map("start_minute")
+  endMinute   Int    @map("end_minute")
+
+  calendar DoulaCalendar @relation(fields: [doulaId], references: [doulaId], onDelete: Cascade)
+
+  @@index([doulaId])
+  @@map("availability_hours")
+}
+
+enum ExceptionKind {
+  BLOCKED
+  OPEN
+
+  @@map("exception_kind")
+}
+
+/// Jours ou heures bloqués, et ouvertures en plus. Un blocage l'emporte toujours.
+model AvailabilityException {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  doulaId     String        @map("doula_id") @db.Uuid
+  kind        ExceptionKind
+  firstDay    DateTime      @map("first_day") @db.Date
+  lastDay     DateTime      @map("last_day") @db.Date
+  startMinute Int           @default(0) @map("start_minute")
+  endMinute   Int           @default(1440) @map("end_minute")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  calendar DoulaCalendar @relation(fields: [doulaId], references: [doulaId], onDelete: Cascade)
+
+  @@index([doulaId, lastDay])
+  @@map("availability_exceptions")
 }
 
 enum OfferType {
@@ -458,16 +588,15 @@ enum AppointmentStatus {
 
 /// Réserver avec bookAppointment(), qui empêche de dépasser le nombre acheté.
 model Appointment {
-  id            String            @id @default(uuid(7)) @db.Uuid
-  enrollmentId  String            @map("enrollment_id") @db.Uuid
-  doulaId       String            @map("doula_id") @db.Uuid
-  startsAt      DateTime          @map("starts_at") @db.Timestamptz(3)
-  endsAt        DateTime          @map("ends_at") @db.Timestamptz(3)
-  status        AppointmentStatus @default(SCHEDULED)
-  meetingUrl    String?           @map("meeting_url")
-  calBookingUid String?           @unique @map("cal_booking_uid")
-  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id           String            @id @default(uuid(7)) @db.Uuid
+  enrollmentId String            @map("enrollment_id") @db.Uuid
+  doulaId      String            @map("doula_id") @db.Uuid
+  startsAt     DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime          @map("ends_at") @db.Timestamptz(3)
+  status       AppointmentStatus @default(SCHEDULED)
+  meetingUrl   String?           @map("meeting_url")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   doula      User       @relation(fields: [doulaId], references: [id], onDelete: Restrict)

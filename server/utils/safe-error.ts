@@ -12,9 +12,10 @@ export interface ServerError extends Error {
  * caractère qui agit sur le terminal, et sans ce qui ressemble à une adresse e-mail ou à un jeton.
  */
 export function getLogPath(path: string): string {
-  return path.split(/[?#]/)[0]!
+  // Coupée d'abord : une adresse de 16 Ko ne doit pas coûter cher à relire
+  return path.slice(0, 1000).split(/[?#]/)[0]!
     .replace(/[^\x21-\x7e]|%(?:[01][\da-f]|7f|c2%[89][\da-f])/gi, '')
-    .replace(/[^/]*(?:@|%40)[^/]*|[\w-]{32,}/gi, '…')
+    .split('/').map(part => /@|%40/.test(part) ? '…' : part.replace(/[\w-]{32,}/g, '…')).join('/')
     .slice(0, 100)
 }
 

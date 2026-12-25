@@ -1,6 +1,8 @@
 allowBuilds:
   '@prisma/engines': true
   esbuild: true
+  # Version native, facultative, d'une dépendance de BullMQ : la version JavaScript suffit.
+  msgpackr-extract: false
   prisma: true
 # Correctifs de sécurité de dépendances indirectes, à retirer quand les paquets
 # parents les demandent eux-mêmes. Voir docs/securite.md, « Dépendances ».
