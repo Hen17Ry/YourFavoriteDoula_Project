@@ -12,6 +12,10 @@ declare module '#app' {
 
 /** Refuse par défaut. Les données d'une page privée sont protégées en plus par leur route d'API. */
 export default defineNuxtRouteMiddleware(async (to) => {
+  // Premier affichage : le serveur vient de décider avec les mêmes règles. Redemander n'apporterait qu'une panne possible.
+  const { isHydrating, payload } = useNuxtApp()
+  if (import.meta.client && isHydrating && payload.serverRendered) return
+
   const { access } = to.meta
   if (access === 'public') return
   // Maquettes : absentes de la version de production.

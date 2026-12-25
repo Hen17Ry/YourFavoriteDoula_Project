@@ -16,7 +16,11 @@ const defilement = ref<Ciel>(accueil ? 'haut' : 'craie')
 const actif = ref<string>()
 
 const menu = useTemplateRef<HTMLDialogElement>('menu')
-const ouvrir = () => menu.value?.open || menu.value?.showModal()
+function ouvrir(event: MouseEvent) {
+  if (!menu.value?.open) menu.value?.showModal()
+  // Ouvert au doigt ou à la souris : Safari entourerait « Fermer » comme au clavier. Tab y mène ensuite, avec son contour.
+  if (event.detail) menu.value?.focus()
+}
 const fermer = () => menu.value?.close()
 
 onMounted(() => {
@@ -107,6 +111,7 @@ onMounted(() => {
       id="menu-facade"
       ref="menu"
       class="menu"
+      tabindex="-1"
       :aria-label="t('landing.header.menu')"
       data-lenis-prevent
     >
@@ -203,7 +208,7 @@ onMounted(() => {
 }
 
 /* Le menu : deux volets qui se referment sur l'écran */
-.menu { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--encre); overflow: hidden; pointer-events: auto; perspective: 1400px; }
+.menu { position: fixed; inset: 0; outline: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--encre); overflow: hidden; pointer-events: auto; perspective: 1400px; }
 .menu::backdrop { background: none; }
 .volet { position: absolute; inset: 0 50% 0 0; background: repeating-linear-gradient(transparent 0 20px, rgb(236 147 171 / .55) 20px 22px) 14px 14px / calc(100% - 28px) calc(100% - 28px) no-repeat, var(--rose-clair); border-right: 1px solid var(--rose); transform-origin: 0 50%; }
 .volet.droit { inset: 0 0 0 50%; border: 0; border-left: 1px solid var(--rose); transform-origin: 100% 50%; }

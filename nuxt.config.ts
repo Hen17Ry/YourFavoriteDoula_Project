@@ -49,6 +49,11 @@ export default defineNuxtConfig({
       // que si l'appareil l'affiche : voir useRecit3D.ts.
       for (const file of Object.values(manifest)) {
         file.dynamicImports = file.dynamicImports?.filter(name => !name.includes('facade3d'))
+        // Les textes sont toujours nécessaires : annoncés avec les scripts de la page, au lieu d'un « prefetch »,
+        // que la CSP refuse dans Firefox.
+        const textes = file.dynamicImports?.filter(name => name.includes('i18n.config')) ?? []
+        file.dynamicImports = file.dynamicImports?.filter(name => !textes.includes(name))
+        if (textes.length) file.imports = [...file.imports ?? [], ...textes]
       }
     },
     'nitro:config': (config) => {
@@ -63,9 +68,9 @@ export default defineNuxtConfig({
     defaultLocale: 'fr',
     // Le français reste sans préfixe ; l'anglais sera servi sous /en.
     strategy: 'prefix_except_default',
-    // Pour ajouter l'anglais : créer i18n/locales/en.json et une ligne ici.
+    // Pour ajouter l'anglais : créer i18n/locales/en.json, l'ajouter à i18n/i18n.config.ts et une ligne ici.
     locales: [
-      { code: 'fr', language: 'fr-FR', name: 'Français', file: 'fr.json' },
+      { code: 'fr', language: 'fr-FR', name: 'Français' },
     ],
     detectBrowserLanguage: false,
   },
