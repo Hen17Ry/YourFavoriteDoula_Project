@@ -1,0 +1,47 @@
+import type { Redis } from 'ioredis'
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+interface Limit {
+  /** Essais permis avant la première attente. */
+  free: number
+  /** Première attente ; elle double ensuite à chaque essai, jusqu'à `max`. */
+  wait: number
+  max: number
+  /** Le compteur repart de zéro après ce temps sans essai. */
+  window: number
+}
+
+export const LIMITS = {
+  /** Demandes d'e-mail par adresse IP. Large : un opérateur mobile partage ses adresses. */
+  startByIp: { free: 20, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Codes et liens envoyés par une adresse IP. */
+  checkByIp: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Double authentification, par compte. Il faut déjà avoir accès à la boîte e-mail pour arriver là. */
+  twoFactorByUser: { free: 5, wait: MINUTE, max: HOUR, window: 24 * HOUR },
+} satisfies Record<string, Limit>
+
+// Compter et bloquer en une seule opération : des essais simultanés ne passent pas entre les deux.
+const HIT = `
+local time = redis.call('TIME')
+local now = time[1] * 1000 + math.floor(time[2] / 1000)
+local free, wait, max, window = tonumber(ARGV[1]), tonumber(ARGV[2]), tonumber(ARGV[3]), tonumber(ARGV[4])
+local blocked = tonumber(redis.call('HGET', KEYS[1], 'until') or '0')
+if blocked > now then return blocked - now end
+local count = redis.call('HINCRBY', KEYS[1], 'count', 1)
+if count >= free then
+  redis.call('HSET', KEYS[1], 'until', now + math.min(max, wait * 2 ^ math.min(count - free, 20)))
+end
+redis.call('PEXPIRE', KEYS[1], window + max)
+return 0`
+
+/** Compte un essai. Renvoie 0 s'il est permis, sinon l'attente en millisecondes. */
+export async function hitLimit(redis: Redis, name: keyof typeof LIMITS, subject: string): Promise<number> {
+  const { free, wait, max, window } = LIMITS[name]
+  return Number(await redis.eval(HIT, 1, `limit:${name}:${subject}`, free, wait, max, window))
+}
+
+export async function clearLimit(redis: Redis, name: keyof typeof LIMITS, subject: string): Promise<void> {
+  await redis.del(`limit:${name}:${subject}`)
+}

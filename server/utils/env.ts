@@ -1,9 +1,25 @@
+import { isIP } from 'node:net'
 import { z } from 'zod'
+
+const LOCAL_HOSTS = ['127.0.0.1', 'localhost']
+/** Clé de 32 octets, écrite en base64. */
+const key = z.base64().refine(value => Buffer.from(value, 'base64').length === 32)
 
 const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
-})
+  // https partout, sauf sur cette machine : les liens de connexion voyagent dans les e-mails.
+  APP_URL: z.url({ protocol: /^https?$/ })
+    .refine(value => new URL(value).protocol === 'https:' || LOCAL_HOSTS.includes(new URL(value).hostname))
+    .transform(value => new URL(value).origin),
+  MAIL_URL: z.url({ protocol: /^smtps?$/ }),
+  MAIL_FROM: z.string().min(3),
+  AUTH_KEY: key,
+  TOTP_KEY: key,
+  TRUSTED_PROXIES: z.string().default('')
+    .transform(value => value.split(',').map(ip => ip.trim()).filter(Boolean))
+    .refine(ips => ips.every(ip => isIP(ip) > 0)),
+}).refine(env => env.AUTH_KEY !== env.TOTP_KEY, { path: ['TOTP_KEY'] })
 
 export type Env = z.infer<typeof envSchema>
 

@@ -10,6 +10,8 @@ export function useRedis(): Redis {
       connectTimeout: 2000,
       // Échoue vite si Redis est arrêté, au lieu de laisser la requête en attente.
       maxRetriesPerRequest: 1,
+      // Redis bloqué sans être arrêté : la requête échoue au lieu d'attendre sans fin.
+      commandTimeout: 2000,
       retryStrategy: attempt => Math.min(attempt * 200, 2000),
     })
 

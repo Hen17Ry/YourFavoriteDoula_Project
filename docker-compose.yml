@@ -21,13 +21,29 @@ services:
 
   redis:
     image: redis:8.12.2-alpine
-    command: ["redis-server", "--appendonly", "yes"]
+    # noeviction : mémoire pleine, Redis refuse d'écrire au lieu d'effacer des sessions ou des limites.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     ports:
       - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Garde les e-mails envoyés en local : http://127.0.0.1:8025. Rien ne part sur Internet.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
       interval: 5s
       timeout: 3s
       retries: 10

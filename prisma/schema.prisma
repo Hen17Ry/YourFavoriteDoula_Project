@@ -55,8 +55,41 @@ model User {
   doulaDiscoveryCalls DiscoveryCall[]         @relation("CallDoula")
   doulaCohorts        Cohort[]
   doulaAppointments   Appointment[]
+  twoFactor           TwoFactor?
 
   @@map("users")
+}
+
+/// Double authentification active. Une ligne n'existe qu'après un premier code juste.
+model TwoFactor {
+  userId          String   @id @map("user_id") @db.Uuid
+  /// Chiffré avec TOTP_KEY par server/utils/crypto.ts.
+  encryptedSecret String   @map("encrypted_secret")
+  /// Dernier intervalle de 30 secondes accepté : un code ne sert qu'une fois.
+  lastUsedStep    Int      @map("last_used_step")
+  recoverySalt    String   @map("recovery_salt")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recoveryCodes RecoveryCode[]
+
+  @@map("two_factors")
+}
+
+/// Seule l'empreinte du code de secours est gardée.
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  twoFactor TwoFactor @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@map("recovery_codes")
 }
 
 enum ConsentType {
