@@ -1,6 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { Secret, TOTP } from 'otpauth'
-import { createUser, db } from '../db/factories'
+import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import { keyedHash, sha256 } from '../../server/utils/crypto'
+import { createUser, db, redis } from '../db/factories'
 
 export const BASE = 'http://127.0.0.1:3100'
 const MAILPIT = `http://127.0.0.1:${process.env.MAILPIT_PORT ?? 8025}/api/v1`
@@ -9,16 +11,16 @@ export const newIp = () => `10.${randomInt(256)}.${randomInt(256)}.${1 + randomI
 
 export interface LoginMail { text: string, html: string, link: string, token: string, code: string }
 
-/** Attend l'e-mail, le lit, puis le retire de Mailpit. */
-export async function readMail(to: string, tries = 60): Promise<LoginMail | null> {
+/** Attend l'e-mail qui porte ce sujet, le lit, puis le retire de Mailpit. */
+export async function readMail(to: string, tries = 60, subject = fr.mail.login.subject): Promise<LoginMail | null> {
   for (let i = 0; i < tries; i++) {
-    const found = await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json() as { messages: { ID: string }[] }
-    const id = found.messages[0]?.ID
+    const found = await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json() as { messages: { ID: string, Subject: string }[] }
+    const id = found.messages.find(message => message.Subject === subject)?.ID
     if (id) {
       const mail = await (await fetch(`${MAILPIT}/message/${id}`)).json() as { Text: string, HTML: string }
       await fetch(`${MAILPIT}/messages`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: [id] }) })
-      const link = mail.Text.match(/https?:\S+/)![0]
-      return { text: mail.Text, html: mail.HTML, link, token: link.split('#')[1]!, code: mail.Text.match(/^(\d{3}) (\d{3})\s*$/m)!.slice(1).join('') }
+      const link = mail.Text.match(/https?:\S+/)?.[0] ?? ''
+      return { text: mail.Text, html: mail.HTML, link, token: link.split('#')[1] ?? '', code: mail.Text.match(/^(\d{3}) (\d{3})\s*$/m)?.slice(1).join('') ?? '' }
     }
     await new Promise(resolve => setTimeout(resolve, 100))
   }
@@ -97,5 +99,15 @@ export async function loginDoula(role: 'DOULA' | 'ADMIN' = 'DOULA', client = new
   const { recoveryCodes } = (await client.send('POST', '/api/mfa/activate', { code: activationCode })).data as { recoveryCodes: string[] }
   return { client, user, secret, activationCode, recoveryCodes }
 }
+
+/** Vieillit la dernière preuve d'identité, sans attendre dix minutes. */
+export async function age(token: string, minutes = 11) {
+  const key = `session:${sha256(token)}`
+  const session = JSON.parse((await redis.get(key))!) as { loginAt: number }
+  await redis.set(key, JSON.stringify({ ...session, loginAt: Date.now() - minutes * 60_000 }), 'KEEPTTL')
+}
+
+/** Permet deux demandes de connexion de suite pour la même adresse. */
+export const forgetPace = (email: string) => redis.del(`login:pace:${keyedHash('email', email)}`)
 
 export const unknownEmail = () => `${randomUUID()}@example.com`

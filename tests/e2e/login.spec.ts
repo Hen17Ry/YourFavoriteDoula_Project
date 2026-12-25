@@ -1,10 +1,10 @@
 import { mkdir } from 'node:fs/promises'
-import { AxeBuilder } from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test as base } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { createUser } from '../db/factories'
 import { Client, forgetLastTotp, newIp, readMail, totpNow, unknownEmail, wrongCode } from './client'
+import { checkScreen } from './screen'
 
 const captures = 'design/captures/connexion'
 // Une adresse IP par test, comme derrière le proxy : les limites de l'un ne gênent pas l'autre.
@@ -14,21 +14,9 @@ const test = base.extend({ extraHTTPHeaders: async ({}, use) => use({ 'x-forward
 test.beforeAll(() => mkdir(captures, { recursive: true }))
 
 const t = fr.auth
+const check = (page: Page, name: string) => checkScreen(page, `${captures}/${name}`)
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page, name: string) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-
-/** Capture, contraste, zones tactiles et largeur, pour chaque état. */
-async function check(page: Page, name: string) {
-  await page.evaluate(() => document.fonts.ready)
-  await page.waitForTimeout(250)
-  await page.screenshot({ path: `${captures}/${name}-${page.viewportSize()!.width}.png`, fullPage: true })
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-  expect(violations.map(v => `${v.id} : ${v.nodes.map(n => n.target.join(' ')).join(', ')}`), name).toEqual([])
-  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('a, button, input, summary')]
-    .filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 44).map(e => e.outerHTML.slice(0, 120)))
-  expect(small, name).toEqual([])
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0)
-}
 
 async function askCode(page: Page, email: string) {
   await page.goto('/connexion', { waitUntil: 'networkidle' })
@@ -166,7 +154,8 @@ test('une doula active son application, garde ses codes, puis revient avec', asy
   await page.goto('/doula')
   await expect(page).toHaveURL('/connexion/activation')
   await expect(page.getByAltText(t.activate.qr)).toBeVisible()
-  await page.getByText(t.activate.manual).click()
+  // La clé se voit sans rien ouvrir, par groupes de quatre
+  await expect(page.locator('.secret')).toHaveText(/^([A-Z2-7]{4} ){7}[A-Z2-7]{4}$/)
   const secret = (await page.locator('.secret').innerText()).replaceAll(' ', '')
   await check(page, '11-activation')
   await page.getByLabel(t.activate.label).fill('000000')
@@ -214,6 +203,45 @@ test('une doula active son application, garde ses codes, puis revient avec', asy
   await page.getByLabel(t.verify.label).fill(totpNow(secret))
   await button(page, t.verify.submit).click()
   await expect(page).toHaveURL('/doula')
+})
+
+test('activer sans téléphone, au clavier seulement, avec la clé en texte', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const reach = async (target: Locator) => {
+    for (let i = 0; i < 8 && !await target.evaluate(e => e === document.activeElement); i++) await page.keyboard.press('Tab')
+    await expect(target).toBeFocused()
+  }
+  const user = await createUser('DOULA')
+  const requests: string[] = []
+  page.on('request', request => requests.push(request.url()))
+  await askCode(page, user.email)
+  await reach(page.getByLabel(t.code.label))
+  await page.keyboard.type((await readMail(user.email))!.code)
+  await page.keyboard.press('Enter')
+  await title(page, t.activate.title)
+  await expect(page.getByText(t.activate.computer)).toBeVisible()
+  await expect(page.locator('.secret')).toHaveText(/\w{4} \w{4}/)
+
+  const copy = button(page, t.activate.copy)
+  await reach(copy)
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(t.activate.copied)).toBeVisible()
+  // Ce que KeePassXC reçoit : la clé, sans espace
+  const secret = await page.evaluate(() => navigator.clipboard.readText())
+  expect(secret).toMatch(/^[A-Z2-7]{32}$/)
+
+  const field = page.getByLabel(t.activate.label)
+  await reach(field)
+  await page.keyboard.type(totpNow(secret))
+  await page.keyboard.press('Enter')
+  await title(page, t.recovery.title)
+
+  // La clé ne reste nulle part.
+  expect(await page.content()).not.toContain(secret.slice(0, 4) + ' ' + secret.slice(4, 8))
+  expect(await page.evaluate(() => JSON.stringify([document.cookie, { ...localStorage }, { ...sessionStorage }]))).not.toContain(secret)
+  expect(requests.join()).not.toContain(secret)
+  await page.goto('/doula/compte', { waitUntil: 'networkidle' })
+  expect(await page.content()).not.toContain(secret)
 })
 
 test('la connexion ne charge ni 3D ni animation, et reste légère', async ({ page }) => {

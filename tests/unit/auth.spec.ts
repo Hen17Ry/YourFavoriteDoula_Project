@@ -5,13 +5,13 @@ import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Auth } from '../../server/utils/auth'
-import { orUnavailable, requireOwned, requireRecentLogin, requireRole, requireStage, requireUser } from '../../server/utils/auth'
-import { buildLoginMail } from '../../server/utils/login-mail'
+import { orUnavailable, requireOwned, requireRecentLogin, requireRole, requireSetup, requireStage, requireUser } from '../../server/utils/auth'
+import { buildLoginMail } from '../../server/utils/mail-templates'
 
 beforeEach(() => vi.spyOn(console, 'info').mockImplementation(() => {}))
 afterEach(() => vi.restoreAllMocks())
 
-const mother: Auth = { userId: 'mere', firstName: 'Claire', email: 'claire@example.com', role: 'MOTHER', stage: 'full', loginAt: Date.now(), token: 'x' }
+const mother: Auth = { userId: 'mere', firstName: 'Claire', email: 'claire@example.com', role: 'MOTHER', stage: 'full', loginAt: Date.now(), expiresAt: Date.now() + 60_000, hasFactor: false, token: 'x' }
 
 function eventFor(auth: Partial<Auth> | null): H3Event {
   const req = new IncomingMessage(new Socket())
@@ -44,6 +44,19 @@ describe('gardes d\'accès', () => {
   it('requireStage n\'accepte que l\'étape prévue', async () => {
     expect(await requireStage(eventFor({ stage: 'setup' }), 'setup')).toBeTruthy()
     for (const stage of ['verify', 'full'] as const) expect(await refusal(requireStage(eventFor({ stage }), 'setup'))).toEqual([401, 'login'])
+  })
+
+  it('requireRecentLogin vérifie aussi le rôle', async () => {
+    expect(await refusal(requireRecentLogin(eventFor({ role: 'DOULA' }), 'MOTHER'))).toEqual([403, 'role'])
+  })
+
+  it('requireSetup : la doula à son étape, ou une mère vérifiée depuis peu et sans application', async () => {
+    expect(await requireSetup(eventFor({ role: 'DOULA', stage: 'setup' }))).toBeTruthy()
+    expect(await requireSetup(eventFor({}))).toBeTruthy()
+    expect(await refusal(requireSetup(eventFor({ loginAt: Date.now() - 11 * 60_000 })))).toEqual([403, 'recent-login'])
+    for (const auth of [null, { hasFactor: true }, { role: 'DOULA', hasFactor: true }, { stage: 'verify' }] as const) {
+      expect(await refusal(requireSetup(eventFor(auth)))).toEqual([401, 'login'])
+    }
   })
 
   it('requireOwned répond pareil pour la donnée d\'une autre et une donnée absente', async () => {

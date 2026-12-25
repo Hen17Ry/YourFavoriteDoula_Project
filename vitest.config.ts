@@ -21,6 +21,8 @@ export default defineConfig({
           include: ['tests/db/**/*.spec.ts'],
           environment: 'node',
           globalSetup: ['tests/db/global-setup.ts'],
+          // Dix fichiers ouvrent la base en même temps : sur une machine occupée, le premier test dépasse 5 secondes.
+          testTimeout: 20_000,
         },
       },
       await defineVitestProject({

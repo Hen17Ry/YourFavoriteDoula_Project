@@ -11,7 +11,7 @@ describe('droits d\'accès', () => {
     const source = await readFile(file, 'utf8')
     if (PUBLIC_API.includes(route)) return
     if (route === 'POST /api/auth/logout') return expect(source).toContain('getAuth(event)')
-    expect(source).toMatch(/await require(?:User|Role|RecentLogin|Stage|Owned)\(event/)
+    expect(source).toMatch(/await require(?:User|Role|RecentLogin|Setup|Stage|Owned)\(event/)
   })
 
   it('les listes ne contiennent que des routes qui existent', () => {

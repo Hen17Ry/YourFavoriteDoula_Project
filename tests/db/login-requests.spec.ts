@@ -120,7 +120,7 @@ describe('demandes de connexion', () => {
     expect(await startLogin(redis, email, randomToken())).not.toBeNull()
   })
 
-  it('expire après 15 minutes', async () => {
+  it('expire après 10 minutes', async () => {
     const login = (await request(newEmail()))!
     const keys = [`login:request:${login.id}`, `login:link:${sha256(login.token)}`, `login:browser:${sha256(login.browser)}`]
     for (const key of keys) {
