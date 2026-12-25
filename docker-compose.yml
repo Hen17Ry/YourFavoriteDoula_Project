@@ -48,6 +48,18 @@ services:
       timeout: 3s
       retries: 10
 
+  # HTTPS des tests e2e, lancé et arrêté par Playwright. « pnpm services:up » ne le démarre pas.
+  # Réseau de la machine : Caddy joint Nuxt et voit l'adresse de chaque test. Il n'écoute que sur 127.0.0.1.
+  caddy-e2e:
+    image: caddy:2.11.7
+    profiles: ["e2e"]
+    network_mode: host
+    read_only: true
+    # Les clés privées restent en mémoire et disparaissent avec le conteneur.
+    tmpfs: ["/data", "/config"]
+    volumes:
+      - ./tests/e2e/Caddyfile:/etc/caddy/Caddyfile:ro
+
 volumes:
   postgres_data:
   redis_data:

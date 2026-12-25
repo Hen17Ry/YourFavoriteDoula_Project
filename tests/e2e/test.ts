@@ -1,0 +1,42 @@
+import type { AddressInfo } from 'node:net'
+import { createServer } from 'node:http'
+import { connect } from 'node:net'
+import { test as base } from '@playwright/test'
+import { newIp } from './client'
+
+export { expect } from '@playwright/test'
+
+/**
+ * Donne une adresse IP à un navigateur : ses connexions passent par ce tunnel, qui sort de 127.x.y.z.
+ * Le tunnel ne lit rien, le HTTPS va du navigateur à Caddy. C'est donc Caddy qui constate l'adresse, comme en production.
+ */
+export async function startTunnel(ip = newIp()) {
+  const server = createServer((_, response) => response.writeHead(502).end())
+  server.on('connect', (request, client, head) => {
+    const caddy = connect({ host: '127.0.0.1', port: Number(request.url!.split(':').at(-1)), localAddress: ip }, () => {
+      client.write('HTTP/1.1 200 OK\r\n\r\n')
+      caddy.write(head)
+      caddy.pipe(client).pipe(caddy)
+    })
+    caddy.on('error', () => client.destroy()).on('close', () => client.destroy())
+    client.on('error', () => caddy.destroy()).on('close', () => caddy.destroy())
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  return {
+    proxy: { server: `http://127.0.0.1:${(server.address() as AddressInfo).port}` },
+    stop: () => {
+      server.close()
+      server.closeAllConnections()
+    },
+  }
+}
+
+/** Une adresse IP par test : les limites de l'un ne gênent pas l'autre. */
+export const test = base.extend({
+  // eslint-disable-next-line no-empty-pattern
+  proxy: async ({}, use) => {
+    const tunnel = await startTunnel()
+    await use(tunnel.proxy)
+    tunnel.stop()
+  },
+})

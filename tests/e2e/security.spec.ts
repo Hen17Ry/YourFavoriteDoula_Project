@@ -1,9 +1,13 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { BASE, raw } from './client'
+import { NUXT_PORT } from './server'
+import { expect, test } from './test'
 import { PUBLIC_PAGES } from '../../shared/utils/public-pages'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+
+const NUXT = `http://127.0.0.1:${NUXT_PORT}`
 
 test('chaque réponse porte les en-têtes de sécurité', async ({ request }) => {
   const html = await (await request.get('/')).text()
@@ -69,7 +73,7 @@ test('un corps de requête trop grand ou de taille inconnue est refusé', async 
   expect(tooBig.status()).toBe(413)
 
   const status = await new Promise((resolve, reject) => {
-    const req = httpRequest(`${baseURL}/api/health`, { method: 'POST', headers: { 'Transfer-Encoding': 'chunked' } })
+    const req = httpsRequest(`${baseURL}/api/health`, { rejectUnauthorized: false, method: 'POST', headers: { 'Transfer-Encoding': 'chunked' } })
     req.on('response', response => resolve(response.statusCode)).on('error', reject)
     req.end('x')
   })
@@ -92,22 +96,24 @@ test('les maquettes n\'existent pas en production, et la 3D reste hors des autre
   }
 })
 
-test('pages publiques : ni l\'en-tête Host ni un paramètre n\'entre dans la page', async ({ request }) => {
+test('pages publiques : ni l\'en-tête Host ni un paramètre n\'entre dans la page', async () => {
   const attack = '"><script>alert(1)</script>'
-  for (const path of [...PUBLIC_PAGES, '/connexion', '/inconnue']) {
-    const response = await request.get(`${path}?qualite=${encodeURIComponent(attack)}&retour=//evil.test&x=evil.test`, {
-      headers: { 'host': 'evil.test', 'x-forwarded-host': 'evil.test', 'x-forwarded-proto': 'javascript' },
-    })
-    const html = await response.text()
+  const forged = { 'x-forwarded-host': 'evil.test', 'x-forwarded-proto': 'javascript' }
+  // Par Caddy, puis directement sur Nuxt : Caddy ne lui passe pas un Host inconnu
+  const ways = [{ headers: forged }, { base: NUXT, ip: '127.0.0.1', headers: { host: 'evil.test', ...forged } }]
+  for (const path of [...PUBLIC_PAGES, '/connexion', '/inconnue']) for (const way of ways) {
+    const response = await raw(`${path}?qualite=${encodeURIComponent(attack)}&retour=//evil.test&x=evil.test`, way)
+    const html = response.body
+    expect(html, path).toContain('</html>')
     expect(html, path).not.toContain('<script>alert')
     // Hors du nom de la page courante, que Nuxt garde dans ses données pour lui-même
     for (const [, url] of html.matchAll(/(?:href|src|content|action)="([^"]*)"/g)) expect(url, path).not.toMatch(/evil\.test|^javascript:/i)
-    expect(response.headers()['cache-control'], path).toContain('no-store')
+    expect(response.headers.get('cache-control'), path).toContain('no-store')
     // Rien n'est publié tant que « pnpm check:publication » échoue
-    expect(response.headers()['x-robots-tag'], path).toContain('noindex')
+    expect(response.headers.get('x-robots-tag'), path).toContain('noindex')
   }
-  const robots = await (await request.get('/robots.txt', { headers: { host: 'evil.test' } })).text()
-  const sitemap = await (await request.get('/sitemap.xml', { headers: { host: 'evil.test' } })).text()
+  const [robots, sitemap] = await Promise.all(['/robots.txt', '/sitemap.xml'].map(async path => (await raw(path, ways[1])).body)) as [string, string]
+  expect(sitemap).toContain(`<loc>${BASE}/</loc>`)
   expect(robots + sitemap).not.toContain('evil.test')
   expect(robots).not.toContain('Sitemap')
 })

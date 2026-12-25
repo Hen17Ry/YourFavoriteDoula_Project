@@ -1,0 +1,22 @@
+# Caddy des tests e2e, réglé comme celui de la production : HTTPS, HTTP/2, et aucune confiance dans les en-têtes reçus.
+# Le certificat est créé à chaque démarrage, en mémoire dans le conteneur. Rien n'est écrit ici ni installé sur la machine.
+{
+	admin off
+	http_port 3180
+	https_port 3443
+	default_bind 127.0.0.1
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
+}
+
+localhost {
+	tls internal
+	reverse_proxy 127.0.0.1:3100
+}
+
+# En production, Caddy fait cette redirection tout seul. Ici, il ne connaît pas le port de test.
+http://localhost {
+	redir https://localhost:3443{uri} 308
+}

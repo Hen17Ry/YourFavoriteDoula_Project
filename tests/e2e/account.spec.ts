@@ -1,15 +1,13 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, test as base } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { db } from '../db/factories'
 import { createFullAccount } from '../db/full-account'
-import { age, Client, forgetLastTotp, forgetPace, loginDoula, loginMother, newIp, readMail, totpNow, unknownEmail } from './client'
+import { age, BASE, Client, forgetLastTotp, forgetPace, loginDoula, loginMother, readMail, totpNow, unknownEmail } from './client'
 import { checkScreen } from './screen'
+import { expect, test } from './test'
 
 const captures = 'design/captures/compte'
-// eslint-disable-next-line no-empty-pattern
-const test = base.extend({ extraHTTPHeaders: async ({}, use) => use({ 'x-forwarded-for': newIp() }) })
 // Le navigateur est à Paris, le compte de certains tests ailleurs.
 test.use({ timezoneId: 'Europe/Paris' })
 test.beforeAll(() => mkdir(captures, { recursive: true }))
@@ -21,7 +19,7 @@ const status = (page: Page, text: string) => expect(page.getByRole('status').fil
 const token = async (context: BrowserContext) => (await context.cookies()).find(cookie => cookie.name === '__Host-session')!.value
 
 async function open(page: Page, client: Client, path = '/espace/compte') {
-  await page.context().addCookies([{ name: '__Host-session', value: client.session!, domain: '127.0.0.1', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }])
+  await page.context().addCookies([{ name: '__Host-session', value: client.session!, url: BASE, secure: true, httpOnly: true, sameSite: 'Lax' }])
   await page.goto(path, { waitUntil: 'networkidle' })
 }
 
@@ -117,7 +115,7 @@ test('rien de saisi n\'est perdu : connexion coupée, session terminée, départ
   const again = new Client()
   await forgetPace(user.email)
   await again.login(user.email)
-  await context.addCookies([{ name: '__Host-session', value: again.session!, domain: '127.0.0.1', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }])
+  await context.addCookies([{ name: '__Host-session', value: again.session!, url: BASE, secure: true, httpOnly: true, sameSite: 'Lax' }])
   await button(page, t.save).click()
   await status(page, t.saved)
   expect(await db.user.findUnique({ where: { id: user.id } })).toMatchObject({ firstName: 'Inès' })
@@ -206,7 +204,7 @@ test('changer d\'adresse, de la demande à la confirmation', async ({ page, cont
   await button(page, t.security.emailSubmit).click()
   await status(page, t.security.emailSent)
   const change = (await readMail(email, 60, fr.mail.emailChange.subject))!
-  await page.goto(change.link.replace('http://127.0.0.1:3100', ''), { waitUntil: 'networkidle' })
+  await page.goto(change.link, { waitUntil: 'networkidle' })
   await expect(page).toHaveURL('/nouvelle-adresse')
   await check(page, '15-confirmer-adresse')
   await button(page, t.newEmail.submit).click()
@@ -215,11 +213,11 @@ test('changer d\'adresse, de la demande à la confirmation', async ({ page, cont
   await button(page, t.newEmail.doneAction).click()
   await expect(page.getByText(email)).toBeVisible()
 
-  await page.goto(change.link.replace('http://127.0.0.1:3100', ''), { waitUntil: 'networkidle' })
+  await page.goto(change.link, { waitUntil: 'networkidle' })
   await button(page, t.newEmail.submit).click()
   await expect(page.getByRole('heading', { name: t.newEmail.expired })).toBeVisible()
   await context.clearCookies()
-  await page.goto(change.link.replace('http://127.0.0.1:3100', ''), { waitUntil: 'networkidle' })
+  await page.goto(change.link, { waitUntil: 'networkidle' })
   await button(page, t.newEmail.submit).click()
   await expect(page.getByRole('heading', { name: t.newEmail.login })).toBeVisible()
   await check(page, '17-connexion-d-abord')

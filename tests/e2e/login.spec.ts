@@ -1,15 +1,12 @@
 import { mkdir } from 'node:fs/promises'
 import type { Locator, Page } from '@playwright/test'
-import { expect, test as base } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { createUser } from '../db/factories'
-import { Client, forgetLastTotp, newIp, readMail, totpNow, unknownEmail, wrongCode } from './client'
+import { Client, forgetLastTotp, readMail, totpNow, unknownEmail, wrongCode } from './client'
 import { checkScreen } from './screen'
+import { expect, startTunnel, test } from './test'
 
 const captures = 'design/captures/connexion'
-// Une adresse IP par test, comme derrière le proxy : les limites de l'un ne gênent pas l'autre.
-// eslint-disable-next-line no-empty-pattern
-const test = base.extend({ extraHTTPHeaders: async ({}, use) => use({ 'x-forwarded-for': newIp() }) })
 
 test.beforeAll(() => mkdir(captures, { recursive: true }))
 
@@ -93,11 +90,12 @@ test('le lien marche sur un autre appareil, sans laisser le jeton dans l\'adress
   await askCode(page, user.email)
   const mail = (await readMail(user.email))!
 
-  const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': newIp() }, viewport: page.viewportSize() })
+  const tunnel = await startTunnel()
+  const context = await browser.newContext({ proxy: tunnel.proxy, viewport: page.viewportSize() })
   const phone = await context.newPage()
   const seen: string[] = []
   phone.on('request', request => seen.push(request.url(), JSON.stringify(request.headers()), request.url().endsWith('/api/auth/link') ? '' : request.postData() ?? ''))
-  await phone.goto(mail.link.replace('http://127.0.0.1:3100', ''), { waitUntil: 'networkidle' })
+  await phone.goto(mail.link, { waitUntil: 'networkidle' })
   await title(phone, t.link.title)
   await expect(phone).toHaveURL('/connexion/lien')
   await check(phone, '05-lien')
@@ -106,12 +104,13 @@ test('le lien marche sur un autre appareil, sans laisser le jeton dans l\'adress
   await expect(phone).toHaveURL('/espace')
   expect(seen.join('\n')).not.toContain(mail.token)
   await context.close()
+  tunnel.stop()
 
   // Le premier navigateur a perdu sa demande : la connexion l'a annulée.
   await page.getByLabel(t.code.label).fill(mail.code)
   await button(page, t.code.submit).click()
   await expect(page.getByRole('alert')).toContainText(t.code.wrong)
-  await page.goto(mail.link.replace('http://127.0.0.1:3100', ''), { waitUntil: 'networkidle' })
+  await page.goto(mail.link, { waitUntil: 'networkidle' })
   await button(page, t.link.submit).click()
   await title(page, t.expired.title)
   await check(page, '06-lien-expire')
@@ -178,7 +177,7 @@ test('une doula active son application, garde ses codes, puis revient avec', asy
 
   await context.clearCookies()
   await new Client().start(user.email)
-  await page.goto(((await readMail(user.email))!).link.replace('http://127.0.0.1:3100', ''), { waitUntil: 'networkidle' })
+  await page.goto((await readMail(user.email))!.link, { waitUntil: 'networkidle' })
   await button(page, t.link.submit).click()
   await title(page, t.verify.title)
   await page.waitForLoadState('networkidle')

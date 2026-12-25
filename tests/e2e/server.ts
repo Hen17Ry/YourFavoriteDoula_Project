@@ -3,15 +3,20 @@ import type { AddressInfo } from 'node:net'
 import { connect, createServer } from 'node:net'
 import { getTestDatabaseUrl, getTestRedisUrl } from '../db/database'
 
+/** Nuxt, joint seulement par Caddy et par les essais qui veulent se passer de lui. */
+export const NUXT_PORT = 3100
+/** Caddy : la seule adresse connue des navigateurs. Voir tests/e2e/Caddyfile. */
+export const BASE = 'https://localhost:3443'
+
 /** Serveur de test : jamais la base ni le Redis du développement. */
-export function testServerEnv(port: number): Record<string, string> {
+export function testServerEnv(port: number, appUrl = `http://127.0.0.1:${port}`): Record<string, string> {
   return {
     HOST: '127.0.0.1',
     PORT: String(port),
-    APP_URL: `http://127.0.0.1:${port}`,
+    APP_URL: appUrl,
     DATABASE_URL: getTestDatabaseUrl(process.env),
     REDIS_URL: getTestRedisUrl(process.env),
-    // Chaque test se présente avec sa propre adresse IP, comme derrière Caddy.
+    // Caddy. Les serveurs lancés par startServer() n'en ont pas : le test écrit alors lui-même X-Forwarded-For.
     TRUSTED_PROXIES: '127.0.0.1',
   }
 }

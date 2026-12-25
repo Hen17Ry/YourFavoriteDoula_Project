@@ -177,7 +177,7 @@ test('changement d\'adresse : confirmé, utilisé une fois, anciennes sessions r
   expect(code(await client.send('POST', '/api/account/email', { email: user.email.toUpperCase() }))).toBe('same')
   expect((await client.send('POST', '/api/account/email', { email: email.toUpperCase() })).data).toEqual({ ok: true })
   const mail = (await readMail(email, 60, changeSubject))!
-  expect(mail.link).toMatch(/^http:\/\/127\.0\.0\.1:3100\/nouvelle-adresse#[\w-]{43}$/)
+  expect(mail.link).toMatch(/^https:\/\/localhost:3443\/nouvelle-adresse#[\w-]{43}$/)
   expect(mail.text).not.toContain('Test')
   expect(await db.user.findUnique({ where: { id: user.id } })).toMatchObject({ email: user.email })
 

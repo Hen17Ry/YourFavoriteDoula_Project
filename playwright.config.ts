@@ -1,10 +1,9 @@
 import 'dotenv/config'
 import { defineConfig, devices } from '@playwright/test'
-import { testServerEnv } from './tests/e2e/server'
+import { BASE, NUXT_PORT, testServerEnv } from './tests/e2e/server'
 
-// Port distinct de celui de « pnpm dev », pour pouvoir lancer les deux.
-const port = 3100
-const baseURL = `http://127.0.0.1:${port}`
+// Caddy en HTTPS devant Nuxt, comme en production : Safari refuse les cookies de connexion en HTTP.
+// Ports distincts de celui de « pnpm dev », pour pouvoir lancer les deux.
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -12,7 +11,8 @@ export default defineConfig({
   globalSetup: './tests/db/global-setup.ts',
   forbidOnly: !!process.env.CI,
   workers: 3,
-  use: { baseURL, locale: 'fr-FR' },
+  // Le certificat ne sert qu'à cette adresse de test. Il n'est installé nulle part.
+  use: { baseURL: BASE, ignoreHTTPSErrors: true, locale: 'fr-FR' },
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
@@ -23,11 +23,22 @@ export default defineConfig({
     { name: 'api', testMatch: /\.api\.spec\.ts$/ },
   ].map(project => ({ testIgnore: project.name === 'api' ? undefined : /\.api\.spec\.ts$/, ...project })),
   // Teste la version de production ; PostgreSQL, Redis et Mailpit doivent être lancés.
-  webServer: {
-    command: 'pnpm build && pnpm start',
-    url: baseURL,
-    env: testServerEnv(port),
-    reuseExistingServer: false,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm build && pnpm start',
+      url: `http://127.0.0.1:${NUXT_PORT}`,
+      env: testServerEnv(NUXT_PORT, BASE),
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+    {
+      command: 'docker compose --profile e2e up --force-recreate --no-log-prefix caddy-e2e',
+      url: BASE,
+      ignoreHTTPSErrors: true,
+      reuseExistingServer: false,
+      // Laisse à Docker le temps d'arrêter le conteneur
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
+      timeout: 180_000,
+    },
+  ],
 })

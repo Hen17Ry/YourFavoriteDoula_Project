@@ -4,7 +4,7 @@ import { resetTwoFactor } from '../../server/utils/two-factor'
 import { createUser, db, redis } from '../db/factories'
 import { listApiRoutes } from '../routes'
 import { PARTIAL_API, PUBLIC_API } from '../../server/utils/access'
-import { Client, forgetLastTotp, loginDoula, loginMother, newIp, readMail, totpNow, unknownEmail } from './client'
+import { Client, forgetLastTotp, loginDoula, loginMother, newIp, raw, readMail, totpNow, unknownEmail } from './client'
 
 test.describe('connexion', () => {
   test('compte connu ou inconnu : même réponse, et un seul e-mail', async () => {
@@ -50,7 +50,7 @@ test.describe('connexion', () => {
     const { link, token } = (await readMail(email))!
     expect(link).toMatch(/\/connexion\/lien#[\w-]{43}$/)
     for (let i = 0; i < 3; i++) {
-      for (const method of ['GET', 'HEAD']) expect((await fetch(link, { method })).status).toBe(200)
+      for (const method of ['GET', 'HEAD']) expect((await raw(new URL(link).pathname, { method })).status).toBe(200)
     }
     const phone = new Client()
     const uses = await Promise.all([phone.link(token), new Client().link(token), new Client().link(token)])
@@ -66,8 +66,10 @@ test.describe('connexion', () => {
     const refused = await client.start(unknownEmail())
     expect(statuses[20]).toBe(429)
     expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(30)
-    // Une fausse adresse ajoutée devant ne trompe pas : seule compte celle écrite par le proxy.
-    expect((await client.send('POST', '/api/auth/start', { email: unknownEmail() }, { 'x-forwarded-for': `${newIp()}, ${client.ip}` })).status).toBe(429)
+    // Une fausse adresse ne trompe ni Caddy ni Nuxt : seule compte celle que Caddy constate.
+    for (const forged of [newIp(), `${newIp()}, ${client.ip}`, `${client.ip}, ${newIp()}`, `${newIp()}, 127.0.0.1`]) {
+      expect((await client.send('POST', '/api/auth/start', { email: unknownEmail() }, { 'x-forwarded-for': forged, 'x-real-ip': newIp(), 'forwarded': `for=${newIp()}` })).status, forged).toBe(429)
+    }
     expect((await new Client().start(unknownEmail())).status).toBe(200)
   })
 
@@ -207,7 +209,7 @@ test.describe('sessions et droits', () => {
     for (const path of ['/espace', '/api/mother/overview', '/api/session', '/connexion', '/connexion/lien']) {
       expect((await client.send('GET', path)).headers.get('cache-control'), path).toBe('no-store')
     }
-    expect((await fetch('http://127.0.0.1:3100/logo/navbar.svg')).headers.get('cache-control')).not.toBe('no-store')
+    expect((await raw('/logo/navbar.svg')).headers.get('cache-control')).not.toBe('no-store')
   })
 })
 

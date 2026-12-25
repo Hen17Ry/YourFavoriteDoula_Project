@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { PUBLIC_PAGES } from '../../shared/utils/public-pages'
 
@@ -65,6 +65,12 @@ test('page d\'accueil : le menu mobile s\'ouvre, se ferme avec Échap et mène �
     await menu.click()
     await expect(page.locator('dialog[open]')).toBeVisible({ timeout: 1000 })
   }).toPass()
+  // Pas de contour de clavier après un clic ; la touche Tab le montre
+  const close = page.locator('dialog[open]').getByRole('button', { name: fr.landing.header.close })
+  const outlined = () => close.evaluate(element => element.matches(':focus-visible'))
+  expect(await outlined()).toBe(false)
+  await page.keyboard.press('Tab')
+  expect(await outlined()).toBe(true)
   await page.keyboard.press('Escape')
   await expect(page.locator('dialog[open]')).toHaveCount(0)
   await menu.click()
@@ -73,16 +79,47 @@ test('page d\'accueil : le menu mobile s\'ouvre, se ferme avec Échap et mène �
   await expect(page.locator('#doula')).toBeInViewport()
 })
 
-test('page d\'accueil : sans 3D, chaque image de secours se charge pendant le défilement', async ({ page }) => {
-  await page.goto('/?qualite=fixe')
-  const height = await page.evaluate(() => document.documentElement.scrollHeight)
-  for (let y = 0; y < height; y += 700) {
-    await page.evaluate(top => window.scrollTo(0, top), y)
-    await page.waitForTimeout(60)
+test('page d\'accueil : sans 3D, aucune image vide sous les yeux d\'une visiteuse', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.goto('/?qualite=fixe', { waitUntil: 'networkidle' })
+  // Elle descend d'un mouvement continu, deux écrans par seconde : déjà plus vite qu'une lecture. À chaque image
+  // affichée par le navigateur, on note ce qui est à l'écran et encore vide.
+  const { seen, empty } = await page.evaluate(async () => {
+    const seen = new Set<HTMLImageElement>()
+    const empty = new Map<string, number>()
+    let last = performance.now()
+    for (let y = 0; y < document.documentElement.scrollHeight;) {
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const now = performance.now()
+      for (const img of document.images) {
+        const { top, bottom, left, right, width } = img.getBoundingClientRect()
+        if (!width || bottom <= 0 || top >= innerHeight || right <= 0 || left >= innerWidth) continue
+        seen.add(img)
+        if (!img.complete || !img.naturalWidth) empty.set(img.currentSrc || img.src, (empty.get(img.currentSrc || img.src) ?? 0) + now - last)
+      }
+      // Un ralentissement de la machine ne fait pas sauter la page
+      y += 2 * innerHeight * Math.min(0.05, (now - last) / 1000)
+      last = now
+      scrollTo({ top: y, behavior: 'instant' })
+    }
+    return { seen: seen.size, empty: [...empty].filter(([, time]) => time > 300).map(([src]) => src) }
+  })
+  expect(seen).toBeGreaterThan(15)
+  expect(empty).toEqual([])
+  // Puis elle s'arrête sur chacune : aucune ne manque
+  for (const img of await page.locator('img').filter({ visible: true }).all()) {
+    await img.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await expect.poll(() => img.evaluate((element: HTMLImageElement) => (element.complete && element.naturalWidth > 0) || element.src)).toBe(true)
   }
-  await expect.poll(() => page.locator('img').evaluateAll(list => (list as HTMLImageElement[])
-    .filter(img => img.getClientRects().length && !(img.complete && img.naturalWidth)).map(img => img.currentSrc))).toEqual([])
-  expect(await page.locator('main img').count()).toBeGreaterThan(8)
+})
+
+test('les textes ne dépendent d\'aucune requête : coupure de réseau ou page quittée trop vite', async ({ page }) => {
+  await page.route('**', route => ['fetch', 'xhr'].includes(route.request().resourceType()) ? route.abort() : route.continue())
+  for (const [path, title] of [['/connexion', fr.auth.email.title], ['/reserver', fr.site.booking.title]] as const) {
+    await page.goto(path, { waitUntil: 'networkidle' })
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+    expect(await page.locator('body').innerText()).not.toMatch(/\b(auth|site|landing|home|error)\.\w+/)
+  }
 })
 
 test('page d\'accueil : la 3D démarre et suit le défilement', async ({ page }) => {

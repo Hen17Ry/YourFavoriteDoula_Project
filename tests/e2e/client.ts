@@ -1,13 +1,41 @@
 import { randomInt, randomUUID } from 'node:crypto'
+import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { Secret, TOTP } from 'otpauth'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { keyedHash, sha256 } from '../../server/utils/crypto'
 import { createUser, db, redis } from '../db/factories'
+import { BASE } from './server'
 
-export const BASE = 'http://127.0.0.1:3100'
+export { BASE }
 const MAILPIT = `http://127.0.0.1:${process.env.MAILPIT_PORT ?? 8025}/api/v1`
 
-export const newIp = () => `10.${randomInt(256)}.${randomInt(256)}.${1 + randomInt(254)}`
+/** Une adresse de cette machine : tout 127.x.y.z lui appartient. Les tests peuvent donc vraiment en partir. */
+export const newIp = () => `127.${1 + randomInt(254)}.${randomInt(256)}.${1 + randomInt(254)}`
+
+export interface RawOptions { base?: string, method?: string, headers?: Record<string, string>, body?: string, ip?: string }
+
+/** Requête brute : `fetch` nettoie les adresses, refuse certains en-têtes et ne choisit pas son adresse IP. */
+export function raw(path: string, { base = BASE, method = 'GET', headers = {}, body, ip = newIp() }: RawOptions = {}): Promise<{ status: number, body: string, headers: Headers }> {
+  const { protocol, hostname, port, host } = new URL(base)
+  const secure = protocol === 'https:'
+  return new Promise((resolve, reject) => {
+    const request = (secure ? httpsRequest : httpRequest)({
+      host: '127.0.0.1', servername: secure ? hostname : undefined, port, path, method, localAddress: ip,
+      // Certificat de test, pour cette seule adresse
+      ...(base === BASE ? { rejectUnauthorized: false } : {}),
+      headers: { host, ...(body === undefined ? {} : { 'content-length': String(Buffer.byteLength(body)) }), ...headers },
+    }, (response) => {
+      const chunks: Buffer[] = []
+      response.on('data', chunk => chunks.push(chunk)).on('error', reject).on('end', () => {
+        const received = new Headers()
+        for (let i = 0; i < response.rawHeaders.length; i += 2) received.append(response.rawHeaders[i]!, response.rawHeaders[i + 1]!)
+        resolve({ status: response.statusCode!, body: Buffer.concat(chunks).toString(), headers: received })
+      })
+    })
+    request.on('error', reject).end(body)
+  })
+}
 
 export interface LoginMail { text: string, html: string, link: string, token: string, code: string }
 
@@ -35,12 +63,15 @@ export class Client {
   cookies = new Map<string, string>()
   constructor(readonly base = BASE, readonly ip = newIp()) {}
 
-  async send(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<Response & { data: Record<string, unknown> & { data?: { code: string } } }> {
-    const response = await fetch(this.base + path, {
+  async send(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number, headers: Headers, data: Record<string, unknown> & { data?: { code: string } } }> {
+    const direct = this.base !== BASE
+    const response = await raw(path, {
+      base: this.base,
       method,
-      redirect: 'manual',
+      ip: direct ? '127.0.0.1' : this.ip,
       headers: {
-        'x-forwarded-for': this.ip,
+        // Sans Caddy devant, le test joue son rôle
+        ...(direct ? { 'x-forwarded-for': this.ip } : {}),
         ...(method === 'GET' ? {} : { 'origin': this.base, 'content-type': 'application/json' }),
         ...(this.cookies.size ? { cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ') } : {}),
         ...headers,
@@ -52,15 +83,14 @@ export class Client {
       if (value) this.cookies.set(name!, value)
       else this.cookies.delete(name!)
     }
-    const text = await response.text()
     let data
     try {
-      data = JSON.parse(text)
+      data = JSON.parse(response.body)
     }
     catch {
-      data = text
+      data = response.body
     }
-    return Object.assign(response, { data })
+    return { status: response.status, headers: response.headers, data }
   }
 
   get session() {

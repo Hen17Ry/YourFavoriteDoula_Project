@@ -9,6 +9,7 @@ La référence du projet est [docs/cahier-des-charges.md](docs/cahier-des-charge
 - pnpm 11
 - Docker avec Docker Compose
 - Ports 3000, 5433, 6380, 1025 et 8025 libres (modifiables dans `.env`)
+- Pour les tests e2e seulement : ports 3100, 3180 et 3443 libres
 
 ## Installation
 
@@ -88,7 +89,17 @@ La liste de ce qui manque, avec le format attendu : [docs/contenus-a-fournir.md]
 contenus sont signalés en jaune. Tant que `pnpm check:publication` échoue, tout le site répond « noindex ». Après un changement,
 relancez `pnpm build`.
 
-Sans WebKit : `pnpm test:e2e --project=mobile --project=desktop --project=firefox --project=api`.
+## Tests e2e et Safari
+
+`pnpm test:e2e` joue le site construit comme en production : Caddy, dans Docker, reçoit le https sur `https://localhost:3443` et le
+passe à Nuxt, sur le port 3100. Playwright démarre et arrête les deux. Le certificat est créé à chaque lancement et reste en mémoire :
+rien n'est écrit dans le projet ni installé dans le système. Playwright l'accepte parce qu'il est réservé aux tests.
+
+Un seul navigateur : `pnpm test:e2e --project=webkit` (ou `mobile`, `desktop`, `firefox`, `api`). WebKit, le moteur de Safari, fait
+partie des vérifications de chaque étape.
+
+**En développement, Safari ne peut pas se connecter** sur `http://127.0.0.1:3000` : il refuse les cookies `Secure` sans https. Les
+pages publiques s'y affichent normalement. Pour se connecter, utilisez Chrome ou Firefox. En ligne, en https, Safari garde sa session.
 
 ## Maquettes
 

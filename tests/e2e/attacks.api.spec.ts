@@ -1,21 +1,10 @@
-import { request } from 'node:http'
 import { expect, test } from '@playwright/test'
 import { createUser, db } from '../db/factories'
-import { BASE, Client, dropMails, forgetLastTotp, loginDoula, loginMother, newIp, readMail, totpNow, unknownEmail } from './client'
+import { BASE, Client, dropMails, forgetLastTotp, loginDoula, loginMother, raw, readMail, totpNow, unknownEmail } from './client'
 import { startServer } from './server'
 
 // Essais de contournement. Chaque résultat est noté dans docs/securite.md.
 
-/** Requête brute : `fetch` nettoie les adresses et refuse certains en-têtes. */
-function raw(path: string, options: { method?: string, headers?: Record<string, string> } = {}): Promise<{ status: number, body: string, headers: Record<string, unknown> }> {
-  return new Promise((resolve, reject) => {
-    request({ host: '127.0.0.1', port: 3100, path, method: options.method ?? 'GET', headers: { 'x-forwarded-for': newIp(), ...options.headers } }, (response) => {
-      let body = ''
-      response.on('data', data => body += data)
-      response.on('end', () => resolve({ status: response.statusCode!, body, headers: response.headers }))
-    }).on('error', reject).end()
-  })
-}
 const median = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!
 
 test('adresses déformées : aucune ne mène aux données de la doula', async () => {
@@ -25,7 +14,7 @@ test('adresses déformées : aucune ne mène aux données de la doula', async ()
   const paths = [
     '/api/doula/overview/', '//api/doula/overview', '/api//doula/overview', '/api/./doula/overview', '/api/health/../doula/overview',
     '/%61pi/doula/overview', '/api/%64oula/overview', '/api/doula%2foverview', '/api\\doula\\overview', '/API/DOULA/OVERVIEW', '/api/doula/overview;x', '/api/doula/overview%00',
-    '/api/doula/overview?a=/api/health', '/api/doula/overview#/api/health', 'http://127.0.0.1:3100/api/doula/overview',
+    '/api/doula/overview?a=/api/health', '/api/doula/overview#/api/health', `${BASE}/api/doula/overview`,
     '/doula/', '//doula', '/DOULA', '/%64oula', '/doula/_payload.json', '/doula/_payload.js', '/espace/../doula', '/doula?retour=/espace', '/doula.json',
     '/__nuxt_error?url=/doula&statusCode=200', '/__nuxt_island/doula.json', '/_nuxt/../doula', '/_nuxt/..%2f..%2fserver/index.mjs', '/..%2f..%2f.env', '/.env',
   ]
@@ -44,7 +33,7 @@ test('adresses déformées : aucune ne mène aux données de la doula', async ()
 test('en-têtes qui se font passer pour un autre : Host, méthode, adresse d\'origine', async () => {
   const { email } = await createUser()
   await new Client().send('POST', '/api/auth/start', { email }, { 'x-forwarded-host': 'autre.fr', 'x-forwarded-proto': 'https', 'forwarded': 'host=autre.fr' })
-  expect((await readMail(email))!.link).toMatch(/^http:\/\/127\.0\.0\.1:3100\//)
+  expect((await readMail(email))!.link).toMatch(/^https:\/\/localhost:3443\//)
 
   const { client } = await loginMother()
   const cookie = `__Host-session=${client.session}`
@@ -168,5 +157,4 @@ test('voler, deviner ou échanger un identifiant de session ne marche pas', asyn
   swapped.cookies.set('session', doula.session!)
   swapped.cookies.set('__Host-login', doula.session!)
   expect((await swapped.send('GET', '/api/doula/overview')).status).toBe(401)
-  expect(BASE).toContain('127.0.0.1')
 })

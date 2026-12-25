@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 test('/api/health répond 200 quand PostgreSQL et Redis fonctionnent', async ({ request }) => {
   const response = await request.get('/api/health')

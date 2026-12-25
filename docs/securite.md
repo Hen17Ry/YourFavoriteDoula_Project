@@ -366,7 +366,8 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | Exigences | Sujet | État |
 | --- | --- | --- |
 | V12.1.1, V12.1.2, V12.2.1, V12.2.2 | TLS et certificats | À faire |
-| V4.1.2, V4.1.3, V4.2.1, V15.3.4 | Caddy : redirections, vraie adresse IP, requêtes bien délimitées | À faire |
+| V4.1.2, V4.1.3, V15.3.4 | Caddy : redirections, vraie adresse IP | Testé en local derrière Caddy (`tests/e2e/proxy.api.spec.ts`). À revérifier sur le serveur, où l'adresse de Caddy doit figurer dans `TRUSTED_PROXIES` |
+| V4.2.1 | Caddy : requêtes bien délimitées | À faire |
 | V11.1.1, V13.3.1, V13.3.2 | Clés et secrets | À faire |
 | V13.2.2, V13.2.3 | Comptes PostgreSQL et Redis aux droits limités | À faire |
 | V13.4.1, V13.4.3 à V13.4.5 | Ni `.git`, ni liste de fichiers, ni TRACE, ni page de suivi publique | À faire |
@@ -416,8 +417,12 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 
 ### Autres limites
 
-- Les pages publiques et la connexion sont testées dans Chromium et Firefox. Les tests WebKit, le moteur de Safari, sont écrits mais
-  n'ont pas encore tourné. L'essai d'injection de script n'est joué que dans Chromium.
+- Les pages publiques et la connexion sont testées dans Chromium, Firefox et WebKit, le moteur de Safari, à chaque étape. WebKit sous
+  Linux n'est pas Safari : rien n'a été essayé sur un vrai iPhone. L'essai d'injection de script n'est joué que dans Chromium.
+- Safari refuse les cookies `Secure` en http, même en local : il ne peut pas se connecter sur `http://127.0.0.1:3000`. Les cookies ne
+  changent pas pour autant.
+- Les tests e2e passent par Caddy en https, avec un certificat de test gardé en mémoire et accepté par Playwright pour cette
+  seule adresse. Les vrais certificats et le réglage TLS du serveur restent à vérifier.
 - `pnpm check:publication` vérifie qu'un nom et une date de relecture sont écrits. Il ne peut pas savoir si la relecture a eu lieu.
 - Les notes internes de `i18n/contenus/fr.json` (« À COMPLÉTER ») sont lisibles dans le JavaScript public. Ne jamais y écrire de secret
   ni d'information privée.
@@ -476,7 +481,9 @@ Le 25 décembre 2026, sur la version de production construite en local. Les essa
 | En-têtes `Host` et `X-Forwarded-Host` falsifiés | L'adresse canonique, l'image de partage, le sitemap et `robots.txt` gardent l'adresse de la configuration | Aucune |
 | Script, `//autre.fr` ou valeur inconnue dans les paramètres | Rien n'entre dans une balise ni dans un lien | Aucune |
 | Lire une adresse privée dans `robots.txt` ou le sitemap | Aucune n'y figure ; les pages privées répondent « noindex » | Aucune |
+| Derrière Caddy : `X-Forwarded-For`, `X-Real-IP` ou `Forwarded` falsifiés pour éviter la limite (4B) | Ignorés, la limite s'applique : Caddy écrit la vraie adresse | Aucune |
+| Derrière Caddy : `Host` inconnu, `Origin` en http, sur un autre port ou un autre domaine (4B) | Le site n'est pas atteint, ou 403 | Aucune |
 | Suivre chaque lien des pages publiques | Aucun lien mort ; les liens externes ont `noopener noreferrer` | Aucune |
 
-Non essayé : attaque depuis plusieurs machines, Safari, vrai fournisseur
-d'e-mails, vrai proxy Caddy, outil d'analyse automatique (ZAP, Burp).
+Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
+d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

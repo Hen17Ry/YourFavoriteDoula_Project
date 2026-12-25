@@ -24,7 +24,8 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
   (e-mails de test : http://127.0.0.1:8025)
 - `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
-- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications. La suite e2e complète, **WebKit compris**, passe à
+  chaque étape
 - `pnpm check:publication` : contenus manquants, fictifs ou non relus. Obligatoire avant tout déploiement
 - `pnpm audit:deps` : failles connues des dépendances ; `pnpm test:design` : captures et contrôles des
   maquettes, avec `pnpm dev` lancé à côté
@@ -44,10 +45,11 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
   - `sendMail()` : seule fonction d'envoi ; `logSecurity()` : seul journal de sécurité
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
-- `i18n/locales/` : textes de l'interface ; `i18n/contenus/fr.json` : tout ce qui est à fournir ou à relire ;
+- `i18n/locales/` : textes de l'interface, livrés avec le code par `i18n/i18n.config.ts`, jamais par une requête à part ; `i18n/contenus/fr.json` : tout ce qui est à fournir ou à relire ;
   `i18n/pages/` : signes d'alerte et pages légales
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
-  par `_test` ; `tests/e2e/` : Playwright
+  par `_test` ; `tests/e2e/` : Playwright, en https derrière Caddy (`https://localhost:3443`)
+  - Un test de navigateur importe `test` de `tests/e2e/test.ts` : chacun y a sa propre adresse IP, vue par Caddy
 - `design/` : maquettes, chargées seulement en développement sous `/dev/design`
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
@@ -68,6 +70,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Changer un rôle seulement avec `changeRole()`. Les limites et durées sont dans `docs/securite.md`.
 - Toute entrée passe par un schéma Zod strict. Ni `v-html` sur un contenu de la base, ni requête SQL
   « Unsafe ».
+- Cookies `Secure` et `__Host-` partout, sans exception pour Safari ni pour les tests. Safari ne se connecte donc pas en http local.
 - Ne pas affaiblir la CSP : pas de script en ligne sans nonce, un domaine exact par nouveau service.
 - Le nonce n'est jamais ajouté à `html.body`. Une page HTML n'est ni mise en cache ni générée à l'avance.
 - Ne jamais écrire `console.error(error)` : le message peut contenir une donnée personnelle.

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import type { Page } from '@playwright/test'
 
 /** Limites de poids, en Ko réellement transférés. À ne relever qu'avec accord. */
