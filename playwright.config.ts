@@ -16,9 +16,9 @@ export default defineConfig({
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    // Les deux autres moteurs, sur les pages publiques et la connexion. « webkit » est le moteur de Safari.
-    { name: 'firefox', testMatch: /(public|login)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
-    { name: 'webkit', testMatch: /(public|login)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
+    // Les deux autres moteurs, sur les pages publiques, la connexion et la réservation. « webkit » est le moteur de Safari.
+    { name: 'firefox', testMatch: /(public|login|booking)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    { name: 'webkit', testMatch: /(public|login|booking)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
     // Sans écran : une seule fois suffit.
     { name: 'api', testMatch: /\.api\.spec\.ts$/ },
   ].map(project => ({ testIgnore: project.name === 'api' ? undefined : /\.api\.spec\.ts$/, ...project })),
@@ -30,6 +30,15 @@ export default defineConfig({
       env: testServerEnv(NUXT_PORT, BASE),
       reuseExistingServer: false,
       timeout: 180_000,
+    },
+    {
+      // Le vrai processus des e-mails, comme en production
+      command: 'pnpm worker',
+      wait: { stdout: /prêt/ },
+      env: testServerEnv(NUXT_PORT, BASE),
+      reuseExistingServer: false,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
+      timeout: 60_000,
     },
     {
       command: 'docker compose --profile e2e up --force-recreate --no-log-prefix caddy-e2e',

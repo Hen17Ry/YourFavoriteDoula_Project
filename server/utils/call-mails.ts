@@ -1,5 +1,5 @@
 import type { CallNoticeKind, CallParty, DiscoveryCall } from '../../prisma/generated/client'
-import fr from '../../i18n/locales/fr.json'
+import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { buildCalendar } from '../../shared/utils/calls'
 import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'

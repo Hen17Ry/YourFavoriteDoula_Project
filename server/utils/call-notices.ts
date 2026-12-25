@@ -36,6 +36,19 @@ export async function planNotices(tx: Prisma.TransactionClient, call: Call, kind
   await tx.callNotice.createMany({ data: planned, skipDuplicates: true })
 }
 
+/**
+ * La personne a changé d'adresse : les liens envoyés à l'ancienne ne marchent plus, et la nouvelle reçoit une
+ * confirmation avec un lien neuf. Les rappels, eux, lisent l'adresse au moment de partir.
+ */
+export async function moveCallsToEmail(tx: Prisma.TransactionClient, userId: string, email: string, now = new Date()): Promise<void> {
+  const calls = await tx.discoveryCall.findMany({ where: { userId, email: { not: email }, status: 'BOOKED', startsAt: { gt: now } } })
+  for (const { id, startsAt } of calls) {
+    await tx.discoveryCall.update({ where: { id }, data: { email } })
+    await tx.callLink.deleteMany({ where: { callId: id } })
+    await tx.callNotice.create({ data: { callId: id, kind: 'BOOKED', party: 'GUEST', forStart: startsAt, sendAt: now, expiresAt: new Date(Math.min(startsAt.getTime(), now.getTime() + DAY)) } })
+  }
+}
+
 const isWaiting = (now: Date) => ({
   sentAt: null, cancelledAt: null, expiresAt: { gt: now },
   OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - STALE) }, kind: { notIn: REMINDERS }, tries: { lt: 2 } }],

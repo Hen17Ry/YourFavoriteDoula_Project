@@ -91,6 +91,8 @@ describe('réserver', () => {
     expect(await db.callNotice.count({ where: { callId: call.id, kind: { in: ['DAY_BEFORE', 'HOUR_BEFORE'] }, cancelledAt: null } })).toBe(4)
     expect(await getPublicSlots(db, redis, doula.id, now)).not.toContain(paris(4, 9).toISOString())
     expect((await book(doula, paris(4, 9))).status).toBe('taken')
+    // Même bien plus tard, l'heure ne redevient pas libre
+    expect(await getPublicSlots(db, redis, doula.id, paris(2, 12))).not.toContain(paris(4, 9).toISOString())
   })
 
   it('un robot ne remplit pas le calendrier : tout s\'arrête au plafond, leurres compris', async () => {
@@ -231,7 +233,13 @@ describe('compte', () => {
     const mother = await createUser()
     await book(doula, paris(3, 9), { email: mother.email })
     const email = `${randomUUID()}@example.com`
+    const token = randomToken()
+    await db.callLink.create({ data: { tokenHash: sha256(token), callId: (await find(mother.email)).id } })
     await changeEmail(db, mother.id, email)
-    expect(await find(email)).toMatchObject({ userId: mother.id, startsAt: paris(3, 9) })
+    const call = await find(email)
+    expect(call).toMatchObject({ userId: mother.id, startsAt: paris(3, 9) })
+    // Qui lit encore l'ancienne boîte ne peut plus rien changer
+    expect(await findCallByToken(db, token, now)).toBeNull()
+    expect(await db.callNotice.count({ where: { callId: call.id, kind: 'BOOKED', party: 'GUEST', cancelledAt: null } })).toBe(2)
   })
 })

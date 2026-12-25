@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { normalizeTimeZone } from './places'
 
+// Zod essaie sinon « new Function » : la CSP le bloque, à raison, et Firefox le note dans la console
+if ('window' in globalThis) z.config({ jitless: true })
+
 /** Durée d'un appel découverte. */
 export const CALL_MINUTES = 20
 
@@ -74,6 +77,7 @@ export const exceptionSchema = z.strictObject({ kind: z.enum(['BLOCKED', 'OPEN']
 export const SETTING_RANGES = { minNoticeHours: [1, 336], openDays: [1, 90], breakMinutes: [0, 120], maxPerDay: [1, 20] } as const
 const setting = (name: keyof typeof SETTING_RANGES) => z.number().int().min(SETTING_RANGES[name][0]).max(SETTING_RANGES[name][1])
 export const settingsSchema = z.strictObject({
-  meetingUrl: meetingUrlSchema, minNoticeHours: setting('minNoticeHours'), openDays: setting('openDays'), breakMinutes: setting('breakMinutes'), maxPerDay: setting('maxPerDay'),
+  /** Null : pas encore de lien, donc aucun créneau proposé. */
+  meetingUrl: meetingUrlSchema.nullable(), minNoticeHours: setting('minNoticeHours'), openDays: setting('openDays'), breakMinutes: setting('breakMinutes'), maxPerDay: setting('maxPerDay'),
 })
 export type CalendarSettings = z.output<typeof settingsSchema>

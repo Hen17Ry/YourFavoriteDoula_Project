@@ -1,4 +1,4 @@
-import fr from '../../i18n/locales/fr.json'
+import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import type { Mail } from './mail'
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)

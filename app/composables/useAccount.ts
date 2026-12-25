@@ -19,13 +19,14 @@ export const useAccount = () => inject(accountKey)!
 export const openRowKey: InjectionKey<Ref<string | null>> = Symbol('ligne ouverte')
 
 /** Message de confirmation d'une fenêtre. Il s'efface quand autre chose s'ouvre. */
-export function useStatus() {
+export function useStatusOf(open: Ref<string | null>) {
   const status = ref('')
-  watch(inject(openRowKey)!, (name) => {
+  watch(open, (name) => {
     if (name) status.value = ''
   })
   return status
 }
+export const useStatus = () => useStatusOf(inject(openRowKey)!)
 
 /** Garde une saisie ouverte ou fermée, et prévient avant de quitter la page avec des changements. */
 export function useDraft<T extends Record<string, string>>(saved: () => T) {

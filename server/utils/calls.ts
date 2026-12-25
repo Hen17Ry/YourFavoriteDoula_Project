@@ -28,32 +28,36 @@ const countNewCalls = (db: Prisma.TransactionClient, doulaId: string, now: Date)
   db.discoveryCall.count({ where: { doulaId, createdAt: { gt: new Date(now.getTime() - DAY) } } })
 
 /**
- * Une adresse qui a déjà un appel ne prend pas de second créneau. Si ce créneau restait libre à l'écran, un
- * inconnu saurait que cette personne a un appel. Il est donc occupé par un leurre, pour une durée au hasard,
- * compté partout comme un vrai appel.
+ * Une adresse qui a déjà un appel ne prend pas de second créneau. Si ce créneau restait libre à l'écran, ou le
+ * redevenait plus tard, un inconnu saurait que cette personne a un appel. Un leurre l'occupe donc jusqu'à son
+ * heure, compté partout comme un vrai appel, plafond de réservations compris.
  */
 const decoyKey = (doulaId: string) => `call-decoys:${doulaId}`
-async function readDecoys(redis: Redis, doulaId: string, now: Date): Promise<Agenda['busy']> {
-  const slots = await redis.zrangebyscore(decoyKey(doulaId), now.getTime(), '+inf')
-  return slots.map(slot => ({ startsAt: new Date(Number(slot)), endsAt: getCallEnd(new Date(Number(slot))), isCall: true }))
+interface Decoys { busy: Agenda['busy'], recent: number }
+async function readDecoys(redis: Redis, doulaId: string, now: Date): Promise<Decoys> {
+  const decoys = (await redis.zrangebyscore(decoyKey(doulaId), now.getTime(), '+inf')).map(member => member.split(':').map(Number) as [number, number])
+  return {
+    busy: decoys.map(([slot]) => ({ startsAt: new Date(slot), endsAt: getCallEnd(new Date(slot)), isCall: true })),
+    recent: decoys.filter(([, createdAt]) => createdAt > now.getTime() - DAY).length,
+  }
 }
 async function addDecoy(redis: Redis, doulaId: string, slot: Date, now: Date): Promise<void> {
-  const until = now.getTime() + DAY / 4 + Math.random() * 2 * DAY
-  await redis.multi().zremrangebyscore(decoyKey(doulaId), '-inf', now.getTime()).zadd(decoyKey(doulaId), until, slot.getTime()).pexpire(decoyKey(doulaId), 3 * DAY).exec()
+  // 100 jours : plus loin que toute réservation possible
+  await redis.multi().zremrangebyscore(decoyKey(doulaId), '-inf', now.getTime()).zadd(decoyKey(doulaId), slot.getTime(), `${slot.getTime()}:${now.getTime()}`).pexpire(decoyKey(doulaId), 100 * DAY).exec()
 }
 
 const toIso = (slots: number[]) => slots.map(slot => new Date(slot).toISOString())
 
 /** Créneaux montrés à tout le monde : des heures, rien d'autre. */
 export async function getPublicSlots(db: PrismaClient, redis: Redis, doulaId: string, now = new Date()): Promise<string[]> {
-  const extraBusy = await readDecoys(redis, doulaId, now)
-  if (await countNewCalls(db, doulaId, now) + extraBusy.length >= MAX_NEW_CALLS) return []
+  const { busy: extraBusy, recent } = await readDecoys(redis, doulaId, now)
+  if (await countNewCalls(db, doulaId, now) + recent >= MAX_NEW_CALLS) return []
   return toIso(await getFreeSlots(db, doulaId, now, { extraBusy }))
 }
 
 /** Créneaux où cet appel peut aller, le sien non compris. */
 export async function getMoveSlots(db: PrismaClient, redis: Redis, { id, doulaId, startsAt }: Pick<DiscoveryCall, 'id' | 'doulaId' | 'startsAt'>, now = new Date()): Promise<string[]> {
-  const slots = await getFreeSlots(db, doulaId, now, { ignoreCallId: id, extraBusy: await readDecoys(redis, doulaId, now) })
+  const slots = await getFreeSlots(db, doulaId, now, { ignoreCallId: id, extraBusy: (await readDecoys(redis, doulaId, now)).busy })
   return toIso(slots.filter(slot => slot !== startsAt.getTime()))
 }
 
@@ -88,11 +92,11 @@ export type Booking = { status: 'taken' | 'full' } | { status: 'booked', count: 
 
 /** Réserve un appel. Tout est recalculé ici : l'heure reçue doit être un des créneaux libres à cet instant. */
 export async function bookCall(db: PrismaClient, redis: Redis, doulaId: string, data: NewCall, now = new Date()): Promise<Booking> {
-  const extraBusy = await readDecoys(redis, doulaId, now)
+  const { busy: extraBusy, recent } = await readDecoys(redis, doulaId, now)
   const result = await takenOnOverlap(db.$transaction(async (tx) => {
     await lockAgenda(tx, doulaId)
     if (!(await getFreeSlots(tx, doulaId, now, { extraBusy })).includes(data.startsAt.getTime())) return { status: 'taken' as const }
-    const count = await countNewCalls(tx, doulaId, now) + extraBusy.length + 1
+    const count = await countNewCalls(tx, doulaId, now) + recent + 1
     if (count > MAX_NEW_CALLS) return { status: 'full' as const }
 
     const existing = await tx.discoveryCall.findFirst({ where: { email: data.email, status: 'BOOKED', startsAt: { gt: now } }, orderBy: { startsAt: 'asc' } })
@@ -120,7 +124,7 @@ export const isUpcoming = (call: Pick<DiscoveryCall, 'status' | 'startsAt'>, now
 
 /** Libère l'ancien créneau et prend le nouveau en une seule écriture. */
 export async function moveCall(db: PrismaClient, redis: Redis, { id, doulaId }: Pick<DiscoveryCall, 'id' | 'doulaId'>, startsAt: Date, now = new Date()): Promise<{ status: 'moved' | 'taken' | 'ended' }> {
-  const extraBusy = await readDecoys(redis, doulaId, now)
+  const { busy: extraBusy } = await readDecoys(redis, doulaId, now)
   return takenOnOverlap(db.$transaction(async (tx) => {
     await lockAgenda(tx, doulaId)
     const call = await tx.discoveryCall.findUniqueOrThrow({ where: { id } })

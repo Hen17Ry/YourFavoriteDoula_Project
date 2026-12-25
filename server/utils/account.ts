@@ -1,5 +1,6 @@
 import { Prisma } from '../../prisma/generated/client'
 import type { ConsentType, PrismaClient } from '../../prisma/generated/client'
+import { moveCallsToEmail } from './call-notices'
 import { CONSENT_VERSIONS } from '../../shared/utils/consents'
 
 type Tx = Prisma.TransactionClient
@@ -71,7 +72,7 @@ export async function changeEmail(db: PrismaClient, userId: string, email: strin
       // Un appel pris sans compte n'est relié que par l'ancienne adresse : il doit suivre, pour l'export et la suppression.
       await tx.discoveryCall.updateMany({ where: { email: previous, userId: null }, data: { userId } })
       // Les prochains messages partent vers la nouvelle adresse.
-      await tx.discoveryCall.updateMany({ where: { userId, email: previous, status: 'BOOKED', startsAt: { gt: new Date() } }, data: { email } })
+      await moveCallsToEmail(tx, userId, email)
       await tx.user.update({ where: { id: userId }, data: { email } })
     })
     return true

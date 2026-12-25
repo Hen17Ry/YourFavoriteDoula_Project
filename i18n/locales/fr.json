@@ -167,11 +167,12 @@
         "NO_SHOW": "Absente",
         "CANCELLED": "Annulé"
       },
-      "gone": "Cet appel a déjà commencé ou changé. La liste vient d’être mise à jour."
+      "gone": "Cet appel a déjà commencé ou changé. La liste vient d’être mise à jour.",
+      "keep": "Garder l’appel"
     },
     "hours": {
       "title": "Mes disponibilités",
-      "zone": "Heures de {city}. Ton fuseau se change dans « Mon compte ».",
+      "zone": "Heures de {city}. Ton fuseau se change dans « Mon compte ».",
       "saved": "Enregistré.",
       "conflicts": "Un appel déjà pris ne tient plus dans tes horaires. Il reste prévu. | {n} appels déjà pris ne tiennent plus dans tes horaires. Ils restent prévus.",
       "seeConflicts": "Voir mes appels",
@@ -226,7 +227,9 @@
       "break": "Pause entre deux appels",
       "breakValue": "{n} minute | {n} minutes",
       "max": "Appels par jour, au plus",
-      "maxValue": "{n} appel | {n} appels"
+      "maxValue": "{n} appel | {n} appels",
+      "newLink": "Nouvelle adresse",
+      "ruleLine": "{name} : {value}"
     }
   },
   "mail": {
@@ -763,7 +766,7 @@
       "video": "En visio",
       "phoneChoice": "Par téléphone",
       "phone": "Ton numéro, avec l’indicatif du pays",
-      "phoneHelp": "Par exemple +33 6 12 34 56 78 ou +1 514 555 0123.",
+      "phoneHelp": "+33 6 12 34 56 78",
       "phoneError": "Écris ton numéro avec l’indicatif de ton pays, comme +33 ou +1.",
       "trap": "Ne remplis pas ce champ",
       "submit": "Réserver {when}",
@@ -773,10 +776,9 @@
       "taken": "Cette heure vient d’être prise. Rien n’est perdu : choisis-en une autre, le reste est déjà rempli.",
       "privacy": "On garde seulement ce que tu écris ici, pour l’appel.",
       "privacyLink": "Tes données",
-      "urgent": "Un doute sur ta santé ou celle de ton bébé ? N’attends pas l’appel.",
       "none": {
         "title": "Aucune heure libre pour le moment",
-        "text": "De nouvelles heures s’ouvrent souvent. Reviens dans un jour ou deux.",
+        "text": "Reviens dans un jour ou deux : une heure peut se libérer.",
         "write": "Tu peux aussi nous écrire. On te répond en journée.",
         "email": "Écrire un e-mail",
         "program": "En attendant, tu peux découvrir le programme et les prix.",
@@ -800,6 +802,12 @@
         "change": "Pour changer d’heure ou annuler, utilise le lien dans l’e-mail.",
         "calendar": "Ajouter à mon calendrier",
         "home": "Revenir à l’accueil"
+      },
+      "periods": {
+        "morning": "Matin",
+        "afternoon": "Après-midi",
+        "evening": "Soir",
+        "night": "Nuit"
       }
     },
     "legal": {

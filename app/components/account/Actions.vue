@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Bouton d'envoi, qui dit qu'il travaille, et sortie sans enregistrer. */
-defineProps<{ label: string, pending: boolean }>()
+defineProps<{ label: string, pending: boolean, back?: string }>()
 defineEmits<{ cancel: [] }>()
 const { t } = useI18n()
 </script>
@@ -18,7 +18,7 @@ const { t } = useI18n()
       type="button"
       @click="$emit('cancel')"
     >
-      {{ t('account.cancel') }}
+      {{ back ?? t('account.cancel') }}
     </button>
   </div>
 </template>

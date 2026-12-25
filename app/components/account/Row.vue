@@ -55,6 +55,7 @@ watch(isOpen, async (value) => {
 .line > div { min-width: 0; }
 .line button { flex: none; }
 .label { font-weight: 600; }
+.label::first-letter { text-transform: uppercase; }
 .detail { padding: .5rem 0 1.5rem; }
 .detail :slotted(p + p), .detail :slotted(form) { margin-top: 1rem; }
 </style>

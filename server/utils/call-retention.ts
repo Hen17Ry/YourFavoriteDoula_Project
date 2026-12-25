@@ -1,4 +1,4 @@
-import contents from '../../i18n/contenus/fr.json'
+import contents from '../../i18n/contenus/fr.json' with { type: 'json' }
 import { Prisma } from '../../prisma/generated/client'
 import type { PrismaClient } from '../../prisma/generated/client'
 import { getContentStatus } from '../../shared/utils/content'

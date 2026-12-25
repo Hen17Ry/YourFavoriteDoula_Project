@@ -1,0 +1,165 @@
+import { randomUUID } from 'node:crypto'
+import { MAX_NEW_CALLS } from '../../server/utils/calls'
+import { db } from '../db/factories'
+import { BASE, Client, dropMails, loginDoula, loginMother, newIp, raw, unknownEmail } from './client'
+import { countMails, test, waitMail } from './agenda'
+import { startServer } from './server'
+import { expect } from './test'
+
+const body = (startsAt: string, data: object = {}) => ({ startsAt, firstName: 'Nina', email: unknownEmail(), phone: null, timezone: 'America/Toronto', website: '', ...data })
+const book = (data: object, client = new Client()) => client.send('POST', '/api/calls/book', data)
+const HOUR = 3_600_000
+
+test('l\'API publique ne donne que des heures libres, et la même réponse à tout le monde', async ({ doula }) => {
+  const email = unknownEmail()
+  const [first, second, third] = await doula.slots()
+  const fresh = await book(body(first!, { email }))
+  expect(fresh.status).toBe(200)
+  const again = await book(body(second!, { email }))
+  const trapped = await book(body(third!, { website: 'https://robot.example' }))
+  for (const { status, data } of [fresh, again, trapped]) {
+    expect(status).toBe(200)
+    expect(data).toEqual({ id: expect.stringMatching(/^[0-9a-f-]{36}$/) })
+  }
+  const slots = await new Client().send('GET', '/api/calls/slots')
+  expect(Object.keys(slots.data)).toEqual(['slots'])
+  for (const slot of slots.data.slots as string[]) expect(slot).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:00\.000Z$/)
+  // L'heure « réservée » par une adresse déjà connue disparaît comme les autres ; celle du robot reste
+  expect(slots.data.slots).not.toContain(first)
+  expect(slots.data.slots).not.toContain(second)
+  expect(slots.data.slots).toContain(third)
+  expect(slots.headers.get('cache-control') ?? '').not.toMatch(/public|max-age=[1-9]/)
+  expect(await db.discoveryCall.count({ where: { doulaId: doula.id } })).toBe(1)
+  // L'e-mail, lui, renvoie vers l'appel existant
+  await expect.poll(() => countMails(email), { timeout: 15_000 }).toBe(2)
+  for (const to of [email, doula.email]) await dropMails(to)
+})
+
+test('heure modifiée dans la requête, champs en trop ou faux : refusés', async ({ doula }) => {
+  const [slot] = await doula.slots()
+  const time = Date.parse(slot!)
+  const at = (ms: number) => new Date(ms).toISOString()
+  for (const [name, startsAt] of [['décalée', at(time + 60_000)], ['passée', at(Date.now() - 24 * HOUR)], ['trop proche', at(time - 24 * HOUR)], ['trop loin', at(time + 40 * 24 * HOUR)], ['hors horaires', at(time + 12 * HOUR)]] as const) {
+    const { status, data } = await book(body(startsAt))
+    expect([status, data.data?.code], name).toEqual([409, 'taken'])
+  }
+  for (const wrong of [
+    { startsAt: 'demain' }, { startsAt: `${slot!.slice(0, 19)}+02:00` }, { firstName: '<img src=x>' }, { firstName: 'www.piege.fr' }, { email: 'nina' }, { email: 'a@example.com\nBcc: b@example.com' },
+    { phone: 'appelle-moi' }, { timezone: 'Mars/Olympus' }, { doulaId: doula.id }, { userId: randomUUID() }, { status: 'COMPLETED' }, { website: undefined }, { message: 'Je suis enceinte' },
+  ]) expect((await book({ ...body(slot!), ...wrong })).status, JSON.stringify(wrong)).toBe(400)
+  expect(await db.discoveryCall.count({ where: { doulaId: doula.id } })).toBe(0)
+})
+
+test('deux personnes, le même créneau, en même temps : une seule réussit', async ({ doula }) => {
+  const [slot] = await doula.slots()
+  const results = await Promise.all(Array.from({ length: 5 }, () => book(body(slot!))))
+  expect(results.map(({ status }) => status).sort()).toEqual([200, 409, 409, 409, 409])
+  await waitMail(doula.email, 'Nouvel appel')
+  await dropMails(doula.email)
+})
+
+test('robot qui insiste : limite par adresse IP, par e-mail, puis plafond du jour et avis à la doula', async ({ doula }) => {
+  const slots = await doula.slots()
+  const robot = new Client()
+  const statuses = []
+  for (let i = 0; i < 12; i++) statuses.push((await book(body(at(slots[0]!, i)), robot)).status)
+  expect(statuses.slice(0, 10)).not.toContain(429)
+  expect(statuses.slice(-1)).toEqual([429])
+
+  const email = unknownEmail()
+  const byEmail = []
+  for (let i = 0; i < 8; i++) byEmail.push((await book(body(at(slots[0]!, i), { email }))).status)
+  expect(byEmail.at(-1)).toBe(429)
+
+  // Une adresse IP et un e-mail neufs à chaque fois
+  let accepted = 0
+  for (const slot of slots.slice(0, MAX_NEW_CALLS + 4)) accepted += (await book(body(slot))).status === 200 ? 1 : 0
+  expect(accepted).toBe(MAX_NEW_CALLS)
+  expect((await new Client().send('GET', '/api/calls/slots')).data.slots).toEqual([])
+  await waitMail(doula.email, 'Beaucoup de réservations')
+  await dropMails(doula.email)
+})
+const at = (slot: string, minutes: number) => new Date(Date.parse(slot) + (minutes + 1) * 60_000).toISOString()
+
+test('lien personnel : celui d\'une autre, inconnu, réutilisé, ou après l\'appel', async ({ doula }) => {
+  const [first, second, third] = await doula.slots()
+  const [mine, hers] = [unknownEmail(), unknownEmail()]
+  await book(body(first!, { email: mine }))
+  await book(body(second!, { email: hers }))
+  const [{ token }, other] = [await waitMail(mine, 'Ton appel'), await waitMail(hers, 'Ton appel')]
+  const client = new Client()
+  const open = (value: unknown) => client.send('POST', '/api/calls/open', { token: value })
+
+  const opened = await open(token)
+  expect(opened.data).toMatchObject({ startsAt: first, cancelled: false, canChange: true })
+  expect(JSON.stringify(opened.data)).not.toMatch(/Nina|example\.com|doula|"id"/)
+  expect((await open('a'.repeat(43))).status).toBe(410)
+  for (const wrong of ['', 'abc', null, { $ne: '' }]) expect((await open(wrong)).status).toBe(400)
+  // Un jeton dans l'adresse ne sert à rien
+  expect((await client.send('GET', `/api/calls/open?token=${token}`)).status).toBeGreaterThanOrEqual(401)
+
+  expect((await client.send('POST', '/api/calls/move', { token, startsAt: second })).data.data?.code).toBe('taken')
+  expect((await client.send('POST', '/api/calls/move', { token, startsAt: third })).status).toBe(200)
+  // Son jeton ne touche que son appel
+  expect((await client.send('POST', '/api/calls/cancel', { token })).status).toBe(200)
+  expect((await client.send('POST', '/api/calls/cancel', { token })).status).toBe(409)
+  expect((await client.send('POST', '/api/calls/move', { token, startsAt: first })).status).toBe(409)
+  expect((await open(token)).data).toMatchObject({ cancelled: true, canChange: false, slots: [] })
+  expect((await db.discoveryCall.findFirstOrThrow({ where: { email: hers } })).status).toBe('BOOKED')
+
+  await db.discoveryCall.updateMany({ where: { email: hers }, data: { startsAt: new Date(Date.now() - HOUR), endsAt: new Date(Date.now() - HOUR / 2) } })
+  for (const path of ['open', 'cancel']) expect((await client.send('POST', `/api/calls/${path}`, { token: other.token })).status).toBe(410)
+  for (const to of [mine, hers, doula.email]) await dropMails(to)
+})
+
+test('espace de la doula : fermé aux mères, et aux autres doulas', async ({ doula }) => {
+  const [slot] = await doula.slots()
+  const email = unknownEmail()
+  await book(body(slot!, { email }))
+  const { id } = await db.discoveryCall.findFirstOrThrow({ where: { email } })
+  const { client: mother } = await loginMother()
+  const { client: other } = await loginDoula()
+  for (const path of ['/api/doula/calls', '/api/doula/calendar', '/api/doula/overview']) {
+    expect((await new Client().send('GET', path)).status, path).toBe(401)
+    expect((await mother.send('GET', path)).status, path).toBe(403)
+    expect(JSON.stringify((await other.send('GET', path)).data), path).not.toContain(email)
+  }
+  expect((await mother.send('POST', '/api/doula/calls/cancel', { id, note: '' })).status).toBe(403)
+  expect((await other.send('POST', '/api/doula/calls/cancel', { id, note: '' })).status).toBe(404)
+  expect((await other.send('POST', '/api/doula/calls/mark', { id, status: 'COMPLETED' })).status).toBe(404)
+  const exception = await db.availabilityException.create({ data: { doulaId: doula.id, kind: 'BLOCKED', firstDay: new Date('2030-01-01'), lastDay: new Date('2030-01-01') } })
+  expect((await other.send('POST', '/api/doula/calendar/exceptions/remove', { id: exception.id })).status).toBe(404)
+  for (const settings of [{ meetingUrl: 'http://visio.example.com' }, { meetingUrl: 'javascript:alert(1)' }, { maxPerDay: 0 }, { openDays: 5000 }, { doulaId: doula.id }]) {
+    expect((await other.send('PUT', '/api/doula/calendar/settings', { meetingUrl: null, minNoticeHours: 24, openDays: 30, breakMinutes: 10, maxPerDay: 4, ...settings })).status, JSON.stringify(settings)).toBe(400)
+  }
+  expect((await db.discoveryCall.findUniqueOrThrow({ where: { id } })).status).toBe('BOOKED')
+  for (const to of [email, doula.email]) await dropMails(to)
+})
+
+test('journaux : ni prénom, ni e-mail, ni numéro, ni jeton', async ({ doula }) => {
+  const server = await startServer(3112)
+  try {
+    const [slot, next] = await doula.slots()
+    const email = unknownEmail()
+    const client = new Client(server.url, newIp())
+    await client.send('POST', '/api/calls/book', body(slot!, { email, firstName: 'Philomène', phone: '+33612345678' }))
+    const { token } = await waitMail(email, 'Ton appel')
+    await client.send('POST', '/api/calls/open', { token })
+    await client.send('POST', '/api/calls/move', { token, startsAt: next })
+    await client.send('POST', '/api/calls/cancel', { token })
+    await client.send('POST', '/api/calls/book', { email, token })
+    await raw(`/mon-appel/${token}`, { base: server.url, ip: '127.0.0.1' })
+    await expect.poll(() => server.output()).toContain('call_cancelled')
+    const output = server.output()
+    expect(output).toContain('call_booked')
+    for (const secret of [email, 'Philomène', '612345678', token]) expect(output).not.toContain(secret)
+    for (const to of [email, doula.email]) await dropMails(to)
+  }
+  finally {
+    server.stop()
+  }
+})
+
+test('origine étrangère refusée sur chaque route publique d\'appel', async () => {
+  for (const path of ['book', 'open', 'move', 'cancel']) expect((await new Client(BASE).send('POST', `/api/calls/${path}`, {}, { origin: 'https://piege.example' })).status, path).toBe(403)
+})

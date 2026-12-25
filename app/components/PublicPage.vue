@@ -2,6 +2,14 @@
 /** Page publique simple : la navbar, un titre dans le ciel rose, le texte, le trottoir du pied de page. */
 defineProps<{ title: string, lead: string }>()
 const { t } = useI18n()
+const heading = useTemplateRef('heading')
+/** Quand la page change d'état : le titre est lu, et visible. */
+defineExpose({
+  focusTitle: () => {
+    window.scrollTo(0, 0)
+    heading.value?.focus()
+  },
+})
 </script>
 
 <template>
@@ -13,7 +21,12 @@ const { t } = useI18n()
     <FacadeEntete />
     <main id="contenu">
       <header class="top">
-        <h1>{{ title }}</h1>
+        <h1
+          ref="heading"
+          tabindex="-1"
+        >
+          {{ title }}
+        </h1>
         <p>{{ lead }}</p>
       </header>
       <slot />
@@ -29,7 +42,8 @@ main { flex: 1; }
 .skip:focus { transform: none; }
 /* Le mur rose de l'immeuble, posé sur sa corniche de pierre */
 .top { padding: 7.5rem 1.25rem 2.5rem; background: var(--rose-peche); border-bottom: 10px solid var(--rose-clair); }
-.top h1 { max-width: 12em; font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4.25rem); }
+.top h1 { outline: none; max-width: 12em; font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4.25rem); }
+.top p::first-letter { text-transform: uppercase; }
 .top p { margin-top: 1rem; max-width: 26em; font-size: 1.25rem; font-weight: 500; line-height: 1.4; }
 @media (min-width: 40rem) { .top { padding-inline: 3rem; } }
 @media (min-width: 64rem) { .top { padding: 9.5rem 3.5rem 3.5rem; } }

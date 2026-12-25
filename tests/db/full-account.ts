@@ -30,8 +30,8 @@ export async function createFullAccount() {
   await db.message.create({ data: { motherId: userId, senderId: doula.id, body: 'Réponse' } })
 
   const call = { doulaId: doula.id, firstName: 'Test', email: mother.email, timezone: 'Europe/Paris' }
-  await db.discoveryCall.create({ data: { ...call, userId, startsAt: at(0), endsAt: at(1) } })
-  await db.discoveryCall.create({ data: { ...call, startsAt: at(1), endsAt: at(2) } }) // pris sans compte
+  await db.discoveryCall.create({ data: { ...call, userId, startsAt: at(1), endsAt: at(2) } })
+  await db.discoveryCall.create({ data: { ...call, startsAt: at(2), endsAt: at(3) } }) // pris sans compte
 
   return { mother, doula, enrollment, order }
 }
