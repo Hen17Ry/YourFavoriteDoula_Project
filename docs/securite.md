@@ -14,7 +14,7 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public), 6 (paiement), 8 (rendez-vous). Les autres sont
+Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 6 (paiement), 8 (rendez-vous). Les autres sont
 nommées par leur sujet, car leur numéro n'est pas fixé.
 
 ## 1. Les dix risques
@@ -200,6 +200,15 @@ Fiches : HTTP Headers, Content Security Policy. Code : `server/utils/security-he
 - Une page avec nonce ne doit jamais être mise en cache par un serveur ni générée à l'avance.
 - Un nouveau service (vidéo, Stripe) s'ajoute par son domaine exact, avec un test.
 
+### Pages publiques
+Code : `usePublicPage.ts`, `server/utils/robots.ts`, `shared/utils/public-pages.ts`.
+
+- Une page publique ne lit aucun paramètre, sauf `?qualite=` sur l'accueil : trois valeurs connues, le reste est ignoré.
+- L'adresse du site vient de `APP_URL`, jamais d'un en-tête.
+- Tout est « noindex » par défaut. Seules les pages de `PUBLIC_PAGES` peuvent en sortir, et seulement si `pnpm check:publication`
+  réussissait au moment du build.
+- `/signes-alerte` n'a qu'un petit script, avec nonce. Le pays choisi n'est ni envoyé ni enregistré.
+
 ### Limites de requêtes
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
 
@@ -290,11 +299,12 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
-| V1.2.1, V1.2.2, V3.2.2 | Textes et adresses échappés | À faire |
-| V1.3.1 | Nettoyage du HTML des articles, s'il y en a | À faire |
-| V2.1.1, V2.2.1, V2.2.2 | Validation écrite et faite par le serveur | À faire |
-| V2.4.1 | Protection contre les robots | À faire |
-| V3.7.2 | Redirections vers des adresses connues seulement | À faire |
+| V1.2.1, V1.2.2, V3.2.2 | Textes et adresses échappés | Testé sur les pages publiques. Aucune ne montre encore un texte écrit par une cliente |
+| V1.3.1 | Nettoyage du HTML des articles, s'il y en a | À faire avec les articles (étape 10) |
+| V2.1.1, V2.2.1, V2.2.2 | Validation écrite et faite par le serveur | Sans objet à l'étape 4 : aucun formulaire public ajouté. À faire à l'étape 5 |
+| V2.4.1 | Protection contre les robots | À faire à l'étape 5, avec la réservation |
+| V3.7.2 | Redirections vers des adresses connues seulement | Testé pour la connexion ; les pages publiques ne redirigent pas |
+| V13.4.2 | Rien de réservé au développement en production | Testé : maquettes absentes, 3D absente des autres pages |
 
 ### Connexion, sessions et droits (3E)
 
@@ -406,7 +416,12 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 
 ### Autres limites
 
-- La CSP n'est testée que dans Chromium, pas dans Safari ni dans Firefox.
+- Les pages publiques et la connexion sont testées dans Chromium et Firefox. Les tests WebKit, le moteur de Safari, sont écrits mais
+  n'ont pas encore tourné. L'essai d'injection de script n'est joué que dans Chromium.
+- `pnpm check:publication` vérifie qu'un nom et une date de relecture sont écrits. Il ne peut pas savoir si la relecture a eu lieu.
+- Les notes internes de `i18n/contenus/fr.json` (« À COMPLÉTER ») sont lisibles dans le JavaScript public. Ne jamais y écrire de secret
+  ni d'information privée.
+- L'état « noindex » est fixé au build : après un contenu ajouté, il faut reconstruire le site.
 - La vraie erreur 500 a été vérifiée à la main, le 23 décembre 2026, sur une copie avec une route
   piégée. Les tests automatiques couvrent la fonction, pas ce trajet complet.
 - Une erreur qui échappe à toute requête est écrite par Nitro avec son message. À traiter avec la
@@ -456,6 +471,12 @@ Le 25 décembre 2026, sur la version de production construite en local. Les essa
 | Lire une session au moment où elle est fermée, 20 fois | Elle ne se rouvre pas | Aucune |
 | Retirer la double authentification de la doula, exporter ou supprimer son compte par la route des mères | 403 | Aucune |
 | Répéter chaque action sensible | Bloquée après la limite | Aucune |
+| **Site public (4)** | | |
+| Chercher les adresses privées dans le HTML public | **Trouvé :** pour la page sans JavaScript, Nuxt écrivait la liste de toutes les adresses et préchargeait les liens survolés | `speculationRules` coupé dans `nuxt.config.ts`, avec un test |
+| En-têtes `Host` et `X-Forwarded-Host` falsifiés | L'adresse canonique, l'image de partage, le sitemap et `robots.txt` gardent l'adresse de la configuration | Aucune |
+| Script, `//autre.fr` ou valeur inconnue dans les paramètres | Rien n'entre dans une balise ni dans un lien | Aucune |
+| Lire une adresse privée dans `robots.txt` ou le sitemap | Aucune n'y figure ; les pages privées répondent « noindex » | Aucune |
+| Suivre chaque lien des pages publiques | Aucun lien mort ; les liens externes ont `noopener noreferrer` | Aucune |
 
-Non essayé : attaque depuis plusieurs machines, navigateurs autres que Chromium, vrai fournisseur
+Non essayé : attaque depuis plusieurs machines, Safari, vrai fournisseur
 d'e-mails, vrai proxy Caddy, outil d'analyse automatique (ZAP, Burp).

@@ -1,7 +1,7 @@
 # Textes de la page d’accueil
 
 Ancien texte (étape 3C), nouveau texte (étape 3D) et raison. Les textes servis sont dans
-`design/i18n/locales/fr.json`. « À VALIDER » veut dire : à relire par vous, la doula, un soignant ou un juriste.
+`i18n/locales/fr.json` (`landing`), et les contenus à fournir dans `i18n/contenus/fr.json`. « À VALIDER » veut dire : à relire par vous, la doula, un soignant ou un juriste.
 
 ## Règles
 

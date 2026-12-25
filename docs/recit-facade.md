@@ -1,7 +1,7 @@
 # « De la nuit au matin » : découpage de la page
 
-Landing page de La façade, sous `/dev/design/facade`. Code du récit : `design/app/facade3d/`. Sections :
-`design/app/components/facade/`. Modèles et images : `design/blender/`.
+Landing page de La façade, à l'adresse `/`. Code du récit : `app/facade3d/`. Sections :
+`app/components/facade/`. Modèles et images : `design/blender/`.
 
 ## L'idée
 
@@ -106,7 +106,7 @@ changement de cadrage, de lumière ou de brume.
 Navbar tout en haut, sans fond, mesurée au pixel le plus sombre derrière chaque lien, de 390 à 1920 px :
 4,9 au minimum, devant la cheminée.
 
-Mesures sur une copie de production, sans compression, trois passages :
+Mesures de l'étape 3D, sur une copie de production, sans compression, trois passages :
 
 | | Mobile, 4G lente, processeur ralenti 4 fois | Ordinateur, sans limite |
 | --- | --- | --- |
@@ -115,6 +115,10 @@ Mesures sur une copie de production, sans compression, trois passages :
 | Avant affichage complet | 498 Ko | 483 à 519 Ko |
 | Décor 3D ; avec le code 3D | 1 486 Ko ; 2 176 Ko | 2 440 Ko ; 3 130 Ko |
 | 3D prête après | 16,5 s, image fixe en attendant | 1,7 s |
+
+Poids à l'étape 4, sur la version de production, mesurés par `tests/e2e/weight.spec.ts` : **337 Ko** sur mobile avant la 3D (limite 450) ;
+**2 670 Ko** de 3D sur ordinateur, code compris (limite 3 000). Les images et les modèles n'ont pas changé : le gain vient des scripts
+compressés au build, et de la 3D qui n'est plus préchargée par les appareils qui ne l'affichent pas.
 
 Fluidité : 30 images par seconde régulières, sur un ordinateur en économie d'énergie qui limite le
 navigateur à 30. Sans cette limite, une image se calcule en 1,5 à 2,2 ms. Aucun vrai téléphone testé.

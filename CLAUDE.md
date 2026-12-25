@@ -25,6 +25,7 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications
+- `pnpm check:publication` : contenus manquants, fictifs ou non relus. Obligatoire avant tout déploiement
 - `pnpm audit:deps` : failles connues des dépendances ; `pnpm test:design` : captures et contrôles des
   maquettes, avec `pnpm dev` lancé à côté
 - `pnpm db:migrate` : appliquer les migrations ; `pnpm db:seed` : données de test fictives
@@ -37,19 +38,21 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 - `app/` : écrans (pages, composants) ; `app/assets/css/marque.css` : couleurs, boutons et champs, seule
   source pour le site et les maquettes ; `public/logo/` : logo et favicons
+  - `app/facade3d/` : récit en 3D ; `app/components/facade/` : sections de la page d'accueil
+- `scripts/` : commandes ; `scripts/publication.ts` décide aussi du « noindex », au build
 - `server/api/` : routes API ; `server/plugins/` : démarrage ; `server/utils/` : code partagé
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
   - `sendMail()` : seule fonction d'envoi ; `logSecurity()` : seul journal de sécurité
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
-- `i18n/locales/` : textes de l'interface
+- `i18n/locales/` : textes de l'interface ; `i18n/contenus/fr.json` : tout ce qui est à fournir ou à relire ;
+  `i18n/pages/` : signes d'alerte et pages légales
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
   par `_test` ; `tests/e2e/` : Playwright
-- `design/` : maquettes de La façade, chargées seulement en développement sous `/dev/design`
-  - `app/facade3d/` : récit en 3D ; `app/components/facade/` : sections de la page d'accueil ;
-    `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
+- `design/` : maquettes, chargées seulement en développement sous `/dev/design`
+  - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
-- `docs/` : cahier des charges, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md` et
-  `points-juridiques.md`. Les PDF sont d'anciens documents : ne pas
+- `docs/` : cahier des charges, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
+  `points-juridiques.md`, `contenus-a-fournir.md` et `sources-signes-alerte.md`. Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
 ## Sécurité
@@ -61,6 +64,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Nouvelle route d'API : appeler `requireUser`, `requireRole`, `requireOwned`, `requireRecentLogin`,
   `requireSetup` ou `requireStage` dans le fichier. Une route publique s'ajoute à `server/utils/access.ts`, avec accord.
 - Nouvelle page : `definePageMeta({ access })`, sinon elle répond 404. Ses données passent par l'API.
+  Une page publique appelle `usePublicPage()` et s'ajoute à `PUBLIC_PAGES` pour sortir du « noindex ».
 - Changer un rôle seulement avec `changeRole()`. Les limites et durées sont dans `docs/securite.md`.
 - Toute entrée passe par un schéma Zod strict. Ni `v-html` sur un contenu de la base, ni requête SQL
   « Unsafe ».
@@ -88,6 +92,13 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   Meshopt ni KTX2 : ils demandent WebAssembly, que la CSP interdit.
 - Tout modèle ou texture : source et licence dans `docs/ressources.md`.
 
+## Contenus
+
+- Rien d'inventé : un contenu inconnu reste `null` dans `i18n/contenus/fr.json`. Ne jamais remplir `reviewedBy` ni `reviewedOn` soi-même.
+- `/signes-alerte` : chaque signe et chaque numéro porte sa source officielle, recopiée dans `docs/sources-signes-alerte.md`. Aucun
+  JavaScript nécessaire : y aller par un `<a>` simple. Chaque nouvel écran doit garder un lien vers cette page.
+- Poids : 450 Ko sur mobile avant la 3D, 3 Mo de 3D. Ne pas relever ces limites sans accord.
+
 ## Base de données
 
 - Migrations Prisma versionnées, jamais `db push`. Ne pas modifier une migration déjà appliquée.
@@ -112,7 +123,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 ### À faire dans les étapes suivantes
 
-- **Étape 4 :** les signes d'alerte sont une page du site, sans table.
+- **Étape 5 :** `/reserver` est une page d'attente, à remplacer.
 - **Étape 6 :** attribuer les places d'un groupe dans une transaction avec verrou, pour ne jamais
   dépasser la capacité.
 - **Étape 6 :** supprimer un compte pendant un paiement en trois fois ne doit pas laisser Stripe

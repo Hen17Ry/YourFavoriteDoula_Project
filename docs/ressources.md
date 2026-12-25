@@ -42,7 +42,7 @@ design/blender/silhouettes.sh blender <travail>/sources <travail>
 SAMPLES=40 blender -b -P design/blender/lieu.py -- <travail>/sources <travail> facade rue chambre
 blender -b -P design/blender/images.py -- <travail>/sources <travail> prepare body feed sleep emotions \
   partner matin escalier bureau cour boites linge tasses valise nuit gens berceuse doula
-python3 design/blender/assemble.py <travail> design/public/facade
+python3 design/blender/assemble.py <travail> public/facade
 # avec pnpm dev lancé à côté :
 node design/outils/images-fixes.mjs
 ```

@@ -18,7 +18,8 @@ cp .env.example .env
 # fait de lettres et de chiffres. Pour AUTH_KEY et TOTP_KEY, deux clés différentes :
 # openssl rand -base64 32
 pnpm install
-pnpm exec playwright install chromium   # navigateur utilisé par les tests
+pnpm exec playwright install chromium firefox webkit   # navigateurs utilisés par les tests
+sudo pnpm exec playwright install-deps webkit         # paquets système de WebKit, le moteur de Safari
 ```
 
 ## Lancement
@@ -68,6 +69,7 @@ pnpm lint
 pnpm typecheck
 pnpm test        # Vitest
 pnpm test:e2e    # Playwright : construit l'application
+pnpm check:publication  # contenus manquants, fictifs ou non relus : échoue tant qu'il en reste
 pnpm audit:deps  # failles connues des dépendances
 ```
 
@@ -80,9 +82,17 @@ Les services doivent être lancés pour les deux séries de tests. `pnpm test` u
 finit pas par `_test`. Même chose pour Redis : base numéro 1, jamais la 0. `pnpm test:e2e` utilise ces
 mêmes bases : ne lancez pas les deux en même temps. Sans base : `pnpm test --project unit --project nuxt`.
 
+## Contenus et publication
+
+La liste de ce qui manque, avec le format attendu : [docs/contenus-a-fournir.md](docs/contenus-a-fournir.md). En développement, ces
+contenus sont signalés en jaune. Tant que `pnpm check:publication` échoue, tout le site répond « noindex ». Après un changement,
+relancez `pnpm build`.
+
+Sans WebKit : `pnpm test:e2e --project=mobile --project=desktop --project=firefox --project=api`.
+
 ## Maquettes
 
-Avec `pnpm dev`, les maquettes de La façade sont sur `http://127.0.0.1:3000/dev/design`. Elles
+La page d'accueil est sur `/`. Avec `pnpm dev`, les autres maquettes sont sur `http://127.0.0.1:3000/dev/design`. Elles
 n'existent pas en production. Si la page répond 404, relancez `pnpm dev`.
 
 `pnpm test:design`, lancé à côté de `pnpm dev`, les contrôle et enregistre captures et vidéos dans

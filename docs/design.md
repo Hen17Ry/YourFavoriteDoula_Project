@@ -1,7 +1,7 @@
 # Design
 
 Règles permanentes des interfaces. Elles complètent le cahier des charges et s'appliquent à toutes les
-étapes. Direction choisie : **La façade**, visible sous `/dev/design/facade`.
+étapes. Direction choisie : **La façade**, visible sur la page d'accueil.
 
 ## Identité
 
@@ -142,7 +142,7 @@ marque.
 
 ## Landing page
 
-Prototype sous `/dev/design/facade`, à finir puis à rendre public à l'étape 4. Récit continu en 3D :
+Page d'accueil, à l'adresse `/`. Récit continu en 3D :
 **« De la nuit au matin »**. Découpage dans [recit-facade.md](recit-facade.md), licences dans
 [ressources.md](ressources.md).
 
@@ -168,7 +168,7 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
   mur calme. Seuls les messages ont une forme, celle d'une bulle.
 - Le matin est rose, avec des pastels nets autour. Jamais beige.
 - La section des avis n'affiche rien tant qu'il n'existe pas d'avis réels.
-- Un contenu que nous n'avons pas porte « À COMPLÉTER » ou « À VALIDER » à l'écran.
+- Un contenu que nous n'avons pas porte « À COMPLÉTER » ou « À VALIDER » à l'écran, en développement seulement (`ContentMark`).
 - La lumière et les couleurs évoluent avec le défilement, de la nuit vers les pastels.
 - Émotion juste, sans dramatiser ni faire peur.
 - Le défilement reste naturel. La scène tient en place avec `position: sticky`, sans l'option `pin`.
@@ -178,12 +178,18 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 - Version mobile pensée à part et plus légère.
 - En HTML, animer seulement `transform` et `opacity`. Le reste se passe dans la scène 3D.
 - **Trois niveaux :** complet, léger, images fixes. La qualité baisse seule si l'animation ralentit.
-  Choix dans `design/app/facade3d/qualite.ts`. `?qualite=legere` force un niveau.
+  Choix dans `app/facade3d/qualite.ts`. `?qualite=legere` force un niveau.
 - Texte et image d'abord, 3D ensuite. Three.js n'est chargé sur aucune autre page.
 - Animations, mémoire et contexte WebGL libérés en quittant la page. Exemple : `useRecit3D.ts`.
 - **Berceau :** vide et sans rien dedans ni dessus. Une image ne doit pas contredire le couchage sûr.
-- **Objectifs sur mobile :** LCP sous 2,5 s, CLS sous 0,1, premier affichage de moins de 500 Ko,
-  ressources 3D de moins de 3 Mo, animation fluide.
+- **Objectifs sur mobile :** LCP sous 2,5 s, CLS sous 0,1, moins de 450 Ko avant la 3D,
+  3D de moins de 3 Mo code compris, animation fluide. `tests/e2e/weight.spec.ts` échoue au-delà des deux poids.
+
+## Pages publiques simples
+
+- `PublicPage.vue` : navbar, titre sur le mur rose, texte, pied de page. `LegalPage.vue` ajoute le sommaire et l'état de relecture.
+- **Signes d'alerte :** les numéros d'abord, sans défiler. Ni image, ni animation, ni JavaScript nécessaire. 60 Ko au plus. L'imprimer
+  donne deux feuilles, avec tous les pays. Le lien vers cette page est présent sur chaque écran.
 
 ## Contrôle avant de valider un écran
 
