@@ -1,10 +1,11 @@
 import 'dotenv/config'
 import { execFileSync } from 'node:child_process'
+import { Redis } from 'ioredis'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../../prisma/generated/client'
-import { getTestDatabaseUrl } from './database'
+import { getTestDatabaseUrl, getTestRedisUrl } from './database'
 
-/** Crée la base de test si besoin, applique les vraies migrations, puis vide les tables. */
+/** Crée la base de test si besoin, applique les vraies migrations, puis vide les tables et le Redis de test. */
 export default async function setup(): Promise<void> {
   const url = getTestDatabaseUrl(process.env)
 
@@ -25,4 +26,8 @@ export default async function setup(): Promise<void> {
   finally {
     await db.$disconnect()
   }
+
+  const redis = new Redis(getTestRedisUrl(process.env))
+  await redis.flushdb()
+  redis.disconnect()
 }

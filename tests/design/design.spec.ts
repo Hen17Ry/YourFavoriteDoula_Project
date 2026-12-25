@@ -111,10 +111,10 @@ for (const { nom, qualite, ...taille } of formats) {
     expect(erreurs).toEqual([])
   })
 
-  test(`connexion, espace et écrans de l'application en ${nom} px`, async ({ page }) => {
+  test(`espace et écrans de l'application en ${nom} px`, async ({ page }) => {
     const erreurs = ecouter(page)
     await page.setViewportSize(taille)
-    for (const ecran of ['navbars', 'connexion', 'espace', 'application/programme', 'application/plan', 'application/questions']) {
+    for (const ecran of ['espace', 'application/programme', 'application/plan', 'application/questions']) {
       await ouvrir(page, `${facade}/${ecran}`)
       await page.screenshot({ path: `${captures}/${ecran.replace('/', '-')}-${nom}.png` })
       await verifierAcces(page)
@@ -208,7 +208,7 @@ test('sans WebGL, ou si un fichier 3D manque, les images fixes restent', async (
 test('la 3D se charge sur le récit seulement, et disparaît en le quittant', async ({ page }) => {
   const fichiers: string[] = []
   page.on('request', r => fichiers.push(r.url()))
-  for (const chemin of ['/', '/dev/design', `${facade}/connexion`, `${facade}/espace`]) await ouvrir(page, chemin)
+  for (const chemin of ['/', '/dev/design', '/connexion', `${facade}/espace`]) await ouvrir(page, chemin)
   expect(fichiers.filter(f => /lieu\.bin|\/three|lenis|gsap/.test(f))).toEqual([])
 
   await ouvrirRecit(page, 'legere')
@@ -225,10 +225,10 @@ test('la 3D se charge sur le récit seulement, et disparaît en le quittant', as
 
 test('clavier, zones tactiles et recherche dans la page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const chemin of [`${facade}?qualite=legere`, `${facade}/connexion`, `${facade}/espace`]) {
+  for (const chemin of [`${facade}?qualite=legere`, '/connexion', `${facade}/espace`]) {
     await ouvrir(page, chemin)
     // Tout ce qui est affiché, questions repliées comprises : chacun reçoit un numéro
-    const total = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.dev-design :is(a, button, input, summary)')]
+    const total = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.facade :is(a, button, input, summary)')]
       .filter(e => e.checkVisibility({ visibilityProperty: true }) && !e.closest('[inert]')).map((e, i) => (e.dataset.rang = String(i))).length)
     const atteints = new Set<string>()
     for (let i = 0; i < total; i++) {
@@ -277,29 +277,27 @@ test('menu mobile : volets, focus, Échap et retour au bouton', async ({ page })
   await expect.poll(() => page.locator('#offres').evaluate(e => Math.abs(e.getBoundingClientRect().top))).toBeLessThan(120)
 })
 
-for (const version of ['a', 'b']) {
-  test(`navbar ${version} : teinte de la scène et section allumée`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await ouvrir(page, `${facade}?qualite=complete&navbar=${version}`)
-    await expect(page.locator('.en-scene')).toBeAttached({ timeout: 60_000 })
-    const barre = page.getByRole('banner')
-    await expect(barre).toHaveAttribute('data-teinte', 'haut')
-    await aller(page, DEBUTS[2]!)
-    await expect(barre).toHaveAttribute('data-teinte', 'nuit')
-    await page.waitForTimeout(600)
-    await page.screenshot({ path: `${captures}/navbar-${version}-nuit.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
-    await aller(page, DEBUTS[5]! + 1)
-    await expect(barre).toHaveAttribute('data-teinte', 'aube')
-    await expect(barre.getByRole('link', { name: 'Le programme' })).toHaveAttribute('aria-current', 'true')
-    await page.waitForTimeout(600)
-    await page.screenshot({ path: `${captures}/navbar-${version}-aube.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
-    await page.locator('#doula').evaluate(e => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY + 200, behavior: 'instant' }))
-    await expect(barre).toHaveAttribute('data-teinte', 'craie')
-    await expect(barre.getByRole('link', { name: 'La doula' })).toHaveAttribute('aria-current', 'true')
-    await page.waitForTimeout(600)
-    await page.screenshot({ path: `${captures}/navbar-${version}-section.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
-  })
-}
+test('navbar : teinte de la scène et section allumée', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await ouvrir(page, `${facade}?qualite=complete`)
+  await expect(page.locator('.en-scene')).toBeAttached({ timeout: 60_000 })
+  const barre = page.getByRole('banner')
+  await expect(barre).toHaveAttribute('data-teinte', 'haut')
+  await aller(page, DEBUTS[2]!)
+  await expect(barre).toHaveAttribute('data-teinte', 'nuit')
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${captures}/navbar-nuit.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
+  await aller(page, DEBUTS[5]! + 1)
+  await expect(barre).toHaveAttribute('data-teinte', 'aube')
+  await expect(barre.getByRole('link', { name: 'Le programme' })).toHaveAttribute('aria-current', 'true')
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${captures}/navbar-aube.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
+  await page.locator('#doula').evaluate(e => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY + 200, behavior: 'instant' }))
+  await expect(barre).toHaveAttribute('data-teinte', 'craie')
+  await expect(barre.getByRole('link', { name: 'La doula' })).toHaveAttribute('aria-current', 'true')
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${captures}/navbar-section.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
+})
 
 test('programme : aucun texte ne se superpose pendant le défilement horizontal', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })

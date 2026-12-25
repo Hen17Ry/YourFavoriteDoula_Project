@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
-import { at, createCohort, createOffer, createOrder, createUser, createWeeklyMessage, db } from './factories'
+import { at, createCohort, createOffer, createOrder, createUser, createWeeklyMessage, db, disconnect } from './factories'
 
-afterAll(() => db.$disconnect())
+afterAll(disconnect)
 
 const uniqueError = { code: 'P2002' }
 

@@ -2,17 +2,25 @@ import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../../prisma/generated/client'
-import { getTestDatabaseUrl } from './database'
+import { Redis } from 'ioredis'
+import { getTestDatabaseUrl, getTestRedisUrl } from './database'
 
 export const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: getTestDatabaseUrl(process.env) }),
 })
 
+export const redis = new Redis(getTestRedisUrl(process.env))
+
+export async function disconnect(): Promise<void> {
+  redis.disconnect()
+  await db.$disconnect()
+}
+
 /** Heure fixe, pour des tests reproductibles : at(1.5) = 10 h 30. */
 export const at = (hours: number) => new Date(Date.UTC(2027, 0, 11, 9) + hours * 60 * 60 * 1000)
 
 // Chaque test crée ses propres lignes : les fichiers peuvent tourner en parallèle.
-export const createUser = (role: 'MOTHER' | 'DOULA' = 'MOTHER') =>
+export const createUser = (role: 'MOTHER' | 'DOULA' | 'ADMIN' = 'MOTHER') =>
   db.user.create({
     data: {
       email: `${randomUUID()}@example.com`,

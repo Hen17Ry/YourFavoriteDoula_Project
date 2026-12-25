@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
 import { deleteAccount } from '../../server/utils/accounts'
-import { at, createCohort, createEnrollment, createOrder, createUser, createWeeklyMessage, db } from './factories'
+import { at, createCohort, createEnrollment, createOrder, createUser, createWeeklyMessage, db, disconnect, redis } from './factories'
 
-afterAll(() => db.$disconnect())
+afterAll(disconnect)
 
 /** Une mère avec au moins une ligne dans chaque table qui la concerne. */
 async function createFullAccount() {
@@ -66,7 +66,7 @@ describe('deleteAccount', () => {
     const otherBefore = await countOther()
     expect(Object.values(await count()).every(n => n > 0)).toBe(true)
 
-    await deleteAccount(db, mother.id)
+    await deleteAccount(db, redis, mother.id)
 
     expect(Object.values(await count()).every(n => n === 0)).toBe(true)
     const kept = await db.order.findUniqueOrThrow({
@@ -82,13 +82,13 @@ describe('deleteAccount', () => {
 
   it('refuse de supprimer une doula qui a encore des rendez-vous, sans rien effacer', async () => {
     const { doula, mother } = await createFullAccount()
-    await expect(deleteAccount(db, doula.id)).rejects.toMatchObject({ code: 'P2003' })
+    await expect(deleteAccount(db, redis, doula.id)).rejects.toMatchObject({ code: 'P2003' })
     expect(await db.user.count({ where: { id: { in: [doula.id, mother.id] } } })).toBe(2)
   })
 
   it('supprime un compte vide', async () => {
     const { id } = await createUser()
-    await deleteAccount(db, id)
+    await deleteAccount(db, redis, id)
     expect(await db.user.count({ where: { id } })).toBe(0)
   })
 })

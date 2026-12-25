@@ -1,0 +1,66 @@
+import { spawn } from 'node:child_process'
+import type { AddressInfo } from 'node:net'
+import { connect, createServer } from 'node:net'
+import { getTestDatabaseUrl, getTestRedisUrl } from '../db/database'
+
+/** Serveur de test : jamais la base ni le Redis du développement. */
+export function testServerEnv(port: number): Record<string, string> {
+  return {
+    HOST: '127.0.0.1',
+    PORT: String(port),
+    APP_URL: `http://127.0.0.1:${port}`,
+    DATABASE_URL: getTestDatabaseUrl(process.env),
+    REDIS_URL: getTestRedisUrl(process.env),
+    // Chaque test se présente avec sa propre adresse IP, comme derrière Caddy.
+    TRUSTED_PROXIES: '127.0.0.1',
+  }
+}
+
+/** Lance une copie du serveur construit, avec ses propres réglages, et garde tout ce qu'il écrit. */
+export async function startServer(port: number, env: Record<string, string> = {}) {
+  let output = ''
+  const server = spawn('node', ['.output/server/index.mjs'], { env: { ...process.env, ...testServerEnv(port), ...env } })
+  server.stdout.on('data', data => output += data)
+  server.stderr.on('data', data => output += data)
+  // Un test arrêté avant la fin ne laisse pas de serveur derrière lui.
+  process.once('exit', () => server.kill('SIGKILL'))
+  const url = `http://127.0.0.1:${port}`
+  for (let i = 0; ; i++) {
+    // Sans ce contrôle, un ancien serveur resté sur ce port répondrait à la place du nouveau.
+    if (server.exitCode !== null) throw new Error(`Le serveur s'est arrêté : ${output}`)
+    if (output.includes('Listening') && await fetch(`${url}/logo/favicon-16.png`).then(r => r.ok, () => false)) break
+    if (i > 100) throw new Error(`Le serveur ne démarre pas : ${output}`)
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  return { url, output: () => output, stop: () => server.kill() }
+}
+
+/** Relais vers Redis, pour simuler une coupure ou un blocage sans toucher au vrai service. */
+export async function startRedisRelay() {
+  const target = new URL(getTestRedisUrl(process.env))
+  let mode: 'open' | 'cut' | 'frozen' = 'open'
+  const sockets = new Set<ReturnType<typeof connect>>()
+  const relay = createServer((client) => {
+    if (mode === 'cut') return client.destroy()
+    const redis = connect(Number(target.port), target.hostname)
+    for (const socket of [client, redis]) {
+      sockets.add(socket)
+      socket.on('error', () => {})
+      socket.on('close', () => [client, redis].forEach(s => sockets.delete(s.destroy())))
+    }
+    client.on('data', data => mode === 'open' && redis.write(data))
+    redis.on('data', data => client.write(data))
+  })
+  await new Promise<void>(resolve => relay.listen(0, '127.0.0.1', resolve))
+  return {
+    url: `redis://127.0.0.1:${(relay.address() as AddressInfo).port}${target.pathname}`,
+    set(next: typeof mode) {
+      mode = next
+      if (next !== 'frozen') sockets.forEach(socket => socket.destroy())
+    },
+    stop: () => {
+      sockets.forEach(socket => socket.destroy())
+      relay.close()
+    },
+  }
+}

@@ -9,3 +9,13 @@ export function getTestDatabaseUrl(env: Record<string, string | undefined>): str
   }
   return url
 }
+
+/** Refuse la base Redis numéro 0, celle du développement : les tests la vident. */
+export function getTestRedisUrl(env: Record<string, string | undefined>): string {
+  const url = env.TEST_REDIS_URL
+  if (!url) throw new Error('Tests refusés : TEST_REDIS_URL est manquante dans .env.')
+  if (!/^\/[1-9]\d*$/.test(new URL(url).pathname) || url === env.REDIS_URL) {
+    throw new Error('Tests refusés : TEST_REDIS_URL doit finir par un numéro de base différent de 0.')
+  }
+  return url
+}

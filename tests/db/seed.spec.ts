@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { seedDatabase } from '../../prisma/seed-data'
-import { db } from './factories'
+import { db, disconnect } from './factories'
 
-afterAll(() => db.$disconnect())
+afterAll(disconnect)
 
 const readSeed = async () => ({
   users: await db.user.findMany({

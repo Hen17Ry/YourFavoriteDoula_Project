@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { bookAppointment, getAppointmentBalance, NoBookableAppointmentError } from '../../server/utils/appointments'
-import { at, createEnrollment, createUser, db } from './factories'
+import { at, createEnrollment, createUser, db, disconnect } from './factories'
 
-afterAll(() => db.$disconnect())
+afterAll(disconnect)
 
 describe('solde et rendez-vous réservables', () => {
   it('compte séparément tenus, prévus, annulés et absences', async () => {
