@@ -19,6 +19,16 @@ La commande est conservée, sans lien vers le compte ni le groupe. Il y reste :
 - Ces identifiants permettent de retrouver la personne dans Stripe. La commande n'est donc pas anonyme.
 - L'offre achetée peut révéler une grossesse ou une naissance récente.
 
+## Données ajoutées par la connexion (étape 3E)
+
+- **Base :** secret chiffré de l'application de codes, empreintes des codes de secours et date de leur
+  utilisation. Effacés avec le compte.
+- **Redis :** empreinte de l'e-mail et de l'adresse IP pour les limites, 25 heures au plus ; sessions,
+  90 jours au plus. Coupées à la suppression du compte.
+- **Journal du serveur :** identifiant interne du compte et empreinte raccourcie de l'adresse IP, à chaque
+  connexion. Ces lignes restent après la suppression du compte.
+- **Cookies :** `__Host-session` et `__Host-login`, nécessaires à la connexion. Aucun suivi.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
@@ -31,3 +41,4 @@ La commande est conservée, sans lien vers le compte ni le groupe. Il y reste :
 8. À la suppression du compte, toute la conversation disparaît, réponses de la doula comprises. Est-ce acceptable ?
 9. Les plans, notes, messages et dates de grossesse sont-ils des données de santé qui imposent un
    hébergeur certifié HDS ou un chiffrement particulier ?
+10. Combien de temps garder le journal des connexions, y compris après la suppression d'un compte ?

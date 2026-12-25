@@ -21,7 +21,7 @@ Règles permanentes des interfaces. Elles complètent le cahier des charges et s
 ## Logo
 
 La doula enveloppe la mère, qui enveloppe l'enfant ; à droite, les trois mots. On voit un seul cœur. Les
-originaux sont dans `design/references/logo/`, les fichiers servis dans `design/public/logo/`. Ils sont
+originaux sont dans `design/references/logo/`, les fichiers servis dans `public/logo/`. Ils sont
 affinés par `design/outils/logo.py` : mêmes formes, épaisseurs régulières, tracés plus légers.
 
 | Fichier | Usage |
@@ -40,7 +40,7 @@ affinés par `design/outils/logo.py` : mêmes formes, épaisseurs régulières, 
 
 ## Couleurs
 
-Variables dans `design/app/assets/facade.css`. **Jamais de noir. Jamais de texte courant rose sur fond
+Variables dans `app/assets/css/marque.css`, seule source du site et des maquettes. **Jamais de noir. Jamais de texte courant rose sur fond
 clair, ni de texte blanc ou craie sur le rose.** Contrastes calculés avec la formule WCAG :
 
 | Nom | Valeur | Rôle | Texte prune | Texte craie |
@@ -69,7 +69,7 @@ clair, ni de texte blanc ou craie sur le rose.** Contrastes calculés avec la fo
   message jamais envoyé.
 - **Navbar :** posée dans le ciel en haut de page, puis de la pierre de l'immeuble : lilas la nuit, rose à
   l'aube, craie dans les sections. Toujours opaque. Une petite fenêtre s'allume devant la section lue.
-  Deux versions sous `/dev/design/facade/navbars` ; la corniche est recommandée.
+  Son bord reprend la corniche et ses petits blocs.
 - **Police :** Familjen Grotesk, pour les titres et le texte.
 
 ## À éviter
@@ -125,6 +125,18 @@ marque.
 - Linear : peu d'éléments, une hiérarchie nette, des réponses immédiates
 - Headspace : un ton calme et une seule proposition à la fois
 - Apple : une idée par écran, beaucoup d'espace
+
+## Connexion
+
+- Une fenêtre éclairée dans la façade rose : le formulaire est la seule lumière de la page. Composant
+  `AuthWindow`. Les liens secondaires sont dehors, sous l'appui.
+- Couleurs, boutons et champs viennent de `app/assets/css/marque.css`, la même source pour les maquettes
+  et le vrai site.
+- Le code : six cases dessinées derrière **un seul** champ. Le collage, le remplissage automatique et le
+  lecteur d'écran marchent sans rien ajouter.
+- Une erreur de saisie s'écrit sous le champ, qui reprend le focus. Un état qui bloque remplace l'écran :
+  ce qui s'est passé, et une seule action (`AuthState`).
+- Ne jamais dire « ce compte n'existe pas » : écrire « Si un compte existe… ».
 
 ## Landing page
 

@@ -1,6 +1,6 @@
 # Sécurité
 
-Référence de sécurité du projet, vérifiée en ligne le 23 décembre 2026. Elle complète le cahier des
+Référence de sécurité du projet, vérifiée en ligne le 23 décembre 2026, puis le 25 décembre pour la connexion. Elle complète le cahier des
 charges et s'applique à toutes les étapes.
 
 **Sources officielles**
@@ -14,30 +14,35 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 4 (site public), 6 (paiement), 8 (rendez-vous). Les autres sont
+Étapes connues : 3A (ce document), 3E (connexion et droits), 4 (site public), 6 (paiement), 8 (rendez-vous). Les autres sont
 nommées par leur sujet, car leur numéro n'est pas fixé.
 
 ## 1. Les dix risques
 
 | Risque | Pour ce projet | Règle | Test qui le prouve | Étape | État |
 | --- | --- | --- | --- | --- | --- |
-| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | Pour chaque route : sans session, autre mère, mauvais rôle | Compte, puis chaque étape | À faire |
+| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle : testé. Aucune donnée de mère n'a encore de route : l'accès entre deux mères est testé sur la fonction commune seulement |
 | **A02** Mauvaise configuration | Page d'erreur bavarde, maquettes en ligne, base ouverte sur Internet | En-têtes sur chaque réponse, rien d'inutile en production, base et Redis en local seulement | `tests/e2e/security.spec.ts` | 3A, puis mise en ligne | En-têtes, erreurs et maquettes : fait. Serveur : à faire |
 | **A03** Chaîne d'approvisionnement | Un paquet npm piégé ou vulnérable | Versions fixées, `pnpm-lock.yaml` dans Git, scripts d'installation bloqués sauf liste, audit | `pnpm audit:deps` | 3A, puis chaque étape | Commande : faite. Automatisation : à faire |
-| **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | En-tête HSTS dans `security.spec.ts` | 3A, compte, mise en ligne | HSTS : fait. Reste : à faire |
-| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP : fait. Formulaires : à faire |
+| **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | HSTS dans `security.spec.ts`, empreintes et chiffrement dans `tests/db/` | 3A, 3E, mise en ligne | HSTS, jetons et secret TOTP : testé. TLS et sauvegardes : à faire |
+| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP et formulaires de connexion : testé. Autres formulaires : à faire |
 | **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts` | 2, 6, 8 | Solde et chevauchements : fait. Places et paiement : à faire |
-| **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien à usage unique de 10 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula | Lien expiré, déjà utilisé, trop de demandes | Compte | À faire |
+| **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 15 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
 | **A08** Intégrité des logiciels et des données | Faux message Stripe qui ouvre un accès | Signature vérifiée sur le corps brut, un événement traité une seule fois | Signature fausse, événement rejoué | 6 | À faire |
-| **A09** Journalisation et alertes | Une attaque passe inaperçue, ou un journal révèle une donnée de santé | Événements de sécurité journalisés sans donnée personnelle, alerte sur les répétitions | `tests/unit/safe-error.spec.ts` | 3A, compte, mise en ligne | Erreurs : fait. Événements et alertes : à faire |
-| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts` | 3A, compte, 6 | Erreurs et taille : fait. Pannes : à faire |
+| **A09** Journalisation et alertes | Une attaque passe inaperçue, ou un journal révèle une donnée de santé | Événements de sécurité journalisés sans donnée personnelle, alerte sur les répétitions | `tests/unit/safe-error.spec.ts`, `tests/e2e/outage.api.spec.ts` | 3A, 3E, mise en ligne | Erreurs et événements : testé. Alertes et conservation : à faire |
+| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6 | Erreurs, taille, panne de Redis et de l'e-mail : testé. Paiement : à faire |
 
 ## 2. Règles précises
 
 ### Contrôle d'accès
 Fiches : Authorization, Insecure Direct Object Reference Prevention, Mass Assignment.
 
-- Une route est privée, sauf si elle figure dans une liste écrite de routes publiques.
+- Une route est privée, sauf si elle figure dans la liste écrite de `server/utils/access.ts`. Le contrôle
+  est double : `server/middleware/2.access.ts` refuse tout le reste, et chaque route appelle elle-même
+  `requireUser`, `requireRole`, `requireStage`, `requireOwned` ou `requireRecentLogin`.
+- Une page dit qui peut l'ouvrir avec `definePageMeta({ access })`. Sans cette ligne, elle répond 404.
+- La base est relue à chaque requête : rôle changé, compte supprimé ou double authentification retirée
+  coupent l'accès, même si la modification n'est pas passée par le site.
 - Le contrôle se fait dans le serveur, avant toute lecture. Masquer un bouton n'est pas une protection.
 - La requête contient toujours l'identifiant de la session : `where: { id, userId: session.userId }`.
   Ne jamais lire la donnée puis comparer.
@@ -46,25 +51,63 @@ Fiches : Authorization, Insecure Direct Object Reference Prevention, Mass Assign
 - Choisir les champs renvoyés avec `select`. Ne jamais renvoyer un objet Prisma entier.
 - Les champs `role`, `userId` et les montants ne viennent jamais du navigateur.
 
-### Sessions
-Fiches : Session Management, Forgot Password.
+### Connexion
+Fiches : Authentication, Forgot Password, Credential Stuffing Prevention. Code :
+`server/utils/login-requests.ts`, `server/utils/rate-limit.ts`.
 
-- Identifiant aléatoire de 256 bits avec `crypto.randomBytes`. Redis ne garde que son empreinte SHA-256.
+- Un e-mail contient un lien (jeton de 32 octets) et un code à 6 chiffres, valables 15 minutes. Une
+  opération atomique dans Redis garantit que l'un ou l'autre ne sert qu'une fois.
+- Redis ne garde que des empreintes : SHA-256 pour le jeton, HMAC avec clé secrète pour le code, l'e-mail
+  et l'adresse IP. L'empreinte du code contient celle du navigateur qui l'a demandé.
+- Un compte inconnu suit le même chemin, avec une demande vide. La réponse part avant la recherche du
+  compte, et l'e-mail part après une attente aléatoire de 0,1 à 1 seconde.
+- Ouvrir le lien ne connecte pas : une page affiche un bouton. Le jeton est après `#`, retiré de
+  l'adresse dès la lecture, puis envoyé dans le corps d'une requête POST.
+
+| Limite | Valeur | Ensuite |
+| --- | --- | --- |
+| Demandes valables en même temps, par compte | 3 | Aucun nouvel e-mail, la réponse ne change pas |
+| Délai entre deux e-mails, tant qu'un lien est valable | 30 s, 2, 5, puis 10 min | Pareil |
+| Codes faux par demande | 5 | Le code est bloqué, le lien marche encore |
+| Codes faux par compte et par jour | 20 | Seul le lien marche |
+| Demandes par adresse IP | 20 | Attente de 1 min, doublée à chaque essai, 1 h au plus |
+| Codes et liens envoyés par adresse IP | 60 | Pareil |
+| Double authentification, par compte | 5 | Pareil |
+
+- Cinq codes faux ne bloquent jamais le lien : sinon, un inconnu pourrait annuler les liens d'une mère.
+- L'adresse d'un proxy n'est lue que si ce proxy figure dans `TRUSTED_PROXIES`. Une box IPv6 compte pour
+  une seule adresse (`/64`).
+
+### Sessions
+Fiche : Session Management. Code : `server/utils/sessions.ts`.
+
+- Identifiant aléatoire de 256 bits. Redis ne garde que son empreinte SHA-256.
 - Cookie `__Host-session` avec `HttpOnly`, `Secure`, `SameSite=Lax` et `Path=/`. `Lax` est nécessaire
-  pour ouvrir le site depuis un e-mail en restant connectée.
-- Nouvel identifiant à chaque connexion. L'ancien est supprimé de Redis à la déconnexion.
-- Aucun jeton dans `localStorage` ou `sessionStorage`.
-- **À VALIDER** : mère, 30 jours sans activité et 90 jours au plus ; doula, 12 heures au plus.
-- Lien de connexion : usage unique, 10 minutes au plus (ASVS 6.5.5), stocké haché. Il ouvre une page
-  avec un bouton, car certaines messageries visitent les liens toutes seules.
-- Le jeton est placé après `#` dans l'adresse, puis envoyé dans le corps d'une requête POST. Il
-  n'apparaît donc ni dans les journaux ni dans l'en-tête `Referer`.
-- L'ASVS 6.6.2 demande de lier le lien à la demande d'origine. Règle à définir à l'étape du compte pour
-  une mère qui demande le lien sur ordinateur et l'ouvre sur son téléphone.
-- Changer d'e-mail ou supprimer le compte demande une nouvelle connexion.
-- **Écart connu :** l'ASVS 6.3.3 demande, au niveau 2, plusieurs facteurs pour tout le monde. Le cahier
-  des charges ne les prévoit que pour la doula. Décision et mesures de remplacement à écrire à l'étape
-  du compte.
+  pour ouvrir le site depuis un e-mail en restant connectée. En développement, sans HTTPS, le cookie n'a
+  ni préfixe ni `Secure`.
+- Nouvel identifiant à la connexion et après la double authentification. L'ancien est supprimé.
+- Mère : 30 jours sans activité, 90 jours au plus. Doula et admin : 1 heure sans activité, 12 heures au
+  plus. Avant la double authentification : 15 minutes, sans aucun accès.
+- Aucun jeton dans `localStorage` ou `sessionStorage`. Aucune page ni réponse d'API gardée en cache.
+- Changer un rôle avec `changeRole()`, supprimer un compte avec `deleteAccount()` : les deux coupent les
+  sessions.
+- Une action sensible demande une connexion de moins de 10 minutes : `requireRecentLogin()`.
+- Redis ne supprime rien quand sa mémoire est pleine (`noeviction`) : il refuse d'écrire, et la connexion
+  répond 503.
+
+### Double authentification
+Fiche : Multifactor Authentication. Code : `server/utils/two-factor.ts`.
+
+- Obligatoire pour `DOULA` et `ADMIN`. Le mécanisme accepte aussi une mère : l'activation viendra dans
+  « Mon compte ».
+- Le secret est chiffré (AES-256-GCM) avec `TOTP_KEY`, et lié au compte. Perdre cette clé oblige à refaire
+  l'activation de tout le monde.
+- Un code ne sert qu'une fois. Le code en cours et le précédent sont acceptés, jamais le suivant.
+- Dix codes de secours, montrés une fois, gardés sous forme d'empreintes `scrypt`.
+- Téléphone perdu et plus de codes : `pnpm mfa:reset adresse`, sur le serveur. Aucune route web ne le fait.
+  Vérifier l'identité de la personne par un autre moyen que l'e-mail avant de lancer cette commande.
+- **La première activation ne dépend que de la boîte e-mail.** Créer le compte de la doula et activer son
+  application dans la foulée. Même chose après une réinitialisation.
 
 ### Chiffrement
 Fiches : Cryptographic Storage, Transport Layer Security, Key Management.
@@ -127,8 +170,8 @@ Fiches : HTTP Headers, Content Security Policy. Code : `server/utils/security-he
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
 
 - Corps : 100 Ko au plus, sinon 413. Taille non annoncée : 411. Code : `server/utils/body-limit.ts`.
-- **À VALIDER** à l'étape du compte, avec des compteurs dans Redis : 5 liens par e-mail et 20 par
-  adresse IP chaque heure ; 10 réservations d'appel par IP chaque heure.
+- Connexion : voir le tableau plus haut.
+- **À VALIDER** à l'étape 8 : 10 réservations d'appel par IP chaque heure.
 - L'adresse IP vient de Caddy. Ne jamais croire un `X-Forwarded-For` envoyé par le navigateur.
 - Si Redis est en panne, la connexion est refusée. Les pages publiques restent ouvertes.
 
@@ -157,7 +200,8 @@ Fiche : Secrets Management.
 ### Journaux
 Fiches : Logging, Logging Vocabulary.
 
-- Une ligne JSON par événement, avec l'heure en UTC.
+- Une ligne JSON par événement, avec l'heure en UTC. Code : `server/utils/security-log.ts`, dont le type
+  n'accepte ni e-mail, ni code, ni jeton. L'adresse IP y est une empreinte raccourcie.
 - À journaliser : connexions réussies et refusées, accès refusés, limites atteintes, signatures fausses,
   suppressions de compte.
 - Jamais : e-mail, nom, message, note, date de naissance, jeton, cookie, corps de requête, ou partie de
@@ -217,23 +261,31 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V2.4.1 | Protection contre les robots | À faire |
 | V3.7.2 | Redirections vers des adresses connues seulement | À faire |
 
-### Compte et connexion
+### Connexion, sessions et droits (3E)
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
-| V3.3.1 à V3.3.4 | Cookies | À faire |
-| V3.5.1, V3.5.3 | CSRF et méthodes HTTP | À faire |
-| V6.1.1, V6.3.1 | Limites contre les essais répétés | À faire |
-| V6.3.2 | Aucun compte par défaut | À faire |
-| V6.3.3 | Plusieurs facteurs | Écart connu, décision à prendre |
-| V6.4.4 | Perte du second facteur de la doula | À faire |
-| V6.5.1 à V6.5.5, V6.6.2, V6.6.3 | Liens et codes à usage unique | À faire |
-| V7.1.1, V7.1.2, V7.2.1 à V7.2.4 | Création des sessions | À faire |
-| V7.3.1, V7.3.2, V7.4.1 à V7.4.5 | Durée et fin des sessions | À faire |
-| V7.5.1, V7.5.2 | Nouvelle connexion avant un changement sensible, liste des sessions | À faire |
-| V11.4.1, V11.5.1 | Empreintes et valeurs aléatoires | À faire |
-| V14.2.1, V14.3.1 à V14.3.3 | Rien de sensible dans l'adresse, le cache ou le navigateur | À faire |
-| V16.3.1 à V16.3.3 | Journal des connexions et des refus | À faire |
+| V3.3.1 à V3.3.4 | Cookies | Testé |
+| V3.5.1, V3.5.3 | CSRF et méthodes HTTP | Testé |
+| V6.1.1, V6.3.1 | Limites contre les essais répétés | Testé |
+| V6.3.2 | Aucun compte par défaut | Le seed refuse la production ; testé |
+| V6.3.3 | Plusieurs facteurs | Testé pour la doula et l'admin. **Écart** pour les mères |
+| V6.3.8 | Existence d'un compte impossible à deviner | Réponse et durée testées |
+| V6.4.4 | Perte du second facteur | Commande sur le serveur, testée. Vérifier l'identité reste un geste humain |
+| V6.5.1 à V6.5.4, V6.6.3 | Codes à usage unique, aléatoires, limités | Testé |
+| V6.5.5 | 10 minutes au plus pour un lien ou un code | **Écart** : 15 minutes |
+| V6.6.2 | Code et lien liés à la demande d'origine | Code : testé. **Écart** pour le lien |
+| V7.1.1, V7.2.1 à V7.2.4 | Création des sessions | Testé |
+| V7.1.2 | Nombre de sessions en même temps | **Écart** : pas de maximum |
+| V7.3.1, V7.3.2, V7.4.1 à V7.4.3 | Durée et fin des sessions | Testé |
+| V7.4.4 | Déconnexion visible sur les pages privées | Présente sur les deux accueils |
+| V7.4.5 | L'admin coupe les sessions de quelqu'un | En partie : `pnpm mfa:reset`, `changeRole()`. Pas d'écran |
+| V7.5.1 | Nouvelle connexion avant un changement sensible | Fonction testée, encore aucune action à protéger |
+| V7.5.2 | Voir et fermer ses sessions | En partie : tout fermer, sans liste. Suite dans « Mon compte » |
+| V8.2.1, V8.3.1 | Droits par rôle, vérifiés sur le serveur | Testé |
+| V11.4.1, V11.5.1 | Empreintes et valeurs aléatoires | Testé |
+| V14.2.1, V14.3.1 à V14.3.3 | Rien de sensible dans l'adresse, le cache ou le navigateur | Testé dans Chromium |
+| V16.3.1 à V16.3.3 | Journal des connexions et des refus | Testé |
 
 ### Programme, plans, notes et messages
 
@@ -277,6 +329,35 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 
 ## 4. Limites connues
 
+### Écarts choisis avec l'ASVS niveau 2
+
+- **V6.3.3, V6.3.6 :** une mère se connecte avec sa seule boîte e-mail. Qui lit ses e-mails lit son espace.
+  La double authentification lui sera proposée, sans obligation, à l'étape suivante.
+- **V6.5.5 :** 15 minutes au lieu de 10, pour laisser le temps à une mère interrompue. Compensé par
+  l'usage unique, la taille du jeton et les limites d'essais.
+- **V6.6.2 :** le lien s'ouvre sur un autre appareil que celui de la demande. Une personne trompée peut
+  donc envoyer son lien à quelqu'un. L'e-mail rappelle de ne jamais le partager.
+- **V7.1.2, V7.5.2 :** ni maximum, ni liste des appareils connectés.
+
+### Ce qui reste faible
+
+- Un inconnu peut faire partir des e-mails vers l'adresse d'une cliente, environ 6 par heure.
+- Il peut aussi rendre les codes d'une mère inutilisables pour la journée. Le lien marche toujours.
+- Qui contrôle la boîte e-mail de la doula ne peut pas entrer, mais peut bloquer ses essais de double
+  authentification, une heure au plus à chaque fois. Une session déjà ouverte n'est pas touchée.
+- Quelqu'un peut envoyer son propre lien à une mère, pour qu'elle écrive dans un compte qui n'est pas le
+  sien. Le prénom affiché à l'accueil est le seul indice.
+- Des opérateurs mobiles partagent une adresse IP entre beaucoup de clientes : une limite atteinte par
+  l'une peut faire attendre les autres.
+- Une attaque venue de très nombreuses adresses peut remplir Redis. La connexion répond alors 503.
+- Si l'e-mail ne part pas, l'écran ne le dit pas, pour ne pas révéler que le compte existe. Seul le
+  journal le montre : une alerte est à prévoir à la mise en ligne.
+- Le fournisseur d'e-mails devra avoir le suivi des clics **désactivé** : il réécrirait les liens et
+  verrait les jetons.
+- Durées comparées sur la machine locale, avec 100 comptes. Pas de mesure sur le vrai réseau.
+
+### Autres limites
+
 - La CSP n'est testée que dans Chromium, pas dans Safari ni dans Firefox.
 - La vraie erreur 500 a été vérifiée à la main, le 23 décembre 2026, sur une copie avec une route
   piégée. Les tests automatiques couvrent la fonction, pas ce trajet complet.
@@ -285,3 +366,34 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Vue Router écrit dans le journal la partie mal encodée d'une adresse, par exemple `%E0%A4%A`. Ne jamais
   mettre de donnée personnelle dans une adresse.
 - L'adresse `/api/health` est publique. Elle dit seulement si le service répond.
+
+## 5. Attaques essayées
+
+Le 25 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
+`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `outage.api.spec.ts`) et `pnpm test`
+(`tests/db/`). C'est la relecture de la personne qui a écrit le code, pas un audit extérieur.
+
+| Attaque | Résultat | Correction |
+| --- | --- | --- |
+| Mesurer la durée des réponses pour trouver les comptes | **Trouvé :** la requête envoyée juste après une demande durait 1,6 ms de plus si le compte existait | L'e-mail part après une attente aléatoire. Écart mesuré ensuite : 1 ms au plus, tantôt dans un sens, tantôt dans l'autre |
+| Ouvrir une session pendant « déconnecter tous mes appareils » | **Trouvé en relisant :** elle pouvait sortir de la liste et échapper à la coupure suivante | Coupure en une seule opération dans Redis |
+| Lire l'e-mail saisi dans le navigateur | **Trouvé en relisant :** Nuxt pouvait l'écrire dans `sessionStorage` en rechargeant une page | Valeur gardée hors de l'état de Nuxt |
+| Activer deux applications en même temps | Une seule passe, mais l'autre recevait une erreur 503 | Refus normal, qui renvoie à la connexion |
+| 30 adresses déformées (`//`, `..`, `%61pi`, majuscules, `;x`, `_payload.json`, `__nuxt_error`) | Aucune donnée, avec ou sans session | Aucune |
+| En-têtes `X-Original-Url`, `X-HTTP-Method-Override`, `X-Forwarded-Host` | Ignorés ; le lien garde la bonne adresse | Aucune |
+| Changer `X-Forwarded-For` pour éviter la limite | Ignoré sans proxy déclaré ; avec un proxy, seule compte l'adresse qu'il ajoute | Aucune |
+| 50 codes en même temps, puis 60 essais de double authentification | 5 comptés dans chaque cas, le reste refusé | Aucune |
+| Utiliser le lien et le code 50 fois en même temps | Une seule connexion | Aucune |
+| Code dans un autre navigateur, code d'une autre demande | Refusé | Aucune |
+| Remplir les trois places d'une mère et user ses codes | Son lien marche toujours | Aucune |
+| Passer de l'activation à la vérification, ou sauter l'étape | Refusé | Aucune |
+| Rejouer un code TOTP ou un code de secours | Refusé, même 20 fois en même temps | Aucune |
+| Imposer un identifiant de session, utiliser l'empreinte ou un autre cookie | Refusé | Aucune |
+| Requête depuis un autre site, sous-domaine ou `Origin: null` | 403 sur chaque route qui modifie | Aucune |
+| Retour après connexion vers `//autre.fr`, `/\autre.fr`, `javascript:` | Ramené à l'accueil | Aucune |
+| Adresse e-mail avec virgule, retour à la ligne ou `Bcc` | 400, aucun e-mail | Aucune |
+| Couper, puis bloquer Redis | 503 sur tout ce qui est privé, pages publiques ouvertes | Aucune |
+| Chercher e-mail, IP, code, jeton ou secret dans le journal | Rien trouvé | Aucune |
+
+Non essayé : attaque depuis plusieurs machines, navigateurs autres que Chromium, vrai fournisseur
+d'e-mails, vrai proxy Caddy, outil d'analyse automatique (ZAP, Burp).

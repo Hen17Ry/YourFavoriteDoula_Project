@@ -6,7 +6,7 @@ Application web qui accompagne les femmes de la fin de grossesse aux 3 mois du b
 
 Nuxt 4 (écrans et API), TypeScript strict, Tailwind CSS 4, PostgreSQL 18 avec Prisma 7, Redis 8
 (`ioredis`), Nuxt i18n, Zod, ESLint, Vitest, Playwright, pnpm. Docker Compose sert seulement à
-PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
+PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 
 ### Versions fixées, à ne pas changer sans accord
 
@@ -20,7 +20,9 @@ PostgreSQL et Redis ; Nuxt tourne directement sur la machine.
 
 ## Commandes
 
-- `pnpm services:up` / `pnpm services:down` : démarrer / arrêter PostgreSQL et Redis
+- `pnpm services:up` / `pnpm services:down` : démarrer / arrêter PostgreSQL, Redis et Mailpit
+  (e-mails de test : http://127.0.0.1:8025)
+- `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications
 - `pnpm audit:deps` : failles connues des dépendances ; `pnpm test:design` : captures et contrôles des
@@ -33,9 +35,11 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 ## Organisation
 
-- `app/` : écrans (pages, styles)
+- `app/` : écrans (pages, composants) ; `app/assets/css/marque.css` : couleurs, boutons et champs, seule
+  source pour le site et les maquettes ; `public/logo/` : logo et favicons
 - `server/api/` : routes API ; `server/plugins/` : démarrage ; `server/utils/` : code partagé
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
+  - `sendMail()` : seule fonction d'envoi ; `logSecurity()` : seul journal de sécurité
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
 - `i18n/locales/` : textes de l'interface
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
@@ -54,6 +58,10 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 - Ne jamais écrire « conforme OWASP » : dire ce qui est testé et ce qui ne l'est pas.
 - Une route est privée par défaut. Chaque requête en base filtre sur la propriétaire de la donnée.
+- Nouvelle route d'API : appeler `requireUser`, `requireRole`, `requireOwned`, `requireRecentLogin` ou
+  `requireStage` dans le fichier. Une route publique s'ajoute à `server/utils/access.ts`, avec accord.
+- Nouvelle page : `definePageMeta({ access })`, sinon elle répond 404. Ses données passent par l'API.
+- Changer un rôle seulement avec `changeRole()`. Les limites et durées sont dans `docs/securite.md`.
 - Toute entrée passe par un schéma Zod strict. Ni `v-html` sur un contenu de la base, ni requête SQL
   « Unsafe ».
 - Ne pas affaiblir la CSP : pas de script en ligne sans nonce, un domaine exact par nouveau service.
@@ -75,6 +83,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - **Nom : YourFavoriteDoula,** sans « u ». Le dossier, Docker et les bases gardent l'ancien identifiant.
 - La doula répond le matin, jamais la nuit : rien ne doit laisser croire à une aide immédiate.
 - Le berceau est toujours vide, sans rien dedans ni dessus (couchage sûr).
+- **Navbar : « la corniche ».** Il n'y a plus d'autre version.
 - Three.js, GSAP et Lenis : seulement sur le récit, par import dynamique (`useRecit3D.ts`). Pas de Draco,
   Meshopt ni KTX2 : ils demandent WebAssembly, que la CSP interdit.
 - Tout modèle ou texture : source et licence dans `docs/ressources.md`.
@@ -108,6 +117,9 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   continuer sans traitement prévu. Règle à définir.
 - **Étape 6 :** la somme des paiements doit être égale au total de la commande, et un remboursement ne
   peut pas dépasser le montant payé.
+- **Étape 8 :** remettre un rendez-vous annulé en « prévu » doit revérifier les rendez-vous réservables et
+  les conflits d'horaire, comme une nouvelle réservation.
+- **« Mon compte » :** double authentification facultative pour les mères, liste des appareils connectés.
 - **Étape 8 :** la base interdit les chevauchements dans `appointments` et dans `discovery_calls`
   séparément. Le contrôle entre ces deux tables, et avec les séances de groupe, reste à écrire.
 

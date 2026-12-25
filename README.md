@@ -8,14 +8,15 @@ La référence du projet est [docs/cahier-des-charges.md](docs/cahier-des-charge
 - Node.js 24.15 ou plus récent (branche 24)
 - pnpm 11
 - Docker avec Docker Compose
-- Ports 3000, 5433 et 6380 libres (modifiables dans `.env`)
+- Ports 3000, 5433, 6380, 1025 et 8025 libres (modifiables dans `.env`)
 
 ## Installation
 
 ```bash
 cp .env.example .env
 # Dans .env, remplacez « remplacez_moi » aux trois endroits par le même mot de passe,
-# fait de lettres et de chiffres.
+# fait de lettres et de chiffres. Pour AUTH_KEY et TOTP_KEY, deux clés différentes :
+# openssl rand -base64 32
 pnpm install
 pnpm exec playwright install chromium   # navigateur utilisé par les tests
 ```
@@ -23,7 +24,7 @@ pnpm exec playwright install chromium   # navigateur utilisé par les tests
 ## Lancement
 
 ```bash
-pnpm services:up   # PostgreSQL et Redis
+pnpm services:up   # PostgreSQL, Redis et Mailpit
 pnpm db:migrate    # crée ou met à jour les tables
 pnpm db:seed       # données de test fictives, relançable sans doublon
 pnpm dev           # http://127.0.0.1:3000
@@ -34,6 +35,19 @@ pnpm dev           # http://127.0.0.1:3000
 `http://127.0.0.1:3000/api/health` répond 200 si PostgreSQL et Redis fonctionnent, 503 sinon.
 
 Pour essayer la version de production : `pnpm build`, puis `pnpm start`.
+
+## Se connecter en local
+
+Aucun e-mail ne sort de la machine : ils arrivent tous dans Mailpit, sur `http://127.0.0.1:8025`.
+
+- **Mère :** ouvrez `http://127.0.0.1:3000/connexion`, écrivez `claire@example.com`, puis utilisez le
+  code ou le lien reçu dans Mailpit.
+- **Doula :** même chose avec `doula@example.com`. La première fois, scannez le QR code avec une
+  application comme Google Authenticator ou Aegis, puis gardez les 10 codes de secours.
+- **Téléphone de la doula perdu :** `pnpm mfa:reset doula@example.com`. La commande retire son application,
+  coupe ses sessions, et la prochaine connexion redemande l'activation.
+
+Ne changez pas `TOTP_KEY` ensuite : les applications déjà activées ne marcheraient plus.
 
 ## Vérifications
 
@@ -51,7 +65,8 @@ avant.
 
 Les services doivent être lancés pour les deux séries de tests. `pnpm test` utilise une base séparée,
 `yourfavouritedoula_test`, qu'il crée puis vide à chaque lancement. Il refuse toute base dont le nom ne
-finit pas par `_test`. Sans base : `pnpm test --project unit --project nuxt`.
+finit pas par `_test`. Même chose pour Redis : base numéro 1, jamais la 0. `pnpm test:e2e` utilise ces
+mêmes bases : ne lancez pas les deux en même temps. Sans base : `pnpm test --project unit --project nuxt`.
 
 ## Maquettes
 
