@@ -209,7 +209,7 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
       }
       poser('cheminee', place(-11.5, 2.75, -17.9))
     }
-    return Object.entries(places).map(([nom, ou]) => semer(nom, nom.startsWith('facade') ? pierre : dehors, ou))
+    return Object.entries(places).map(([nom, ou]) => ({ nom, m: semer(nom, nom.startsWith('facade') ? pierre : dehors, ou) }))
   }
   const sienne = immeuble(false)
   const enFace = immeuble(true)
@@ -221,6 +221,8 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
     if (nom === 'elle') m.material.defines.GESTES = 1
     m.matrixAutoUpdate = false
     m.matrix.copy(pose)
+    // Le mur touche exactement le dos de sa fenêtre : 4 mm d'écart, sinon les deux scintillent
+    if (nom === 'murs') m.matrix.premultiply(new Matrix4().makeTranslation(0, 0, -0.004))
     m.frustumCulled = false
     scene.add(m)
     return m
@@ -378,8 +380,9 @@ export async function construireLieu(canvas: HTMLCanvasElement, leger: boolean, 
       // Chez elle, ou dans la rue : on ne dessine que ce qui peut se voir
       const chezElle = bloc2 ? z < 0.2 && camera.position.x < 1.9 && etat.dehors < 0.5 : !bloc3 && etat.autres < 0.02
       commun.dedans.value = etat.chambre * Number(chezElle)
-      sienne.forEach(m => (m.visible = etat.chambre < 0.5 || (chezElle && etat.tourner > 0)))
-      enFace.forEach(m => (m.visible = etat.chambre > 0.5))
+      // Vues de sa chambre, les fenêtres voisines traverseraient le mur : seule la sienne reste
+      sienne.forEach(({ nom, m }) => (m.visible = etat.chambre < 0.5 || (chezElle && etat.tourner > 0 && (nom === 'facade_c' || !nom.startsWith('facade')))))
+      enFace.forEach(({ m }) => (m.visible = etat.chambre > 0.5))
       chambre.forEach(m => (m.visible = etat.ouvert > 0.002 && chezElle))
       voilage.visible = chezElle
       voilage.material.uniforms.meche!.value = geste(temps) * Number(etat.ouvert < 0.02)

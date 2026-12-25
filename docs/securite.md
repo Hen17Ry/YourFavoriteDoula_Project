@@ -250,6 +250,11 @@ Fiches : Logging, Logging Vocabulary.
   la seule présence de la ligne parlerait d'une grossesse.
 - Jamais : e-mail, nom, message, note, date de naissance, jeton, cookie, corps de requête, ou partie de
   l'adresse après `?`. Désigner une personne par son identifiant interne.
+- Une page introuvable est normale : une ligne courte, niveau `info`, sans pile d'appels. Le niveau `error` est
+  gardé pour les vraies pannes. Une adresse passe par `getLogPath()`, qui retire la partie après `?`, les
+  caractères de contrôle, et ce qui ressemble à un e-mail ou à un jeton.
+- Une adresse mal encodée est remplacée avant d'arriver à Vue Router (`server/middleware/0.address.ts`), qui
+  l'écrirait sinon telle quelle dans le journal.
 - Ne jamais écrire `console.error(error)` : un message de Prisma peut contenir la donnée refusée.
 - **À VALIDER** : durée de conservation des journaux.
 
@@ -431,8 +436,6 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
   piégée. Les tests automatiques couvrent la fonction, pas ce trajet complet.
 - Une erreur qui échappe à toute requête est écrite par Nitro avec son message. À traiter avec la
   première tâche en arrière-plan.
-- Vue Router écrit dans le journal la partie mal encodée d'une adresse, par exemple `%E0%A4%A`. Ne jamais
-  mettre de donnée personnelle dans une adresse.
 - L'adresse `/api/health` est publique. Elle dit seulement si le service répond.
 
 ## 5. Attaques essayées

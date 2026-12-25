@@ -8,24 +8,36 @@ export interface ServerError extends Error {
 }
 
 /**
+ * Adresse à écrire dans un journal : sans la partie après « ? », qui peut contenir un lien de connexion, sans
+ * caractère qui agit sur le terminal, et sans ce qui ressemble à une adresse e-mail ou à un jeton.
+ */
+export function getLogPath(path: string): string {
+  return path.split(/[?#]/)[0]!
+    .replace(/[^\x21-\x7e]|%(?:[01][\da-f]|7f|c2%[89][\da-f])/gi, '')
+    .replace(/[^/]*(?:@|%40)[^/]*|[\w-]{32,}/gi, '…')
+    .slice(0, 100)
+}
+
+/**
  * Retire d'une erreur 500 tout détail technique avant la réponse, et renvoie la
  * ligne de journal. Le message d'origine n'est jamais journalisé : une erreur
  * Prisma peut contenir l'e-mail ou les notes d'une cliente.
- * Renvoie null pour une erreur 4xx prévue, laissée telle quelle.
+ * Renvoie null pour une erreur 4xx prévue, laissée telle quelle. Une page introuvable est normale : une ligne
+ * courte, niveau information.
  */
 export function makeErrorSafe(error: ServerError, request: { method: string, path: string }): string | null {
   const statusCode = error.statusCode ?? 500
-  if (!error.unhandled && !error.fatal && statusCode < 500) return null
+  const expected = !error.unhandled && !error.fatal
+  const base = { time: new Date().toISOString(), level: statusCode === 404 ? 'info' : 'error', statusCode, method: request.method, path: getLogPath(request.path) }
+  if (expected && statusCode < 500) return statusCode === 404 ? JSON.stringify(base) : null
 
   const cause = error.cause instanceof Error ? error.cause as ServerError : error
   const code = typeof cause.code === 'string' && /^\w+$/.test(cause.code) ? cause.code : undefined
   const frames = (cause.stack ?? '').split('\n').filter(line => /^\s+at /.test(line)).slice(0, 8).map(line => line.trim())
-  // Sans la partie après « ? » : elle peut contenir un lien de connexion.
-  const path = request.path.split('?')[0]
-  const line = JSON.stringify({ time: new Date().toISOString(), level: 'error', statusCode, method: request.method, path, name: cause.name, code, frames })
+  const line = JSON.stringify(statusCode === 404 ? base : { ...base, name: cause.name, code, frames })
 
-  error.message = 'Server Error'
-  error.statusMessage = 'Server Error'
+  error.message = statusCode === 404 ? 'Not Found' : 'Server Error'
+  error.statusMessage = error.message
   error.data = undefined
   error.cause = undefined
   error.stack = undefined

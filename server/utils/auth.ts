@@ -8,6 +8,7 @@ import { REQUEST_TTL } from './login-requests'
 import { hitLimit } from './rate-limit'
 import type { LIMITS } from './rate-limit'
 import { useRedis } from './redis'
+import { getLogPath } from './safe-error'
 import { logSecurity } from './security-log'
 import { closeSession, createSession, getDevice, readSession } from './sessions'
 import { getNextPath } from '../../shared/utils/paths'
@@ -84,7 +85,7 @@ export function getAuth(event: H3Event): Promise<Auth | null> {
 }
 
 function deny(event: H3Event, statusCode: 401 | 403, code: 'login' | 'role' | 'recent-login', userId?: string): never {
-  logSecurity('access_denied', { userId, ip: getIpMark(event), reason: code, path: event.path.split('?')[0]!.slice(0, 100) })
+  logSecurity('access_denied', { userId, ip: getIpMark(event), reason: code, path: getLogPath(event.path) })
   throw createError({ statusCode, statusMessage: statusCode === 401 ? 'Unauthorized' : 'Forbidden', data: { code } })
 }
 
