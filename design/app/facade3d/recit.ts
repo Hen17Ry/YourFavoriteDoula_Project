@@ -78,8 +78,8 @@ export async function lancerRecit({ page, canvas, qualite, adaptatif, signal, pr
       // Elle le prend et écrit à sa doula
       .to(etat, { tenir: 1, duration: 0.5, ease: 'sine.inOut' }, a(3, 2.7))
       .to(etat, { telephone: 1, duration: 0.2 }, a(4, 0))
-      .to(etat, { telephone: 0, duration: 0.2 }, a(4, 2.2))
-      .to(etat, { tourner: 1, duration: 0.15 }, a(4, 2.25))
+      .to(etat, { telephone: 0, duration: 0.2 }, a(4, 2.6))
+      .to(etat, { tourner: 1, duration: 0.15 }, a(4, 2.65))
       .to(etat, { autres: 1, duration: 1.4 }, a(5, 0.3))
       // Une section de lecture couvre l'écran : la nuit a passé
       .set(etat, { aube: 0.72, tourner: 0, telephone: 1, voile: 0.55 }, a(6, -1))

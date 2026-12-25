@@ -26,7 +26,7 @@ une boulangerie s'allume à l'aube. La nuit est lilas, jamais noire. Unités en 
 - **Des gestes vrais :** Léa berce, remet une mèche, prend son téléphone, relâche les épaules en lisant.
 - **La nuit, ce sont les autres mères qui sont réveillées, pas la doula.** Elles sont différentes : âge,
   corps, cheveux, peau, une avec son partenaire, une enceinte.
-- Chaque texte reste assez longtemps pour être lu deux fois : 0,1 écran par mot, 1,2 écran au moins.
+- Chaque texte reste assez longtemps pour être lu deux fois : 0,125 écran par mot, 1,2 écran au moins.
 - Le berceau est vide, sans rien dedans ni dessus. Aucune ombre floue près de lui.
 - Aucun rectangle derrière les mots. Ils se posent dans le ciel, sur le mur de la chambre, ou là où
   l'immeuble se perd dans la brume (`BRUMES`, dans `decoupage.ts`). Seuls les messages ont une bulle.
@@ -43,8 +43,8 @@ utilisent des images préparées dans Blender.
 | **1. Ouverture**, les toits, 3D (1,9) | Rencontrer Léa et comprendre l'offre | « 3 h 12. Léa ne dort pas. », puis l'offre, bien séparée | Grand titre dans le ciel, immeuble entier à côté | La caméra continue vers sa fenêtre |
 | **2a. Derrière le rideau**, 3D (3) | Dire le manque | « On l'a bien préparée à l'accouchement. », « Mais personne ne lui a parlé de l'après. » | Elle berce, remet une mèche ; texte dans la brume | Le voilage s'écarte |
 | **2b. La chambre**, 3D (3,1) | Montrer l'oubli | Le téléphone s'allume : « Comment va le bébé ? » Puis, jamais envoyé : « Et toi, ça va ? » | Sa table, puis elle, de dos, près du berceau vide | On s'approche de son épaule |
-| **2c. Le message**, 3D (3) | Montrer le premier pas | « Je suis fatiguée, et je n'ose pas demander de l'aide. », envoyé à 3 h 20 | Par-dessus son épaule, téléphone en main | Elle éteint, la caméra passe la fenêtre |
-| **2d. Les autres**, 3D (2,8) | Présenter le groupe | « À la même heure, d'autres mères sont réveillées », huit à douze par groupe | Neuf fenêtres s'allument, avec quelqu'un derrière chacune | On entre dans un rideau éclairé, qui remplit l'écran |
+| **2c. Le message**, 3D (3,4) | Montrer le premier pas | « Je suis fatiguée, et je n'ose pas demander de l'aide. », envoyé à 3 h 20 | Par-dessus son épaule, téléphone en main | Elle éteint, la caméra passe la fenêtre |
+| **2d. Les autres**, 3D (3,2) | Présenter le groupe | « À la même heure, d'autres mères sont réveillées », huit à douze par groupe | Neuf fenêtres s'allument, avec quelqu'un derrière chacune | On entre dans un rideau éclairé, qui remplit l'écran |
 | **3. Tu te reconnais ?**, derrière le rideau | Relier l'émotion à la solution | Quatre difficultés, quatre réponses | Quatre lignes : une phrase dite, un objet en gros plan, la réponse | Le store se lève sur l'aube |
 | **4a. L'aube**, 3D (6) | La réponse, puis le programme | 8 h 40, sa doula lui a répondu ; « Semaine après semaine, Léa n'est plus seule. » | Sa chambre au matin, la doula à sa table, puis six fenêtres s'ouvrent | La caméra s'arrête sur un étage |
 | **4b. Le programme**, le long du balcon | Connaître les six modules | Thème, ce qu'on apprend, ce qu'on emporte | **Défilement horizontal**, le seul de la page. Sur mobile, une fenêtre après l'autre | La rambarde devient celle de l'escalier |
@@ -86,34 +86,35 @@ Une idée retenue par site, vue le 24 décembre 2026. Aucun texte, image ou écr
 | Bright Biotech | Six écrans du récit | Un seul objet suivi de près, très peu de mots par écran |
 | The Spark | Écran d'accueil seulement : l'œuvre demande WebGPU | Une seule lumière suffit à raconter une présence |
 
-## Bilan de l'étape 3C (24 décembre 2026)
+## Bilan de l'étape 3D (25 décembre 2026)
 
 Notes données par Claude en regardant les captures et les vidéos : un avis interne, pas un test avec de
-vraies utilisatrices. Dans l'ordre : richesse, clarté, émotion, enchaînement, originalité.
+vraies utilisatrices. Le test qui compte reste à faire : cinq femmes concernées, qui racontent l'histoire
+après l'avoir vue une fois.
 
-| Section | Rich. | Clarté | Émot. | Ench. | Orig. |
-| --- | --- | --- | --- | --- | --- |
-| 1. Ouverture | 9 | 9 | 9 | 9 | 9 |
-| 2. Récit | 8 | 8 | 9 | 9 | 9 |
-| 3. Tu te reconnais ? | 8 | 9 | 8 | 9 | 8 |
-| 4. Programme | 9 | 9 | 8 | 9 | 9 |
-| 5. Comment ça se passe | 8 | 9 | 8 | 8 | 8 |
-| 6. La doula, sans portrait ni parcours | 8 | 7 | 6 | 8 | 8 |
-| 7. Dans l'application | 8 | 9 | 8 | 8 | 8 |
-| 8. Le groupe | 9 | 9 | 8 | 9 | 9 |
-| 9. Offres | 8 | 9 | 8 | 8 | 9 |
-| 11. Questions | 8 | 9 | 8 | 8 | 8 |
-| 12. Le matin | 9 | 9 | 9 | 9 | 8 |
-| 13. Rue et pied de page | 8 | 9 | 8 | 9 | 8 |
+- **Textes seuls, images cachées :** l'histoire se suit. Léa veille, elle n'a pas été préparée à l'après,
+  personne ne lui demande comment elle va, elle écrit, elle n'est pas la seule, sa doula répond le matin.
+- **Images seules, textes cachés :** l'émotion reste. Le passage du message perd en précision : on voit
+  qu'elle écrit, pas à qui.
+- **Reste sous 8 sur 10 :** la section de la doula, sans vrai portrait ni parcours. Les personnages vus de
+  près gardent des formes simples ; on évite donc les plans serrés.
 
-La section 6 reste sous 8 : seuls un vrai portrait et un vrai parcours peuvent la faire monter.
+Contraste des textes du récit, mesuré sur l'image tous les 0,15 écran, en 390, 768 et 1440 px, avec
+`design/outils/contraste.mjs` : aucun texte sous le seuil AA. Le script est à relancer après chaque
+changement de cadrage, de lumière ou de brume.
+
+Navbar tout en haut, sans fond, mesurée au pixel le plus sombre derrière chaque lien, de 390 à 1920 px :
+4,9 au minimum, devant la cheminée.
 
 Mesures sur une copie de production, sans compression, trois passages :
 
 | | Mobile, 4G lente, processeur ralenti 4 fois | Ordinateur, sans limite |
 | --- | --- | --- |
-| LCP | 0,9 à 1,0 s | 0,4 s |
-| CLS | 0,001 | 0,003 |
-| Avant affichage complet | 485 Ko | 515 Ko |
-| Décor 3D ; avec le code 3D | 2 292 Ko ; 2 977 Ko | 3 085 Ko ; 3 770 Ko |
-| 3D prête après | 20 s, image fixe en attendant | 1,4 s |
+| LCP | 1,0 s | 0,5 s |
+| CLS | 0 | 0 |
+| Avant affichage complet | 498 Ko | 483 à 519 Ko |
+| Décor 3D ; avec le code 3D | 1 486 Ko ; 2 176 Ko | 2 440 Ko ; 3 130 Ko |
+| 3D prête après | 16,5 s, image fixe en attendant | 1,7 s |
+
+Fluidité : 30 images par seconde régulières, sur un ordinateur en économie d'énergie qui limite le
+navigateur à 30. Sans cette limite, une image se calcule en 1,5 à 2,2 ms. Aucun vrai téléphone testé.

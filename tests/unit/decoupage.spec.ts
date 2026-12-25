@@ -65,7 +65,7 @@ describe('textes du récit', () => {
         const mots = phrases.join(' ').split(/\s+/).filter(m => /\p{L}/u.test(m)).length
         const visible = Math.min(repart, duree) - Math.max(arrive, 0)
         // Le texte de l'aube est déjà là quand la scène arrive en haut de l'écran
-        expect(visible, `${id}, texte ${i + 1}, ${mots} mots`).toBeGreaterThanOrEqual(Math.max(id === 'nuit' ? 1 : 1.2, id === 'nuit' ? 0 : mots * 0.1))
+        expect(visible, `${id}, texte ${i + 1}, ${mots} mots`).toBeGreaterThanOrEqual(Math.max(id === 'nuit' ? 1 : 1.2, id === 'nuit' ? 0 : mots * 0.125))
       }
     }
   })

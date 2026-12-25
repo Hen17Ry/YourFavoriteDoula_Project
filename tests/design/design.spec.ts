@@ -114,7 +114,7 @@ for (const { nom, qualite, ...taille } of formats) {
   test(`connexion, espace et écrans de l'application en ${nom} px`, async ({ page }) => {
     const erreurs = ecouter(page)
     await page.setViewportSize(taille)
-    for (const ecran of ['connexion', 'espace', 'application/programme', 'application/plan', 'application/questions']) {
+    for (const ecran of ['navbars', 'connexion', 'espace', 'application/programme', 'application/plan', 'application/questions']) {
       await ouvrir(page, `${facade}/${ecran}`)
       await page.screenshot({ path: `${captures}/${ecran.replace('/', '-')}-${nom}.png` })
       await verifierAcces(page)
@@ -219,7 +219,7 @@ test('la 3D se charge sur le récit seulement, et disparaît en le quittant', as
   })
   expect(perdu).toBe(false)
   await page.getByRole('banner').getByRole('link', { name: 'Se connecter' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Te revoilà' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Contente de te revoir' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => (window as typeof window & { toile: HTMLCanvasElement }).toile.getContext('webgl2')!.isContextLost())).toBe(true)
 })
 
@@ -251,4 +251,77 @@ test('clavier, zones tactiles et recherche dans la page', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300)
   expect(await page.evaluate(() => (window as typeof window & { find: (t: string) => boolean }).find('autres mères'))).toBe(true)
   await expect.poll(() => page.evaluate(() => scrollY / innerHeight)).toBeGreaterThan(DEBUTS[4]! - 1)
+})
+
+test('menu mobile : volets, focus, Échap et retour au bouton', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await ouvrir(page, `${facade}?qualite=fixe`)
+  const bouton = page.getByRole('button', { name: 'Menu' }), menu = page.getByRole('dialog', { name: 'Menu' })
+  await bouton.click()
+  await expect(menu).toBeVisible()
+  await page.waitForTimeout(700)
+  await page.screenshot({ path: `${captures}/menu-390.png` })
+  await verifierAcces(page)
+  // Le focus tourne dans le menu : la page derrière est inaccessible
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement!.closest('dialog'))).toBe(true)
+  }
+  for (const lien of await menu.getByRole('link').all()) expect((await lien.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(bouton).toBeFocused()
+  await bouton.click()
+  await menu.getByRole('link', { name: 'Les offres' }).click()
+  await expect(menu).toBeHidden()
+  await expect.poll(() => page.locator('#offres').evaluate(e => Math.abs(e.getBoundingClientRect().top))).toBeLessThan(120)
+})
+
+for (const version of ['a', 'b']) {
+  test(`navbar ${version} : teinte de la scène et section allumée`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await ouvrir(page, `${facade}?qualite=complete&navbar=${version}`)
+    await expect(page.locator('.en-scene')).toBeAttached({ timeout: 60_000 })
+    const barre = page.getByRole('banner')
+    await expect(barre).toHaveAttribute('data-teinte', 'haut')
+    await aller(page, DEBUTS[2]!)
+    await expect(barre).toHaveAttribute('data-teinte', 'nuit')
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${captures}/navbar-${version}-nuit.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
+    await aller(page, DEBUTS[5]! + 1)
+    await expect(barre).toHaveAttribute('data-teinte', 'aube')
+    await expect(barre.getByRole('link', { name: 'Le programme' })).toHaveAttribute('aria-current', 'true')
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${captures}/navbar-${version}-aube.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
+    await page.locator('#doula').evaluate(e => window.scrollTo({ top: e.getBoundingClientRect().top + scrollY + 200, behavior: 'instant' }))
+    await expect(barre).toHaveAttribute('data-teinte', 'craie')
+    await expect(barre.getByRole('link', { name: 'La doula' })).toHaveAttribute('aria-current', 'true')
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: `${captures}/navbar-${version}-section.png`, clip: { x: 0, y: 0, width: 1440, height: 240 } })
+  })
+}
+
+test('programme : aucun texte ne se superpose pendant le défilement horizontal', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await ouvrir(page, `${facade}?qualite=legere`)
+  await expect(page.locator('.en-scene')).toBeAttached({ timeout: 60_000 })
+  const chocs = await page.locator('.balcon').evaluate(async (balcon) => {
+    const trouves = new Set<string>(), haut = balcon.getBoundingClientRect().top + scrollY, course = (balcon as HTMLElement).offsetHeight - innerHeight
+    for (let pas = 0; pas <= 24; pas++) {
+      window.scrollTo({ top: haut + course * pas / 24, behavior: 'instant' })
+      await new Promise(fini => requestAnimationFrame(() => requestAnimationFrame(fini)))
+      const textes = [...balcon.querySelectorAll('h2, h3, .intro p, .semaine, dt, dd')].map((e) => {
+        const zone = document.createRange()
+        zone.selectNodeContents(e)
+        return { mot: e.textContent!.trim().slice(0, 20), lignes: [...zone.getClientRects()] }
+      })
+      for (const [i, a] of textes.entries()) {
+        for (const b of textes.slice(i + 1)) {
+          if (a.lignes.some(x => b.lignes.some(y => Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 4))) trouves.add(`${a.mot} / ${b.mot}`)
+        }
+      }
+    }
+    return [...trouves]
+  })
+  expect(chocs).toEqual([])
 })
