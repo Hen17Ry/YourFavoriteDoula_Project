@@ -1,6 +1,6 @@
 import { createError } from 'h3'
 import { z } from 'zod'
-import { CALL_NOTE_MAX } from '../../../../shared/utils/calls'
+import { callNoteSchema } from '../../../../shared/utils/calls'
 import { enforceLimit, orUnavailable, requireOwned, requireRole } from '../../../utils/auth'
 import { wakeWorker } from '../../../utils/call-queue'
 import { cancelCall } from '../../../utils/calls'
@@ -8,7 +8,7 @@ import { readInput } from '../../../utils/input'
 import { usePrisma } from '../../../utils/prisma'
 import { logSecurity } from '../../../utils/security-log'
 
-const schema = z.strictObject({ id: z.uuid(), note: z.string().trim().max(CALL_NOTE_MAX).regex(/^[^\p{C}<>]*$/u) })
+const schema = z.strictObject({ id: z.uuid(), note: callNoteSchema })
 
 export default defineEventHandler(async (event) => {
   const { userId } = await requireRole(event, 'DOULA')

@@ -59,6 +59,8 @@ export function buildCalendar({ uid, startsAt, endsAt, title, description, url, 
 
 /** Message de la doula quand elle annule. */
 export const CALL_NOTE_MAX = 200
+/** Ni adresse, ni e-mail : volé, le compte d'une doula ne doit pas servir à envoyer une mère vers un faux site. « 14.30 » reste permis. */
+export const callNoteSchema = z.string().trim().max(CALL_NOTE_MAX).regex(/^[^\p{C}<>@]*$/u).refine(note => !/\/\/|www\.|[\p{L}\d-]\.\p{L}{2}/iu.test(note))
 
 const minuteSchema = z.number().int().min(0).max(1440)
 const isRange = ({ startMinute, endMinute }: { startMinute: number, endMinute: number }) => endMinute - startMinute >= CALL_MINUTES

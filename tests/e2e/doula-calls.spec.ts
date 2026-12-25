@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { db } from '../db/factories'
-import { BASE, dropMails, loginDoula, unknownEmail } from './client'
+import { age, forgetLastTotp, totpNow, BASE, dropMails, loginDoula, unknownEmail } from './client'
 import { test, waitMail } from './agenda'
 import { checkScreen } from './screen'
 import { expect } from './test'
@@ -21,8 +21,8 @@ test('la doula règle ses horaires, voit un conflit, annule un appel et note le 
   expect(doula.id).toBeTruthy()
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  page.on('console', message => message.type() === 'error' && errors.push(message.text()))
-  const { client, user } = await loginDoula()
+  page.on('console', message => message.type() === 'error' && !/status of 403/.test(message.text()) && errors.push(message.text()))
+  const { client, user, secret } = await loginDoula()
   await page.context().addCookies([{ name: '__Host-session', value: client.session!, url: BASE, secure: true, httpOnly: true, sameSite: 'Lax' }])
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
 
@@ -52,7 +52,12 @@ test('la doula règle ses horaires, voit un conflit, annule un appel et note le 
   await expect(page.getByText(h.linkError)).toBeVisible()
   await expect(page.getByLabel(h.newLink)).toBeFocused()
   await page.getByLabel(h.newLink).fill('https://visio.example.com/appel')
+  // Connexion trop ancienne : ce lien part chez les mères, le code est redemandé, puis l'envoi repart tout seul
+  await age(client.session!)
+  await forgetLastTotp(user.id)
   await button(fr.account.save).click()
+  await page.getByRole('dialog').getByLabel(fr.auth.verify.label).fill(totpNow(secret))
+  await page.getByRole('dialog').getByRole('button', { name: fr.account.check.submit }).click()
   await expect(page.getByText('https://visio.example.com/appel')).toBeVisible()
   await button(`${h.edit} : ${h.rules}`).click()
   await page.getByLabel(h.max).selectOption('2')
@@ -83,6 +88,10 @@ test('la doula règle ses horaires, voit un conflit, annule un appel et note le 
   await expect(page.getByRole('link', { name: '+15145550123' })).toHaveAttribute('href', 'tel:+15145550123')
   await expect(page.getByText(/^Chez elle/)).toBeVisible()
   await button(c.cancel).click()
+  await page.getByLabel(c.note).fill('Va sur visio.piege.fr')
+  await button(c.cancelSubmit).click()
+  await expect(page.getByText(c.noteError)).toBeVisible()
+  await expect(page.getByLabel(c.note)).toBeFocused()
   await page.getByLabel(c.note).fill('Je suis désolée, choisis une autre heure.')
   await check(page, '06-annuler')
   await button(c.cancelSubmit).click()

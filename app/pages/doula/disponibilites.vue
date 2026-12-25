@@ -12,6 +12,9 @@ watch(data, (value) => {
   if (value) calendar.value = value
 })
 provide(openRowKey, ref(null))
+// Changer le lien visio demande une vérification récente
+const check = useTemplateRef('check')
+provide(recentCheckKey, () => check.value!.ask())
 provide(calendarKey, { calendar, refresh: () => refresh() })
 </script>
 
@@ -40,6 +43,7 @@ provide(calendarKey, { calendar, refresh: () => refresh() })
         <CalendarSettings />
       </div>
     </div>
+    <AccountIdentity ref="check" />
   </SpaceShell>
 </template>
 

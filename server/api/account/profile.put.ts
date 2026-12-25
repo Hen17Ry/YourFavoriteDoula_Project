@@ -1,4 +1,6 @@
+import { createError } from 'h3'
 import { z } from 'zod'
+import { firstNameSchema } from '../../../shared/utils/calls'
 import { COUNTRIES, normalizeTimeZone } from '../../../shared/utils/places'
 import { enforceLimit, orUnavailable, requireUser } from '../../utils/auth'
 import { readInput } from '../../utils/input'
@@ -17,8 +19,10 @@ const schema = z.strictObject({
 })
 
 export default defineEventHandler(async (event) => {
-  const { userId } = await requireUser(event)
+  const { userId, role } = await requireUser(event)
   const data = await readInput(event, schema)
+  // Le prénom d'une doula est public et recopié dans des e-mails : il ne peut pas contenir une adresse
+  if (role !== 'MOTHER' && !firstNameSchema.safeParse(data.firstName).success) throw createError({ statusCode: 400, statusMessage: 'Bad Request', data: { code: 'invalid' } })
   return orUnavailable(async () => {
     await enforceLimit(event, 'writeByUser', userId)
     await usePrisma().user.update({ where: { id: userId }, data })

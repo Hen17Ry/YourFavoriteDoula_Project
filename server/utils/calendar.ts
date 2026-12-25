@@ -1,6 +1,7 @@
 import type { PrismaClient } from '../../prisma/generated/client'
 import type { CalendarSettings, WeeklyHours } from '../../shared/utils/calls'
 import { listConflicts } from './calls'
+import { recordEvent } from './journal'
 
 const DAY = 24 * 60 * 60_000
 /** Assez pour des années de congés, trop peu pour remplir la base. */
@@ -45,7 +46,11 @@ export async function saveHours(db: PrismaClient, doulaId: string, hours: Weekly
 }
 
 export async function saveSettings(db: PrismaClient, doulaId: string, settings: CalendarSettings): Promise<void> {
-  await db.doulaCalendar.upsert({ where: { doulaId }, create: { doulaId, ...settings }, update: settings })
+  await db.$transaction(async (tx) => {
+    const before = await tx.doulaCalendar.findUnique({ where: { doulaId }, select: { meetingUrl: true } })
+    await tx.doulaCalendar.upsert({ where: { doulaId }, create: { doulaId, ...settings }, update: settings })
+    if ((before?.meetingUrl ?? null) !== settings.meetingUrl) await recordEvent(tx, { actorId: doulaId, action: 'doula_link_changed', targetId: doulaId })
+  })
 }
 
 interface NewException { kind: 'BLOCKED' | 'OPEN', firstDay: string, lastDay: string, startMinute: number, endMinute: number }

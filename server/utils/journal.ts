@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 
 /** Actions gardées dans le journal de l'administration. Leur texte est dans i18n/locales/fr.json, « admin.journal ». */
 export const ADMIN_ACTIONS = [
-  'doula_invited', 'invitation_cancelled', 'doula_joined', 'doula_ready', 'doula_disabled', 'two_factor_reset',
+  'doula_invited', 'invitation_cancelled', 'doula_joined', 'doula_ready', 'doula_link_changed', 'doula_disabled', 'two_factor_reset',
   'call_reassigned', 'call_cancelled', 'client_reassigned', 'cohort_created', 'cohort_updated', 'cohort_deleted',
   'offer_updated', 'settings_updated', 'admin_created', 'admin_disabled',
 ] as const

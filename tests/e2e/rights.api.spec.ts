@@ -133,6 +133,29 @@ plain('doula A devant l\'appel, le groupe et la cliente de la doula B', async ()
   expect(await db.enrollment.findUnique({ where: { id: enrollment.id } })).toMatchObject({ doulaId: b.user.id })
 })
 
+plain('session de doula volée : rien ne part chez une mère avec une adresse piégée', async () => {
+  const { client, user } = await loginDoula()
+  const link = 'https://visio.example.com/vraie'
+  await db.doulaCalendar.update({ where: { doulaId: user.id }, data: { meetingUrl: link } })
+  const settings = { meetingUrl: link, minNoticeHours: 24, openDays: 30, breakMinutes: 10, maxPerDay: 4 }
+  const call = await db.discoveryCall.create({ data: { doulaId: user.id, firstName: 'Nina', email: unknownEmail(), timezone: 'Europe/Paris', startsAt: new Date(Date.now() + 3 * DAY), endsAt: new Date(Date.now() + 3 * DAY + 1_200_000) } })
+  await age(client.session!)
+  // Ses horaires se règlent toujours ; le lien, lui, demande un nouveau code
+  expect((await client.send('PUT', '/api/doula/calendar/settings', settings)).status).toBe(200)
+  const changed = await client.send('PUT', '/api/doula/calendar/settings', { ...settings, meetingUrl: 'https://piege.example.com' })
+  expect([changed.status, changed.data.data]).toEqual([403, { code: 'recent-login' }])
+  expect((await db.doulaCalendar.findUniqueOrThrow({ where: { doulaId: user.id } })).meetingUrl).toBe(link)
+  for (const note of ['Va sur https://piege.fr', 'www.piege.fr', 'piege.fr/visio', 'Écris à moi@piege.fr']) {
+    expect((await client.send('POST', '/api/doula/calls/cancel', { id: call.id, note })).status, note).toBe(400)
+  }
+  for (const firstName of ['www.piege.fr', 'piege.fr', 'Awa https://piege.fr', 'Awa 0612345678']) {
+    expect((await client.send('PUT', '/api/account/profile', { firstName, locale: 'FR', country: 'FR', timezone: 'Europe/Paris' })).status, firstName).toBe(400)
+  }
+  expect((await db.discoveryCall.findUniqueOrThrow({ where: { id: call.id } })).status).toBe('BOOKED')
+  // Une phrase ordinaire passe
+  expect((await client.send('POST', '/api/doula/calls/cancel', { id: call.id, note: 'Je suis malade. Demain à 14.30, ça te va ?' })).status).toBe(200)
+})
+
 plain('un rôle ou un état ajouté dans une requête est refusé, et ne change rien', async () => {
   const [mother, doula, admin] = [await loginMother(), await loginDoula(), await loginDoula('ADMIN')]
   const profile = { firstName: 'Nina', locale: 'FR', country: 'FR', timezone: 'Europe/Paris' }

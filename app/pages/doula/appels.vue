@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CALL_NOTE_MAX } from '#shared/utils/calls'
+import { CALL_NOTE_MAX, callNoteSchema } from '#shared/utils/calls'
 import { formatMoment, getZoneCity } from '#shared/utils/zones'
 
 definePageMeta({ access: 'doula' })
@@ -19,7 +19,8 @@ const open = ref<string | null>(null)
 provide(openRowKey, open)
 const upcomingStatus = useStatusOf(open), pastStatus = useStatusOf(open)
 const now = ref(Date.now())
-const note = ref('')
+const note = ref(''), noteError = ref('')
+watch(note, () => noteError.value = '')
 const cancelling = ref(false)
 watch(open, () => {
   note.value = ''
@@ -33,6 +34,8 @@ const theirs = (call: Call) => t('doula.calls.theirs', { when: formatMoment(Date
 const hasStarted = (call: Call) => Date.parse(call.startsAt) <= now.value
 
 async function cancel(call: Call) {
+  noteError.value = callNoteSchema.safeParse(note.value).success ? '' : t('doula.calls.noteError')
+  if (noteError.value) return document.getElementById(`note-${call.id}`)?.focus()
   const result = await send('/api/doula/calls/cancel', { id: call.id, note: note.value.trim() })
   const isGone = problem.value === 'expired'
   if (!result && !isGone) return
@@ -168,10 +171,18 @@ async function mark(call: Call, status: 'COMPLETED' | 'NO_SHOW') {
                   :id="`note-${call.id}`"
                   v-model="note"
                   :maxlength="CALL_NOTE_MAX"
-                  :aria-describedby="`help-${call.id}`"
+                  :aria-invalid="noteError ? 'true' : undefined"
+                  :aria-describedby="`help-${call.id} error-${call.id}`"
                 />
                 <p :id="`help-${call.id}`">
                   {{ t('doula.calls.noteHelp') }}
+                </p>
+                <p
+                  :id="`error-${call.id}`"
+                  class="problem"
+                  role="alert"
+                >
+                  {{ noteError }}
                 </p>
               </div>
               <AccountActions
@@ -196,6 +207,8 @@ async function mark(call: Call, status: 'COMPLETED' | 'NO_SHOW') {
 h1 { font-size: 2rem; }
 .zone { margin-top: .5rem; }
 .front { display: grid; gap: 1.5rem; align-items: start; margin: 1.25rem -1.25rem 0; padding: 1.5rem 1.25rem 2rem; background: var(--rose-peche); }
+.problem { font-weight: 600; }
+.problem:empty { display: none; }
 .empty { padding: 1rem 0 1.5rem; }
 .tag { width: fit-content; margin-top: .25rem; padding: 0 .5rem; font-weight: 600; background: var(--rose-peche); }
 .tag.COMPLETED { background: var(--sauge); }
