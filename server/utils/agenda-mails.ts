@@ -1,5 +1,5 @@
 import type { AgendaNoticeKind } from '../../prisma/generated/client'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
 import { buildMail, fill } from './mail-templates'
@@ -9,7 +9,7 @@ export interface AgendaMail { kind: AgendaNoticeKind, to: string, zone: string, 
 
 /** Une heure, et un lien vers son espace. Aucun nom, aucun lien visio, aucun thème : quelqu'un d'autre peut lire cet écran. */
 export function buildAgendaMail({ kind, to, zone, startsAt, isGroup, isDoula, siteUrl }: AgendaMail): Mail {
-  const t = fr.mail.agenda
+  const t = mails.agenda
   const at = { when: formatMoment(startsAt.getTime(), zone), time: formatTime(startsAt.getTime(), zone), city: getZoneCity(zone) }
   const blocks: Block[] = [{ title: t.hello }, fill(isGroup ? t.group[kind as keyof typeof t.group] : t.solo[kind], at), fill(t.zone, at)]
   if (kind !== 'CANCELLED') blocks.push(t.join)
@@ -19,7 +19,7 @@ export function buildAgendaMail({ kind, to, zone, startsAt, isGroup, isDoula, si
 
 /** Un message attend, ou de l'aide est demandée. Ni qui, ni quoi. */
 export function buildWaitingMail(kind: 'message' | 'help', { to, isDoula, siteUrl }: { to: string, isDoula: boolean, siteUrl: string }): Mail {
-  const t = fr.mail.waiting[kind]
+  const t = mails.waiting[kind]
   const path = kind === 'help' ? '/admin' : isDoula ? '/doula/messages' : '/espace/messages'
-  return buildMail(to, t.subject, [{ title: fr.mail.agenda.hello }, t.text, { link: `${siteUrl}${path}`, button: t.button }, ...kind === 'message' && !isDoula ? [{ note: fr.mail.waiting.urgent }] : []])
+  return buildMail(to, t.subject, [{ title: mails.agenda.hello }, t.text, { link: `${siteUrl}${path}`, button: t.button }, ...kind === 'message' && !isDoula ? [{ note: mails.waiting.urgent }] : []])
 }

@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { Secret, TOTP } from 'otpauth'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { keyedHash, sha256 } from '../../server/utils/crypto'
 import { createUser, db, redis } from '../db/factories'
 import { BASE } from './server'
@@ -40,7 +40,7 @@ export function raw(path: string, { base = BASE, method = 'GET', headers = {}, b
 export interface LoginMail { text: string, html: string, link: string, token: string, code: string }
 
 /** Attend l'e-mail qui porte ce sujet, le lit, puis le retire de Mailpit. */
-export async function readMail(to: string, tries = 60, subject = fr.mail.login.subject): Promise<LoginMail | null> {
+export async function readMail(to: string, tries = 60, subject = mails.login.subject): Promise<LoginMail | null> {
   for (let i = 0; i < tries; i++) {
     const found = await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json() as { messages: { ID: string, Subject: string }[] }
     const id = found.messages.find(message => message.Subject === subject)?.ID

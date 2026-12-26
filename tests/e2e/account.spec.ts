@@ -1,6 +1,7 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import type { BrowserContext, Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { db } from '../db/factories'
 import { createFullAccount } from '../db/full-account'
 import { age, BASE, Client, forgetLastTotp, forgetPace, loginDoula, loginMother, readMail, totpNow, unknownEmail } from './client'
@@ -153,7 +154,7 @@ test('fermer un appareil, puis activer une application après vérification', as
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: t.check.title })).toBeVisible()
   await expect(dialog.getByLabel(fr.auth.code.label)).toBeFocused()
-  const mail = (await readMail(user.email, 60, fr.mail.identity.subject))!
+  const mail = (await readMail(user.email, 60, mails.identity.subject))!
   await dialog.getByLabel(fr.auth.code.label).fill('000000')
   await page.keyboard.press('Enter')
   await expect(dialog.getByText(t.check.wrong)).toBeVisible()
@@ -203,7 +204,7 @@ test('changer d\'adresse, de la demande à la confirmation', async ({ page, cont
   await check(page, '14-nouvelle-adresse')
   await button(page, t.security.emailSubmit).click()
   await status(page, t.security.emailSent)
-  const change = (await readMail(email, 60, fr.mail.emailChange.subject))!
+  const change = (await readMail(email, 60, mails.emailChange.subject))!
   await page.goto(change.link, { waitUntil: 'networkidle' })
   await expect(page).toHaveURL('/nouvelle-adresse')
   await check(page, '15-confirmer-adresse')
@@ -246,7 +247,7 @@ test('télécharger ses données, puis supprimer son compte', async ({ page, con
   await age(await token(context))
   await button(page, t.data.deleteSubmit).click()
   await expect(page.getByRole('dialog').getByLabel(fr.auth.code.label)).toBeVisible()
-  await readMail(mother.email, 60, fr.mail.identity.subject)
+  await readMail(mother.email, 60, mails.identity.subject)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByLabel(t.data.word)).toHaveValue('Supprimer')
@@ -254,7 +255,7 @@ test('télécharger ses données, puis supprimer son compte', async ({ page, con
 
   await button(page, t.data.deleteSubmit).click()
   // Le premier code, lu plus haut, est annulé par celui-ci.
-  await page.getByRole('dialog').getByLabel(fr.auth.code.label).fill((await readMail(mother.email, 60, fr.mail.identity.subject))!.code)
+  await page.getByRole('dialog').getByLabel(fr.auth.code.label).fill((await readMail(mother.email, 60, mails.identity.subject))!.code)
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: t.data.gone })).toBeVisible()
   await check(page, '19-compte-supprime')

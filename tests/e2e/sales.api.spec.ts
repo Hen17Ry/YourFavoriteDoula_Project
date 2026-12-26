@@ -5,7 +5,7 @@ import { waitMail } from './agenda'
 import { age, Client, dropMails, forgetLastTotp, loginDoula, loginMother, raw, totpNow, unknownEmail } from './client'
 import { startServer } from './server'
 import { expect, test } from './test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 
 const accepted = { terms: 'vente-1', charter: 'charte-1' }
 type Person = Awaited<ReturnType<typeof loginDoula>>
@@ -13,7 +13,7 @@ async function propose(doula: Person, installments: 1 | 3 = 1, capacity = 12) {
   const email = unknownEmail(), group = await createUser('DOULA')
   const cohort = await createOpenCohort({ doulaId: group.id, capacity }), call = await createDoneCall(doula.user.id, { email })
   expect((await doula.client.send('POST', '/api/doula/sales/send', { callId: call.id, offerId: cohort.offerId, cohortId: cohort.id, installments })).status).toBe(200)
-  const { text } = await waitMail(email, fr.mail.sale.PROPOSAL.subject)
+  const { text } = await waitMail(email, mails.sale.PROPOSAL.subject)
   await dropMails(email)
   const { id } = await db.proposal.findFirstOrThrow({ where: { callId: call.id } })
   return { id, email, call, cohort, token: text.match(/proposition#([\w-]{43})/)![1]! }
@@ -53,7 +53,7 @@ test('payer une fois pour deux : double clic, double retour, double notification
   const { status, data } = await new Client().send('POST', '/api/sales/open', { token })
   expect([status, data.state]).toEqual([200, 'paid'])
   expect(JSON.stringify(data)).not.toMatch(new RegExp(`Nina|${email}|visio`))
-  await waitMail(email, fr.mail.sale.WELCOME.subject)
+  await waitMail(email, mails.sale.WELCOME.subject)
   await new Promise(resolve => setTimeout(resolve, 1500))
   expect(await db.saleNotice.count({ where: { kind: 'WELCOME', order: { proposalId: id } } })).toBe(1)
   await dropMails(email)

@@ -26,7 +26,7 @@ export function getPublicationIssues(root = process.cwd()): Issue[] {
   }
 
   // Un texte provisoire oublié dans une traduction ou une page
-  for (const folder of ['i18n/locales', 'i18n/pages']) {
+  for (const folder of ['i18n/locales', 'i18n/mails', 'i18n/pages']) {
     for (const file of readdirSync(join(root, folder)).filter(name => name.endsWith('.json'))) {
       for (const [path, text] of listTexts(read(join(root, folder, file)))) {
         if (/À (?:VALIDER|COMPLÉTER|RELIRE)/.test(text) || (folder.endsWith('pages') && /lorem|xxx/i.test(text))) {

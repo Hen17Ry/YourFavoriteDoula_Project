@@ -19,7 +19,7 @@ const when = (slot: string) => formatMoment(Date.parse(slot), MONTREAL)
 const hours = (page: Page) => page.locator('.hour')
 const submit = (page: Page) => page.locator('.who .btn')
 
-test('réserver, déplacer, puis annuler, en moins d\'une minute', async ({ page, doula }) => {
+test('réserver, déplacer, puis annuler, en moins d\'une minute', { tag: '@lourd' }, async ({ page, doula }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => message.type() === 'error' && errors.push(message.text()))
@@ -174,7 +174,7 @@ test('une mère connectée retrouve son prénom et son e-mail', async ({ page, d
   for (const to of [user.email, doula.email]) await dropMails(to)
 })
 
-test('plusieurs doulas : l\'heure d\'abord, la doula si on veut, une autre si elle vient d\'être prise', async ({ page, doula }) => {
+test('plusieurs doulas : l\'heure d\'abord, la doula si on veut, une autre si elle vient d\'être prise', { tag: '@lourd' }, async ({ page, doula }) => {
   const other = await createCallDoula()
   await db.user.update({ where: { id: doula.id }, data: { firstName: 'Awa' } })
   await db.user.update({ where: { id: other.id }, data: { firstName: 'Noor' } })

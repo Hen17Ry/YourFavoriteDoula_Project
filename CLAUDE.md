@@ -54,7 +54,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `worker/` : processus des envois. Il importe `server/utils/`, donc rien de propre à Nuxt dans les fichiers qu'il utilise
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
 - `i18n/locales/` : textes de l'interface, livrés avec le code par `i18n/i18n.config.ts`, jamais par une requête à part ; `i18n/contenus/fr.json` : tout ce qui est à fournir ou à relire ;
-  `i18n/pages/` : signes d'alerte et pages légales
+  `i18n/mails/fr.json` : textes des e-mails, lus par le serveur seulement ; `i18n/pages/` : signes d'alerte et pages légales
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
   par `_test` ; `tests/e2e/` : Playwright, en https derrière Caddy (`https://localhost:3443`)
   - Un test de navigateur importe `test` de `tests/e2e/test.ts` : chacun y a sa propre adresse IP, vue par Caddy

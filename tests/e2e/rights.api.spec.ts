@@ -6,7 +6,7 @@ import { PEOPLE, RIGHTS } from '../rights'
 import { age, Client, dropMails, forgetLastTotp, loginDoula, loginMother, readMail, totpNow, unknownEmail } from './client'
 import { test, waitMail } from './agenda'
 import { expect, test as plain } from './test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 
 const DAY = 86_400_000
 const bodyOf = (method: string) => method === 'GET' ? undefined : {}
@@ -176,7 +176,7 @@ plain('invitation : un seul usage, adresse connue refusée, double authentificat
   const invite = (to: string) => client.send('POST', '/api/admin/doulas/invite', { firstName: 'Awa', email: to })
   const { status, data: { id } } = await invite(email)
   expect(status).toBe(200)
-  const { token, text } = (await readMail(email, 60, fr.mail.invitation.subject))!
+  const { token, text } = (await readMail(email, 60, mails.invitation.subject))!
   expect(text).toContain('/invitation#')
   // Le lien n'est ni dans la réponse, ni dans l'espace de l'administrateur
   expect(JSON.stringify((await client.send('GET', '/api/admin/doulas')).data)).not.toContain(token)
@@ -198,7 +198,7 @@ plain('invitation : un seul usage, adresse connue refusée, double authentificat
   // Expirée
   const late = unknownEmail()
   const { data: { id: lateId } } = await invite(late)
-  const mail = (await readMail(late, 60, fr.mail.invitation.subject))!
+  const mail = (await readMail(late, 60, mails.invitation.subject))!
   await db.doulaInvitation.update({ where: { doulaId: lateId as string }, data: { createdAt: new Date(Date.now() - 3 * DAY), expiresAt: new Date(Date.now() - 1000) } })
   expect((await new Client().send('POST', '/api/invitations/accept', { token: mail.token })).status).toBe(401)
   // Une session volée, vieille de plus de dix minutes, n'invite personne
@@ -221,7 +221,7 @@ plain('téléphone perdu d\'une doula : vérification récente, nouveau code, se
   expect((await reset(doula.user.id, totpNow(admin.secret))).status).toBe(200)
   expect((await doula.client.send('GET', '/api/doula/overview')).status).toBe(401)
   expect((await other.client.send('GET', '/api/admin/overview')).status).toBe(200)
-  expect(await readMail(doula.user.email, 60, fr.mail.notices.twoFactorReset.subject)).not.toBeNull()
+  expect(await readMail(doula.user.email, 60, mails.notices.twoFactorReset.subject)).not.toBeNull()
   expect((await new Client().login(doula.user.email)).data).toEqual({ next: '/connexion/activation' })
   await age(admin.client.session!)
   await forgetLastTotp(admin.user.id)

@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { createDoneCall, createOpenCohort, createUser, db, ensureModules } from '../db/factories'
 import { waitMail } from './agenda'
 import { BASE, Client, dropMails, forgetLastTotp, loginDoula, totpNow, unknownEmail } from './client'
@@ -60,7 +61,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await button(page, p.submit).click()
   await expect(page.getByText(p.pickOffer)).toBeVisible()
   await page.locator(`input[value="${cohort.offerId}"]`).check()
-  await expect(page.getByText('Maëlle')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Écrire à Maëlle' })).toBeVisible()
   await button(page, p.submit).click()
   await expect(page.getByText(p.pickCohort)).toBeVisible()
   await expect(page.locator(`input[value="${cohort.id}"]`)).toBeFocused()
@@ -75,7 +76,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
 
   // La mère ouvre son e-mail
   await page.context().clearCookies()
-  const mail = await waitMail(email, fr.mail.sale.PROPOSAL.subject)
+  const mail = await waitMail(email, mails.sale.PROPOSAL.subject)
   await page.goto(linkOf(mail.text), { waitUntil: 'networkidle' })
   await title(page, s.title)
   expect(page.url()).not.toContain('#')
@@ -117,7 +118,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   const enrollment = await db.enrollment.findFirstOrThrow({ where: { user: { email } } })
   expect(enrollment).toMatchObject({ doulaId: cohort.doulaId, cohortId: cohort.id })
   expect(JSON.stringify((await doula.client.send('GET', '/api/doula/clients')).data)).not.toContain('Nina')
-  const welcome = await waitMail(email, fr.mail.sale.WELCOME.subject)
+  const welcome = await waitMail(email, mails.sale.WELCOME.subject)
   expect(welcome.text).toMatch(/Reçu YFD-[0-9A-F]{8}-1/)
   await dropMails(email)
 
@@ -125,7 +126,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   const mother = new Client()
   await mother.login(email)
   await enter(page, { client: mother }, '/espace')
-  await expect(page.getByText('Maëlle')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Écrire à Maëlle' })).toBeVisible()
   await check(page, '09-espace')
   await page.getByRole('navigation').getByRole('link', { name: fr.space.purchases, exact: true }).click()
   await title(page, fr.purchases.title)
@@ -157,7 +158,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await expect(page.getByText(/Il reste 39,67/)).toBeVisible()
   await expect(page.getByText(a.state.part, { exact: true })).toBeVisible()
   await check(page, '14-rembourse')
-  expect((await waitMail(email, fr.mail.sale.REFUNDED.subject)).text).toMatch(/10(?:,00)?\s€/)
+  expect((await waitMail(email, mails.sale.REFUNDED.subject)).text).toMatch(/10(?:,00)?\s€/)
   expect(await db.enrollment.findUniqueOrThrow({ where: { id: enrollment.id } })).toMatchObject({ status: 'ACTIVE' })
   expect(errors).toEqual([])
   await dropMails(email)
@@ -168,7 +169,7 @@ test('au clavier seulement : lire, accepter et payer', async ({ page, browserNam
   const errors = listen(page), email = unknownEmail()
   const doula = await loginDoula(), cohort = await createGroup(), call = await createDoneCall(doula.user.id, { email })
   expect((await doula.client.send('POST', '/api/doula/sales/send', { callId: call.id, offerId: cohort.offerId, cohortId: cohort.id, installments: 1 })).status).toBe(200)
-  await page.goto(linkOf((await waitMail(email, fr.mail.sale.PROPOSAL.subject)).text), { waitUntil: 'networkidle' })
+  await page.goto(linkOf((await waitMail(email, mails.sale.PROPOSAL.subject)).text), { waitUntil: 'networkidle' })
   const focus = () => page.evaluate(() => document.activeElement === document.body ? '' : (document.activeElement as HTMLInputElement).name || document.activeElement!.textContent!.trim())
   const reach = async (name: string | RegExp) => {
     for (let i = 0; i < 40; i++) {
@@ -195,7 +196,7 @@ test('notification en retard, perdue ou en double ; lien d\'une autre, expiré o
   const errors = listen(page), email = unknownEmail()
   const doula = await loginDoula(), cohort = await createGroup(), call = await createDoneCall(doula.user.id, { email })
   await doula.client.send('POST', '/api/doula/sales/send', { callId: call.id, offerId: cohort.offerId, cohortId: cohort.id, installments: 1 })
-  const link = linkOf((await waitMail(email, fr.mail.sale.PROPOSAL.subject)).text)
+  const link = linkOf((await waitMail(email, mails.sale.PROPOSAL.subject)).text)
   await dropMails(email)
   const { id } = await db.proposal.findFirstOrThrow({ where: { callId: call.id } })
 
@@ -207,7 +208,7 @@ test('notification en retard, perdue ou en double ; lien d\'une autre, expiré o
   await button(page, s.states.expired.action).click()
   await title(page, s.states.renewed.title)
   await check(page, '16-renouvelee')
-  const fresh = linkOf((await waitMail(email, fr.mail.sale.PROPOSAL.subject)).text)
+  const fresh = linkOf((await waitMail(email, mails.sale.PROPOSAL.subject)).text)
   expect(fresh).not.toBe(link)
 
   // La confirmation tarde : la page attend, puis se met à jour toute seule
@@ -237,14 +238,14 @@ test('échéance refusée : un message doux, la pause, puis tout revient dès le
   const errors = listen(page), email = unknownEmail()
   const doula = await loginDoula(), cohort = await createGroup(), call = await createDoneCall(doula.user.id, { email })
   await doula.client.send('POST', '/api/doula/sales/send', { callId: call.id, offerId: cohort.offerId, cohortId: cohort.id, installments: 3 })
-  await page.goto(linkOf((await waitMail(email, fr.mail.sale.PROPOSAL.subject)).text), { waitUntil: 'networkidle' })
+  await page.goto(linkOf((await waitMail(email, mails.sale.PROPOSAL.subject)).text), { waitUntil: 'networkidle' })
   await dropMails(email)
   await page.locator('input[name="terms"]').check()
   await page.locator('input[name="charter"]').check()
   await button(page, /^Payer 49,67/).click()
   await button(page, fr.testPay.success).click()
   await title(page, s.states.paid.title)
-  await waitMail(email, fr.mail.sale.WELCOME.subject)
+  await waitMail(email, mails.sale.WELCOME.subject)
   await dropMails(email)
 
   // Un prélèvement refusé il y a huit jours, et le programme en pause

@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { db } from '../db/factories'
 import { age, Client, dropMails, forgetLastTotp, loginDoula, readMail, totpNow, unknownEmail } from './client'
 import { test } from './agenda'
@@ -23,7 +24,7 @@ test('de l\'e-mail au premier créneau : invitation, double authentification, in
   const { client } = await loginDoula('ADMIN')
   const email = unknownEmail()
   await client.send('POST', '/api/admin/doulas/invite', { firstName: 'Maëlle', email })
-  const { link } = (await readMail(email, 60, fr.mail.invitation.subject))!
+  const { link } = (await readMail(email, 60, mails.invitation.subject))!
 
   await page.goto(link, { waitUntil: 'networkidle' })
   await expect(page).toHaveURL('/invitation')

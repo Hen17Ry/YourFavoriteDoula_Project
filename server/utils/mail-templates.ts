@@ -1,4 +1,5 @@
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import type { Mail } from './mail'
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
@@ -36,22 +37,22 @@ ${body}
 
 /** Remplace {mot} par sa valeur. Une valeur n'est jamais relue : elle ne peut pas en appeler une autre. */
 export const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all)
-export const hello = (firstName: string) => ({ title: fill(fr.mail.hello, { name: firstName }) })
+export const hello = (firstName: string) => ({ title: fill(mails.hello, { name: firstName }) })
 
 export function buildLoginMail({ to, firstName, link, code }: { to: string, firstName: string, link: string, code: string }): Mail {
-  const t = fr.mail.login
+  const t = mails.login
   return buildMail(to, t.subject, [hello(firstName), t.link, { link, button: t.button }, t.code, { code }, t.expires, { note: t.secret }, t.ignore])
 }
 
 /** Code pour confirmer son identité dans « Mon compte ». */
 export function buildIdentityMail({ to, firstName, code }: { to: string, firstName: string, code: string }): Mail {
-  const t = fr.mail.identity
+  const t = mails.identity
   return buildMail(to, t.subject, [hello(firstName), t.code, { code }, t.expires, { note: t.secret }, t.ignore])
 }
 
 /** Vers la nouvelle adresse. Sans prénom : une faute de frappe peut l'envoyer à quelqu'un d'autre. */
 export function buildEmailChangeMail({ to, link }: { to: string, link: string }): Mail {
-  const t = fr.mail.emailChange
+  const t = mails.emailChange
   return buildMail(to, t.subject, [{ title: t.hello }, t.link, { link, button: t.button }, t.expires, t.ignore])
 }
 
@@ -59,42 +60,42 @@ export type Notice = 'emailChanged' | 'twoFactorEnabled' | 'twoFactorDisabled' |
 
 /** Informe d'un changement de sécurité. Aucun lien : ce serait un modèle pour un faux message. */
 export function buildNoticeMail(to: string, firstName: string, notice: Notice): Mail {
-  const { subject, text } = fr.mail.notices[notice]
-  return buildMail(to, subject, [hello(firstName), text, { note: fr.mail.notices.notYou }])
+  const { subject, text } = mails.notices[notice]
+  return buildMail(to, subject, [hello(firstName), text, { note: mails.notices.notYou }])
 }
 
 /** Lien personnel vers la première connexion d'une doula. */
 export function buildInvitationMail({ to, firstName, link }: { to: string, firstName: string, link: string }): Mail {
-  const t = fr.mail.invitation
+  const t = mails.invitation
   return buildMail(to, t.subject, [hello(firstName), t.text, { link, button: t.button }, t.steps, t.expires, { note: t.secret }, t.ignore])
 }
 
 /** À une mère : une autre doula prend la suite. */
 export function buildDoulaChangedMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
-  const t = fr.mail.doulaChanged
+  const t = mails.doulaChanged
   return buildMail(to, t.subject, [hello(firstName), t.text, t.same, t.messages, { link: `${siteUrl}/espace`, button: t.button }])
 }
 
 /** À une doula : un groupe ou une cliente lui est confié. Le détail se lit dans son espace. */
 export function buildWorkGivenMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
-  const t = fr.mail.workGiven
+  const t = mails.workGiven
   return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
 }
 
 /** À une doula : un groupe ou une cliente ne lui est plus confié. */
 export function buildWorkTakenMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
-  const t = fr.mail.workTaken
+  const t = mails.workTaken
   return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
 }
 
 /** À un administrateur : une vente demande une décision. Sans détail : le message ne nomme personne. */
 export function buildSaleAttentionMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
-  const t = fr.mail.saleAttention
+  const t = mails.saleAttention
   return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/admin/ventes?etat=todo`, button: t.button }])
 }
 
 /** À une doula dont l'accès vient de s'arrêter. */
 export function buildDisabledMail({ to, firstName }: { to: string, firstName: string }): Mail {
-  const t = fr.mail.accessEnded
+  const t = mails.accessEnded
   return buildMail(to, t.subject, [hello(firstName), t.text, t.kept, t.question])
 }

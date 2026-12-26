@@ -138,11 +138,13 @@ plain('message : en double, piégé, trop long, vide, sans session ; ni la base,
     UNION ALL SELECT row_to_json(n)::text FROM account_notices n UNION ALL SELECT row_to_json(a)::text FROM admin_events a`
   expect(rows.length).toBeGreaterThan(0)
   expect(rows.map(({ row }) => row).join()).not.toMatch(/PHRASE|SECRETE/)
-  for (const key of await redis.keys('*')) {
+  // Les autres tests remplissent la même base Redis : tout est lu d'un coup
+  const dump = await Promise.all((await redis.keys('*')).map(async (key) => {
     const type = await redis.type(key)
-    const value = type === 'hash' ? await redis.hgetall(key) : type === 'string' ? await redis.get(key) : type === 'zset' ? await redis.zrange(key, 0, -1) : ''
-    expect(JSON.stringify([key, value])).not.toMatch(/PHRASE|SECRETE/)
-  }
+    return [key, type === 'hash' ? await redis.hgetall(key) : type === 'string' ? await redis.get(key) : type === 'zset' ? await redis.zrange(key, 0, -1) : type === 'set' ? await redis.smembers(key) : type === 'list' ? await redis.lrange(key, 0, -1) : '']
+  }))
+  expect(dump.length).toBeGreaterThan(0)
+  expect(JSON.stringify(dump)).not.toMatch(/PHRASE|SECRETE/)
   for (const path of [`/api/doula/messages/thread?id=${access.id}`, '/api/doula/messages', '/api/mother/messages', `/api/mother/messages?doula=${doula.user.id}`]) expect((await admin.client.send('GET', path)).status, path).toBe(403)
   expect((await admin.client.send('GET', `/doula/messages/${access.id}`)).status).toBe(404)
   const mail = await readMail(doula.user.email).catch(() => null)

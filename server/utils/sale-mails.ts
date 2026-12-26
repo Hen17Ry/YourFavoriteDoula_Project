@@ -1,4 +1,4 @@
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import type { SaleNoticeKind } from '../../prisma/generated/client'
 import { getSaleNumber } from '../../shared/utils/sales'
 import { formatMoment, formatDay, getZoneCity } from '../../shared/utils/zones'
@@ -22,7 +22,7 @@ export interface SaleMail {
 
 /** Objets neutres : une boîte de réception se lit parfois à plusieurs. */
 export function buildSaleMail({ kind, siteUrl, token, reader, proposal, order, payment, amountCents }: SaleMail): Mail {
-  const t = fr.mail.sale[kind]
+  const t = mails.sale[kind]
   const zone = reader.timezone
   const values = {
     name: proposal?.callDoula.firstName ?? '',
@@ -32,16 +32,16 @@ export function buildSaleMail({ kind, siteUrl, token, reader, proposal, order, p
     amount: order ? formatMoney(amountCents ?? payment?.amountCents ?? 0, order.currency) : '',
     day: payment ? formatDay(payment.dueAt.getTime(), zone) : '',
   }
-  const space = { link: `${siteUrl}/espace/achats`, button: fr.mail.sale.space }
+  const space = { link: `${siteUrl}/espace/achats`, button: mails.sale.space }
   const receipt: Block[] = order && payment
-    ? [fill(order.installmentCount > 1 ? fr.mail.sale.receiptPart : fr.mail.sale.receipt, {
+    ? [fill(order.installmentCount > 1 ? mails.sale.receiptPart : mails.sale.receipt, {
         ...values, number: `${getSaleNumber(order.id)}-${payment.installmentNumber}`, n: String(payment.installmentNumber), count: String(order.installmentCount),
         paid: formatDay((payment.paidAt ?? payment.dueAt).getTime(), zone),
       })]
     : []
   const blocks: Record<SaleNoticeKind, Block[]> = {
-    PROPOSAL: [{ link: `${siteUrl}/proposition#${token}`, button: fr.mail.sale.PROPOSAL.button }, { note: fr.mail.sale.PROPOSAL.secret }],
-    WELCOME: [...receipt, { link: `${siteUrl}/connexion?retour=/espace/achats`, button: fr.mail.sale.WELCOME.button }, fr.mail.sale.WELCOME.how],
+    PROPOSAL: [{ link: `${siteUrl}/proposition#${token}`, button: mails.sale.PROPOSAL.button }, { note: mails.sale.PROPOSAL.secret }],
+    WELCOME: [...receipt, { link: `${siteUrl}/connexion?retour=/espace/achats`, button: mails.sale.WELCOME.button }, mails.sale.WELCOME.how],
     RECEIPT: [...receipt, space],
     INSTALLMENT_SOON: [space],
     INSTALLMENT_FAILED: [space],

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { addDays, formatMoment, getLocalDay } from '../../shared/utils/zones'
 import { createCallDoula, createOffer, createUser, db } from '../db/factories'
 import { age, BASE, dropMails, forgetLastTotp, loginDoula, totpNow, unknownEmail } from './client'
@@ -150,7 +151,7 @@ test('doulas : inviter, réinitialiser un téléphone perdu, arrêter un accès 
   await page.getByLabel(t.doulas.email).fill(email)
   await button(page, t.doulas.inviteSubmit).click()
   await saved(page, t.doulas.invited)
-  await waitMail(email, fr.mail.invitation.subject)
+  await waitMail(email, mails.invitation.subject)
   await check(page, '06-doulas')
 
   await page.getByRole('link', { name: awa }).click()
@@ -165,7 +166,7 @@ test('doulas : inviter, réinitialiser un téléphone perdu, arrêter un accès 
   await button(page, t.doulas.factorSubmit).click()
   await saved(page, t.doulas.factorDone.replace('{name}', awa))
   expect(await db.twoFactor.count({ where: { userId: doula.id } })).toBe(0)
-  await waitMail(doula.email, fr.mail.notices.twoFactorReset.subject)
+  await waitMail(doula.email, mails.notices.twoFactorReset.subject)
 
   await page.getByRole('link', { name: new RegExp(t.doulas.stop) }).click()
   await expect(page.getByRole('heading', { level: 1, name: t.stop.title.replace('{name}', awa) })).toBeVisible()
@@ -199,7 +200,7 @@ test('doulas : inviter, réinitialiser un téléphone perdu, arrêter un accès 
   expect(await db.discoveryCall.findUnique({ where: { id: dropped.id } })).toMatchObject({ status: 'CANCELLED' })
   expect(await db.enrollment.findUnique({ where: { id: enrollment.id } })).toMatchObject({ doulaId: other.id })
   // Aucun prénom de doula dans un e-mail
-  expect((await waitMail(mother.email, fr.mail.doulaChanged.subject)).text).not.toMatch(new RegExp(`${noor}|${awa}`))
+  expect((await waitMail(mother.email, mails.doulaChanged.subject)).text).not.toMatch(new RegExp(`${noor}|${awa}`))
   await waitMail(dropped.email, 'Appel annulé')
   expect(ofPage(errors)).toEqual([])
   expect(client.session).toBeTruthy()

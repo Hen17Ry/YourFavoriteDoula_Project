@@ -35,7 +35,8 @@ for (const path of PUBLIC_PAGES) {
 test('aucun lien mort, et les signes d\'alerte partent de chaque écran', async ({ page, request }) => {
   const seen = new Map<string, Set<string>>()
   for (const path of [...PUBLIC_PAGES, '/connexion', '/adresse-inconnue']) {
-    await page.goto(path)
+    // WebKit : quitter une page qui charge encore la fait se recharger
+    await page.goto(path, { waitUntil: 'networkidle' })
     const links = await page.locator('a[href]').evaluateAll(list => list.map(link => (link as HTMLAnchorElement).href))
     if (path !== '/signes-alerte') expect(links.some(link => new URL(link).pathname === '/signes-alerte'), path).toBe(true)
     for (const link of links) {

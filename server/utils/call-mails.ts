@@ -1,5 +1,6 @@
 import type { CallNoticeKind, CallParty, DiscoveryCall } from '../../prisma/generated/client'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { buildCalendar } from '../../shared/utils/calls'
 import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
@@ -30,7 +31,7 @@ export function buildCallMail(mail: CallMail): Mail {
 const moment = (date: Date, zone: string) => ({ when: formatMoment(date.getTime(), zone), time: formatTime(date.getTime(), zone), city: getZoneCity(zone) })
 
 function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
-  const t = fr.mail.call
+  const t = mails.call
   if (kind === 'HANDED_OVER') throw new Error('Message pour une doula seulement')
   const at = { ...moment(call.startsAt, call.timezone), doula: call.doula.firstName }
   const url = call.doula.calendar?.meetingUrl ?? undefined
@@ -55,7 +56,7 @@ function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
 }
 
 function buildDoulaMail({ kind, call, reader, forStart, siteUrl }: CallMail): Mail {
-  const t = fr.mail.callDoula
+  const t = mails.callDoula
   const at = moment(forStart, reader.timezone)
   const theirs = moment(forStart, call.timezone)
   const isGone = kind === 'CANCELLED' || kind === 'HANDED_OVER'
@@ -68,13 +69,13 @@ function buildDoulaMail({ kind, call, reader, forStart, siteUrl }: CallMail): Ma
 
 /** Le plafond de réservations est atteint : peut-être un robot. */
 export function buildLimitMail({ to, firstName, siteUrl, max }: { to: string, firstName: string, siteUrl: string, max: number }): Mail {
-  const t = fr.mail.callLimit
-  return buildMail(to, t.subject, [hello(firstName), fill(t.text, { n: String(max) }), t.check, t.fake, { link: `${siteUrl}/doula/appels`, button: fr.mail.callDoula.button }, t.hidden, t.again])
+  const t = mails.callLimit
+  return buildMail(to, t.subject, [hello(firstName), fill(t.text, { n: String(max) }), t.check, t.fake, { link: `${siteUrl}/doula/appels`, button: mails.callDoula.button }, t.hidden, t.again])
 }
 
 /** Un compte supprimé emporte ses appels et ses rendez-vous : la doula apprend seulement que l'heure est libre. */
 export function buildFreedMail({ to, firstName, timezone, startsAt, isCall }: { to: string, firstName: string, timezone: string, startsAt: Date, isCall: boolean }): Mail {
-  const t = fr.mail.callFreed
+  const t = mails.callFreed
   const at = moment(startsAt, timezone)
   return buildMail(to, fill(isCall ? t.subject : t.soloSubject, at), [hello(firstName), fill(isCall ? t.text : t.solo, at)])
 }

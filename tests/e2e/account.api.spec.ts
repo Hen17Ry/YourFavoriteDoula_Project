@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { createUser, db, redis } from '../db/factories'
 import { createFullAccount } from '../db/full-account'
 import { startServer } from './server'
 import { age, Client, dropMails, forgetLastTotp, forgetPace, loginDoula, loginMother, readMail, totpNow, unknownEmail, wrongCode } from './client'
 
-const { subject: changeSubject } = fr.mail.emailChange
-const notice = (to: string, name: 'emailChanged' | 'twoFactorEnabled' | 'twoFactorDisabled' | 'recoveryCodeUsed') => readMail(to, 60, fr.mail.notices[name].subject)
+const { subject: changeSubject } = mails.emailChange
+const notice = (to: string, name: 'emailChanged' | 'twoFactorEnabled' | 'twoFactorDisabled' | 'recoveryCodeUsed') => readMail(to, 60, mails.notices[name].subject)
 const profile = { firstName: 'Nina', locale: 'EN', country: 'BJ', timezone: 'Africa/Porto-Novo' }
 const dates = { dueDate: new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10), birthDate: null }
 const code = ({ data }: { data: { data?: { code: string } } }) => data.data?.code
@@ -102,7 +102,7 @@ test('actions sensibles : refusées après dix minutes, puis acceptées avec un 
   }
 
   expect((await client.send('POST', '/api/account/verify/start', {})).data).toEqual({ method: 'email' })
-  const mail = (await readMail(user.email, 60, fr.mail.identity.subject))!
+  const mail = (await readMail(user.email, 60, mails.identity.subject))!
   expect(mail.link).toBe('')
   expect(code(await client.send('POST', '/api/account/verify', { code: wrongCode(mail.code) }))).toBe('wrong')
   // Le code n'ouvre rien ailleurs : ni comme code de connexion, ni dans une autre session.
@@ -123,7 +123,7 @@ test('avec l\'application active, l\'e-mail ne suffit plus pour confirmer son id
   expect((await notice(user.email, 'twoFactorEnabled'))!.text).not.toContain(secret)
   await age(client.session!)
   expect((await client.send('POST', '/api/account/verify/start', {})).data).toEqual({ method: 'app' })
-  expect(await readMail(user.email, 10, fr.mail.identity.subject)).toBeNull()
+  expect(await readMail(user.email, 10, mails.identity.subject)).toBeNull()
   expect(code(await client.send('POST', '/api/account/verify', { code: '000000' }))).toBe('wrong')
   expect((await client.send('POST', '/api/account/verify', { code: totpNow(secret) })).status).toBe(200)
   await age(client.session!)
@@ -144,7 +144,7 @@ test('double authentification facultative : activer, puis désactiver avec un co
   // L'identité est redemandée au milieu : la clé affichée reste la bonne.
   await age(client.session!)
   await client.send('POST', '/api/account/verify/start', {})
-  await client.send('POST', '/api/account/verify', { code: (await readMail(user.email, 60, fr.mail.identity.subject))!.code })
+  await client.send('POST', '/api/account/verify', { code: (await readMail(user.email, 60, mails.identity.subject))!.code })
   expect((await client.send('POST', '/api/mfa/activate', { code: totpNow(secret) })).status).toBe(200)
   expect((await other.send('GET', '/api/account')).status).toBe(401)
   // La clé n'est plus jamais donnée.
