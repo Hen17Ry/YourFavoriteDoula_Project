@@ -70,9 +70,9 @@ export function buildInvitationMail({ to, firstName, link }: { to: string, first
 }
 
 /** À une mère : une autre doula prend la suite. */
-export function buildDoulaChangedMail({ to, firstName, doula }: { to: string, firstName: string, doula: string }): Mail {
+export function buildDoulaChangedMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
   const t = fr.mail.doulaChanged
-  return buildMail(to, t.subject, [hello(firstName), fill(t.text, { doula }), t.same, t.messages, t.nothing])
+  return buildMail(to, t.subject, [hello(firstName), t.text, t.same, t.messages, { link: `${siteUrl}/espace`, button: t.button }])
 }
 
 /** À une doula : un groupe ou une cliente lui est confié. Le détail se lit dans son espace. */

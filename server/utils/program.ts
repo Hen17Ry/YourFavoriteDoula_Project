@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { MODULE_SLUGS } from '../../shared/utils/program'
 import type { Format, LockReason, ModuleSlug, ProgramState, RoomState } from '../../shared/utils/program'
 import type { Role } from '../../shared/utils/paths'
-import { getSessionOf, listLeads, getModuleOpening } from './module-openings'
+import { getModuleOpening, getSessionOf, listLeads, SESSION_DATES } from './module-openings'
 import { cleanCaptions, cleanText, hasDraftText, parseModuleText } from './module-text'
 
 /**
@@ -17,7 +17,7 @@ interface Options {
 
 const ENROLLMENT = {
   status: true, startsAt: true, endsAt: true, offer: { select: { type: true } },
-  cohort: { select: { startsAt: true, sessions: { orderBy: { startsAt: 'asc' }, select: { startsAt: true } } } },
+  cohort: { select: { startsAt: true, sessions: { select: SESSION_DATES } } },
 } satisfies Prisma.EnrollmentSelect
 
 interface Access {
@@ -54,7 +54,8 @@ async function readAccess(db: PrismaClient, { userId, role }: Reader, now: Date)
     getOpening: position => current.map(({ offer, startsAt, cohort }) => {
       if (offer.type === 'INDIVIDUAL') return startsAt
       if (!cohort) return null
-      const opening = getModuleOpening(getSessionOf(cohort, position), zone, leads, now)
+      const session = getSessionOf(cohort, position)
+      const opening = getModuleOpening(session.startsAt, zone, leads, now, session.dates)
       return opening > startsAt ? opening : startsAt
     }).reduce<Date | null>((first, date) => date && (!first || date < first) ? date : first, null),
   }

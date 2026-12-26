@@ -12,11 +12,17 @@ const schema = z.union([
   z.strictObject({ minNoticeHours: z.number().int().min(1).max(336), openDays: z.number().int().min(1).max(90) }),
   z.strictObject({ moduleLeadDays: z.number().int().min(LEAD_DAYS.min).max(LEAD_DAYS.max) }),
   z.strictObject({ contactEmail: emailSchema.nullable() }),
+  z.strictObject({ replyHours: z.number().int().min(1).max(240) }),
   z.strictObject({
     callRetentionDays: z.number().int().min(RETENTION[0]).max(RETENTION[1]),
     retentionReviewedBy: nameSchema.nullable(),
     retentionReviewedOn: z.iso.date().refine(day => Date.parse(day) <= Date.now()).nullable(),
   }).refine(({ retentionReviewedBy, retentionReviewedOn }) => (retentionReviewedBy === null) === (retentionReviewedOn === null)),
+  z.strictObject({
+    messageRetentionDays: z.number().int().min(RETENTION[0]).max(RETENTION[1]),
+    messageRetentionReviewedBy: nameSchema.nullable(),
+    messageRetentionReviewedOn: z.iso.date().refine(day => Date.parse(day) <= Date.now()).nullable(),
+  }).refine(row => (row.messageRetentionReviewedBy === null) === (row.messageRetentionReviewedOn === null)),
 ])
 
 /** Un groupe de réglages à la fois. Enregistrer une durée n'efface rien : l'activation est à part, dans retention.post.ts. */

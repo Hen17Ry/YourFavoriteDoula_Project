@@ -170,7 +170,7 @@ export async function listClients(db: PrismaClient, doulaId: string, now = new D
   })
   const cohorts = await db.cohort.findMany({
     where: { doulaId, ...currentCohort(now) }, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
-    select: { id: true, name: true, capacity: true, startsAt: true, sessions: { where: { endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true } }, _count: { select: { enrollments: { where: currentEnrollment(now) } } } },
+    select: { id: true, name: true, capacity: true, startsAt: true, sessions: { where: { endsAt: { gt: now }, status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true } }, _count: { select: { enrollments: { where: currentEnrollment(now) } } } },
   })
   return {
     clients: clients.map(({ id, user, cohort, offer }) => ({ id, firstName: user.firstName, cohort: cohort?.name ?? null, offer: offer.translations[0]?.name ?? '' })),
@@ -186,7 +186,7 @@ export async function readClient(db: PrismaClient, doulaId: string, id: string, 
     select: {
       startsAt: true, endsAt: true, offer: { select: OFFER_NAME }, cohort: { select: { id: true, name: true } },
       user: { select: { firstName: true, timezone: true } },
-      appointments: { where: { doulaId, status: 'SCHEDULED', startsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { id: true, startsAt: true } },
+      appointments: { where: { status: 'SCHEDULED', endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { id: true, startsAt: true } },
     },
   })
   if (!row) return null
@@ -200,7 +200,7 @@ export async function readCohort(db: PrismaClient, doulaId: string, id: string, 
     where: { id, doulaId, ...currentCohort(now) },
     select: {
       name: true, capacity: true, startsAt: true,
-      sessions: { orderBy: { startsAt: 'asc' }, select: { id: true, title: true, startsAt: true, endsAt: true, meetingUrl: true } },
+      sessions: { orderBy: { startsAt: 'asc' }, select: { id: true, position: true, status: true, startsAt: true, endsAt: true, meetingUrl: true, dates: { select: { startsAt: true, until: true } } } },
       enrollments: { where: currentEnrollment(now), orderBy: [{ user: { firstName: 'asc' } }, { id: 'asc' }], select: { id: true, user: { select: { firstName: true } } } },
     },
   })

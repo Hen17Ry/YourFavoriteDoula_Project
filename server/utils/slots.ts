@@ -50,8 +50,8 @@ export function isInsideHours(agenda: Agenda, startsAt: Date, endsAt: Date): boo
 }
 
 /**
- * Seul calcul des créneaux libres, pour l'affichage comme pour la réservation, et plus tard pour les
- * rendez-vous des clientes. Renvoie des moments en millisecondes, dans l'ordre.
+ * Seul calcul des créneaux libres, pour l'affichage comme pour la réservation, des appels comme des
+ * rendez-vous. Renvoie des moments en millisecondes, dans l'ordre.
  */
 export function computeSlots(agenda: Agenda, now: Date, minutes = CALL_MINUTES): number[] {
   const { timezone, minNoticeHours, openDays, breakMinutes, maxPerDay } = agenda
@@ -81,13 +81,20 @@ export function computeSlots(agenda: Agenda, now: Date, minutes = CALL_MINUTES):
   return slots
 }
 
-/** Lit l'agenda d'une doula. `ignoreCallId` : l'appel qu'on déplace ne se gêne pas lui-même. */
-export async function readAgenda(db: Db, doulaId: string, now: Date, ignoreCallId?: string): Promise<Agenda> {
+/** À quoi doivent servir les créneaux : chaque plage de la doula dit si elle reçoit des appels, des rendez-vous, ou les deux. */
+export type SlotPurpose = 'CALLS' | 'APPOINTMENTS'
+interface AgendaOptions { purpose?: SlotPurpose, ignoreCallId?: string, ignoreAppointmentId?: string }
+
+/** Lit l'agenda d'une doula. `ignoreCallId`, `ignoreAppointmentId` : ce qu'on déplace ne se gêne pas lui-même. */
+export async function readAgenda(db: Db, doulaId: string, now: Date, { purpose = 'CALLS', ignoreCallId, ignoreAppointmentId }: AgendaOptions = {}): Promise<Agenda> {
+  const forPurpose = { purpose: { in: ['BOTH' as const, purpose] } }
   const calendar = await db.doulaCalendar.findUniqueOrThrow({
     where: { doulaId },
-    include: { doula: { select: { timezone: true } }, hours: true, exceptions: { where: { lastDay: { gte: new Date(now.getTime() - 2 * DAY) } } } },
+    include: { doula: { select: { timezone: true } }, hours: { where: forPurpose }, exceptions: { where: { ...forPurpose, lastDay: { gte: new Date(now.getTime() - 2 * DAY) } } } },
   })
-  const { doula, hours, exceptions, breakMinutes, maxPerDay } = calendar
+  const { doula, hours, exceptions, breakMinutes } = calendar
+  // Le plafond du jour est celui des appels découverte
+  const maxPerDay = purpose === 'CALLS' ? calendar.maxPerDay : Infinity
   // Les limites de l'entreprise s'ajoutent aux siennes : la plus stricte gagne
   const company = await readSettings(db)
   const minNoticeHours = Math.max(calendar.minNoticeHours, company.minNoticeHours)
@@ -96,8 +103,8 @@ export async function readAgenda(db: Db, doulaId: string, now: Date, ignoreCallI
   const near = { endsAt: { gt: new Date(now.getTime() - 8 * DAY) }, startsAt: { lt: new Date(now.getTime() + (openDays + 2) * DAY) } }
   const select = { startsAt: true, endsAt: true }
   const calls = await db.discoveryCall.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, id: { not: ignoreCallId }, ...near }, select })
-  const appointments = await db.appointment.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, ...near }, select })
-  const sessions = await db.cohortSession.findMany({ where: { cohort: { doulaId }, ...near }, select })
+  const appointments = await db.appointment.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, id: { not: ignoreAppointmentId }, ...near }, select })
+  const sessions = await db.cohortSession.findMany({ where: { cohort: { doulaId }, status: 'SCHEDULED', ...near }, select })
   const toDay = (date: Date) => date.toISOString().slice(0, 10)
   return {
     timezone: doula.timezone, minNoticeHours, openDays, breakMinutes, maxPerDay, hours,
@@ -116,22 +123,22 @@ export interface TimeRange { startsAt: Date, endsAt: Date }
 
 /**
  * Rang de la première de ces heures où la doula est déjà occupée, ou -1. Sans limite de date : un groupe se
- * prépare des mois à l'avance. La base refait ce contrôle à l'écriture. `ignoreCohortId` : le groupe qu'on modifie.
+ * prépare des mois à l'avance. La base refait ce contrôle à l'écriture. `ignore` : le groupe ou la séance qu'on modifie.
  */
-export async function findBusyRange(db: Db, doulaId: string, ranges: TimeRange[], ignoreCohortId?: string): Promise<number> {
+export async function findBusyRange(db: Db, doulaId: string, ranges: TimeRange[], ignore: { cohortId?: string, sessionId?: string } = {}): Promise<number> {
   if (!ranges.length) return -1
   const OR = ranges.map(({ startsAt, endsAt }) => ({ startsAt: { lt: endsAt }, endsAt: { gt: startsAt } }))
   const select = { startsAt: true, endsAt: true }
   const busy = [
     ...await db.discoveryCall.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, OR }, select }),
     ...await db.appointment.findMany({ where: { doulaId, status: { not: 'CANCELLED' }, OR }, select }),
-    ...await db.cohortSession.findMany({ where: { cohort: { doulaId, id: { not: ignoreCohortId } }, OR }, select }),
+    ...await db.cohortSession.findMany({ where: { cohort: { doulaId, id: { not: ignore.cohortId } }, id: { not: ignore.sessionId }, status: 'SCHEDULED', OR }, select }),
   ]
   return ranges.findIndex(range => busy.some(item => item.startsAt < range.endsAt && item.endsAt > range.startsAt))
 }
 
-interface SlotOptions { minutes?: number, ignoreCallId?: string, extraBusy?: Agenda['busy'] }
-export async function getFreeSlots(db: Db, doulaId: string, now: Date, { minutes, ignoreCallId, extraBusy = [] }: SlotOptions = {}): Promise<number[]> {
-  const agenda = await readAgenda(db, doulaId, now, ignoreCallId)
+interface SlotOptions extends AgendaOptions { minutes?: number, extraBusy?: Agenda['busy'] }
+export async function getFreeSlots(db: Db, doulaId: string, now: Date, { minutes, extraBusy = [], ...options }: SlotOptions = {}): Promise<number[]> {
+  const agenda = await readAgenda(db, doulaId, now, options)
   return computeSlots({ ...agenda, busy: [...agenda.busy, ...extraBusy] }, now, minutes)
 }

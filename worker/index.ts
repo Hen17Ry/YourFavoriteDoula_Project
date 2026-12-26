@@ -2,8 +2,10 @@ import 'dotenv/config'
 import { purgeCalls } from '../server/utils/call-retention'
 import { getEnv } from '../server/utils/env'
 import { sendMail } from '../server/utils/mail'
+import { checkMessageKeys, MessageKeyError } from '../server/utils/message-crypto'
+import { purgeMessages } from '../server/utils/message-retention'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
-import { getActiveRetention, readSettings } from '../server/utils/settings'
+import { getActiveMessageRetention, getActiveRetention, readSettings } from '../server/utils/settings'
 import { describeUncaught } from '../server/utils/uncaught'
 import { runSales } from '../server/utils/installments'
 import { hasPayments, usePayments } from '../server/utils/payments'
@@ -42,10 +44,12 @@ const mailer = await startMailer({ db, redisUrl: REDIS_URL, siteUrl: APP_URL, se
 let known: number | null | undefined
 async function purge(): Promise<void> {
   try {
-    const retention = getActiveRetention(await readSettings(db))
+    const settings = await readSettings(db)
+    const retention = getActiveRetention(settings)
     if (retention !== known) say(retention ? `suppression automatique des appels de plus de ${retention} jours` : 'suppression automatique désactivée : pas encore activée dans les réglages')
     known = retention
     await purgeCalls(db, retention)
+    await purgeMessages(db, getActiveMessageRetention(settings))
   }
   catch (error) {
     console.error(describeUncaught('worker', error))
@@ -54,6 +58,7 @@ async function purge(): Promise<void> {
 const timer = setInterval(purge, 6 * HOUR)
 void purge()
 
+await checkMessageKeys(db).catch((error: unknown) => error instanceof MessageKeyError && console.error(error.message))
 say('prêt')
 
 let stopping = false

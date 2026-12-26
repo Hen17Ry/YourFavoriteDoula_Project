@@ -2,6 +2,7 @@ import { Queue, Worker } from 'bullmq'
 import { Redis } from 'ioredis'
 import type { PrismaClient } from '../prisma/generated/client'
 import { deliverAccountNotice, findDueAccountNotices } from '../server/utils/account-notices'
+import { deliverAgendaNotice, findDueAgendaNotices, planReminders } from '../server/utils/agenda-notices'
 import { deliverNotice, findDueNotices } from '../server/utils/call-notices'
 import { CALL_QUEUE } from '../server/utils/call-queue'
 import { deliverSaleNotice, findDueSaleNotices } from '../server/utils/sale-notices'
@@ -10,7 +11,7 @@ import type { Mail } from '../server/utils/mail'
 export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: Mail) => Promise<void>, everyMs?: number, before?: () => Promise<void> }
 
 /**
- * Envoie les messages des appels. PostgreSQL dit quoi envoyer et quand ; Redis ne fait que réveiller au bon
+ * Envoie les messages des appels, des séances, des rendez-vous et des ventes. PostgreSQL dit quoi envoyer et quand ; Redis ne fait que réveiller au bon
  * moment. Si Redis est vidé ou si ce processus s'arrête, la relecture de la base recrée tout.
  */
 export async function startMailer({ db, redisUrl, siteUrl, send, everyMs = 60_000, before }: MailerOptions) {
@@ -49,7 +50,12 @@ export async function startMailer({ db, redisUrl, siteUrl, send, everyMs = 60_00
     for (const { id } of sales) {
       await queue.add('sale', { id }, { jobId: `sale-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true })
     }
-    return notices.length + letters.length + sales.length
+    await planReminders(db, now)
+    const agenda = await findDueAgendaNotices(db, now)
+    for (const { id } of agenda) {
+      await queue.add('agenda', { id }, { jobId: `agenda-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true })
+    }
+    return notices.length + letters.length + sales.length + agenda.length
   }
 
   const worker = new Worker<{ id: string }>(CALL_QUEUE, async (job) => {
@@ -57,6 +63,7 @@ export async function startMailer({ db, redisUrl, siteUrl, send, everyMs = 60_00
       if (job.name === 'send') await deliverNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'letter') await deliverAccountNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'sale') await deliverSaleNotice(db, job.data.id, send, siteUrl)
+      else if (job.name === 'agenda') await deliverAgendaNotice(db, job.data.id, send, siteUrl)
       else await sweep()
     }
     catch {

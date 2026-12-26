@@ -17,8 +17,8 @@ export async function readCalendar(db: PrismaClient, doulaId: string, now = new 
       calendar: {
         select: {
           readyAt: true, meetingUrl: true, minNoticeHours: true, openDays: true, breakMinutes: true, maxPerDay: true,
-          hours: { orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }], select: { weekday: true, startMinute: true, endMinute: true } },
-          exceptions: { where: { lastDay: { gte: new Date(now.getTime() - DAY) } }, orderBy: [{ firstDay: 'asc' }, { startMinute: 'asc' }], select: { id: true, kind: true, firstDay: true, lastDay: true, startMinute: true, endMinute: true } },
+          hours: { orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }], select: { weekday: true, startMinute: true, endMinute: true, purpose: true } },
+          exceptions: { where: { lastDay: { gte: new Date(now.getTime() - DAY) } }, orderBy: [{ firstDay: 'asc' }, { startMinute: 'asc' }], select: { id: true, kind: true, purpose: true, firstDay: true, lastDay: true, startMinute: true, endMinute: true } },
         },
       },
     },
@@ -53,7 +53,7 @@ export async function saveSettings(db: PrismaClient, doulaId: string, settings: 
   })
 }
 
-interface NewException { kind: 'BLOCKED' | 'OPEN', firstDay: string, lastDay: string, startMinute: number, endMinute: number }
+interface NewException { kind: 'BLOCKED' | 'OPEN', firstDay: string, lastDay: string, startMinute: number, endMinute: number, purpose: 'BOTH' | 'CALLS' | 'APPOINTMENTS' }
 
 /** Renvoie false si la liste est pleine. */
 export function addException(db: PrismaClient, doulaId: string, { firstDay, lastDay, ...data }: NewException): Promise<boolean> {

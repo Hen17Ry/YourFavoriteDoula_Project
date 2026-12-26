@@ -26,8 +26,8 @@ const countNewCalls = (db: Prisma.TransactionClient, doulaId: string, now: Date)
  * heure, compté partout comme un vrai appel, plafond de réservations compris.
  */
 const decoyKey = (doulaId: string) => `call-decoys:${doulaId}`
-interface Decoys { busy: Agenda['busy'], recent: number }
-async function readDecoys(redis: Redis, doulaId: string, now: Date): Promise<Decoys> {
+export interface Decoys { busy: Agenda['busy'], recent: number }
+export async function readDecoys(redis: Redis, doulaId: string, now: Date): Promise<Decoys> {
   const decoys = (await redis.zrangebyscore(decoyKey(doulaId), now.getTime(), '+inf')).map(member => member.split(':').map(Number) as [number, number])
   return {
     busy: decoys.map(([slot]) => ({ startsAt: new Date(slot), endsAt: getCallEnd(new Date(slot)), isCall: true })),

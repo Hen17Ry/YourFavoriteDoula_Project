@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { APPOINTMENT_MINUTES } from './agenda'
 import { normalizeTimeZone } from './places'
 
 // Zod essaie sinon « new Function » : la CSP le bloque, à raison, et Firefox le note dans la console
@@ -69,16 +70,22 @@ export const callNoteSchema = z.string().max(CALL_NOTE_MAX * 2)
     .refine(note => !/\/\/|www|[.\u3002\uFF61\u2024]\s*\/|[.\u3002\uFF61\u2024]\p{L}|\d{1,3}(?:\.\d{1,3}){3}/iu.test(note)))
 
 const minuteSchema = z.number().int().min(0).max(1440)
-const isRange = ({ startMinute, endMinute }: { startMinute: number, endMinute: number }) => endMinute - startMinute >= CALL_MINUTES
+/** À quoi sert une plage. Une plage réservée aux rendez-vous dure au moins un rendez-vous. */
+export const HOURS_PURPOSES = ['BOTH', 'CALLS', 'APPOINTMENTS'] as const
+export type HoursPurpose = typeof HOURS_PURPOSES[number]
+const purposeSchema = z.enum(HOURS_PURPOSES).default('BOTH')
+interface Range { startMinute: number, endMinute: number, purpose: HoursPurpose }
+export const isRangeLongEnough = ({ startMinute, endMinute, purpose }: Range) => endMinute - startMinute >= (purpose === 'APPOINTMENTS' ? APPOINTMENT_MINUTES : CALL_MINUTES)
 
-export const weeklyHoursSchema = z.array(z.strictObject({ weekday: z.number().int().min(1).max(7), startMinute: minuteSchema, endMinute: minuteSchema }).refine(isRange)).max(42)
+export const weeklyHoursSchema = z.array(z.strictObject({ weekday: z.number().int().min(1).max(7), startMinute: minuteSchema, endMinute: minuteSchema, purpose: purposeSchema }).refine(isRangeLongEnough)).max(42)
   // Deux plages d'un même jour ne se chevauchent pas
   .refine(list => !list.some((a, i) => list.some((b, j) => i < j && a.weekday === b.weekday && a.startMinute < b.endMinute && b.startMinute < a.endMinute)))
 export type WeeklyHours = z.output<typeof weeklyHoursSchema>[number]
 
 const daySchema = z.iso.date().refine(day => day >= '2026-01-01' && day <= '2100-01-01')
-export const exceptionSchema = z.strictObject({ kind: z.enum(['BLOCKED', 'OPEN']), firstDay: daySchema, lastDay: daySchema, startMinute: minuteSchema, endMinute: minuteSchema })
-  .refine(isRange)
+export const exceptionSchema = z.strictObject({ kind: z.enum(['BLOCKED', 'OPEN']), firstDay: daySchema, lastDay: daySchema, startMinute: minuteSchema, endMinute: minuteSchema, purpose: purposeSchema })
+  .refine(isRangeLongEnough)
+  .refine(({ kind, purpose }) => kind === 'OPEN' || purpose === 'BOTH')
   .refine(({ firstDay, lastDay }) => lastDay >= firstDay && Date.parse(lastDay) - Date.parse(firstDay) <= 366 * 86_400_000)
 
 /** Mêmes limites que les contraintes de la base. */

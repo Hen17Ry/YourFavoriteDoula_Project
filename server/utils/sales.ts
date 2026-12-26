@@ -70,6 +70,9 @@ export async function readSale(db: PrismaClient, id: string, now = new Date()) {
   const line = await db.proposal.findUnique({ where: { id }, select: { ...LINE, renewals: true, includedAppointments: true, accessMonths: true } })
   if (!line) return null
   const order = pickOrder(line)
+  const upcoming = order?.enrollment?.status === 'SUSPENDED'
+    ? await db.appointment.findMany({ where: { enrollmentId: order.enrollment.id, status: 'SCHEDULED', startsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { id: true, startsAt: true } })
+    : []
   const events = await db.saleEvent.findMany({ where: { OR: [{ proposalId: id }, { orderId: { in: line.orders.map(row => row.id) } }] }, orderBy: [{ at: 'desc' }, { id: 'desc' }], take: 200 })
   const actors = new Map((await db.user.findMany({ where: { id: { in: events.flatMap(({ actorId }) => actorId ?? []) } }, select: { id: true, firstName: true } })).map(row => [row.id, row.firstName]))
   return {
@@ -77,6 +80,8 @@ export async function readSale(db: PrismaClient, id: string, now = new Date()) {
     includedAppointments: line.includedAppointments, accessMonths: line.accessMonths,
     orderId: order?.id ?? null, hasAccount: Boolean(order?.user),
     access: order?.enrollment?.status ?? null,
+    /** Accès suspendu : ses rendez-vous restent prévus, tant que l'administrateur ne les annule pas. */
+    upcoming,
     /** Suivie seule : sa doula se change ici. Dans un groupe, c'est le groupe qui change de doula. */
     enrollmentId: line.cohort ? null : order?.enrollment?.id ?? null, cohortId: line.cohort?.id ?? null,
     payments: (order?.payments ?? []).map(({ refunds: _, currency: __, ...payment }) => payment),
@@ -115,7 +120,7 @@ export async function readPurchases(db: PrismaClient, userId: string, now = new 
     where: { userId }, orderBy: { createdAt: 'desc' },
     select: {
       id: true, totalCents: true, currency: true, installmentCount: true, providerMethodId: true, offer: OFFER,
-      enrollment: { select: { status: true, endsAt: true, includedAppointments: true, doula: NAME, cohort: { select: { sessions: { where: { endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true } } } } } },
+      enrollment: { select: { status: true, endsAt: true, includedAppointments: true, doula: NAME, cohort: { select: { sessions: { where: { endsAt: { gt: now }, status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true } } } } } },
       payments: { orderBy: { installmentNumber: 'asc' }, select: { id: true, installmentNumber: true, amountCents: true, status: true, dueAt: true, paidAt: true, refunds: { where: { status: { not: 'FAILED' } }, select: { amountCents: true } } } },
     },
   })

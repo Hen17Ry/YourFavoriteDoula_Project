@@ -148,7 +148,7 @@ export async function readProposal(db: PrismaClient, id: string, now = new Date(
       offer: { select: { type: true, translations: NAME.translations } },
       callDoula: { select: { id: true, firstName: true } },
       call: { select: { timezone: true } },
-      cohort: { select: { id: true, capacity: true, endsAt: true, status: true, startsAt: true, doula: { select: { id: true, firstName: true, staffStatus: true } }, sessions: { orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true } } } },
+      cohort: { select: { id: true, capacity: true, endsAt: true, status: true, startsAt: true, doula: { select: { id: true, firstName: true, staffStatus: true } }, sessions: { where: { status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true } } } },
       orders: { orderBy: { createdAt: 'desc' }, take: 1, select: { id: true, status: true, attention: true, payments: { select: { attempts: { where: { status: 'OPEN', expiresAt: { gt: now } }, select: { id: true } } } } } },
     },
   })

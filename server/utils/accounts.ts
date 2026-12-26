@@ -37,7 +37,7 @@ async function settlePendingInstallments(tx: Prisma.TransactionClient, { userId,
 /**
  * Supprime un compte avec ses données personnelles et de santé, et coupe ses sessions.
  * Les commandes restent, sans lien vers la personne : voir docs/points-juridiques.md.
- * Renvoie les appels à venir qui disparaissent, pour prévenir la doula : leur heure seulement.
+ * Renvoie les appels et les rendez-vous à venir qui disparaissent, pour prévenir la doula : leur heure seulement.
  * Échoue sans rien supprimer pour une doula qui a encore des groupes, clientes, messages, appels ou rendez-vous.
  */
 export async function deleteAccount(db: PrismaClient, redis: Redis, userId: string) {
@@ -49,11 +49,15 @@ export async function deleteAccount(db: PrismaClient, redis: Redis, userId: stri
       where: { OR: [{ email }, { userId }], status: 'BOOKED', startsAt: { gt: new Date() } },
       select: { startsAt: true, doula: { select: { id: true, email: true, firstName: true, timezone: true } } },
     })
+    const booked = await tx.appointment.findMany({
+      where: { enrollment: { userId }, status: 'SCHEDULED', startsAt: { gt: new Date() } },
+      select: { startsAt: true, enrollment: { select: { doula: { select: { id: true, email: true, firstName: true, timezone: true } } } } },
+    })
     // Un appel pris sans compte n'est relié à la personne que par son e-mail.
     await tx.discoveryCall.deleteMany({ where: { email } })
     // Le reste suit par les règles de suppression du schéma.
     await tx.user.delete({ where: { id: userId } })
-    return { email, freed }
+    return { email, freed: [...freed.map(call => ({ ...call, isCall: true })), ...booked.map(({ startsAt, enrollment: { doula } }) => ({ startsAt, doula, isCall: false }))] }
   })
   // Même si Redis échoue ici, readAuth() refuse une session dont le compte n'existe plus.
   await closeAllSessions(redis, userId)

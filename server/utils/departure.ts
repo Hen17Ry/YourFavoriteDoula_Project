@@ -1,5 +1,6 @@
 import type { Redis } from 'ioredis'
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
+import type { AppointmentChoice } from './appointments'
 import type { Candidate, Fit } from './calls'
 import { handOverCall, listCallCandidates, lockAgendas, takenOnOverlap } from './calls'
 import { planNotices } from './call-notices'
@@ -17,7 +18,7 @@ const readCalls = (tx: Tx, doulaId: string, now: Date) => tx.discoveryCall.findM
 const appointments = (now: Date) => ({ where: { status: 'SCHEDULED', startsAt: { gt: now } }, select: { startsAt: true, endsAt: true } }) satisfies Prisma.Enrollment$appointmentsArgs
 const readCohorts = (tx: Tx, doulaId: string, now: Date) => tx.cohort.findMany({
   where: { doulaId, ...currentCohort(now) }, orderBy: { startsAt: 'asc' },
-  select: { id: true, name: true, sessions: { where: { startsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true } }, enrollments: { where: currentEnrollment(now), select: { appointments: appointments(now) } } },
+  select: { id: true, name: true, sessions: { where: { startsAt: { gt: now }, status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true } }, enrollments: { where: currentEnrollment(now), select: { appointments: appointments(now) } } },
 })
 /** Clientes suivies seules. Celles d'un groupe suivent leur groupe. */
 const readClients = (tx: Tx, doulaId: string, now: Date) => tx.enrollment.findMany({
@@ -25,10 +26,16 @@ const readClients = (tx: Tx, doulaId: string, now: Date) => tx.enrollment.findMa
   select: { id: true, user: { select: { firstName: true } }, offer: { select: { translations: { where: { locale: 'FR' }, select: { name: true } } } }, appointments: appointments(now) },
 })
 
-async function rate(tx: Tx, doulas: { id: string, firstName: string }[], ranges: TimeRange[]): Promise<Candidate[]> {
-  const rated: Candidate[] = []
-  for (const doula of doulas) rated.push({ ...doula, fit: await findBusyRange(tx, doula.id, ranges) === -1 ? 'free' as Fit : 'busy' as Fit })
-  return rated.sort((a, b) => Number(a.fit === 'busy') - Number(b.fit === 'busy'))
+/** `sessions` : une séance de groupe en conflit écarte cette doula. `booked` : un rendez-vous en conflit serait annulé, leur nombre est affiché. */
+export type Heir = Candidate & { clashes: number }
+async function rate(tx: Tx, doulas: { id: string, firstName: string }[], sessions: TimeRange[], booked: TimeRange[]): Promise<Heir[]> {
+  const rated: Heir[] = []
+  for (const doula of doulas) {
+    let clashes = 0
+    for (const range of booked) if (await findBusyRange(tx, doula.id, [range]) !== -1) clashes++
+    rated.push({ ...doula, clashes, fit: await findBusyRange(tx, doula.id, sessions) === -1 ? 'free' as Fit : 'busy' as Fit })
+  }
+  return rated.sort((a, b) => Number(a.fit === 'busy') - Number(b.fit === 'busy') || a.clashes - b.clashes)
 }
 
 /** Tout ce que cette doula laisse, et qui pourrait le reprendre. Une doula occupée à la même heure n'est pas proposée. */
@@ -40,11 +47,11 @@ export async function readDeparture(db: PrismaClient, doulaId: string, now = new
   for (const call of await readCalls(db, doulaId, now)) calls.push({ id: call.id, startsAt: call.startsAt, firstName: call.firstName, options: await listCallCandidates(db, call, now) })
   const cohorts = []
   for (const { id, name, sessions, enrollments } of await readCohorts(db, doulaId, now)) {
-    cohorts.push({ id, name, next: sessions[0]?.startsAt ?? null, enrolled: enrollments.length, options: await rate(db, others, [...sessions, ...enrollments.flatMap(item => item.appointments)]) })
+    cohorts.push({ id, name, next: sessions[0]?.startsAt ?? null, enrolled: enrollments.length, options: await rate(db, others, sessions, enrollments.flatMap(item => item.appointments)) })
   }
   const clients = []
   for (const { id, user, offer, appointments: booked } of await readClients(db, doulaId, now)) {
-    clients.push({ id, firstName: user.firstName, offer: offer.translations[0]?.name ?? '', appointments: booked.length, options: await rate(db, others, booked) })
+    clients.push({ id, firstName: user.firstName, offer: offer.translations[0]?.name ?? '', appointments: booked.length, options: await rate(db, others, [], booked) })
   }
   return { doula, calls, cohorts, clients }
 }
@@ -109,17 +116,21 @@ function cancel(reason: 'changed' | 'taken'): never {
   throw new Stop(reason)
 }
 
-/** Confie plus tard un groupe ou une cliente resté sans doula active. */
-export async function reassignClient(db: PrismaClient, actorId: string, enrollmentId: string, doulaId: string, now = new Date()): Promise<'done' | 'unknown' | 'taken'> {
+/** Confie une cliente suivie seule, avec un choix pour chacun de ses rendez-vous à venir. Tout passe, ou rien ne change. */
+export async function reassignClient(db: PrismaClient, redis: Redis, actorId: string, enrollmentId: string, doulaId: string, choices: AppointmentChoice[], now = new Date()): Promise<'done' | 'unknown' | 'taken' | 'changed'> {
   const found = await db.enrollment.findFirst({ where: { id: enrollmentId, cohortId: null, ...currentEnrollment(now) }, select: { doulaId: true } })
   if (!found) return 'unknown'
   if (found.doulaId === doulaId) return 'taken'
   const result = await takenOnOverlap(db.$transaction(async (tx) => {
     await lockAgendas(tx, found.doulaId, doulaId)
     if (!await tx.enrollment.count({ where: { id: enrollmentId, doulaId: found.doulaId } }) || !await tx.user.count({ where: { ...BOOKABLE, id: doulaId } })) return 'taken' as const
-    await handOverClient(tx, actorId, enrollmentId, doulaId, now)
+    const moved = await handOverClient(tx, actorId, enrollmentId, doulaId, now, { choices, redis })
+    if (moved !== 'done') return cancel(moved)
     await recordEvent(tx, { actorId, action: 'client_reassigned', targetId: found.doulaId, details: { doulaId, clients: 1 } })
     return 'done' as const
+  }).catch((error: unknown) => {
+    if (error instanceof Stop) return error.reason
+    throw error
   }))
   return typeof result === 'object' ? 'taken' : result
 }
@@ -132,10 +143,10 @@ export async function listOrphans(db: PrismaClient, now = new Date()) {
   for (const row of await db.enrollment.findMany({
     where: { cohortId: null, doula, ...currentEnrollment(now) }, orderBy: { startsAt: 'asc' },
     select: { id: true, user: { select: { firstName: true } }, doula: { select: { firstName: true } }, appointments: appointments(now) },
-  })) clients.push({ id: row.id, firstName: row.user.firstName, doula: row.doula.firstName, options: await rate(db, others, row.appointments) })
+  })) clients.push({ id: row.id, firstName: row.user.firstName, doula: row.doula.firstName, options: await rate(db, others, [], row.appointments) })
   const cohorts = await db.cohort.findMany({
     where: { doula, ...currentCohort(now) }, orderBy: { startsAt: 'asc' },
-    select: { id: true, name: true, sessions: { where: { startsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true } } },
+    select: { id: true, name: true, sessions: { where: { startsAt: { gt: now }, status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true } } },
   })
   return { clients, cohorts: cohorts.map(({ sessions, ...cohort }) => ({ ...cohort, next: sessions[0]?.startsAt ?? null })) }
 }

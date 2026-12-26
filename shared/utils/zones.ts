@@ -36,8 +36,8 @@ export function fromLocal(day: string, minute: number, zone: string): number {
   return found.length ? Math.min(...found) : local - before
 }
 
-/** « 14 h », « 14 h 30 » */
-export const formatMinute = (minute: number) => `${Math.floor(minute / 60)} h${minute % 60 ? ` ${String(minute % 60).padStart(2, '0')}` : ''}`
+/** « 14 h », « 14 h 30 », avec des espaces insécables : une heure n'est jamais coupée en fin de ligne. */
+export const formatMinute = (minute: number) => `${Math.floor(minute / 60)}\u00A0h${minute % 60 ? `\u00A0${String(minute % 60).padStart(2, '0')}` : ''}`
 export const formatTime = (time: number, zone: string) => formatMinute(getLocalMinute(time, zone))
 /** « mardi 12 janvier » */
 export const formatDay = (time: number, zone: string, language = 'fr-FR') =>

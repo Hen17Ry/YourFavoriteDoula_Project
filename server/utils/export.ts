@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../../prisma/generated/client'
+import { openMessage } from './message-crypto'
 import type { OpenSession } from './sessions'
 
 const day = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) ?? null
@@ -33,14 +34,15 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
       enrollments: {
         orderBy: { startsAt: 'asc' },
         select: {
-          status: true, startsAt: true, endsAt: true, includedAppointments: true, offer: { select: { slug: true } }, cohort: { select: { name: true } },
+          status: true, startsAt: true, endsAt: true, includedAppointments: true, offer: { select: { slug: true } }, cohort: { select: { name: true, sessions: { orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true, status: true } } } },
           appointments: { orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true, status: true } },
         },
       },
       moduleProgress: { orderBy: { createdAt: 'asc' }, select: { videoPositionSeconds: true, audioPositionSeconds: true, textPart: true, videoPositionAt: true, audioPositionAt: true, textPartAt: true, completedAt: true, module: { select: { slug: true } } } },
       plans: { orderBy: { createdAt: 'asc' }, select: { type: true, content: true, sharedWithDoulaId: true, updatedAt: true } },
       medicalNotes: { orderBy: { createdAt: 'asc' }, select: { kind: true, body: true, visitAt: true, isDone: true, sharedWithDoulaId: true, createdAt: true } },
-      conversation: { orderBy: { createdAt: 'asc' }, select: { body: true, createdAt: true, readAt: true, senderId: true } },
+      conversation: { orderBy: { createdAt: 'asc' }, select: { id: true, motherId: true, doulaId: true, sealed: true, keyId: true, createdAt: true, editedAt: true, readAt: true, senderId: true } },
+      messageShares: { orderBy: { grantedAt: 'asc' }, select: { grantedAt: true, withdrawnAt: true } },
       weeklyDeliveries: { orderBy: { createdAt: 'asc' }, select: { channel: true, status: true, sentAt: true, weeklyMessage: { select: { stage: true, week: true } } } },
     },
   })
@@ -77,12 +79,14 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     })),
     acces: user.enrollments.map(e => ({
       offre: e.offer.slug, groupe: e.cohort?.name ?? null, statut: e.status, debut: e.startsAt, fin: e.endsAt, rendezVousAchetes: e.includedAppointments,
+      seances: (e.cohort?.sessions ?? []).map(s => ({ debut: s.startsAt, fin: s.endsAt, statut: s.status })),
       rendezVous: e.appointments.map(a => ({ debut: a.startsAt, fin: a.endsAt, statut: a.status })),
     })),
     programme: user.moduleProgress.map(m => ({ module: m.module.slug, positionVideoSecondes: m.videoPositionSeconds, videoLe: m.videoPositionAt, positionAudioSecondes: m.audioPositionSeconds, audioLe: m.audioPositionAt, partieDuTexte: m.textPartAt ? m.textPart + 1 : null, texteLe: m.textPartAt, termineLe: m.completedAt })),
     plans: user.plans.map(p => ({ type: p.type, contenu: p.content, partageAvecLaDoula: p.sharedWithDoulaId !== null, modifieLe: p.updatedAt })),
     notes: user.medicalNotes.map(n => ({ type: n.kind, texte: n.body, rendezVousLe: n.visitAt, faite: n.isDone, partageAvecLaDoula: n.sharedWithDoulaId !== null, creeLe: n.createdAt })),
-    messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: m.body, envoyeLe: m.createdAt, luLe: m.readAt })),
+    messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: openMessage(m), envoyeLe: m.createdAt, corrigeLe: m.editedAt, luLe: m.readAt })),
+    anciensMessagesPartages: user.messageShares.map(s => ({ accepteLe: s.grantedAt, retireLe: s.withdrawnAt })),
     messagesHebdomadaires: user.weeklyDeliveries.map(d => ({ periode: d.weeklyMessage.stage, semaine: d.weeklyMessage.week, canal: d.channel, statut: d.status, envoyeLe: d.sentAt })),
     appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, telephone: c.phone, moyen: c.channel, fuseauHoraire: c.timezone, reserveLe: c.createdAt, debut: c.startsAt, fin: c.endsAt, statut: c.status,
       propositions: c.proposals.map(p => ({ offre: p.offer.slug, envoyeeLe: p.createdAt, valableJusquAu: p.expiresAt, statut: p.status, prix: p.priceCents, devise: p.currency, nombreDePaiements: p.installmentCount })),

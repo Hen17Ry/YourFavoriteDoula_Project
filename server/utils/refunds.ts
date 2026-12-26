@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient, RefundReason } from '../../prisma/generated/client'
 import { randomUUID } from 'node:crypto'
+import { cancelUpcoming } from './appointments'
 import type { PaymentProvider } from './payments/provider'
 import { lockSale, recordSale } from './sale-journal'
 import { alertAdmins, planSaleNotice } from './sale-notices'
@@ -45,8 +46,8 @@ export function requestRefund(db: PrismaClient, adminId: string, orderId: string
       await stopInstallments(tx, orderId, about, now)
       const enrollment = await tx.enrollment.findFirst({ where: { orderId, status: { not: 'ENDED' } }, select: { id: true } })
       if (enrollment) {
+        await cancelUpcoming(tx, enrollment.id, now)
         await tx.enrollment.update({ where: { id: enrollment.id }, data: { status: 'ENDED' } })
-        await tx.appointment.updateMany({ where: { enrollmentId: enrollment.id, status: 'SCHEDULED', startsAt: { gt: now } }, data: { status: 'CANCELLED' } })
         await recordSale(tx, { ...about, action: 'access_ended' }, now)
       }
       if (attention) await tx.order.update({ where: { id: orderId }, data: { attention: null } })

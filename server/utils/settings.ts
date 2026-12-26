@@ -1,13 +1,20 @@
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { countOldCalls, getRetentionDays } from './call-retention'
+import { countOldMessages } from './message-retention'
 import { getChanges, recordEvent } from './journal'
 
 type Db = PrismaClient | Prisma.TransactionClient
-const DEFAULTS = { minNoticeHours: 1, openDays: 90, callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: null, contactEmail: null }
+const DEFAULTS = { minNoticeHours: 1, openDays: 90, callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: null, contactEmail: null, replyHours: 24, messageRetentionDays: null, messageRetentionReviewedBy: null, messageRetentionReviewedOn: null, messageRetentionEnabledAt: null }
+const toDay = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null
+const fromDay = (day: string | null) => day ? new Date(`${day}T00:00:00Z`) : null
 
 export async function readSettings(db: Db) {
-  const { minNoticeHours, openDays, callRetentionDays, retentionReviewedBy, retentionReviewedOn, retentionEnabledAt, contactEmail } = await db.setting.findUnique({ where: { id: 1 } }) ?? DEFAULTS
-  return { minNoticeHours, openDays, callRetentionDays, retentionReviewedBy, retentionReviewedOn: retentionReviewedOn?.toISOString().slice(0, 10) ?? null, retentionEnabledAt, contactEmail }
+  const row = await db.setting.findUnique({ where: { id: 1 } }) ?? DEFAULTS
+  const { minNoticeHours, openDays, callRetentionDays, retentionReviewedBy, retentionEnabledAt, contactEmail, replyHours, messageRetentionDays, messageRetentionReviewedBy, messageRetentionEnabledAt } = row
+  return {
+    minNoticeHours, openDays, callRetentionDays, retentionReviewedBy, retentionReviewedOn: toDay(row.retentionReviewedOn), retentionEnabledAt, contactEmail,
+    replyHours, messageRetentionDays, messageRetentionReviewedBy, messageRetentionReviewedOn: toDay(row.messageRetentionReviewedOn), messageRetentionEnabledAt,
+  }
 }
 export type Settings = Awaited<ReturnType<typeof readSettings>>
 
@@ -23,7 +30,14 @@ export function getReviewedRetention({ callRetentionDays, retentionReviewedBy, r
   return retentionReviewedBy && retentionReviewedOn && Date.parse(retentionReviewedOn) <= now.getTime() ? getRetentionDays(callRetentionDays) : null
 }
 
-export type SettingsPatch = Partial<Omit<Settings, 'retentionEnabledAt'>>
+/** Les mêmes conditions pour les messages, avec leur propre durée et leur propre activation. */
+export function getActiveMessageRetention(settings: Settings, now = new Date()): number | null {
+  return settings.messageRetentionEnabledAt ? getReviewedMessageRetention(settings, now) : null
+}
+export const getReviewedMessageRetention = ({ messageRetentionDays, messageRetentionReviewedBy, messageRetentionReviewedOn }: Settings, now = new Date()) =>
+  messageRetentionReviewedBy && messageRetentionReviewedOn && Date.parse(messageRetentionReviewedOn) <= now.getTime() ? getRetentionDays(messageRetentionDays) : null
+
+export type SettingsPatch = Partial<Omit<Settings, 'retentionEnabledAt' | 'messageRetentionEnabledAt'>>
 
 /** Enregistre un groupe de réglages. Le journal note les nombres, jamais l'adresse ni le nom du juriste. */
 export async function saveCompanySettings(db: PrismaClient, actorId: string, patch: SettingsPatch): Promise<void> {
@@ -31,34 +45,43 @@ export async function saveCompanySettings(db: PrismaClient, actorId: string, pat
     const before = await readSettings(tx)
     // Une durée ou une relecture modifiée arrête l'effacement : il faut le confirmer à nouveau
     const isRetention = 'callRetentionDays' in patch || 'retentionReviewedBy' in patch || 'retentionReviewedOn' in patch
-    const after = { ...before, ...patch, ...(isRetention ? { retentionEnabledAt: null } : {}) }
-    const { retentionReviewedOn, ...rest } = after
-    const data = { ...rest, retentionReviewedOn: retentionReviewedOn ? new Date(`${retentionReviewedOn}T00:00:00Z`) : null }
+    const isMessages = 'messageRetentionDays' in patch || 'messageRetentionReviewedBy' in patch || 'messageRetentionReviewedOn' in patch
+    const after = { ...before, ...patch, ...(isRetention ? { retentionEnabledAt: null } : {}), ...(isMessages ? { messageRetentionEnabledAt: null } : {}) }
+    const data = { ...after, retentionReviewedOn: fromDay(after.retentionReviewedOn), messageRetentionReviewedOn: fromDay(after.messageRetentionReviewedOn) }
     await tx.setting.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data })
-    const numbers = ({ minNoticeHours, openDays, callRetentionDays }: Settings) => ({ minNoticeHours, openDays, callRetentionDays })
+    const numbers = ({ minNoticeHours, openDays, callRetentionDays, replyHours, messageRetentionDays }: Settings) => ({ minNoticeHours, openDays, callRetentionDays, replyHours, messageRetentionDays })
     const changes = getChanges(numbers(before), numbers(after))
     const fields = [
       ...before.contactEmail !== after.contactEmail ? ['contact' as const] : [],
       ...before.retentionReviewedBy !== after.retentionReviewedBy || before.retentionReviewedOn !== after.retentionReviewedOn ? ['retentionReview' as const] : [],
+      ...before.messageRetentionReviewedBy !== after.messageRetentionReviewedBy || before.messageRetentionReviewedOn !== after.messageRetentionReviewedOn ? ['messageReview' as const] : [],
     ]
     if (changes || fields.length) await recordEvent(tx, { actorId, action: 'settings_updated', details: { ...(changes ? { changes } : {}), ...(fields.length ? { fields } : {}) } })
   })
 }
 
+/** Les deux suppressions automatiques : les anciens appels, et les messages d'un accompagnement terminé. */
+const PURGES = {
+  calls: { getDays: getReviewedRetention, count: countOldCalls, field: 'retentionEnabledAt', on: 'retention_enabled', off: 'retention_disabled' },
+  messages: { getDays: getReviewedMessageRetention, count: countOldMessages, field: 'messageRetentionEnabledAt', on: 'message_retention_enabled', off: 'message_retention_disabled' },
+} as const
+export type Purge = keyof typeof PURGES
+
 /**
- * Active la suppression automatique, ou l'arrête (`expected` null). `expected` : le nombre d'appels affiché au moment de
- * confirmer. S'il a changé, rien n'est activé.
+ * Active une suppression automatique, ou l'arrête (`expected` null). `expected` : le nombre affiché au moment de confirmer.
+ * S'il a changé, rien n'est activé.
  */
-export function switchRetention(db: PrismaClient, actorId: string, expected: number | null, now = new Date()): Promise<'done' | 'changed' | 'invalid'> {
+export function switchRetention(db: PrismaClient, actorId: string, expected: number | null, now = new Date(), what: Purge = 'calls'): Promise<'done' | 'changed' | 'invalid'> {
+  const { getDays, count, field, on, off } = PURGES[what]
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM settings WHERE id = 1 FOR UPDATE`
-    const days = getReviewedRetention(await readSettings(tx), now)
+    const days = getDays(await readSettings(tx), now)
     if (expected !== null) {
       if (!days) return 'invalid'
-      if (await countOldCalls(tx, days, now) !== expected) return 'changed'
+      if (await count(tx, days, now) !== expected) return 'changed'
     }
-    await tx.setting.updateMany({ where: { id: 1 }, data: { retentionEnabledAt: expected === null ? null : now } })
-    await recordEvent(tx, { actorId, action: expected === null ? 'retention_disabled' : 'retention_enabled', details: expected === null ? {} : { calls: expected } })
+    await tx.setting.updateMany({ where: { id: 1 }, data: { [field]: expected === null ? null : now } })
+    await recordEvent(tx, { actorId, action: expected === null ? off : on, details: expected === null ? {} : { [what]: expected } })
     return 'done'
   })
 }

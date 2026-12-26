@@ -32,6 +32,13 @@ export const LIMITS = {
   /** Programme : positions gardées toutes les quinze secondes, et adresses de médias demandées. */
   progressByUser: { free: 1200, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   mediaByUser: { free: 300, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
+  /** Messages écrits ou corrigés, puis conversations rafraîchies toutes les vingt secondes. */
+  messageByUser: { free: 40, wait: MINUTE, max: 15 * MINUTE, window: HOUR },
+  threadByUser: { free: 1500, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
+  /** Heures libres lues, puis rendez-vous réservés, déplacés ou annulés. */
+  agendaSlotsByUser: { free: 240, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
+  agendaByUser: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
+  helpByUser: { free: 5, wait: 5 * MINUTE, max: HOUR, window: HOUR },
   /** Réserver un appel : par adresse IP, puis par e-mail. Un essai compte même si le créneau est pris. */
   callByIp: { free: 10, wait: 10 * MINUTE, max: HOUR, window: HOUR },
   callByEmail: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },

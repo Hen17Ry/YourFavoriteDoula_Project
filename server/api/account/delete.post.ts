@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   return orUnavailable(async () => {
     await enforceLimit(event, 'deleteByUser', userId)
     const freed = await deleteAccount(usePrisma(), useRedis(), userId)
-    for (const { startsAt, doula } of freed) sendLater(event, doula.id, buildFreedMail({ ...doula, to: doula.email, startsAt }))
+    for (const { startsAt, doula, isCall } of freed) sendLater(event, doula.id, buildFreedMail({ ...doula, to: doula.email, startsAt, isCall }))
     logSecurity('account_deleted', { userId, ip: getIpMark(event) })
     clearSessionCookie(event)
     return { ok: true }

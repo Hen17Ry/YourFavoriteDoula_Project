@@ -38,20 +38,20 @@ enum Locale {
 }
 
 model User {
-  id               String       @id @default(uuid(7)) @db.Uuid
+  id          String       @id @default(uuid(7)) @db.Uuid
   /// Toujours en minuscules.
-  email            String       @unique
-  firstName        String       @map("first_name")
-  role             UserRole     @default(MOTHER)
+  email       String       @unique
+  firstName   String       @map("first_name")
+  role        UserRole     @default(MOTHER)
   /// Obligatoire pour une doula et un administrateur, interdit pour une mère.
-  staffStatus      StaffStatus? @map("staff_status")
-  locale           Locale       @default(FR)
+  staffStatus StaffStatus? @map("staff_status")
+  locale      Locale       @default(FR)
   /// Code ISO à deux lettres majuscules.
-  country          String       @db.Char(2)
+  country     String       @db.Char(2)
   /// Fuseau IANA, validé par le serveur.
-  timezone         String
-  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  timezone    String
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   journey             Journey?
   consents            Consent[]
@@ -59,6 +59,13 @@ model User {
   enrollments         Enrollment[]
   moduleProgress      ModuleProgress[]
   conversation        Message[]               @relation("Conversation")
+  conversations       Conversation[]          @relation("ConversationMother")
+  doulaConversations  Conversation[]          @relation("ConversationDoula")
+  messageShares       MessageShare[]          @relation("ShareMother")
+  readableShares      MessageShare[]          @relation("ShareDoula")
+  replyTemplates      ReplyTemplate[]
+  helpRequests        HelpRequest[]
+  agendaNotices       AgendaNotice[]
   sentMessages        Message[]               @relation("Sender")
   weeklyDeliveries    WeeklyMessageDelivery[]
   plans               Plan[]
@@ -105,6 +112,10 @@ enum AccountNoticeKind {
   WORK_TAKEN
   /// À un administrateur : une vente demande une décision.
   SALE_ATTENTION
+  /// Un message attend. Rien d'autre : ni nom, ni contenu.
+  MESSAGE_WAITING
+  /// Une doula demande de l'aide à l'administrateur.
+  HELP_ASKED
 
   @@map("account_notice_kind")
 }
@@ -116,6 +127,8 @@ model AccountNotice {
   kind        AccountNoticeKind
   /// Sa nouvelle doula.
   doulaId     String?           @map("doula_id") @db.Uuid
+  /// Pas avant : plusieurs messages rapprochés ne donnent qu'un e-mail.
+  sendAt      DateTime          @default(now()) @map("send_at") @db.Timestamptz(3)
   expiresAt   DateTime          @map("expires_at") @db.Timestamptz(3)
   claimedAt   DateTime?         @map("claimed_at") @db.Timestamptz(3)
   tries       Int               @default(0)
@@ -148,20 +161,27 @@ model AdminEvent {
 
 /// Réglages de l'entreprise : une seule ligne.
 model Setting {
-  id                  Int       @id @default(1)
+  id                         Int       @id @default(1)
   /// Limites communes : une doula peut être plus stricte, jamais moins.
-  minNoticeHours      Int       @default(1) @map("min_notice_hours")
-  openDays            Int       @default(90) @map("open_days")
+  minNoticeHours             Int       @default(1) @map("min_notice_hours")
+  openDays                   Int       @default(90) @map("open_days")
   /// Vide : la durée écrite dans i18n/contenus/fr.json.
-  callRetentionDays   Int?      @map("call_retention_days")
+  callRetentionDays          Int?      @map("call_retention_days")
   /// Le juriste qui a validé cette durée. Sans lui, la suppression ne peut pas être activée.
-  retentionReviewedBy String?   @map("retention_reviewed_by")
-  retentionReviewedOn DateTime? @map("retention_reviewed_on") @db.Date
+  retentionReviewedBy        String?   @map("retention_reviewed_by")
+  retentionReviewedOn        DateTime? @map("retention_reviewed_on") @db.Date
   /// Suppression activée par une confirmation séparée. Vide : rien n'est effacé.
-  retentionEnabledAt  DateTime? @map("retention_enabled_at") @db.Timestamptz(3)
+  retentionEnabledAt         DateTime? @map("retention_enabled_at") @db.Timestamptz(3)
+  /// Délai de réponse affiché aux mères, en heures ouvrées. « À VALIDER ».
+  replyHours                 Int       @default(24) @map("reply_hours")
+  /// Conservation des messages : mêmes règles que les appels. Rien n'est effacé sans relecture, puis activation.
+  messageRetentionDays       Int?      @map("message_retention_days")
+  messageRetentionReviewedBy String?   @map("message_retention_reviewed_by")
+  messageRetentionReviewedOn DateTime? @map("message_retention_reviewed_on") @db.Date
+  messageRetentionEnabledAt  DateTime? @map("message_retention_enabled_at") @db.Timestamptz(3)
   /// Vide : aucune adresse sur le site, et la publication est refusée.
-  contactEmail        String?   @map("contact_email")
-  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  contactEmail               String?   @map("contact_email")
+  updatedAt                  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
 }
@@ -275,10 +295,10 @@ model DiscoveryCall {
   createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  doula   User         @relation("CallDoula", fields: [doulaId], references: [id], onDelete: Restrict)
-  user    User?        @relation("CallGuest", fields: [userId], references: [id], onDelete: Cascade)
-  links   CallLink[]
-  notices CallNotice[]
+  doula     User         @relation("CallDoula", fields: [doulaId], references: [id], onDelete: Restrict)
+  user      User?        @relation("CallGuest", fields: [userId], references: [id], onDelete: Cascade)
+  links     CallLink[]
+  notices   CallNotice[]
   proposals Proposal[]
 
   @@index([email])
@@ -374,13 +394,23 @@ model DoulaCalendar {
 }
 
 /// Une plage de chaque semaine. Minutes depuis minuit, à l'heure de la doula ; 1440 : minuit, le soir.
+/// À quoi sert une plage : aux appels découverte, aux rendez-vous des clientes, ou aux deux.
+enum HoursPurpose {
+  BOTH
+  CALLS
+  APPOINTMENTS
+
+  @@map("hours_purpose")
+}
+
 model AvailabilityHours {
-  id          String @id @default(uuid(7)) @db.Uuid
-  doulaId     String @map("doula_id") @db.Uuid
+  id          String       @id @default(uuid(7)) @db.Uuid
+  doulaId     String       @map("doula_id") @db.Uuid
   /// 1 : lundi, 7 : dimanche.
   weekday     Int
-  startMinute Int    @map("start_minute")
-  endMinute   Int    @map("end_minute")
+  startMinute Int          @map("start_minute")
+  endMinute   Int          @map("end_minute")
+  purpose     HoursPurpose @default(BOTH)
 
   calendar DoulaCalendar @relation(fields: [doulaId], references: [doulaId], onDelete: Cascade)
 
@@ -404,6 +434,8 @@ model AvailabilityException {
   lastDay     DateTime      @map("last_day") @db.Date
   startMinute Int           @default(0) @map("start_minute")
   endMinute   Int           @default(1440) @map("end_minute")
+  /// Seulement pour une ouverture : un blocage ferme tout.
+  purpose     HoursPurpose  @default(BOTH)
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   calendar DoulaCalendar @relation(fields: [doulaId], references: [doulaId], onDelete: Cascade)
@@ -489,20 +521,51 @@ model Cohort {
   @@map("cohorts")
 }
 
+enum SessionStatus {
+  SCHEDULED
+  CANCELLED
+
+  @@map("session_status")
+}
+
 model CohortSession {
-  id         String   @id @default(uuid(7)) @db.Uuid
-  cohortId   String   @map("cohort_id") @db.Uuid
+  id         String        @id @default(uuid(7)) @db.Uuid
+  cohortId   String        @map("cohort_id") @db.Uuid
+  /// De 1 à 6. Le module du même numéro suit cette séance, même si elle change de date.
+  position   Int
   title      String
-  startsAt   DateTime @map("starts_at") @db.Timestamptz(3)
-  endsAt     DateTime @map("ends_at") @db.Timestamptz(3)
-  meetingUrl String?  @map("meeting_url")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  startsAt   DateTime      @map("starts_at") @db.Timestamptz(3)
+  endsAt     DateTime      @map("ends_at") @db.Timestamptz(3)
+  meetingUrl String?       @map("meeting_url")
+  status     SessionStatus @default(SCHEDULED)
+  /// Augmente à chaque changement : un calendrier remplace alors l'ancienne heure.
+  moves      Int           @default(0)
+  /// Quand cette heure a été choisie. Un rappel plus ancien que ce choix ne sert à rien.
+  datedAt    DateTime      @default(now()) @map("dated_at") @db.Timestamptz(3)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  cohort Cohort @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  cohort  Cohort         @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  dates   SessionDate[]
+  notices AgendaNotice[]
 
-  @@unique([cohortId, startsAt])
+  @@unique([cohortId, position])
+  @@index([startsAt])
   @@map("cohort_sessions")
+}
+
+/// Anciennes dates d'une séance. Un module ouvert sous une ancienne date ne se referme pas.
+model SessionDate {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  sessionId String   @map("session_id") @db.Uuid
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  /// La séance était à cette date jusqu'à ce moment.
+  until     DateTime @db.Timestamptz(3)
+
+  session CohortSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("session_dates")
 }
 
 enum ProposalStatus {
@@ -852,6 +915,8 @@ model Enrollment {
   startsAt             DateTime         @map("starts_at") @db.Timestamptz(3)
   /// Calculée par getAccessEnd().
   endsAt               DateTime         @map("ends_at") @db.Timestamptz(3)
+  /// Après deux absences, la doula rouvre la réservation : les absences d'avant ne comptent plus.
+  bookingReopenedAt    DateTime?        @map("booking_reopened_at") @db.Timestamptz(3)
   createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -967,37 +1032,149 @@ model Appointment {
   startsAt     DateTime          @map("starts_at") @db.Timestamptz(3)
   endsAt       DateTime          @map("ends_at") @db.Timestamptz(3)
   status       AppointmentStatus @default(SCHEDULED)
-  meetingUrl   String?           @map("meeting_url")
+  /// Augmente à chaque changement : un calendrier remplace alors l'ancienne heure.
+  moves        Int               @default(0)
+  /// Quand cette heure a été choisie.
+  datedAt      DateTime          @default(now()) @map("dated_at") @db.Timestamptz(3)
   createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
-  doula      User       @relation(fields: [doulaId], references: [id], onDelete: Restrict)
+  enrollment Enrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  doula      User           @relation(fields: [doulaId], references: [id], onDelete: Restrict)
+  notices    AgendaNotice[]
 
   @@index([enrollmentId])
   @@index([doulaId, startsAt])
   @@map("appointments")
 }
 
-/// La conversation appartient à la mère : elle disparaît entièrement avec son compte.
-/// Une nouvelle doula ne lit jamais les messages échangés avec une autre sans l'accord de la mère (étape 8).
+enum AgendaNoticeKind {
+  BOOKED
+  MOVED
+  CANCELLED
+  DAY_BEFORE
+  HOUR_BEFORE
+
+  @@map("agenda_notice_kind")
+}
+
+/// E-mails des séances et des rendez-vous. PostgreSQL dit quoi envoyer et quand, comme pour les appels.
+model AgendaNotice {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  kind          AgendaNoticeKind
+  userId        String           @map("user_id") @db.Uuid
+  /// L'un des deux, jamais les deux.
+  appointmentId String?          @map("appointment_id") @db.Uuid
+  sessionId     String?          @map("session_id") @db.Uuid
+  /// Heure annoncée. Si elle change, le message ne part plus.
+  forStart      DateTime         @map("for_start") @db.Timestamptz(3)
+  expiresAt     DateTime         @map("expires_at") @db.Timestamptz(3)
+  claimedAt     DateTime?        @map("claimed_at") @db.Timestamptz(3)
+  tries         Int              @default(0)
+  sentAt        DateTime?        @map("sent_at") @db.Timestamptz(3)
+  cancelledAt   DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointment Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  session     CohortSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([appointmentId])
+  @@index([sessionId])
+  @@map("agenda_notices")
+}
+
+/// Une nouvelle doula ne lit jamais les messages échangés avec une autre sans l'accord de la mère : voir MessageShare.
 model Message {
   id        String    @id @default(uuid(7)) @db.Uuid
   motherId  String    @map("mother_id") @db.Uuid
   /// La doula de cet échange, même quand c'est la mère qui écrit. Ne change jamais.
   doulaId   String    @map("doula_id") @db.Uuid
   senderId  String?   @map("sender_id") @db.Uuid
-  body      String
+  /// Choisi par le navigateur : le même envoi, répété par le réseau, ne donne qu'un message.
+  sendId    String    @map("send_id") @db.Uuid
+  /// Toujours chiffré : server/utils/message-crypto.ts est le seul à l'ouvrir.
+  sealed    String
+  /// Quelle clé ouvre ce message.
+  keyId     String    @map("key_id") @db.Char(8)
   readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  editedAt  DateTime? @map("edited_at") @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   mother User  @relation("Conversation", fields: [motherId], references: [id], onDelete: Cascade)
   doula  User  @relation("MessageDoula", fields: [doulaId], references: [id], onDelete: Restrict)
   sender User? @relation("Sender", fields: [senderId], references: [id], onDelete: SetNull)
 
+  @@unique([senderId, sendId])
   @@index([motherId, doulaId, createdAt])
+  @@index([keyId])
   @@map("messages")
+}
+
+/// Ce que la doula a noté sur un échange, sans aucun contenu.
+model Conversation {
+  motherId  String    @map("mother_id") @db.Uuid
+  doulaId   String    @map("doula_id") @db.Uuid
+  /// « Pas besoin de réponse » : les messages d'avant n'attendent plus.
+  settledAt DateTime? @map("settled_at") @db.Timestamptz(3)
+
+  mother User @relation("ConversationMother", fields: [motherId], references: [id], onDelete: Cascade)
+  doula  User @relation("ConversationDoula", fields: [doulaId], references: [id], onDelete: Cascade)
+
+  @@id([motherId, doulaId])
+  @@map("conversations")
+}
+
+/// L'accord de la mère : cette doula peut lire ses échanges avec les précédentes. Retiré, il se ferme aussitôt.
+model MessageShare {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  motherId    String    @map("mother_id") @db.Uuid
+  doulaId     String    @map("doula_id") @db.Uuid
+  grantedAt   DateTime  @default(now()) @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+
+  mother User @relation("ShareMother", fields: [motherId], references: [id], onDelete: Cascade)
+  doula  User @relation("ShareDoula", fields: [doulaId], references: [id], onDelete: Cascade)
+
+  @@index([motherId, doulaId])
+  @@map("message_shares")
+}
+
+enum TemplateKind {
+  /// Oriente vers les urgences ou un soignant. Se modifie, ne s'efface pas.
+  URGENT
+  NORMAL
+
+  @@map("template_kind")
+}
+
+/// Réponses types d'une doula. Rien sur ses clientes.
+model ReplyTemplate {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  doulaId   String       @map("doula_id") @db.Uuid
+  kind      TemplateKind @default(NORMAL)
+  title     String
+  body      String
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  doula User @relation(fields: [doulaId], references: [id], onDelete: Cascade)
+
+  @@index([doulaId])
+  @@map("reply_templates")
+}
+
+/// Une doula inquiète demande de l'aide. Ne dit pas pour quelle cliente : elle l'explique de vive voix.
+model HelpRequest {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  doulaId   String    @map("doula_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  closedAt  DateTime? @map("closed_at") @db.Timestamptz(3)
+
+  doula User @relation(fields: [doulaId], references: [id], onDelete: Cascade)
+
+  @@index([doulaId])
+  @@map("help_requests")
 }
 
 enum WeeklyMessageStage {

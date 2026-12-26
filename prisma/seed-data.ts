@@ -1,5 +1,6 @@
 import { CONSENT_VERSIONS } from '../shared/utils/consents'
 import { getAccessEnd } from '../server/utils/enrollments'
+import { sealMessage } from '../server/utils/message-crypto'
 import type { PrismaClient, UserRole } from './generated/client'
 import { SAMPLE, TO_VALIDATE } from './seed-modules'
 
@@ -140,6 +141,8 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
       status: 'OPEN',
       sessions: {
         create: sessionStarts.map((startsAt, index) => ({
+          position: index + 1,
+          meetingUrl: 'https://visio.example.com/groupe-de-test',
           title: `Séance ${index + 1} : ${MODULES[index]?.title}`,
           startsAt,
           endsAt: sessionEnd(startsAt),
@@ -200,5 +203,19 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
         }),
       },
     })
+  }
+  // Une base créée avant l'étape 8 n'a pas de lien visio sur ses séances de test
+  await db.cohortSession.updateMany({ where: { cohortId: cohort.id, meetingUrl: null }, data: { meetingUrl: 'https://visio.example.com/groupe-de-test' } })
+  // Deux échanges fictifs avec Awa : l'un attend une réponse, l'autre non
+  const lines = [
+    { mother: claire, isMother: true, hours: 30, text: 'Bonjour Awa ! Je prépare la chambre et je me demande par quoi commencer. Tu as une liste ?' },
+    { mother: claire, isMother: false, hours: 26, text: 'Bonjour Claire ! Commence petit : un coin pour toi, avec de l’eau et une lampe douce. On en parle à la première séance.' },
+    { mother: ines, isMother: true, hours: 20, text: 'Je voudrais réserver mon premier rendez-vous. Le matin me va mieux.' },
+  ]
+  for (const [index, { mother, isMother, hours, text }] of lines.entries()) {
+    const place = { id: seedId(30 + index), motherId: mother.id, doulaId: doula.id }
+    if (await db.message.count({ where: { id: place.id } })) continue
+    const createdAt = new Date(now.getTime() - hours * 60 * MINUTE)
+    await db.message.create({ data: { ...place, senderId: isMother ? mother.id : doula.id, sendId: seedId(40 + index), createdAt, readAt: index < 2 ? createdAt : null, ...sealMessage(text, place) } })
   }
 }

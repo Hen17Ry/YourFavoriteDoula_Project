@@ -1,6 +1,8 @@
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { addDays, fromLocal, getLocalDay } from '../../shared/utils/zones'
 import { listOrphans } from './departure'
+import { listHelp } from './help'
+import { readMessageTotals } from './message-totals'
 import { countSales } from './sales'
 import { currentCohort, currentEnrollment, listBookableDoulas, listDoulas } from './doulas'
 
@@ -18,8 +20,12 @@ export async function readOverview(db: PrismaClient, userId: string, now = new D
   const open = await db.cohort.findMany({ where: { status: 'OPEN', startsAt: { gt: now } }, select: { capacity: true, _count: { select: { enrollments: { where: { status: { not: 'ENDED' } } } } } } })
   const pick = ({ id, firstName }: { id: string, firstName: string }) => ({ id, firstName })
   return {
-    timezone,
+    timezone, now,
     sales: await countSales(db, now),
+    /** Des doulas demandent de l'aide. Ni la cliente, ni le sujet. */
+    help: await listHelp(db),
+    /** Un nombre et une durée, jamais un texte ni un prénom. */
+    waiting: await readMessageTotals(db, now),
     ...await listOrphans(db, now),
     invitations: doulas.filter(doula => doula.status === 'INVITED' && doula.invitationExpired).map(pick),
     unready: doulas.flatMap(({ missing, ...doula }) => missing ? [{ ...pick(doula), missing }] : []),

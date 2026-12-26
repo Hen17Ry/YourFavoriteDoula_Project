@@ -8,6 +8,7 @@ export type SecurityEvent
     | 'payment_notification_refused' | 'payment_attention' | 'payment_check_failed' | 'refund_requested' | 'sales_exported'
     | 'admin_created' | 'admin_disabled'
     | 'call_booked' | 'call_moved' | 'call_cancelled' | 'call_reassigned' | 'call_trap' | 'call_cap_reached' | 'call_mail_failed' | 'calls_purged'
+    | 'appointment_booked' | 'appointment_moved' | 'appointment_cancelled' | 'session_moved' | 'session_cancelled' | 'messages_shared' | 'messages_unshared' | 'messages_purged' | 'help_asked'
 
 interface Details {
   /** Identifiant interne, jamais l'e-mail. */

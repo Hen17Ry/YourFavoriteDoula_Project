@@ -3,8 +3,8 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 /** Actions gardées dans le journal de l'administration. Leur texte est dans i18n/locales/fr.json, « admin.journal ». */
 export const ADMIN_ACTIONS = [
   'doula_invited', 'invitation_cancelled', 'doula_joined', 'doula_ready', 'doula_link_changed', 'doula_disabled', 'two_factor_reset',
-  'call_reassigned', 'call_cancelled', 'client_reassigned', 'cohort_created', 'cohort_updated', 'cohort_deleted',
-  'offer_updated', 'settings_updated', 'retention_enabled', 'retention_disabled', 'admin_created', 'admin_disabled',
+  'call_reassigned', 'call_cancelled', 'client_reassigned', 'cohort_created', 'cohort_updated', 'cohort_deleted', 'session_moved', 'session_cancelled', 'appointments_cancelled', 'help_closed',
+  'offer_updated', 'settings_updated', 'retention_enabled', 'retention_disabled', 'message_retention_enabled', 'message_retention_disabled', 'admin_created', 'admin_disabled',
 ] as const
 export type AdminAction = typeof ADMIN_ACTIONS[number]
 
@@ -18,10 +18,11 @@ export interface EventDetails {
   cancelled?: number
   cohorts?: number
   clients?: number
+  messages?: number
   /** Ce qui a changé : ancienne et nouvelle valeur, pour un prix, un nombre ou un état. */
   changes?: Record<string, [Value, Value]>
   /** Un champ modifié dont la valeur n'est pas recopiée ici. */
-  fields?: ('contact' | 'name' | 'link' | 'sessions' | 'retentionReview')[]
+  fields?: ('contact' | 'name' | 'link' | 'sessions' | 'retentionReview' | 'messageReview')[]
 }
 
 /** À appeler dans la transaction de l'action : l'une n'existe pas sans l'autre. `actorId` vide : commande sur le serveur. */

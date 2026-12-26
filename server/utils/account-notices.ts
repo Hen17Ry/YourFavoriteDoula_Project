@@ -1,10 +1,16 @@
 import type { AccountNoticeKind, Prisma, PrismaClient } from '../../prisma/generated/client'
+import { buildWaitingMail } from './agenda-mails'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import type { Mail } from './mail'
 import { buildDoulaChangedMail, buildSaleAttentionMail, buildWorkGivenMail, buildWorkTakenMail } from './mail-templates'
+import { hasUnread } from './message-notices'
 import { logSecurity } from './security-log'
 
 const STAFF_MAILS = { WORK_GIVEN: buildWorkGivenMail, WORK_TAKEN: buildWorkTakenMail, SALE_ATTENTION: buildSaleAttentionMail }
+function build(kind: AccountNoticeKind, { email: to, firstName, role }: { email: string, firstName: string, role: string }, siteUrl: string): Mail {
+  if (kind === 'MESSAGE_WAITING' || kind === 'HELP_ASKED') return buildWaitingMail(kind === 'HELP_ASKED' ? 'help' : 'message', { to, isDoula: role === 'DOULA', siteUrl })
+  return kind === 'DOULA_CHANGED' ? buildDoulaChangedMail({ to, firstName, siteUrl }) : STAFF_MAILS[kind]({ to, firstName, siteUrl })
+}
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 const STALE = 5 * MINUTE
@@ -13,7 +19,7 @@ const STALE = 5 * MINUTE
 export async function planAccountNotices(tx: Prisma.TransactionClient, kind: AccountNoticeKind, userIds: string[], doulaId: string | null, now: Date): Promise<void> {
   const people = [...new Set(userIds)]
   await tx.accountNotice.updateMany({ where: { userId: { in: people }, kind, sentAt: null, cancelledAt: null }, data: { cancelledAt: now } })
-  await tx.accountNotice.createMany({ data: people.map(userId => ({ userId, kind, doulaId, expiresAt: new Date(now.getTime() + 3 * DAY) })) })
+  await tx.accountNotice.createMany({ data: people.map(userId => ({ userId, kind, doulaId, sendAt: now, expiresAt: new Date(now.getTime() + 3 * DAY) })) })
 }
 
 const isWaiting = (now: Date) => ({
@@ -21,22 +27,22 @@ const isWaiting = (now: Date) => ({
   OR: [{ claimedAt: null }, { claimedAt: { lt: new Date(now.getTime() - STALE) }, tries: { lt: 2 } }],
 }) satisfies Prisma.AccountNoticeWhereInput
 
-export const findDueAccountNotices = (db: PrismaClient, now: Date) => db.accountNotice.findMany({ where: isWaiting(now), orderBy: { createdAt: 'asc' }, take: 500, select: { id: true } })
+export const findDueAccountNotices = (db: PrismaClient, now: Date) => db.accountNotice.findMany({ where: { ...isWaiting(now), sendAt: { lte: now } }, orderBy: { createdAt: 'asc' }, take: 500, select: { id: true } })
 
 /** Envoie un message, une seule fois. Même règle que deliverNotice() : dans le doute, il ne repart pas. */
 export async function deliverAccountNotice(db: PrismaClient, id: string, send: (mail: Mail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
-  const { count } = await db.accountNotice.updateMany({ where: { id, ...isWaiting(now) }, data: { claimedAt: now, tries: { increment: 1 } } })
+  const { count } = await db.accountNotice.updateMany({ where: { id, ...isWaiting(now), sendAt: { lte: now } }, data: { claimedAt: now, tries: { increment: 1 } } })
   if (!count) return 'skipped'
-  const { kind, user, doula } = await db.accountNotice.findUniqueOrThrow({
+  const { kind, user } = await db.accountNotice.findUniqueOrThrow({
     where: { id },
-    select: { kind: true, user: { select: { id: true, email: true, firstName: true, staffStatus: true } }, doula: { select: { firstName: true } } },
+    select: { kind: true, user: { select: { id: true, email: true, firstName: true, role: true, staffStatus: true } } },
   })
-  if (user.staffStatus === 'DISABLED') {
+  if (user.staffStatus === 'DISABLED' || (kind === 'MESSAGE_WAITING' && !await hasUnread(db, user.id, now))) {
     await db.accountNotice.update({ where: { id }, data: { cancelledAt: now } })
     return 'skipped'
   }
   try {
-    await send(kind !== 'DOULA_CHANGED' ? STAFF_MAILS[kind]({ to: user.email, firstName: user.firstName, siteUrl }) : buildDoulaChangedMail({ to: user.email, firstName: user.firstName, doula: doula!.firstName }))
+    await send(build(kind, user, siteUrl))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

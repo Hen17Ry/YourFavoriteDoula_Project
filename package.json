@@ -11,7 +11,7 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "NODE_ENV=development BUILD_DIR=.nuxt-check nuxt prepare && vue-tsc -b tsconfig.check.json --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "tsx scripts/test-e2e.ts",
     "test:design": "playwright test --config playwright.design.config.ts",
     "check:publication": "tsx scripts/check-publication.ts",
     "audit:deps": "pnpm audit --audit-level moderate",
@@ -24,7 +24,8 @@
     "calls:simulate": "tsx scripts/simulate-call-purge.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "admin:disable": "tsx scripts/disable-admin.ts",
-    "mfa:reset": "tsx scripts/reset-two-factor.ts"
+    "mfa:reset": "tsx scripts/reset-two-factor.ts",
+    "messages:rekey": "tsx scripts/rekey-messages.ts"
   },
   "type": "module",
   "packageManager": "pnpm@11.18.0",

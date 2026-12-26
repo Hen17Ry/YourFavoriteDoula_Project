@@ -1,6 +1,7 @@
 import type { CohortStatus, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { SESSION_COUNT } from '../../shared/utils/admin'
 import { planAccountNotices } from './account-notices'
+import { handOverAppointments } from './appointments'
 import { lockAgendas, takenOnOverlap } from './calls'
 import { currentEnrollment, isBookable, listBookableDoulas } from './doulas'
 import { getChanges, recordEvent } from './journal'
@@ -13,7 +14,7 @@ export interface CohortData { name: string, offerId: string, doulaId: string, ca
 export type CohortResult = { status: 'done', id: string } | { status: 'unknown' | 'offer' | 'doula' | 'capacity' | 'enrolled' | 'past' } | { status: 'taken', session?: number }
 
 const title = (index: number) => `Séance ${index + 1}`
-const toSessions = (sessions: TimeRange[], meetingUrl: string) => sessions.map((session, index) => ({ ...session, title: title(index), meetingUrl }))
+const toSessions = (sessions: TimeRange[], meetingUrl: string) => sessions.map((session, index) => ({ ...session, position: index + 1, title: title(index), meetingUrl }))
 
 /** Crée le groupe et ses séances en une fois. Ces heures disparaissent aussitôt des créneaux de sa doula. */
 export async function createCohort(db: PrismaClient, actorId: string, { meetingUrl, ...data }: CohortData, sessions: TimeRange[], now = new Date()): Promise<CohortResult> {
@@ -39,24 +40,34 @@ export async function handOverCohort(tx: Prisma.TransactionClient, actorId: stri
   const { doulaId: previous } = await tx.cohort.findUniqueOrThrow({ where: { id: cohortId }, select: { doulaId: true } })
   // Les inscriptions suivent toutes seules : « ON UPDATE CASCADE » dans la base
   await tx.cohort.update({ where: { id: cohortId }, data: { doulaId } })
-  await tx.cohortSession.updateMany({ where: { cohortId, startsAt: { gt: now } }, data: { meetingUrl } })
-  await tx.appointment.updateMany({ where: { enrollment: { cohortId }, status: 'SCHEDULED', startsAt: { gt: now } }, data: { doulaId, meetingUrl: null } })
+  await tx.cohortSession.updateMany({ where: { cohortId, endsAt: { gt: now } }, data: { meetingUrl } })
+  await handOverAppointments(tx, { cohortId }, doulaId, now)
   const clients = await tx.enrollment.findMany({ where: { cohortId, ...currentEnrollment(now) }, select: { userId: true, order: { select: { id: true, proposalId: true } } } })
+  await closeShares(tx, clients.map(({ userId }) => userId), now)
   await planAccountNotices(tx, 'DOULA_CHANGED', clients.map(({ userId }) => userId), doulaId, now)
   await planAccountNotices(tx, 'WORK_GIVEN', [doulaId], null, now)
   await planAccountNotices(tx, 'WORK_TAKEN', [previous], null, now)
   for (const { order } of clients) if (order) await recordSale(tx, { proposalId: order.proposalId, orderId: order.id, actor: 'ADMIN', actorId, action: 'doula_changed' }, now)
 }
 
-/** Confie une cliente suivie seule à une autre doula. Ses anciens messages ne suivent pas : il faut son accord (étape 8). */
-export async function handOverClient(tx: Prisma.TransactionClient, actorId: string, enrollmentId: string, doulaId: string, now: Date): Promise<void> {
+/** Un accord vaut pour une doula, à ce moment-là. Au changement suivant, la mère choisit à nouveau. */
+const closeShares = (tx: Prisma.TransactionClient, userIds: string[], now: Date) => tx.messageShare.updateMany({ where: { motherId: { in: userIds }, withdrawnAt: null }, data: { withdrawnAt: now } })
+
+/**
+ * Confie une cliente suivie seule à une autre doula. Ses anciens messages ne suivent pas : il faut son accord. `given` : le
+ * choix de l'administrateur pour chaque rendez-vous à venir.
+ */
+export async function handOverClient(tx: Prisma.TransactionClient, actorId: string, enrollmentId: string, doulaId: string, now: Date, given?: Parameters<typeof handOverAppointments>[4]): Promise<'done' | 'changed' | 'taken'> {
   const { doulaId: previous } = await tx.enrollment.findUniqueOrThrow({ where: { id: enrollmentId }, select: { doulaId: true } })
   const { userId, order } = await tx.enrollment.update({ where: { id: enrollmentId }, data: { doulaId }, select: { userId: true, order: { select: { id: true, proposalId: true } } } })
-  await tx.appointment.updateMany({ where: { enrollmentId, status: 'SCHEDULED', startsAt: { gt: now } }, data: { doulaId, meetingUrl: null } })
+  const result = await handOverAppointments(tx, { id: enrollmentId }, doulaId, now, given)
+  if (result !== 'done') return result
+  await closeShares(tx, [userId], now)
   await planAccountNotices(tx, 'DOULA_CHANGED', [userId], doulaId, now)
   await planAccountNotices(tx, 'WORK_GIVEN', [doulaId], null, now)
   await planAccountNotices(tx, 'WORK_TAKEN', [previous], null, now)
   if (order) await recordSale(tx, { proposalId: order.proposalId, orderId: order.id, actor: 'ADMIN', actorId, action: 'doula_changed' }, now)
+  return 'done'
 }
 
 /** Modifie un groupe. Les heures des séances ne bougent que si personne n'est inscrit : sinon, une mère manquerait la sienne. */
@@ -78,10 +89,10 @@ export async function updateCohort(db: PrismaClient, actorId: string, id: string
     const { meetingUrl, doulaId, ...rest } = data
     const isMoved = doulaId !== before.doulaId
     if (isMoved && !await isBookable(tx, doulaId)) return { status: 'doula' as const }
-    const upcoming = sessions ?? before.sessions.filter(({ startsAt }) => startsAt > now)
+    const upcoming = sessions ?? before.sessions.filter(({ startsAt, status }) => startsAt > now && status === 'SCHEDULED')
     if (sessions || isMoved) {
-      const session = await findBusyRange(tx, doulaId, upcoming, id)
-      if (session !== -1) return { status: 'taken' as const, session: sessions ? session : before.sessions.length - upcoming.length + session }
+      const session = await findBusyRange(tx, doulaId, upcoming, { cohortId: id })
+      if (session !== -1) return { status: 'taken' as const, session: sessions ? session : before.sessions.indexOf(upcoming[session] as typeof before.sessions[number]) }
     }
     if (sessions) {
       await tx.cohortSession.deleteMany({ where: { cohortId: id } })
@@ -124,7 +135,7 @@ export async function listCohorts(db: PrismaClient, now = new Date()) {
     select: {
       id: true, name: true, capacity: true, status: true, startsAt: true, endsAt: true, offerId: true,
       doula: { select: { id: true, firstName: true, staffStatus: true } },
-      sessions: { orderBy: { startsAt: 'asc' }, select: { id: true, title: true, startsAt: true, endsAt: true, meetingUrl: true } },
+      sessions: { orderBy: { startsAt: 'asc' }, select: { id: true, position: true, status: true, startsAt: true, endsAt: true, meetingUrl: true } },
       _count: { select: { enrollments: { where: { status: { not: 'ENDED' } } }, orders: true, proposals: true } },
     },
   })

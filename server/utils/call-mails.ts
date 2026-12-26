@@ -72,9 +72,9 @@ export function buildLimitMail({ to, firstName, siteUrl, max }: { to: string, fi
   return buildMail(to, t.subject, [hello(firstName), fill(t.text, { n: String(max) }), t.check, t.fake, { link: `${siteUrl}/doula/appels`, button: fr.mail.callDoula.button }, t.hidden, t.again])
 }
 
-/** Un compte supprimé emporte ses appels : la doula apprend seulement que l'heure est libre. */
-export function buildFreedMail({ to, firstName, timezone, startsAt }: { to: string, firstName: string, timezone: string, startsAt: Date }): Mail {
+/** Un compte supprimé emporte ses appels et ses rendez-vous : la doula apprend seulement que l'heure est libre. */
+export function buildFreedMail({ to, firstName, timezone, startsAt, isCall }: { to: string, firstName: string, timezone: string, startsAt: Date, isCall: boolean }): Mail {
   const t = fr.mail.callFreed
   const at = moment(startsAt, timezone)
-  return buildMail(to, fill(t.subject, at), [hello(firstName), fill(t.text, at)])
+  return buildMail(to, fill(isCall ? t.subject : t.soloSubject, at), [hello(firstName), fill(isCall ? t.text : t.solo, at)])
 }
