@@ -218,5 +218,15 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 - Espace doula : « Mes appels » et « Mes disponibilités » reprennent les fenêtres de « Mon compte ». Un conflit d'horaire est signalé, jamais réglé tout seul.
 - **Espace administrateur** (`components/admin/`) : pensé d'abord pour l'ordinateur, sur les mêmes fenêtres. L'accueil dit ce qui demande une action, puis six nombres. Aucun graphique. Une ligne s'ouvre à la fois.
 - Arrêter l'accès d'une doula : tout ce qu'elle laisse est montré, une autre doula est déjà proposée, et rien ne change avant le dernier bouton.
-- Place prévue dans la navigation : « Ventes » entre « Groupes » et « Offres » (étape 6A), « Contenus » avant « Réglages » (étape 10). Rien n'est affiché d'ici là.
+- « Contenus » se placera avant « Réglages » (étape 10). Rien n'est affiché d'ici là.
 - Une doula se nomme par son prénom. On écrit « ta doula » à une mère, jamais « la doula » comme s'il n'y en avait qu'une.
+
+## Vente
+
+- **La proposition** se lit dans la fenêtre de la connexion, élargie : ce qui est compris d'un côté, l'argent de l'autre, sur fond pêche. Sur téléphone, le prix vient après les dates.
+- Le prix total est le plus gros chiffre de la page. Les trois échéances sont écrites avec leur date et leur montant exact. Le bouton dit la somme débitée : « Payer 49,67 € ».
+- Aucun compte à rebours, aucun « plus que 2 places », aucune case cochée d'avance. La date de fin s'écrit une fois, en petit.
+- Qui accompagne est écrit avant le prix. Si ce n'est pas la doula de l'appel, une phrase dit pourquoi.
+- Un refus ne parle jamais de faute : « Un paiement n'est pas passé. Ça arrive. » L'action suivante est toujours à côté.
+- Le paiement simulé porte « TEST : aucun argent ne bouge » et n'a aucun champ de carte.
+- Côté doula, un choix se touche sur toute sa case. Côté administrateur, l'état d'une vente est toujours écrit, jamais seulement coloré.

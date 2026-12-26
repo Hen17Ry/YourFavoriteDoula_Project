@@ -8,15 +8,16 @@ Elle complète la partie « Points à valider par un juriste » du [cahier des c
 La commande est conservée, sans lien vers le compte ni le groupe. Il y reste :
 
 - **Commande :** offre achetée, total, devise, nombre d'échéances, statut, version et date
-  d'acceptation des conditions de vente, pays de facturation s'il est renseigné, dates de création et
-  de modification, identifiants Stripe de la session de paiement et de l'abonnement.
+  d'acceptation des conditions de vente et de la charte, dates de création et de modification, doula de l'appel et
+  doula qui accompagnait. La carte gardée par le prestataire est oubliée à la suppression.
 - **Paiements :** numéro d'échéance, montant, devise, statut, date prévue, date de paiement,
-  identifiants Stripe du paiement et de la facture.
-- **Remboursements :** montant, devise, statut, dates, identifiant Stripe.
+  identifiants du prestataire pour chaque essai et chaque paiement.
+- **Remboursements :** montant, devise, statut, motif choisi dans une liste, dates, identifiant du prestataire.
+- **Proposition et journal des ventes :** offre, prix, dates, actions et montants. Ni nom, ni e-mail.
 
 À savoir :
 
-- Ces identifiants permettent de retrouver la personne dans Stripe. La commande n'est donc pas anonyme.
+- Ces identifiants permettent de retrouver la personne chez le prestataire de paiement. La commande n'est donc pas anonyme.
 - L'offre achetée peut révéler une grossesse ou une naissance récente.
 
 ## Données ajoutées par la connexion (étape 3E)
@@ -37,7 +38,7 @@ La commande est conservée, sans lien vers le compte ni le groupe. Il y reste :
 - **Redis :** type approximatif et dernière activité de chaque appareil, le temps de la session ; nouvelle adresse
   e-mail chiffrée, 10 minutes au plus.
 - **Journal du serveur :** changement d'adresse, export et suppression, avec l'identifiant interne. Jamais un accord ni une date.
-- **Export :** toutes les données de la mère, en JSON. N'y sont pas : les identifiants Stripe, les liens de visio,
+- **Export :** toutes les données de la mère, en JSON. N'y sont pas : les identifiants du prestataire de paiement, les liens de visio,
   les secrets de connexion, le nom de la doula et le journal du serveur.
 
 Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.json`, sont **À VALIDER**.
@@ -52,8 +53,8 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Journal du serveur :** réservation, déplacement et annulation, avec l'empreinte raccourcie de l'adresse IP. Ni nom, ni e-mail, ni numéro.
 - **Compte :** l'export contient les appels pris avec la même adresse. Supprimer le compte les efface ; un appel à venir est annulé
   et la doula est prévenue.
-- **Suppression automatique :** proposée à **365 jours, À VALIDER par un juriste**. Elle reste **désactivée** tant que `callRetentionDays`, dans
-  `i18n/contenus/fr.json` ou dans les réglages de l'administrateur, n'a pas de relecture notée. Elle ne touche que les appels terminés ou annulés dont l'adresse n'appartient à
+- **Suppression automatique :** proposée à **365 jours, À VALIDER par un juriste**. Elle reste **désactivée** tant que la durée n'a pas de
+  relecture notée dans les réglages **et** que l'administrateur ne l'a pas activée à part, après avoir vu le nombre d'appels concernés. Elle ne touche que les appels terminés ou annulés dont l'adresse n'appartient à
   aucun compte. `pnpm calls:simulate` dit combien d'appels seraient effacés, sans rien effacer.
 
 ## Données ajoutées par l'administration (étape 5B)
@@ -63,19 +64,30 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Doula désactivée :** son compte, ses appels passés et ses messages restent, pour l'historique.
 - **Journal de l'administration :** identifiant interne de la personne, action, date, nombres et états. Ni nom, ni e-mail, ni donnée de santé. Il ne
   s'efface pas depuis l'application. **Durée À VALIDER.**
-- **Réglages :** adresse de contact, délais, durée de conservation, nom et date de relecture du juriste. Remplir ces deux derniers champs
-  démarre la suppression automatique des anciens appels.
+- **Réglages :** adresse de contact, délais, durée de conservation, nom et date de relecture du juriste. Remplir ces champs
+  ne suffit pas à effacer les anciens appels : l'activation est un second geste, avec une vérification récente.
 - **Message « ta doula a changé » :** identifiants de la mère et de sa nouvelle doula, dates d'envoi. Effacé avec le compte de la mère.
 - **Visible par l'administrateur :** prénom, heure et état des appels ; prénom et offre des clientes à confier. Ni e-mail, ni numéro, ni date de grossesse.
 - **Changement de doula :** la nouvelle doula voit le prénom, le fuseau et les rendez-vous à venir. Jamais les anciens messages sans l'accord de la mère.
+
+## Données ajoutées par la vente (étape 6A)
+
+- **Proposition :** appel, offre, groupe, prix, nombre d'échéances, dates. Lien personnel : seule l'empreinte du jeton est gardée.
+- **Compte :** créé après le premier paiement avec le prénom, l'e-mail et le fuseau de l'appel. Aucun accord de santé n'est supposé.
+- **Carte :** aucun numéro ne passe par le site. Seule une référence du prestataire est gardée, le temps des échéances.
+- **Doula de l'appel :** elle voit « envoyée », « acceptée » ou « expirée ». Si une autre doula accompagne, elle ne garde que son appel passé.
+- **Administrateur :** prénom, offre, montants, échéances et motifs choisis dans une liste. Ni e-mail, ni texte libre.
+- **Relevé comptable :** numéros, offres, doulas et montants, sans nom de cliente.
+- **Compte supprimé avant la dernière échéance :** règle appliquée, **À VALIDER par un juriste** : tout prélèvement s'arrête, l'accès se
+  ferme, la trace comptable reste sans lien vers le compte, l'administrateur est prévenu. Rien n'est remboursé ni réclamé automatiquement.
 
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
 2. Combien de temps garder un appel découverte (prénom, e-mail, numéro, date) qui n'a pas mené à un achat ? Valeur proposée : 365 jours.
 3. La preuve des consentements est effacée avec le compte. Faut-il en garder une trace, et sous quelle forme ?
-4. Que faire des données qui restent chez Stripe et dans les sauvegardes ?
-5. Que se passe-t-il si une cliente supprime son compte avant la fin d'un paiement en trois fois ?
+4. Que faire des données qui restent chez le prestataire de paiement et dans les sauvegardes ?
+5. Une cliente supprime son compte avant la fin d'un paiement en trois fois : la règle appliquée (tout s'arrête, rien n'est réclamé) convient-elle ?
 6. Le pays de facturation est facultatif. Est-il obligatoire pour la TVA ?
 7. L'acceptation des conditions de vente est prouvée par leur version et une date. Est-ce suffisant ?
 8. À la suppression du compte, toute la conversation disparaît, réponses de la doula comprises. Est-ce acceptable ?
@@ -83,10 +95,14 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
    hébergeur certifié HDS ou un chiffrement particulier ?
 10. Combien de temps garder le journal des connexions, y compris après la suppression d'un compte ?
 11. Les textes d'accord (santé, messages d'information) sont-ils suffisants ? Faut-il un lien vers la politique de confidentialité ?
-12. L'export doit-il aussi contenir les identifiants Stripe et les lignes du journal ?
+12. L'export doit-il aussi contenir les identifiants du prestataire et les lignes du journal ?
 13. Après un retrait d'accord, peut-on garder les plans, notes et messages déjà écrits, qui peuvent parler de santé ?
 14. Un appel découverte chez une doula peut laisser deviner une grossesse. Le prénom, l'e-mail et la date sont-ils des données de santé ?
 15. Combien de temps garder le journal de l'administration et le compte d'une doula partie ?
 16. Quel contrat lie l'entreprise à chaque doula pour les données des mères : salariée, sous-traitante ou responsable conjointe ?
 17. Si l'entreprise est en Suisse : quelles règles suisses et européennes s'appliquent, et faut-il un représentant dans l'Union européenne ?
 18. Peut-on confier une cliente à une autre doula sans lui demander son accord d'abord, en la prévenant par e-mail ?
+19. Quel délai et quelle formule pour le droit de rétractation, quand l'accès s'ouvre tout de suite après le paiement ?
+20. Les prix affichés comprennent-ils une taxe, et laquelle, pour une entreprise suisse qui vend en euros ?
+21. Le relevé bancaire et les e-mails restent neutres. Quelles mentions un reçu doit-il quand même porter ?
+22. Peut-on suspendre le programme après 7 jours de retard et deux rappels ?

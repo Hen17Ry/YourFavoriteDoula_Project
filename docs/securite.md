@@ -14,7 +14,7 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A et 6B (vente, puis paiement), 8 (rendez-vous).
+Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 8 (rendez-vous).
 La liste complète est dans [plan.md](plan.md).
 
 ## 1. Les dix risques
@@ -26,11 +26,11 @@ La liste complète est dans [plan.md](plan.md).
 | **A03** Chaîne d'approvisionnement | Un paquet npm piégé ou vulnérable | Versions fixées, `pnpm-lock.yaml` dans Git, scripts d'installation bloqués sauf liste, audit | `pnpm audit:deps` | 3A, puis chaque étape | Commande : faite. Automatisation : à faire |
 | **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | HSTS dans `security.spec.ts`, empreintes et chiffrement dans `tests/db/` | 3A, 3E, mise en ligne | HSTS, jetons et secret TOTP : testé. TLS et sauvegardes : à faire |
 | **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion, « Mon compte » et réservation : testé. Autres formulaires : à faire |
-| **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts`, `tests/db/calls.spec.ts` | 2, 5, 6, 8 | Solde, chevauchements et réservation d'un appel : testé. Places et paiement : à faire |
+| **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts`, `tests/db/calls.spec.ts` | 2, 5, 6, 8 | Solde, chevauchements, réservation, places d'un groupe et paiement simulé : testé (`tests/db/sales.spec.ts`). Vrai prestataire : à faire |
 | **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 10 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
-| **A08** Intégrité des logiciels et des données | Faux message Stripe qui ouvre un accès | Signature vérifiée sur le corps brut, un événement traité une seule fois | Signature fausse, événement rejoué | 6B | À faire |
+| **A08** Intégrité des logiciels et des données | Fausse notification de paiement qui ouvre un accès | Signature vérifiée sur le corps brut, notification utilisable une fois, état relu chez le prestataire | `tests/e2e/sales.api.spec.ts`, `tests/db/sales.spec.ts` | 6A, 6B | Testé avec le prestataire simulé. Signature de Stripe : à faire |
 | **A09** Journalisation et alertes | Une attaque passe inaperçue, ou un journal révèle une donnée de santé | Événements de sécurité journalisés sans donnée personnelle, alerte sur les répétitions | `tests/unit/safe-error.spec.ts`, `tests/e2e/outage.api.spec.ts` | 3A, 3E, mise en ligne | Erreurs et événements : testé. Alertes et conservation : à faire |
-| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6B | Erreurs, taille, panne de Redis et de l'e-mail : testé. Paiement : à faire |
+| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6B | Erreurs, taille, panne de Redis et de l'e-mail, prélèvement coupé au milieu : testé. Panne du vrai prestataire : à faire |
 
 ## 2. Règles précises
 
@@ -62,13 +62,18 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Voir les heures libres et réserver un appel | oui | oui | oui | oui |
 | Ouvrir, déplacer ou annuler un appel avec son lien personnel | oui | oui | oui | oui |
 | Accepter une invitation avec son lien personnel | oui | oui | oui | oui |
-| Se connecter, lire l'adresse de contact, savoir si le site marche | oui | oui | oui | oui |
+| Se connecter, lire les prix et l'adresse de contact, savoir si le site marche | oui | oui | oui | oui |
+| Ouvrir, payer ou redemander une proposition avec son lien personnel | oui | oui | oui | oui |
+| Annoncer un paiement, avec la signature du prestataire | oui | oui | oui | oui |
+| Page de paiement « TEST », sur cette machine seulement | oui | oui | oui | oui |
 | Se déconnecter | non | le sien | le sien | le sien |
 | Voir et changer ses informations, son adresse et ses appareils | non | le sien | le sien | le sien |
 | Retirer sa double authentification | non | le sien | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non |
+| Ses achats, ses reçus et ses échéances | non | le sien | non | non |
 | Exporter ou supprimer son compte | non | le sien | non | non |
 | Voir, annuler et noter ses appels | non | non | le sien | non |
+| Proposer une offre après son propre appel, sans fixer de prix | non | non | le sien | non |
 | Régler ses horaires et son lien visio | non | non | le sien | non |
 | Voir ses clientes et ses groupes | non | non | le sien | non |
 | Accueil et journal de l'administration | non | non | non | oui |
@@ -77,6 +82,9 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Voir tous les appels, les confier ou les annuler | non | non | non | oui |
 | Confier une cliente à une autre doula | non | non | non | oui |
 | Créer, modifier et effacer les groupes | non | non | non | oui |
+| Voir toutes les ventes, les exporter, renvoyer ou annuler une proposition | non | non | non | oui |
+| Rembourser, régler une vente à traiter | non | non | non | oui |
+| Activer ou arrêter l'effacement des anciens appels | non | non | non | oui |
 | Changer les offres et les réglages | non | non | non | oui |
 | Messages, plans, notes et dates de grossesse | non | le sien, dans son export | non, avant l'étape 8 | non, jamais |
 | Se connecter à la place de quelqu'un | non | non | non | non |
@@ -284,12 +292,39 @@ Fiches : Authorization, Multifactor Authentication, Logging. Code : `server/api/
 - **Journal :** écrit dans la même transaction que l'action. Identifiants, nombres et états ; ni nom, ni e-mail, ni donnée de santé. Un déclencheur
   de la base refuse toute modification et tout effacement.
 
+### Vente et argent
+Fiches : Third Party Payment Gateway Integration, Transaction Authorization, Business Logic Security. Code : `server/utils/payments/`, `proposals.ts`,
+`checkout.ts`, `installments.ts`, `refunds.ts`, `sales.ts`.
+
+- **Le navigateur n'envoie jamais un prix.** Il envoie son lien et la version des textes acceptés. Tout champ en plus répond 400. Le prix est
+  figé dans la proposition le jour de l'envoi.
+- **Lien personnel :** 32 octets après `#`, 7 jours, empreinte seule en base. La page ne montre ni prénom de la mère, ni e-mail, ni compte existant.
+  Un nouveau lien part seulement à l'adresse de l'appel, cinq fois au plus.
+- **La doula** ne propose qu'après son propre appel noté « fait », dix fois au plus en 24 heures. Elle ne choisit ni prix, ni adresse, ni doula.
+- **L'accès s'ouvre dans une seule fonction, `applyPayment()`,** après lecture de l'état chez le prestataire. Montant, devise et numéro d'essai sont
+  comparés à la base. La page de retour n'ouvre rien.
+- **Une seule page de paiement à la fois** par échéance, garantie par un index unique : deux onglets ne paient pas deux fois.
+- **Places d'un groupe :** comptées sous verrou, places gardées 30 minutes comprises. Payé trop tard et groupe complet : aucun accès, plus aucun
+  prélèvement, l'administrateur est prévenu.
+- **Doula arrêtée ou vente annulée pendant le paiement :** aucun accès, remboursement à faire.
+- **Remboursement :** vérification de moins de 10 minutes, nouveau code et montant restant attendu. Un déclencheur de la base refuse de dépasser le
+  montant payé. Motif choisi dans une liste, sans texte libre.
+- **Prélèvement :** seulement s'il a été annoncé au moins deux jours avant. L'essai est écrit avant l'appel : une coupure reprend avec la même clé.
+- **Panne :** le worker relit chaque minute les paiements restés ouverts depuis plus de deux minutes.
+- **Journal des ventes (`sale_events`) :** qui, quoi, quand, combien. La base refuse toute modification et tout effacement.
+- **Relevé comptable :** vérification récente, 400 jours au plus, aucun nom de mère. Une cellule qui commence par `=`, `+`, `-` ou `@` devient du texte.
+- **Carte :** aucun champ de carte n'existe sur le site, même en simulation. Seule la référence du prestataire est gardée, puis effacée.
+- **Prestataire simulé :** refusé au démarrage si `APP_URL` n'est pas cette machine. Ses pages répondent alors 404, et `pnpm check:publication` échoue tant
+  qu'il est le seul.
+- **Mots neutres :** objets d'e-mail, relevé bancaire et numéros de vente ne disent rien d'une grossesse.
+
 ### Limites de requêtes
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
 
 - Corps : 100 Ko au plus, sinon 413. Taille non annoncée : 411. Code : `server/utils/body-limit.ts`.
 - Connexion : voir le tableau plus haut.
 - Appels : voir le tableau de la partie « Appel découverte ».
+- Vente : 240 ouvertures de lien par heure et par IP ; 20 paiements ou nouveaux liens par heure pour une même vente ; 20 notifications fausses par heure et par IP.
 - L'adresse IP vient de Caddy. Ne jamais croire un `X-Forwarded-For` envoyé par le navigateur.
 - Si Redis est en panne, la connexion est refusée. Les pages publiques restent ouvertes, mais les heures
   libres et la réservation répondent 503.
@@ -347,14 +382,12 @@ Fiche : Error Handling. Code : `server/error-handler.ts`.
 ### Webhooks de paiement
 Fiches : Webhook Security, Third Party Payment Gateway Integration.
 
-- Vérifier la signature avec la bibliothèque officielle de Stripe, sur le corps brut, avant de lire le
-  contenu.
-- Signature absente ou fausse : 401, sans explication.
-- Enregistrer l'identifiant de l'événement et ses effets dans la même transaction. Un événement déjà
-  connu répond 200 sans rien refaire.
-- Comparer montant, devise et commande avec notre base. Les événements peuvent arriver en désordre :
-  relire l'état du paiement chez Stripe.
-- L'accès s'ouvre avec le webhook, jamais avec la page de retour.
+- Route : `server/api/payments/notification.post.ts`, la seule sans contrôle d'origine : le prestataire n'est pas un navigateur.
+- Signature vérifiée sur le corps brut, avant de lire le contenu. Plus de cinq minutes : refusée. Étape 6B : bibliothèque officielle de Stripe.
+- Signature absente, fausse ou ancienne : 400, sans explication.
+- La notification dit seulement « regarde » : l'état est relu chez le prestataire. Son ordre d'arrivée ne compte donc pas.
+- Son numéro est noté après l'enregistrement : si la base tombe entre les deux, l'envoi suivant sert encore. Déjà connue : 200, sans rien refaire.
+- Comparer montant, devise et commande avec notre base.
 - Un webhook peut dépasser 100 Ko : prévoir une limite propre à cette route si Stripe le demande.
 
 ## 3. Exigences ASVS 5.0.0 par étape
@@ -430,10 +463,13 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
-| V2.3.1 | Étapes dans l'ordre : payer, puis accéder | À faire |
-| V2.3.3, V2.3.4 | Transactions, dernière place d'un groupe | À faire |
-| V13.2.4, V13.2.5, V15.3.2 | Services extérieurs autorisés, sans redirection | À faire |
-| V16.5.2, V16.5.3 | Panne de Stripe : ne rien ouvrir | À faire |
+| V2.3.1 | Étapes dans l'ordre : appel, proposition, paiement, accès | Testé : `tests/db/sales.spec.ts` |
+| V2.3.3, V2.3.4 | Transactions, dernière place d'un groupe | Testé : deux mères en même temps, place libérée après 30 minutes |
+| V2.2.1, V2.2.2 | Prix, montant et devise vérifiés par le serveur | Testé : `tests/e2e/sales.api.spec.ts` |
+| V8.2.1, V8.2.2 | Chaque mère ne voit que ses achats, chaque doula que ses propositions | Testé entre deux mères et entre deux doulas |
+| V14.2.4, V16.2.5 | Aucun numéro de carte, nulle part | Aucun champ n'existe ; testé sur la page de paiement simulé |
+| V13.2.4, V13.2.5, V15.3.2 | Services extérieurs autorisés, sans redirection | 6B : le prestataire simulé n'appelle aucun service |
+| V16.5.2, V16.5.3 | Panne du prestataire : ne rien ouvrir | Testé en simulation. Vrai prestataire : 6B |
 
 ### Appel découverte (5)
 
@@ -542,6 +578,15 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Les prénoms des doulas réservables sont publics, et on peut déduire leurs heures occupées des heures manquantes.
 - Le mot d'annulation refuse les adresses, mais pas un numéro de téléphone écrit en chiffres.
 
+- **Qui reçoit le lien d'une proposition** voit l'offre, le prix et le prénom des doulas, et peut payer. L'accès s'ouvre toujours pour l'adresse de
+  l'appel, jamais pour la personne qui a payé.
+- **Compte de doula volé :** l'intrus peut noter « fait » un vrai appel passé et envoyer à cette mère une vraie proposition, au vrai prix. L'argent
+  arrive toujours au même endroit.
+- **Compte d'administrateur volé, code compris :** il peut rembourser. L'argent repart seulement vers la carte d'origine, et le journal le montre.
+- **Payé deux fois, ou montant différent :** l'administrateur est prévenu, mais le remboursement se fait chez le prestataire, pas dans l'application.
+- L'export de l'administrateur contient les numéros du prestataire : un fichier à garder en lieu sûr.
+- Le vrai comportement d'une banque, d'une carte expirée ou d'une contestation n'est pas testé avant l'étape 6B.
+
 ### À réexaminer à l'étape 12
 
 - Les leurres de la réservation : peut-on cacher qu'une adresse a déjà un appel, sans qu'un robot puisse fermer l'agenda ? Piste : ne garder
@@ -568,7 +613,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 ## 5. Attaques essayées
 
 Les 25 et 26 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
-`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`) et `pnpm test`
+`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`, `sales.api.spec.ts`) et `pnpm test`
 (`tests/db/`). C'est la relecture de la personne qui a écrit le code, pas un audit extérieur.
 
 | Attaque | Résultat | Correction |
@@ -645,6 +690,24 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Réserver auprès d'une doula arrêtée pendant que la page est ouverte | Une autre doula est proposée, rien n'est réservé sans accord | Aucune |
 | Désactiver ou effacer le dernier administrateur, même en base | Refusé | Aucune |
 | Modifier ou effacer une ligne du journal en base | Refusé | Aucune |
+| **Vente (6A) : payer moins, payer une fois pour deux, voir les achats des autres** | | |
+| Payer pendant que l'administrateur arrête la doula d'un suivi individuel | **Trouvé en relisant :** l'accès s'ouvrait chez une doula sans compte actif | Compte de la doula relu sous verrou ; aucun accès, remboursement à faire |
+| Payer pendant l'annulation de la vente | **Trouvé en relisant :** l'administrateur était prévenu, pas la mère | E-mail « il y a un souci » envoyé aussi |
+| Envoyer une notification sur un site sans prestataire | **Trouvé en relisant :** erreur 500 | 404, et aucune proposition ne part tant que les ventes sont fermées |
+| Ajouter un prix, une devise, une offre, un nombre d'échéances ou une adresse de retour à la requête | 400 | Aucune |
+| Baisser ou monter le prix de l'offre après l'envoi | Le prix de la proposition reste | Aucune |
+| Quatre clics en même temps, deux retours, deux notifications | Une commande, un paiement, un accès, un e-mail | Aucune |
+| Notification fausse, vieille de six minutes, modifiée ou rejouée | 400, ou 200 sans effet | Aucune |
+| Notification bien signée alors que rien n'est payé | 200, rien ne s'ouvre | Aucune |
+| Revenir sur la page « ok » sans avoir payé | La page attend, rien ne s'ouvre | Aucune |
+| Deux mères sur la dernière place | Une seule paie | Aucune |
+| Partager son lien une fois payé, ou inventer un lien | « C'est confirmé » sans nom ni e-mail ; ou « ce lien ne marche pas » | Aucune |
+| Lire ou payer l'échéance d'une autre mère | 404, réponse identique à celle d'un identifiant inventé | Aucune |
+| Rembourser deux fois, plus que le montant, ou zéro | Refusé par le code et par la base | Aucune |
+| Écrire une raison de santé dans un remboursement | 400 | Aucune |
+| Doula : proposer à la cliente d'une autre, rembourser, exporter, annuler, changer de doula | 404 ou 403 | Aucune |
+| Lire les participantes ou le lien visio d'un groupe ouvert | Absents de la réponse | Aucune |
+| Démarrer le paiement simulé sur `https://exemple.fr` | Le site refuse de démarrer | Aucune |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

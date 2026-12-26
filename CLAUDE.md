@@ -26,7 +26,7 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
 - `pnpm admin:create adresse Prénom` / `pnpm admin:disable adresse` : seule façon de créer ou d'arrêter un administrateur
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
-- `pnpm worker` : e-mails et rappels des appels, processus séparé du site ; `pnpm local` : site et worker ensemble
+- `pnpm worker` : e-mails, rappels, paiements à vérifier et prélèvements, processus séparé du site ; `pnpm local` : site et worker ensemble
 - `pnpm calls:simulate` : combien d'anciens appels seraient effacés, sans rien effacer
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications. La suite e2e complète, **WebKit compris**, passe à
   chaque étape
@@ -102,6 +102,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 ## Contenus
 
+- Prix et adresse de contact : dans la base (« Offres », « Réglages »), plus dans `fr.json`.
 - Rien d'inventé : un contenu inconnu reste `null` dans `i18n/contenus/fr.json`. Ne jamais remplir `reviewedBy` ni `reviewedOn` soi-même.
 - `/signes-alerte` : chaque signe et chaque numéro porte sa source officielle, recopiée dans `docs/sources-signes-alerte.md`. Aucun
   JavaScript nécessaire : y aller par un `<a>` simple. Chaque nouvel écran doit garder un lien vers cette page.
@@ -133,7 +134,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `call_notices` dit quels e-mails partent et quand. Redis ne fait que réveiller le worker : ne rien y stocker qui manquerait s'il est vidé.
 - Objets d'e-mail et fichier calendrier : jamais « doula », « grossesse » ni « bébé ».
 - Une adresse qui a déjà un appel reçoit la même réponse à l'écran. Toute différence visible est une fuite.
-- `callRetentionDays` : la suppression automatique ne démarre qu'une fois la durée relue par un juriste.
+- Suppression automatique des anciens appels : durée relue par un juriste **et** activation séparée dans « Réglages » (`switchRetention()`).
 
 ### Rôles et doulas
 
@@ -145,18 +146,24 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Action d'administrateur : `recordEvent()` dans la même transaction. Nombres, états et identifiants, jamais un nom ni un e-mail.
 - Un texte de doula qui part par e-mail n'accepte ni lien ni adresse (`callNoteSchema`, `firstNameSchema`).
 
+### Ventes
+
+- Appel découverte obligatoire avant l'achat. Le prix vient de la base, figé dans la proposition. Jamais un montant reçu du navigateur.
+- `server/utils/payments/` : seul endroit qui connaît un prestataire. Le simulé est refusé hors de cette machine.
+- Seul `applyPayment()` marque une échéance payée et ouvre un accès. `requestRefund()` : seule façon de rembourser. `splitAmount()` : seule répartition.
+- Verrous toujours dans cet ordre : proposition, commande, groupe (`lockSale()`, `lockCohort()`). Places : `countTaken()`.
+- Toute opération d'argent écrit `recordSale()` dans la même transaction. `sale_events` ne se modifie pas.
+- `orders.call_doula_id` : doula de l'appel. `orders.doula_id` : doula qui accompagne. À garder pour la rémunération (10B).
+- Texte des conditions de vente ou de la charte modifié : changer aussi `TERMS_VERSION` ou `CHARTER_VERSION`.
+- `shared/utils/sales.ts` arrive dans les pages : pas de Zod, que la CSP bloque.
+
 ### Limite connue
 
 - Un seul parcours par mère : une seconde grossesse n'est pas encore gérée.
 
 ### À faire dans les étapes suivantes
 
-- **Étape 6A :** attribuer les places d'un groupe dans une transaction avec verrou, pour ne jamais
-  dépasser la capacité.
-- **Étape 6B :** supprimer un compte pendant un paiement en trois fois ne doit pas laisser Stripe
-  continuer sans traitement prévu. Règle à définir, à écrire dans `settlePendingInstallments()`.
-- **Étape 6B :** la somme des paiements doit être égale au total de la commande, et un remboursement ne
-  peut pas dépasser le montant payé.
+- **Étape 6B :** Stripe s'ajoute dans `server/utils/payments/`, nulle part ailleurs. Faire valider la règle de `settlePendingInstallments()`.
 - **Étape 8 :** remettre un rendez-vous annulé en « prévu » doit revérifier les rendez-vous réservables et
   les conflits d'horaire, comme une nouvelle réservation.
 - **Étape 8 :** une nouvelle doula ne lit jamais les anciens messages sans l'accord de la mère : filtrer sur `messages.doula_id`.

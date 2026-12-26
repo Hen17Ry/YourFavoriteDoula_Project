@@ -36,7 +36,7 @@ pnpm local         # le site sur http://127.0.0.1:3000, et les e-mails des appel
 
 ```bash
 pnpm dev           # le site seul
-pnpm worker        # confirmations, rappels et suppression des anciens appels
+pnpm worker        # e-mails, rappels, paiements à vérifier et prélèvements
 ```
 
 Sans `pnpm worker`, une réservation marche, mais aucun e-mail d'appel ne part. Rien n'est perdu : il envoie ce qui est encore utile à
@@ -80,6 +80,22 @@ pnpm admin:disable adresse@exemple.fr         # refusé pour le dernier administ
 `pnpm db:seed` donne un agenda à chaque doula. Celui d'Awa : du lundi au vendredi, de 9 h à 12 h et de 14 h à 17 h, heure de Paris.
 Réservez sur `http://127.0.0.1:3000/reserver`, puis ouvrez la confirmation dans Mailpit. Un seul appel à venir par adresse : changez
 d'e-mail pour en prendre un second.
+
+### Essayer une vente, sans argent
+
+Aucune carte n'est demandée : la page de paiement porte « TEST ». `pnpm local` doit tourner, pour les e-mails.
+
+1. **Mère :** réservez un appel sur `/reserver`, avec une adresse inventée.
+2. **Doula :** un appel se note « fait » une fois passé. Pour ne pas attendre, rendez-le passé avec la commande ci-dessous. Dans **Appels**, ouvrez-le,
+   choisissez **Fait**, puis **Proposer une offre**.
+3. **Mère :** dans Mailpit, ouvrez « Ta proposition est prête », cochez les deux cases, payez. Connectez-vous ensuite avec la même adresse.
+4. **Administrateur :** la vente est dans `/admin/ventes`.
+
+```bash
+docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "UPDATE discovery_calls SET starts_at = starts_at - interval '"'60 days'"', ends_at = ends_at - interval '"'60 days'"' WHERE status = '"'BOOKED'"'"'
+```
+
+Sur la page « TEST », choisissez aussi un refus, l'accord de la banque, une confirmation en retard ou perdue, ou le refus des prochains prélèvements.
 
 ### Activer la double authentification sans téléphone
 

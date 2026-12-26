@@ -39,13 +39,20 @@ relecture a eu lieu. `reviewedBy` n’est affiché que sur les pages légales et
 
 | Contenu | Clé | État | Qui relit | Format attendu |
 | --- | --- | --- | --- | --- |
-| Prix de l’accompagnement en groupe | `priceGroup` | À relire | cliente | { "amount": 14900, "currency": "EUR" } pour 149 € : toujours en centimes |
-| Prix de l’accompagnement individuel | `priceSolo` | À relire | cliente | { "amount": 49000, "currency": "EUR" } pour 490 € |
 | Paiement en plusieurs fois | `installments` | À relire | cliente | "Paiement en une ou trois fois", et dates des échéances |
 | Contenu des six modules | `modules` | À relire | doula et soignant | Six modules déjà nommés : relire « ce que tu apprends » et « ce que tu emportes » |
+| Taxes comprises dans le prix | `saleTax` | À écrire | juriste | Une phrase courte, affichée sous le prix total de la proposition |
 | Déroulement d’une séance | `session` | À relire | doula | Quatre moments déjà écrits : à relire |
 | Durée d’une séance de groupe | `sessionLength` | À écrire | doula | "1 h 15" (exemple) |
 | Lien d’aide aux proches et réponses relues par un soignant | `later` | À relire | cliente | Confirmer que cela vient après le lancement |
+
+### Dans l’espace administrateur, pas dans ce fichier
+
+Le site les lit dans la base, et `pnpm check:publication` aussi. Il faut donc le lancer avec la base du vrai site.
+
+- **Les deux prix :** dans « Offres ». Prévus, À VALIDER : 149 € en groupe et 490 € en individuel. Sans offre active, la page d’accueil n’affiche aucun prix.
+- **L’adresse e-mail de contact :** dans « Réglages ». Une vraie boîte, lue par quelqu’un.
+- **La durée de conservation des appels :** dans « Réglages », puis l’activation séparée de l’effacement.
 
 ## Questions fréquentes
 
@@ -63,7 +70,6 @@ relecture a eu lieu. `reviewedBy` n’est affiché que sur les pages légales et
 
 | Contenu | Clé | État | Qui relit | Format attendu |
 | --- | --- | --- | --- | --- |
-| Adresse e-mail de contact | `contactEmail` | À écrire | cliente | "bonjour@votre-domaine.fr" : une vraie boîte, lue par quelqu’un. L’adresse écrite dans les réglages de l’administrateur passe avant |
 | Nom de l’entreprise ou de la personne qui édite le site | `publisherName` | À écrire | cliente | "[Raison sociale]" ou "[Prénom Nom], entreprise individuelle" |
 | Forme juridique | `publisherStatus` | À écrire | cliente | "SASU au capital de … €" ou "Entreprise individuelle" |
 | Adresse postale | `publisherAddress` | À écrire | cliente | "[Numéro et rue], [code postal] [ville], [pays]" |
@@ -81,7 +87,7 @@ relecture a eu lieu. `reviewedBy` n’est affiché que sur les pages légales et
 | Page « Conditions de vente » | `terms` | À relire | juriste | Page déjà écrite : à relire et à compléter |
 | Page « Charte de la doula » | `charter` | À relire | doula et juriste | Page déjà écrite : à relire et à compléter |
 | Page « Signes d’alerte » | `alertSigns` | À relire | soignant | Relire la page avec [sources-signes-alerte.md](sources-signes-alerte.md), puis donner nom, métier et date |
-| Durée de conservation des appels découverte sans compte | `callRetentionDays` | À relire | juriste | Un nombre entier de jours, de 30 à 3650. Proposé : 365. Une fois relue, la suppression automatique démarre au prochain lancement de `pnpm worker` |
+| Durée de conservation des appels découverte sans compte | `callRetentionDays` | À relire | juriste | Un nombre entier de jours, de 30 à 3650. Proposé : 365. Proposition seulement : la durée relue s’écrit dans « Réglages », puis l’effacement s’active à part |
 | Textes des deux accords et de la suppression du compte, dans « Mon compte » | `accountTexts` | À relire | juriste | Relire les textes de « Mon compte » (`account`) |
 
 Dans ces pages, chaque « À VALIDER » ou « À COMPLÉTER » restant bloque aussi la publication.

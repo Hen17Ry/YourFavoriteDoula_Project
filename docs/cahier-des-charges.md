@@ -246,7 +246,10 @@ Pas de microservices ni de Kubernetes : un seul projet Nuxt, découpé en module
 
 ### Règles de développement
 
-- L’accès s’ouvre uniquement après confirmation de Stripe côté serveur. Un même événement reçu deux fois ne crée qu’un achat.
+- L’appel découverte est obligatoire avant l’achat. La doula de l’appel envoie une proposition, valable 7 jours, sans fixer de prix.
+- Suivi individuel : la doula de l’appel accompagne la mère. Groupe : c’est la doula du groupe, même si une autre a fait l’appel.
+- L’accès s’ouvre uniquement après confirmation du prestataire de paiement côté serveur. Un même événement reçu deux fois ne crée qu’un achat.
+- Trois échéances : le jour de l’achat, puis à 30 et 60 jours. Un retard suspend le programme après 7 jours et deux rappels, jamais le compte ni les notes.
 - Les droits sont contrôlés par le serveur à chaque requête, pas seulement à l’écran.
 - Le lien du cercle est impossible à deviner, révocable, et n’affiche aucune donnée personnelle.
 - Trois environnements séparés : développement, test et production.
