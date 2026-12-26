@@ -53,7 +53,7 @@ describe('réserver', () => {
     const { enrollment } = await createEnrollment()
     await db.appointment.create({ data: { enrollmentId: enrollment.id, doulaId: doula.id, startsAt: paris(3, 9), endsAt: paris(3, 10) } })
     const offer = await createOffer('GROUP')
-    await db.cohort.create({ data: { offerId: offer.id, doulaId: doula.id, name: 'Test', capacity: 12, startsAt: paris(3, 11), endsAt: paris(3, 12), sessions: { create: { title: 'Séance', startsAt: paris(3, 11), endsAt: paris(3, 12) } } } })
+    await db.cohort.create({ data: { offerId: offer.id, doulaId: doula.id, name: 'Test', capacity: 12, startsAt: paris(3, 11), endsAt: paris(3, 12), sessions: { create: { position: 1, title: 'Séance', startsAt: paris(3, 11), endsAt: paris(3, 12) } } } })
     const slots = (await getPublicSlots(db, redis, doula.id, now)).filter(slot => slot >= paris(3, 0).toISOString() && slot < paris(4, 0).toISOString())
     expect(slots).toEqual([paris(3, 10.5).toISOString()])
     expect((await book(doula, paris(3, 9.5))).status).toBe('taken')
@@ -68,12 +68,12 @@ describe('réserver', () => {
     const time = { startsAt: paris(3, 9), endsAt: paris(3, 9.5) }
     const call = () => db.discoveryCall.create({ data: { ...guest(time.startsAt), doulaId: doula.id, endsAt: time.endsAt } })
     const appointment = () => db.appointment.create({ data: { enrollmentId: enrollment.id, doulaId: doula.id, ...time } })
-    const session = () => db.cohortSession.create({ data: { cohortId: cohort.id, title: 'Séance', ...time } })
+    const session = () => db.cohortSession.create({ data: { cohortId: cohort.id, position: 1, title: 'Séance', ...time } })
     const results = await Promise.allSettled([call(), appointment(), session(), call(), appointment()])
     expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1)
     for (const result of results) if (result.status === 'rejected') expect(String(result.reason)).toContain('no_overlap')
     // Un groupe confié à une doula déjà occupée
-    const other = await db.cohort.create({ data: { offerId: offer.id, doulaId: (await createUser('DOULA')).id, name: 'Autre', capacity: 12, startsAt: paris(3, 9), endsAt: paris(3, 12), sessions: { create: { title: 'Séance', ...time } } } })
+    const other = await db.cohort.create({ data: { offerId: offer.id, doulaId: (await createUser('DOULA')).id, name: 'Autre', capacity: 12, startsAt: paris(3, 9), endsAt: paris(3, 12), sessions: { create: { position: 1, title: 'Séance', ...time } } } })
     await expect(db.cohort.update({ where: { id: other.id }, data: { doulaId: doula.id } })).rejects.toThrow('no_overlap')
   })
 
@@ -200,7 +200,7 @@ describe('espace de la doula', () => {
     const data = guest(paris(3, 9))
     await bookCall(db, redis, doula.id, data, now)
     expect(await listConflicts(db, doula.id, now)).toEqual([])
-    await saveHours(db, doula.id, [{ weekday: 1, startMinute: 1200, endMinute: 1260 }])
+    await saveHours(db, doula.id, [{ weekday: 1, startMinute: 1200, endMinute: 1260, purpose: 'BOTH' }])
     expect(await listConflicts(db, doula.id, now)).toEqual([data.id])
     expect((await readCalendar(db, doula.id, now)).conflicts).toBe(1)
     expect((await find(data.email)).status).toBe('BOOKED')
@@ -209,9 +209,9 @@ describe('espace de la doula', () => {
   it('un jour bloqué, une ouverture en plus, puis les réglages', async () => {
     const doula = await createUser('DOULA')
     const day = paris(3, 9).toISOString().slice(0, 10)
-    expect(await addException(db, doula.id, { kind: 'OPEN', firstDay: day, lastDay: day, startMinute: 600, endMinute: 660 })).toBe(true)
+    expect(await addException(db, doula.id, { kind: 'OPEN', firstDay: day, lastDay: day, startMinute: 600, endMinute: 660, purpose: 'BOTH' })).toBe(true)
     expect(await getPublicSlots(db, redis, doula.id, now)).toEqual([paris(3, 10).toISOString(), paris(3, 10.5).toISOString()])
-    await addException(db, doula.id, { kind: 'BLOCKED', firstDay: day, lastDay: day, startMinute: 0, endMinute: 1440 })
+    await addException(db, doula.id, { kind: 'BLOCKED', firstDay: day, lastDay: day, startMinute: 0, endMinute: 1440, purpose: 'BOTH' })
     expect(await getPublicSlots(db, redis, doula.id, now)).toEqual([])
     await saveSettings(db, doula.id, { meetingUrl: 'https://visio.example.com/a', minNoticeHours: 48, openDays: 10, breakMinutes: 15, maxPerDay: 2 })
     expect((await readCalendar(db, doula.id, now)).settings).toEqual({ meetingUrl: 'https://visio.example.com/a', minNoticeHours: 48, openDays: 10, breakMinutes: 15, maxPerDay: 2 })
@@ -219,7 +219,7 @@ describe('espace de la doula', () => {
 
   it('deux enregistrements simultanés des horaires ne s\'ajoutent pas', async () => {
     const doula = await createCallDoula()
-    await Promise.all([1, 2, 3].map(() => saveHours(db, doula.id, [{ weekday: 1, startMinute: 540, endMinute: 600 }])))
+    await Promise.all([1, 2, 3].map(() => saveHours(db, doula.id, [{ weekday: 1, startMinute: 540, endMinute: 600, purpose: 'BOTH' }])))
     expect((await readCalendar(db, doula.id, now)).hours).toHaveLength(1)
   })
 
@@ -238,7 +238,7 @@ describe('espace de la doula', () => {
     const doula = await createCallDoula()
     await expect(db.doulaCalendar.update({ where: { doulaId: doula.id }, data: { meetingUrl: 'http://visio.example.com' } })).rejects.toThrow()
     await expect(db.doulaCalendar.update({ where: { doulaId: doula.id }, data: { maxPerDay: 0 } })).rejects.toThrow()
-    await expect(db.availabilityHours.create({ data: { doulaId: doula.id, weekday: 1, startMinute: 600, endMinute: 660 } })).rejects.toThrow()
+    await expect(db.availabilityHours.create({ data: { doulaId: doula.id, weekday: 1, startMinute: 600, endMinute: 660, purpose: 'BOTH' } })).rejects.toThrow()
     await expect(db.discoveryCall.create({ data: { ...guest(paris(3, 9), { phone: '+33612345678' }), doulaId: doula.id, endsAt: paris(3, 9.5) } })).rejects.toThrow()
   })
 })

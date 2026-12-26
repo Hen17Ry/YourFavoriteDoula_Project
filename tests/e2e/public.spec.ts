@@ -79,7 +79,7 @@ test('page d\'accueil : le menu mobile s\'ouvre, se ferme avec Échap et mène �
   await expect(page.locator('#doula')).toBeInViewport()
 })
 
-test('page d\'accueil : sans 3D, aucune image vide sous les yeux d\'une visiteuse', async ({ page }) => {
+test('page d\'accueil : sans 3D, aucune image vide sous les yeux d\'une visiteuse', { tag: '@lourd' }, async ({ page }) => {
   test.setTimeout(60_000)
   await page.goto('/?qualite=fixe', { waitUntil: 'networkidle' })
   // Elle descend d'un mouvement continu, deux écrans par seconde : déjà plus vite qu'une lecture. À chaque image
@@ -122,7 +122,7 @@ test('les textes ne dépendent d\'aucune requête : coupure de réseau ou page q
   }
 })
 
-test('page d\'accueil : la 3D démarre et suit le défilement', async ({ page }) => {
+test('page d\'accueil : la 3D démarre et suit le défilement', { tag: '@lourd' }, async ({ page }) => {
   test.setTimeout(60_000)
   // Petite fenêtre : sans carte graphique, c'est le processeur qui calcule chaque image
   await page.setViewportSize({ width: 390, height: 600 })

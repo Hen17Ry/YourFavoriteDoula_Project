@@ -7,7 +7,7 @@ import { getActiveRetention, readPrices, readSettings, saveCompanySettings, swit
 import { listEvents, recordEvent } from '../../server/utils/journal'
 import { updateOffer } from '../../server/utils/offers'
 import { createSession, readSession } from '../../server/utils/sessions'
-import { at, createCallDoula, createCohort, createEnrollment, createOffer, createUser, db, disconnect, redis } from './factories'
+import { at, createCallDoula, createCohort, createEnrollment, createMessage, createOffer, createUser, db, disconnect, redis } from './factories'
 
 afterAll(disconnect)
 
@@ -22,7 +22,7 @@ const invited = async (now = new Date()) => {
   return { ...rest, ...result }
 }
 const events = (targetId: string) => db.adminEvent.findMany({ where: { targetId }, orderBy: { id: 'asc' } })
-const setup = { timezone: 'America/Toronto', hours: [{ weekday: 1, startMinute: 540, endMinute: 720 }], meetingUrl: 'https://visio.example.com/a' }
+const setup = { timezone: 'America/Toronto', hours: [{ weekday: 1, startMinute: 540, endMinute: 720, purpose: 'BOTH' as const }], meetingUrl: 'https://visio.example.com/a' }
 
 describe('inviter une doula', () => {
   it('le lien sert une fois, puis elle règle tout avant d\'être réservable', async () => {
@@ -169,7 +169,7 @@ describe('chaque doula chez elle', () => {
   it('un message n\'est écrit que par la mère ou la doula de cet échange', async () => {
     const { mother, doula } = await createEnrollment()
     const other = await createUser('DOULA')
-    const message = (senderId: string) => db.message.create({ data: { motherId: mother.id, doulaId: doula.id, senderId, body: 'Test' } })
+    const message = (senderId: string) => createMessage({ motherId: mother.id, doulaId: doula.id, senderId })
     await message(mother.id)
     await message(doula.id)
     await expect(message(other.id)).rejects.toThrow('messages_sender_in_conversation')

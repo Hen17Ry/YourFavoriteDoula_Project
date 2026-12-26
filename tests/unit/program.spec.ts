@@ -45,9 +45,9 @@ describe('ouverture d\'un module', () => {
   })
 
   it('moins de séances que de modules : la dernière séance, puis le début du groupe', () => {
-    const startsAt = d('2027-01-01T10:00:00Z'), sessions = [d('2027-01-02T10:00:00Z'), d('2027-01-09T10:00:00Z')].map(startsAt => ({ startsAt }))
-    expect([1, 2, 6].map(position => iso(getSessionOf({ startsAt, sessions }, position)).slice(0, 10))).toEqual(['2027-01-02', '2027-01-09', '2027-01-09'])
-    expect(getSessionOf({ startsAt, sessions: [] }, 1)).toEqual(startsAt)
+    const startsAt = d('2027-01-01T10:00:00Z'), sessions = [d('2027-01-02T10:00:00Z'), d('2027-01-09T10:00:00Z')].map((startsAt, index) => ({ startsAt, position: index + 1, dates: [] }))
+    expect([1, 2, 6].map(position => iso(getSessionOf({ startsAt, sessions }, position).startsAt).slice(0, 10))).toEqual(['2027-01-02', '2027-01-09', '2027-01-09'])
+    expect(getSessionOf({ startsAt, sessions: [] }, 1)).toEqual({ startsAt, dates: [] })
   })
 })
 

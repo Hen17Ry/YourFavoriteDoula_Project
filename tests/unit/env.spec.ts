@@ -10,6 +10,7 @@ const valid = {
   MAIL_FROM: 'YourFavoriteDoula <bonjour@example.com>',
   AUTH_KEY: key(1),
   TOTP_KEY: key(2),
+  MESSAGE_KEY: key(3),
 }
 
 describe('parseEnv', () => {
@@ -51,6 +52,11 @@ describe('parseEnv', () => {
     ['AUTH_KEY', 'trop-courte'],
     ['AUTH_KEY', Buffer.alloc(16).toString('base64')],
     ['TOTP_KEY', valid.AUTH_KEY],
+    ['MESSAGE_KEY', 'trop-courte'],
+    ['MESSAGE_KEY', valid.AUTH_KEY],
+    ['MESSAGE_KEY', valid.TOTP_KEY],
+    ['MESSAGE_KEY_OLD', valid.MESSAGE_KEY],
+    ['MESSAGE_KEY_OLD', 'trop-courte'],
     ['TRUSTED_PROXIES', 'caddy'],
     ['PAYMENT_PROVIDER', 'simulated'],
     ['PAYMENT_PROVIDER', 'stripe'],

@@ -10,7 +10,7 @@ import { disableDoula, listOrphans, readDeparture, reassignClient } from '../../
 import type { Mail } from '../../server/utils/mail'
 import { createSession, readSession } from '../../server/utils/sessions'
 import { fromLocal } from '../../shared/utils/zones'
-import { at, createCallDoula, createEnrollment, createOffer, createUser, db, disconnect, redis } from './factories'
+import { at, createCallDoula, createEnrollment, createMessage, createOffer, createUser, db, disconnect, redis } from './factories'
 
 afterAll(disconnect)
 
@@ -222,7 +222,7 @@ describe('arrêter l\'accès d\'une doula', () => {
     const offer = await createOffer()
     const client = await db.enrollment.create({ data: { userId: mother.id, offerId: offer.id, doulaId: a.id, includedAppointments: 5, startsAt: now, endsAt: at(9000) } })
     const appointment = await db.appointment.create({ data: { enrollmentId: client.id, doulaId: a.id, startsAt: paris(6, 9), endsAt: paris(6, 10) } })
-    await db.message.create({ data: { motherId: mother.id, doulaId: a.id, senderId: mother.id, body: 'Secret' } })
+    await createMessage({ motherId: mother.id, doulaId: a.id, senderId: mother.id, text: 'Secret' })
     await db.plan.create({ data: { userId: mother.id, type: 'BIRTH', content: {}, sharedWithDoulaId: a.id } })
     return { admin, a, b, c, calls, cohortId, member, mother, client, appointment }
   }
@@ -278,14 +278,14 @@ describe('arrêter l\'accès d\'une doula', () => {
   })
 
   it('« plus tard » : la cliente et le groupe attendent, puis se confient', async () => {
-    const { admin, a, b, calls, cohortId, client } = await busyDoula()
+    const { admin, a, b, calls, cohortId, client, appointment } = await busyDoula()
     const choices = { calls: calls.map(({ id }) => ({ id, to: null })), cohorts: [{ id: cohortId, to: null }], clients: [{ id: client.id, to: null }] }
     expect(await disableDoula(db, redis, admin.id, a.id, choices, now)).toBe('done')
     const waiting = await listOrphans(db, now)
     expect(waiting.clients.map(({ id }) => id)).toContain(client.id)
     expect(waiting.cohorts.map(({ id }) => id)).toContain(cohortId)
-    expect(await reassignClient(db, admin.id, client.id, a.id, now)).toBe('taken')
-    expect(await reassignClient(db, admin.id, client.id, b.id, now)).toBe('done')
+    expect(await reassignClient(db, redis, admin.id, client.id, a.id, [{ id: appointment.id, to: 'keep' }], now)).toBe('taken')
+    expect(await reassignClient(db, redis, admin.id, client.id, b.id, [{ id: appointment.id, to: 'keep' }], now)).toBe('done')
     expect((await listOrphans(db, now)).clients.map(({ id }) => id)).not.toContain(client.id)
   })
 
@@ -301,6 +301,6 @@ describe('arrêter l\'accès d\'une doula', () => {
     const { doula, enrollment } = await createEnrollment()
     const b = await createCallDoula()
     expect((await readDeparture(db, doula.id, now))!.clients[0]!.options.find(({ id }) => id === b.id)).toMatchObject({ fit: 'free' })
-    expect(await reassignClient(db, doula.id, enrollment.id, b.id, now)).toBe('done')
+    expect(await reassignClient(db, redis, doula.id, enrollment.id, b.id, [], now)).toBe('done')
   })
 })

@@ -30,12 +30,12 @@ test('une mère règle ses informations', async ({ page }) => {
   const { client, user } = await loginMother()
   await db.user.update({ where: { id: user.id }, data: { timezone: 'Africa/Porto-Novo' } })
   await open(page, client, '/espace')
-  await page.getByRole('link', { name: fr.space.account }).click()
+  await page.getByRole('link', { name: fr.space.short }).click()
   await expect(page.getByRole('heading', { level: 1, name: t.title })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.journey.title, t.security.title, t.data.title])
   await page.waitForLoadState('networkidle')
   await check(page, '01-compte')
-  for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/achats', '/espace/compte', '/signes-alerte']).toContain(await link.getAttribute('href'))
+  for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/programme', '/espace/rendez-vous', '/espace/messages', '/espace/achats', '/espace/compte', '/signes-alerte']).toContain(await link.getAttribute('href'))
 
   await page.getByRole('button', { name: t.edit }).first().click()
   await page.getByLabel(t.profile.firstName).fill('')
@@ -109,7 +109,7 @@ test('rien de saisi n\'est perdu : connexion coupée, session terminée, départ
   await expect(name).toHaveValue('Inès')
   await check(page, '08-session-terminee')
   page.once('dialog', dialog => dialog.dismiss())
-  await page.getByRole('link', { name: fr.space.home }).click()
+  await page.getByRole('link', { name: fr.space.today }).click()
   await expect(name).toHaveValue('Inès')
 
   const again = new Client()

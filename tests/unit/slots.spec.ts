@@ -17,21 +17,21 @@ const now = new Date(paris('2027-01-11', 8))
 
 describe('créneaux libres', () => {
   it('propose des heures régulières dans les plages, jamais au-delà', () => {
-    expect(on(computeSlots(agenda(), now), '2027-01-13')).toEqual(['9 h', '9 h 30', '10 h', '10 h 30'])
+    expect(on(computeSlots(agenda(), now), '2027-01-13')).toEqual(['9 h', '9 h 30', '10 h', '10 h 30'])
   })
 
   it('respecte le délai minimum et la fin des réservations ouvertes', () => {
     const slots = computeSlots(agenda({ minNoticeHours: 26, openDays: 3 }), now)
     expect(on(slots, '2027-01-11')).toEqual([])
-    expect(on(slots, '2027-01-12')).toEqual(['10 h', '10 h 30'])
+    expect(on(slots, '2027-01-12')).toEqual(['10 h', '10 h 30'])
     expect(slots.every(slot => slot <= now.getTime() + 3 * 86_400_000)).toBe(true)
     expect(on(slots, '2027-01-14')).toEqual([])
   })
 
   it('retire un appel, un rendez-vous ou une séance, avec la pause de chaque côté', () => {
-    expect(on(computeSlots(agenda({ busy: [busy('2027-01-13', 9.5)] }), now), '2027-01-13')).toEqual(['9 h', '10 h', '10 h 30'])
-    expect(on(computeSlots(agenda({ busy: [busy('2027-01-13', 9.5, 25)] }), now), '2027-01-13')).toEqual(['9 h', '10 h 30'])
-    expect(on(computeSlots(agenda({ busy: [busy('2027-01-13', 8, 90, false)] }), now), '2027-01-13')).toEqual(['10 h', '10 h 30'])
+    expect(on(computeSlots(agenda({ busy: [busy('2027-01-13', 9.5)] }), now), '2027-01-13')).toEqual(['9 h', '10 h', '10 h 30'])
+    expect(on(computeSlots(agenda({ busy: [busy('2027-01-13', 9.5, 25)] }), now), '2027-01-13')).toEqual(['9 h', '10 h 30'])
+    expect(on(computeSlots(agenda({ busy: [busy('2027-01-13', 8, 90, false)] }), now), '2027-01-13')).toEqual(['10 h', '10 h 30'])
   })
 
   it('compte les appels du jour, mais pas les rendez-vous ni les séances', () => {
@@ -48,7 +48,7 @@ describe('créneaux libres', () => {
       { kind: 'BLOCKED', firstDay: '2027-01-14', lastDay: '2027-01-15', startMinute: 0, endMinute: 1440 },
     ]
     const slots = computeSlots(agenda({ exceptions }), now)
-    expect(on(slots, '2027-01-13')).toEqual(['10 h', '10 h 30', '11 h', '11 h 30'])
+    expect(on(slots, '2027-01-13')).toEqual(['10 h', '10 h 30', '11 h', '11 h 30'])
     expect([...on(slots, '2027-01-14'), ...on(slots, '2027-01-15')]).toEqual([])
   })
 
@@ -67,12 +67,12 @@ describe('doula à Paris, mère à Montréal, en 2027', () => {
     ['2027-10-29', 9], ['2027-11-01', 10], ['2027-11-05', 10], ['2027-11-08', 9],
   ])('le %s, 15 h à Paris est %i h à Montréal', (day, hour) => {
     const slots = computeSlots(agenda({ hours: week.map(weekday => ({ weekday, startMinute: 15 * 60, endMinute: 15 * 60 + 20 })) }), new Date(paris(day, 8) - 3 * 86_400_000))
-    expect(on(slots, day)).toEqual(['15 h'])
-    expect(on(slots, day, MONTREAL)).toEqual([`${hour} h`])
+    expect(on(slots, day)).toEqual(['15 h'])
+    expect(on(slots, day, MONTREAL)).toEqual([`${hour}\u00A0h`])
   })
 
   it('garde l\'heure de la doula le jour même du changement', () => {
-    for (const day of ['2027-03-28', '2027-10-31']) expect(on(computeSlots(agenda(), new Date(paris(day, 8) - 2 * 86_400_000)), day), day).toEqual(['9 h', '9 h 30', '10 h', '10 h 30'])
+    for (const day of ['2027-03-28', '2027-10-31']) expect(on(computeSlots(agenda(), new Date(paris(day, 8) - 2 * 86_400_000)), day), day).toEqual(['9 h', '9 h 30', '10 h', '10 h 30'])
   })
 
   it('une plage de nuit perd ou gagne une heure réelle, sans créneau en double', () => {
@@ -88,6 +88,6 @@ describe('doula à Paris, mère à Montréal, en 2027', () => {
     expect(new Date(fromLocal('2027-03-28', 150, PARIS)).toISOString()).toBe('2027-03-28T01:30:00.000Z')
     expect(new Date(fromLocal('2027-10-31', 150, PARIS)).toISOString()).toBe('2027-10-31T00:30:00.000Z')
     expect(new Date(fromLocal('2027-01-13', 1440, PARIS)).toISOString()).toBe('2027-01-13T23:00:00.000Z')
-    expect(formatMoment(paris('2027-01-13', 0.5), MONTREAL)).toBe('mardi 12 janvier à 18 h 30')
+    expect(formatMoment(paris('2027-01-13', 0.5), MONTREAL)).toBe('mardi 12 janvier à 18 h 30')
   })
 })

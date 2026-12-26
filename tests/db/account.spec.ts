@@ -148,15 +148,15 @@ describe('appareils', () => {
 
 describe('export', () => {
   it('contient tout ce qui la concerne, rien d\'une autre personne, aucun secret', async () => {
-    const { mother, doula, order, enrollment } = await createFullAccount()
+    const { mother, doula, order } = await createFullAccount()
     const other = await createFullAccount()
     await db.order.update({ where: { id: order.id }, data: { providerMethodId: 'pm_SECRET' } })
     await db.user.update({ where: { id: doula.id }, data: { firstName: 'PrénomDeLaDoula' } })
-    await db.appointment.updateMany({ where: { enrollmentId: enrollment.id }, data: { meetingUrl: 'https://visio.example/secret' } })
+    await db.doulaCalendar.updateMany({ data: { meetingUrl: 'https://visio.example/secret' } })
     await db.twoFactor.create({ data: { userId: mother.id, lastUsedStep: 0, encryptedSecret: 'SECRET-CHIFFRE', recoverySalt: 'SEL-SECRET', recoveryCodes: { create: { codeHash: `EMPREINTE-${randomUUID()}` } } } })
 
     const data = JSON.parse(JSON.stringify(await buildExport(db, mother.id, [])))
-    expect(Object.keys(data)).toEqual(['aPropos', 'informations', 'dates', 'accords', 'securite', 'commandes', 'acces', 'programme', 'plans', 'notes', 'messages', 'messagesHebdomadaires', 'appelsDecouverte'])
+    expect(Object.keys(data)).toEqual(['aPropos', 'informations', 'dates', 'accords', 'securite', 'commandes', 'acces', 'programme', 'plans', 'notes', 'messages', 'anciensMessagesPartages', 'messagesHebdomadaires', 'appelsDecouverte'])
     expect(data.informations).toEqual({ prenom: 'Test', email: mother.email, langue: 'FR', pays: 'FR', fuseauHoraire: 'Europe/Paris', compteCreeLe: mother.createdAt.toISOString() })
     expect(data.dates).toEqual({ datePrevue: '2027-01-11', dateDeNaissance: null, pauseDepuis: null })
     expect(data.accords).toEqual([{ sujet: 'HEALTH_DATA', versionDuTexte: 'v1', donneLe: at(0).toISOString(), retireLe: null }])

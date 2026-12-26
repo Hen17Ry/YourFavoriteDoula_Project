@@ -23,10 +23,19 @@ describe('la progression reste privée', () => {
   })
 })
 
+describe('le texte d\'un message', () => {
+  it('ne s\'ouvre qu\'à deux endroits : la conversation, et l\'export de la mère', async () => {
+    const files = [...(await readdir('server', { recursive: true })).map(file => `server/${file}`), ...(await readdir('worker')).map(file => `worker/${file}`)].filter(file => file.endsWith('.ts'))
+    const readers = []
+    for (const file of files) if (/openMessage/.test(await readFile(file, 'utf8'))) readers.push(file)
+    expect(readers.sort()).toEqual(['server/utils/export.ts', 'server/utils/message-crypto.ts', 'server/utils/messages.ts'])
+  })
+})
+
 describe('l\'administration ne touche pas à l\'intime', () => {
   it('aucun de ses fichiers ne lit messages, plans, notes, dates ou accords', async () => {
     const routes = (await readdir('server/api/admin', { recursive: true })).filter(file => file.endsWith('.ts')).map(file => `server/api/admin/${file}`)
-    const utils = ['admin', 'departure', 'cohorts', 'offers', 'doulas', 'settings', 'journal', 'account-notices', 'sales', 'refunds', 'proposals', 'checkout', 'installments', 'module-openings'].map(name => `server/utils/${name}.ts`)
+    const utils = ['admin', 'departure', 'cohorts', 'offers', 'doulas', 'settings', 'journal', 'account-notices', 'sales', 'refunds', 'proposals', 'checkout', 'installments', 'module-openings', 'cohort-sessions', 'appointments', 'help', 'message-totals'].map(name => `server/utils/${name}.ts`)
     expect(routes.length).toBeGreaterThan(15)
     for (const file of [...routes, ...utils]) {
       expect(await readFile(file, 'utf8'), file).not.toMatch(/\.(?:message|plan|medicalNote|journey|consent|weeklyMessageDelivery|moduleProgress)\.|\b(?:journey|plans|medicalNotes|motherMessages|consents|dueDate|birthDate)\b/)

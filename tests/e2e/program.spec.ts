@@ -128,7 +128,11 @@ test('un module entier : regarder, écouter, lire, finir et rouvrir', async ({ p
   expect((await readRow(user.id, 'preparer-l-apres'))?.completedAt).toBeNull()
 
   // De retour à l'accueil : reprendre, là où elle s'était arrêtée
-  await page.getByRole('link', { name: p.backHome }).first().click()
+  await page.getByRole('link', { name: p.backList }).first().click()
+  await expect(page.locator('.building a')).toHaveCount(6)
+  await page.waitForLoadState('networkidle')
+  await check(page, '17-programme')
+  await page.goto('/espace', { waitUntil: 'networkidle' })
   await expect(today(page).getByRole('link', { name: p.resume })).toBeVisible()
   await page.waitForLoadState('networkidle')
   await check(page, '02-accueil-en-cours')
@@ -166,7 +170,8 @@ test('l\'accueil dans tous ses états, sans jamais parler de retard', async ({ p
   await see('08-accueil-sans-offre', p.now.noneTitle, () => ensureModules())
   await see('09-accueil-groupe', 'Le corps qui récupère', id => giveProgram(id, { type: 'GROUP', firstSession: inDays(-6) }))
   await expect(page.getByRole('heading', { name: fr.mother.next })).toBeVisible()
-  await expect(page.locator('.people')).toContainText('Awa')
+  await expect(page.locator('.line').first()).toContainText('Awa')
+  await page.goto('/espace/programme', { waitUntil: 'networkidle' })
   // Une pièce fermée ne mène nulle part, et dit quand elle ouvre
   await expect(page.locator('.building a')).toHaveCount(2)
   await expect(page.locator('.building .note').filter({ hasText: /^Ouvre \S+ \d+/ })).toHaveCount(4)
@@ -267,7 +272,7 @@ test('connexion coupée : ni la page, ni la place ne se perdent', async ({ page 
   await page.locator('.part').nth(2).locator('summary').click()
   await expect(page.getByText('Dernier exemple.')).toBeVisible()
   // Un lien ne casse pas la page
-  await page.getByRole('link', { name: p.backHome }).first().click()
+  await page.getByRole('link', { name: p.backList }).first().click()
   await expect(page.getByText(p.stuck)).toBeVisible()
   await expect(page.getByText('Dernier exemple.')).toBeVisible()
   expect((await readRow(user.id, 'preparer-l-apres'))?.textPart).toBe(0)

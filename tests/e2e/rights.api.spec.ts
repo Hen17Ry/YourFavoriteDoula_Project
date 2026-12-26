@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
-import { createUser, db, redis } from '../db/factories'
+import { createMessage, createUser, db, redis } from '../db/factories'
 import { disableDoula } from '../../server/utils/departure'
 import { PEOPLE, RIGHTS } from '../rights'
 import { age, Client, dropMails, forgetLastTotp, loginDoula, loginMother, readMail, totpNow, unknownEmail } from './client'
@@ -57,7 +57,7 @@ async function createIntimateMother(doulaId: string) {
   const enrollment = await db.enrollment.create({ data: { userId: mother.id, offerId: offer.id, doulaId, includedAppointments: 3, startsAt: new Date(), endsAt: new Date(Date.now() + 90 * DAY) } })
   await db.consent.create({ data: { userId: mother.id, type: 'HEALTH_DATA', textVersion: 'SECRET-ACCORD', grantedAt: new Date() } })
   await db.journey.create({ data: { userId: mother.id, dueDate: new Date('2027-04-23') } })
-  await db.message.create({ data: { motherId: mother.id, doulaId, senderId: mother.id, body: 'SECRET-MESSAGE' } })
+  await createMessage({ motherId: mother.id, doulaId, senderId: mother.id, text: 'SECRET-MESSAGE' })
   await db.plan.create({ data: { userId: mother.id, type: 'BIRTH', content: { text: 'SECRET-PLAN' }, sharedWithDoulaId: doulaId } })
   await db.medicalNote.create({ data: { userId: mother.id, kind: 'NOTE', body: 'SECRET-NOTE', sharedWithDoulaId: doulaId } })
   return { mother, enrollment }
@@ -96,7 +96,7 @@ plain('doula A devant l\'appel, le groupe et la cliente de la doula B', async ()
   const cohort = await db.cohort.create({ data: { offerId: offer.id, doulaId: b.user.id, name: 'Groupe de B', capacity: 8, startsAt: new Date(), endsAt: new Date(Date.now() + 40 * DAY) } })
   const call = await db.discoveryCall.create({ data: { doulaId: b.user.id, firstName: 'Philomène', email: unknownEmail(), timezone: 'Europe/Paris', startsAt: new Date(Date.now() + 3 * DAY), endsAt: new Date(Date.now() + 3 * DAY + 1_200_000) } })
 
-  // La vraie propriétaire les voit, sans rien d'intime avant l'étape 8
+  // La vraie propriétaire les voit, sans rien d'intime sur sa fiche
   const mine = await b.client.send('GET', `/api/doula/clients/detail?id=${enrollment.id}`)
   expect([mine.status, mine.data.firstName]).toEqual([200, 'Test'])
   expect(JSON.stringify(mine.data)).not.toMatch(SECRETS)
@@ -125,7 +125,7 @@ plain('doula A devant l\'appel, le groupe et la cliente de la doula B', async ()
   expect((await a.client.send('GET', `/api/doula/clients/detail?id=${enrollment.id}&doulaId=${b.user.id}`)).status).toBe(404)
   // Les actions de l'administrateur, avec de vrais identifiants
   for (const [path, body] of [
-    ['calls/reassign', { id: call.id, doulaId: a.user.id }], ['clients/reassign', { id: enrollment.id, doulaId: a.user.id }], ['calls/cancel', { id: call.id }],
+    ['calls/reassign', { id: call.id, doulaId: a.user.id }], ['clients/reassign', { id: enrollment.id, doulaId: a.user.id, appointments: [] }], ['calls/cancel', { id: call.id }],
     ['cohorts/remove', { id: cohort.id }], ['doulas/disable', { id: b.user.id, calls: [], cohorts: [], clients: [] }], ['doulas/invite', { firstName: 'Amie', email: unknownEmail() }],
     ['doulas/reset-factor', { id: b.user.id, code: '123456' }],
   ] as const) expect((await a.client.send('POST', `/api/admin/${path}`, body)).status, path).toBe(403)

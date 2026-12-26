@@ -118,7 +118,7 @@ describe('progression', () => {
 it('délai d\'ouverture : enregistré, journalisé, sans refermer un module ouvert', async () => {
   const admin = await createUser('ADMIN'), { id } = await createUser(), initial = await readLeadDays(db)
   const { cohort } = await giveProgram(id, { type: 'GROUP', firstSession: inDays(5) })
-  const sessions = await db.cohortSession.findMany({ where: { cohortId: cohort!.id }, orderBy: { startsAt: 'asc' } })
+  const sessions = await db.cohortSession.findMany({ where: { cohortId: cohort!.id }, orderBy: { startsAt: 'asc' }, include: { dates: true } })
   const list = () => listCohortOpenings(db, { startsAt: cohort!.startsAt, sessions }, 'Europe/Paris')
   expect((await list()).map(({ isOpen }) => isOpen)).toEqual(Array(6).fill(false))
   await saveLeadDays(db, admin.id, 14)

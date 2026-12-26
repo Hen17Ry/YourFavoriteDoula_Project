@@ -16,15 +16,20 @@ const h = fr.doula.hours, c = fr.doula.calls
 const check = (page: Page, name: string) => checkScreen(page, `${captures}/${name}`)
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE
 
-test('la doula règle ses horaires, voit un conflit, annule un appel et note le précédent', async ({ page, doula }) => {
-  // Le verrou de l'agenda : cette doula-ci devient réservable pendant le test
-  expect(doula.id).toBeTruthy()
+/** Une doula connectée dans la page, et tout ce que la console écrit de rouge. */
+async function enter(page: Page) {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => message.type() === 'error' && !/status of 403/.test(message.text()) && errors.push(message.text()))
-  const { client, user, secret } = await loginDoula()
-  await page.context().addCookies([{ name: '__Host-session', value: client.session!, url: BASE, secure: true, httpOnly: true, sameSite: 'Lax' }])
-  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
+  const login = await loginDoula()
+  await page.context().addCookies([{ name: '__Host-session', value: login.client.session!, url: BASE, secure: true, httpOnly: true, sameSite: 'Lax' }])
+  return { ...login, errors, button: (name: string | RegExp) => page.getByRole('button', { name, exact: true }) }
+}
+
+test('la doula règle ses horaires, son lien, ses règles et une date', async ({ page, doula }) => {
+  // Le verrou de l'agenda : cette doula-ci devient réservable pendant le test
+  expect(doula.id).toBeTruthy()
+  const { client, user, secret, errors, button } = await enter(page)
 
   // Rien n'est encore réglé : l'accueil dit quoi faire
   await page.goto('/doula', { waitUntil: 'networkidle' })
@@ -72,6 +77,14 @@ test('la doula règle ses horaires, voit un conflit, annule un appel et note le 
   await button(new RegExp(`^${h.removeException.replace('{what}', '')}`)).click()
   await expect(page.getByText(h.noException)).toBeVisible()
 
+  expect(errors).toEqual([])
+})
+
+test('la doula voit un conflit, annule un appel et note le précédent', async ({ page, doula }) => {
+  expect(doula.id).toBeTruthy()
+  const { user, errors, button } = await enter(page)
+  await db.doulaCalendar.update({ where: { doulaId: user.id }, data: { meetingUrl: 'https://visio.example.com/appel' } })
+  await db.availabilityHours.create({ data: { doulaId: user.id, weekday: 1, startMinute: 540, endMinute: 720 } })
   // Deux appels : demain à une heure impossible, et un qui vient de finir
   const email = unknownEmail()
   const time = (start: number) => ({ startsAt: new Date(start), endsAt: new Date(start + 20 * MINUTE) })
@@ -79,7 +92,7 @@ test('la doula règle ses horaires, voit un conflit, annule un appel et note le 
   const call = { doulaId: user.id, timezone: 'America/Toronto' }
   await db.discoveryCall.create({ data: { ...call, id: randomUUID(), firstName: 'Nina', email, channel: 'PHONE', phone: '+15145550123', ...time(night) } })
   await db.discoveryCall.create({ data: { ...call, id: randomUUID(), firstName: 'Inès', email: unknownEmail(), ...time(Date.now() - 40 * MINUTE) } })
-  await page.reload({ waitUntil: 'networkidle' })
+  await page.goto('/doula/disponibilites', { waitUntil: 'networkidle' })
   await expect(page.getByText('Un appel déjà pris ne tient plus dans tes horaires.')).toBeVisible()
   await check(page, '05-disponibilites')
   await page.getByRole('link', { name: h.seeConflicts }).click()
@@ -109,7 +122,7 @@ test('la doula règle ses horaires, voit un conflit, annule un appel et note le 
   await expect(page.getByText(fr.doula.none)).toBeVisible()
   await db.discoveryCall.create({ data: { ...call, id: randomUUID(), firstName: 'Zoé', email: unknownEmail(), ...time(night) } })
   await page.reload({ waitUntil: 'networkidle' })
-  await expect(page.getByText('Zoé, en visio')).toBeVisible()
+  await expect(page.getByText('Appel découverte, Zoé')).toBeVisible()
   await check(page, '08-accueil')
   expect(errors).toEqual([])
 })

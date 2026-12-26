@@ -73,23 +73,35 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Ses achats, ses reçus et ses échéances | non | le sien | non | non |
 | Lire les modules : la mère, ceux que son achat ouvre ; l'équipe, tous | non | le sien | le sien | le sien |
 | Garder sa place dans un module, le marquer terminé ou le rouvrir | non | le sien | non | non |
+| Ses séances et ses rendez-vous, avec le lien visio à partir de 15 minutes avant | non | le sien | non | non |
+| Lire ses échanges, écrire à sa doula actuelle, corriger un message non lu | non | le sien | non | non |
+| Laisser sa doula actuelle lire les anciens échanges, ou retirer cet accord | non | le sien | non | non |
 | Exporter ou supprimer son compte | non | le sien | non | non |
 | Voir, annuler et noter ses appels | non | non | le sien | non |
 | Proposer une offre après son propre appel, sans fixer de prix | non | non | le sien | non |
 | Régler ses horaires et son lien visio | non | non | le sien | non |
 | Voir ses clientes et ses groupes | non | non | le sien | non |
+| Voir, déplacer, annuler et noter les rendez-vous de ses clientes actuelles | non | non | le sien | non |
+| Déplacer ou annuler une séance de ses groupes | non | non | le sien | non |
+| Lire et écrire à ses clientes actuelles | non | non | le sien | non |
+| Ses réponses types | non | non | le sien | non |
+| Demander de l'aide à l'administrateur, sans rien transmettre | non | non | le sien | non |
 | Voir combien de mères ont commencé ou fini chaque module, par cinq | non | non | non | oui |
 | Accueil et journal de l'administration | non | non | non | oui |
 | Voir l'équipe, inviter une doula, annuler une invitation | non | non | non | oui |
 | Réinitialiser la double authentification d'une doula, arrêter son accès | non | non | non | oui |
 | Voir tous les appels, les confier ou les annuler | non | non | non | oui |
-| Confier une cliente à une autre doula | non | non | non | oui |
+| Confier une cliente et ses rendez-vous à une autre doula | non | non | non | oui |
 | Créer, modifier et effacer les groupes | non | non | non | oui |
 | Voir toutes les ventes, les exporter, renvoyer ou annuler une proposition | non | non | non | oui |
 | Rembourser, régler une vente à traiter | non | non | non | oui |
-| Activer ou arrêter l'effacement des anciens appels | non | non | non | oui |
+| Déplacer ou annuler une séance de groupe | non | non | non | oui |
+| Noter qu'une doula inquiète a été jointe | non | non | non | oui |
+| Annuler les rendez-vous à venir d'un accès suspendu | non | non | non | oui |
+| Activer ou arrêter l'effacement des anciens appels, et des anciens messages | non | non | non | oui |
 | Changer les offres et les réglages | non | non | non | oui |
-| Messages, plans, notes et dates de grossesse | non | le sien, dans son export | non, avant l'étape 8 | non, jamais |
+| Le texte des messages | non | le sien | ceux de ses clientes actuelles ; ceux d'une doula d'avant, seulement si la mère l'accepte | non, jamais ; seulement combien attendent et depuis quand |
+| Plans, notes et dates de grossesse | non | le sien | non, avant l'étape 11 | non, jamais |
 | Ce qu'une mère a regardé, écouté, lu ou terminé | non | le sien | non, jamais | non, seulement des totaux |
 | Se connecter à la place de quelqu'un | non | non | non | non |
 

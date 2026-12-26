@@ -53,11 +53,11 @@ describe('e-mails', () => {
 
   it('chacune lit l\'heure de son fuseau', () => {
     const guest = buildCallMail({ ...base, call, kind: 'BOOKED', party: 'GUEST' })
-    expect(guest.subject).toBe('Ton appel : lundi 15 mars à 10 h')
+    expect(guest.subject).toBe('Ton appel : lundi 15 mars à 10 h')
     expect(guest.text).toContain('Toronto')
     const doula = buildCallMail({ ...base, call, kind: 'BOOKED', party: 'DOULA' })
-    expect(doula.subject).toBe('Nouvel appel : lundi 15 mars à 15 h')
-    expect(doula.text).toContain('Chez elle, ce sera lundi 15 mars à 10 h')
+    expect(doula.subject).toBe('Nouvel appel : lundi 15 mars à 15 h')
+    expect(doula.text).toContain('Chez elle, ce sera lundi 15 mars à 10 h')
     expect(doula.text).not.toMatch(/nina@example.com|jeton/)
   })
 

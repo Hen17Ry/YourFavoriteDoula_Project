@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../../prisma/generated/client'
 import { Redis } from 'ioredis'
+import { sealMessage } from '../../server/utils/message-crypto'
 import { SAMPLE } from '../../prisma/seed-modules'
 import { MODULE_SLUGS } from '../../shared/utils/program'
 import type { ModuleSlug } from '../../shared/utils/program'
@@ -78,6 +79,10 @@ export const createWeeklyMessage = (week: number) =>
     create: { stage: 'POSTPARTUM', week },
   })
 
+/** Un message comme le site l'écrit : chiffré, lié à sa place. */
+export const createMessage = ({ text = 'Test', id = randomUUID(), ...row }: { motherId: string, doulaId: string, senderId: string, text?: string, id?: string, createdAt?: Date, readAt?: Date }) =>
+  db.message.create({ data: { id, ...row, sendId: randomUUID(), ...sealMessage(text, { id, motherId: row.motherId, doulaId: row.doulaId }) } })
+
 /** Une doula à Paris qui reçoit tous les jours de 9 h à 12 h. */
 export async function createCallDoula(settings: { maxPerDay?: number, breakMinutes?: number } = {}) {
   const doula = await createUser('DOULA')
@@ -103,7 +108,7 @@ export async function createOpenCohort({ capacity = 12, doulaId, priceCents = 14
   const id = doulaId ?? (await createCallDoula()).id
   return db.cohort.create({ data: {
     offerId: offer.id, doulaId: id, name: 'Groupe du test', capacity, status: 'OPEN', startsAt: time(0).startsAt, endsAt: time(5).endsAt,
-    sessions: { create: Array.from({ length: 6 }, (_, week) => ({ ...time(week), title: `Séance ${week + 1}`, meetingUrl: 'https://visio.example.com/secret' })) },
+    sessions: { create: Array.from({ length: 6 }, (_, week) => ({ ...time(week), position: week + 1, title: `Séance ${week + 1}`, meetingUrl: 'https://visio.example.com/secret' })) },
   } })
 }
 
@@ -132,7 +137,7 @@ export async function giveProgram(userId: string, { type = 'INDIVIDUAL', firstSe
   const offer = await db.offer.create({ data: { slug: randomUUID(), type, priceCents: 14900, includesProgram, translations: { create: { locale: 'FR', name: 'Programme', description: 'Test' } } } })
   const week = (n: number, hours = 0) => new Date(firstSession.getTime() + n * 7 * 86_400_000 + hours * 3_600_000)
   const cohort = type === 'GROUP'
-    ? await db.cohort.create({ data: { offerId: offer.id, doulaId: id, name: 'Groupe du mardi', capacity: 12, startsAt: week(0), endsAt: week(5, 1), sessions: { create: [0, 1, 2, 3, 4, 5].map(n => ({ title: `Séance ${n + 1}`, startsAt: week(n), endsAt: week(n, 1), meetingUrl: 'https://visio.example.com/secret' })) } } })
+    ? await db.cohort.create({ data: { offerId: offer.id, doulaId: id, name: 'Groupe du mardi', capacity: 12, startsAt: week(0), endsAt: week(5, 1), sessions: { create: [0, 1, 2, 3, 4, 5].map(n => ({ position: n + 1, title: `Séance ${n + 1}`, startsAt: week(n), endsAt: week(n, 1), meetingUrl: 'https://visio.example.com/secret' })) } } })
     : null
   const enrollment = await db.enrollment.create({ data: { userId, offerId: offer.id, doulaId: id, cohortId: cohort?.id, status, startsAt, endsAt } })
   return { enrollment, cohort, offer, doulaId: id }

@@ -27,30 +27,42 @@ export const RIGHTS: Line[] = [
   { what: 'Ses achats, ses reçus et ses échéances', who: MOTHER, routes: ['GET /api/mother/purchases', 'POST /api/mother/purchases/pay'] },
   { what: 'Lire les modules : la mère, ceux que son achat ouvre ; l\'équipe, tous', who: SELF, routes: ['GET /api/program', 'GET /api/program/module', 'GET /api/program/media', 'GET /api/program/sheet', 'GET /api/program/captions', 'GET /api/program/file'] },
   { what: 'Garder sa place dans un module, le marquer terminé ou le rouvrir', who: MOTHER, routes: ['PUT /api/mother/program/progress', 'POST /api/mother/program/done'] },
+  { what: 'Ses séances et ses rendez-vous, avec le lien visio à partir de 15 minutes avant', who: MOTHER, routes: ['GET /api/mother/agenda', 'GET /api/mother/agenda/slots', 'POST /api/mother/agenda/book', 'POST /api/mother/agenda/move', 'POST /api/mother/agenda/cancel'] },
+  { what: 'Lire ses échanges, écrire à sa doula actuelle, corriger un message non lu', who: MOTHER, routes: ['GET /api/mother/messages', 'POST /api/mother/messages', 'PUT /api/mother/messages', 'POST /api/mother/messages/read'] },
+  { what: 'Laisser sa doula actuelle lire les anciens échanges, ou retirer cet accord', who: MOTHER, routes: ['PUT /api/mother/messages/share'] },
   { what: 'Exporter ou supprimer son compte', who: MOTHER, routes: ['POST /api/account/export', 'POST /api/account/delete'] },
   { what: 'Voir, annuler et noter ses appels', who: DOULA, routes: ['GET /api/doula/overview', 'GET /api/doula/calls', 'POST /api/doula/calls/cancel', 'POST /api/doula/calls/mark'] },
   { what: 'Proposer une offre après son propre appel, sans fixer de prix', who: DOULA, routes: ['GET /api/doula/sales/options', 'POST /api/doula/sales/send'] },
   { what: 'Régler ses horaires et son lien visio', who: DOULA, routes: ['POST /api/doula/setup', 'GET /api/doula/calendar', 'PUT /api/doula/calendar/hours', 'PUT /api/doula/calendar/settings', 'POST /api/doula/calendar/exceptions', 'POST /api/doula/calendar/exceptions/remove'] },
   { what: 'Voir ses clientes et ses groupes', who: DOULA, routes: ['GET /api/doula/clients', 'GET /api/doula/clients/detail', 'GET /api/doula/cohorts/detail'] },
+  { what: 'Voir, déplacer, annuler et noter les rendez-vous de ses clientes actuelles', who: DOULA, routes: ['GET /api/doula/agenda', 'GET /api/doula/agenda/slots', 'POST /api/doula/agenda/move', 'POST /api/doula/agenda/cancel', 'POST /api/doula/agenda/mark', 'POST /api/doula/agenda/reopen'] },
+  { what: 'Déplacer ou annuler une séance de ses groupes', who: DOULA, routes: ['POST /api/doula/sessions/move', 'POST /api/doula/sessions/cancel'] },
+  { what: 'Lire et écrire à ses clientes actuelles', who: DOULA, routes: ['GET /api/doula/messages', 'GET /api/doula/messages/thread', 'POST /api/doula/messages', 'POST /api/doula/messages/read', 'POST /api/doula/messages/settle'] },
+  { what: 'Ses réponses types', who: DOULA, routes: ['GET /api/doula/messages/templates', 'POST /api/doula/messages/templates', 'PUT /api/doula/messages/templates', 'POST /api/doula/messages/templates/remove'] },
+  { what: 'Demander de l\'aide à l\'administrateur, sans rien transmettre', who: DOULA, routes: ['POST /api/doula/help'] },
   { what: 'Voir combien de mères ont commencé ou fini chaque module, par cinq', who: ADMIN, routes: ['GET /api/admin/program'] },
   { what: 'Accueil et journal de l\'administration', who: ADMIN, routes: ['GET /api/admin/overview', 'GET /api/admin/journal'] },
   { what: 'Voir l\'équipe, inviter une doula, annuler une invitation', who: ADMIN, routes: ['GET /api/admin/doulas', 'GET /api/admin/doulas/detail', 'POST /api/admin/doulas/invite', 'POST /api/admin/doulas/cancel-invitation'] },
   { what: 'Réinitialiser la double authentification d\'une doula, arrêter son accès', who: ADMIN, routes: ['POST /api/admin/doulas/reset-factor', 'GET /api/admin/doulas/departure', 'POST /api/admin/doulas/disable'] },
   { what: 'Voir tous les appels, les confier ou les annuler', who: ADMIN, routes: ['GET /api/admin/calls', 'GET /api/admin/calls/options', 'POST /api/admin/calls/reassign', 'POST /api/admin/calls/cancel'] },
-  { what: 'Confier une cliente à une autre doula', who: ADMIN, routes: ['POST /api/admin/clients/reassign'] },
+  { what: 'Confier une cliente et ses rendez-vous à une autre doula', who: ADMIN, routes: ['GET /api/admin/clients/appointments', 'POST /api/admin/clients/reassign'] },
   { what: 'Créer, modifier et effacer les groupes', who: ADMIN, routes: ['GET /api/admin/cohorts', 'POST /api/admin/cohorts', 'PUT /api/admin/cohorts', 'POST /api/admin/cohorts/remove'] },
   { what: 'Voir toutes les ventes, les exporter, renvoyer ou annuler une proposition', who: ADMIN, routes: ['GET /api/admin/sales', 'GET /api/admin/sales/detail', 'POST /api/admin/sales/export', 'POST /api/admin/sales/resend', 'POST /api/admin/sales/cancel'] },
   { what: 'Rembourser, régler une vente à traiter', who: ADMIN, routes: ['POST /api/admin/sales/refund', 'POST /api/admin/sales/resolve'] },
-  { what: 'Activer ou arrêter l\'effacement des anciens appels', who: ADMIN, routes: ['POST /api/admin/settings/retention'] },
+  { what: 'Déplacer ou annuler une séance de groupe', who: ADMIN, routes: ['POST /api/admin/sessions/move', 'POST /api/admin/sessions/cancel'] },
+  { what: 'Noter qu\'une doula inquiète a été jointe', who: ADMIN, routes: ['POST /api/admin/help/close'] },
+  { what: 'Annuler les rendez-vous à venir d\'un accès suspendu', who: ADMIN, routes: ['POST /api/admin/sales/appointments'] },
+  { what: 'Activer ou arrêter l\'effacement des anciens appels, et des anciens messages', who: ADMIN, routes: ['POST /api/admin/settings/retention', 'POST /api/admin/settings/message-retention'] },
   { what: 'Changer les offres et les réglages', who: ADMIN, routes: ['GET /api/admin/offers', 'PUT /api/admin/offers', 'GET /api/admin/settings', 'PUT /api/admin/settings'] },
 ]
 
 /** Pendant la connexion seulement : ni avant, ni après. Vérifié à part, dans auth.api.spec.ts. */
 export const LOGIN_STEPS = ['POST /api/mfa/setup', 'POST /api/mfa/activate', 'POST /api/mfa/verify']
 
-/** Ce que personne d'autre ne lit. Aucune route n'existe encore pour ces données, sauf l'export de la mère. */
+/** Ce que personne d'autre ne lit. */
 export const PRIVATE_LINES = [
-  ['Messages, plans, notes et dates de grossesse', 'non', 'le sien, dans son export', 'non, avant l\'étape 8', 'non, jamais'],
+  ['Le texte des messages', 'non', 'le sien', 'ceux de ses clientes actuelles ; ceux d\'une doula d\'avant, seulement si la mère l\'accepte', 'non, jamais ; seulement combien attendent et depuis quand'],
+  ['Plans, notes et dates de grossesse', 'non', 'le sien', 'non, avant l\'étape 11', 'non, jamais'],
   ['Ce qu\'une mère a regardé, écouté, lu ou terminé', 'non', 'le sien', 'non, jamais', 'non, seulement des totaux'],
   ['Se connecter à la place de quelqu\'un', 'non', 'non', 'non', 'non'],
 ]

@@ -299,7 +299,7 @@ describe('attribution', () => {
 
   it('l\'administrateur change la doula d\'une mère : elle et les deux doulas sont prévenues', async () => {
     const { order, userId, doula, id } = await buy(), next = await createCallDoula(), admin = await createUser('ADMIN')
-    await reassignClient(db, admin.id, order.enrollment!.id, next.id)
+    expect(await reassignClient(db, redis, admin.id, order.enrollment!.id, next.id, [])).toBe('done')
     expect(await db.enrollment.findUniqueOrThrow({ where: { orderId: order.id } })).toMatchObject({ doulaId: next.id })
     for (const [who, kind] of [[userId, 'DOULA_CHANGED'], [doula.id, 'WORK_TAKEN'], [next.id, 'WORK_GIVEN']] as const) expect(await db.accountNotice.count({ where: { userId: who, kind } }), kind).toBeGreaterThan(0)
     const sale = (await readSale(db, id))!
@@ -408,13 +408,15 @@ describe('trois échéances', () => {
 
 describe('remboursement', () => {
   it('partiel, total, double et trop grand : jamais plus que le montant payé', async () => {
-    const admin = await createUser('ADMIN'), { order, id } = await buy()
+    const admin = await createUser('ADMIN'), { order, id } = await buy(), { id: enrollmentId, doulaId } = order.enrollment!
+    const visit = await db.appointment.create({ data: { enrollmentId, doulaId, startsAt: later(5 * DAY), endsAt: later(5 * DAY + 90 * MINUTE) } })
     const ask = (amountCents: number, expected: number) => requestRefund(db, admin.id, order.id, { amountCents, expected, reason: 'REQUESTED' })
     expect((await ask(49001, 49000)).status).toBe('too-high')
     expect((await ask(-1, 49000)).status).toBe('too-high')
     const both = await Promise.all([ask(30000, 49000), ask(30000, 49000)])
     expect(both.map(({ status }) => status).sort()).toEqual(['changed', 'done'])
     expect(await access(order.id), 'un remboursement partiel garde l\'accès').toBe('ACTIVE')
+    expect(await db.appointment.findUnique({ where: { id: visit.id } })).toMatchObject({ status: 'SCHEDULED' })
     const last = await ask(19000, 19000)
     expect(last).toMatchObject({ status: 'done', isFull: true })
     expect(await access(order.id)).toBe('ENDED')
@@ -424,6 +426,9 @@ describe('remboursement', () => {
       for (const refund of result.ids) await Promise.all([sendRefund(db, provider, refund), sendRefund(db, provider, refund)])
     }
     expect(await countNotices(order.id, 'REFUNDED')).toBe(2)
+    // Tout est rendu : son rendez-vous à venir est annulé, elle et sa doula sont prévenues
+    expect(await db.appointment.findUnique({ where: { id: visit.id } })).toMatchObject({ status: 'CANCELLED' })
+    expect(await db.agendaNotice.count({ where: { appointmentId: visit.id, kind: 'CANCELLED', cancelledAt: null } })).toBe(2)
     expect((await listSales(db, { state: 'refunded', page: 0 })).sales.find(sale => sale.id === id)).toMatchObject({ refundedCents: 49000 })
   })
 

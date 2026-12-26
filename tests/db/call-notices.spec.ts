@@ -12,7 +12,7 @@ import type { Mail } from '../../server/utils/mail'
 import { fromLocal } from '../../shared/utils/zones'
 import { startMailer } from '../../worker/mailer'
 import { getTestRedisUrl } from './database'
-import { createCallDoula, createDoneCall, createOrder, createSoloOffer, createUser, db, disconnect, redis } from './factories'
+import { createCallDoula, createDoneCall, createOffer, createOrder, createSoloOffer, createUser, db, disconnect, redis } from './factories'
 
 afterAll(disconnect)
 
@@ -114,7 +114,7 @@ describe('messages', () => {
 
   it('processus arrêté : un rappel en retard part encore avant l\'appel, jamais après', async () => {
     const { id, call } = await booked()
-    expect(subjects(await runAt(id, before(call, 30 * MINUTE)))).toEqual(['Rappel, appel à 9 h', expect.stringMatching(/^Rappel, ton appel est à/)])
+    expect(subjects(await runAt(id, before(call, 30 * MINUTE)))).toEqual(['Rappel, appel à 9 h', expect.stringMatching(/^Rappel, ton appel est à/)])
     const other = await booked()
     expect(await runAt(other.id, other.call.startsAt)).toEqual([])
     expect(await runAt(other.id, new Date(other.call.startsAt.getTime() + HOUR))).toEqual([])
@@ -259,6 +259,26 @@ describe('processus d\'envoi', () => {
   const until = async (check: () => boolean) => {
     for (let i = 0; i < 80 && !check(); i++) await sleep(100)
   }
+
+  it('un rendez-vous : un seul e-mail, et Redis ne contient qu\'un numéro, ni nom, ni adresse, ni heure', async () => {
+    const mother = await createUser(), doula = await createCallDoula(), offer = await createOffer(), from = (ms: number) => new Date(Date.now() + ms)
+    const access = await db.enrollment.create({ data: { userId: mother.id, offerId: offer.id, doulaId: doula.id, includedAppointments: 5, startsAt: from(-DAY), endsAt: from(100 * DAY) } })
+    const startsAt = from(3 * DAY)
+    const { id } = await db.appointment.create({ data: { enrollmentId: access.id, doulaId: doula.id, startsAt, endsAt: new Date(startsAt.getTime() + 90 * MINUTE) } })
+    await db.agendaNotice.create({ data: { userId: mother.id, appointmentId: id, kind: 'BOOKED', forStart: startsAt, expiresAt: startsAt } })
+    const seen: string[] = [], sent: string[] = []
+    const mailer = await startMailer({ db, redisUrl: url.href, siteUrl: SITE, everyMs: 300, send: async ({ to }) => {
+      sent.push(to)
+      for (const key of await queueRedis.keys('bull:*')) if (await queueRedis.type(key) === 'hash') seen.push(JSON.stringify(await queueRedis.hgetall(key)))
+    } })
+    await until(() => sent.includes(mother.email))
+    // Deux relectures de plus : rien ne repart
+    await sleep(700)
+    await mailer.close()
+    expect(sent.filter(to => to === mother.email)).toHaveLength(1)
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.join()).not.toMatch(/@|example|Test|visio|sealed/)
+  })
 
   /** Un appel dans une heure et quelques secondes : son rappel doit partir dans `delay` ms. */
   async function callSoon(delay: number) {

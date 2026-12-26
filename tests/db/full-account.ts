@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { at, createCohort, createEnrollment, createOrder, createWeeklyMessage, db } from './factories'
+import { at, createCohort, createEnrollment, createMessage, createOrder, createWeeklyMessage, db } from './factories'
 
 /** Une mère avec au moins une ligne dans chaque table qui la concerne. */
 export async function createFullAccount() {
@@ -12,9 +12,10 @@ export async function createFullAccount() {
   })
   await db.refund.create({ data: { paymentId: payment.id, amountCents: 1000, currency: 'EUR', requestId: randomUUID(), reason: 'GOODWILL' } })
   await db.enrollment.update({ where: { id: enrollment.id }, data: { orderId: order.id } })
-  await db.appointment.create({
+  const appointment = await db.appointment.create({
     data: { enrollmentId: enrollment.id, doulaId: doula.id, startsAt: at(0), endsAt: at(1) },
   })
+  await db.agendaNotice.create({ data: { userId, appointmentId: appointment.id, kind: 'BOOKED', forStart: at(0), expiresAt: at(1) } })
 
   const courseModule = await db.module.create({
     data: { slug: randomUUID(), position: Math.floor(Math.random() * 1_000_000_000) + 100 },
@@ -26,8 +27,10 @@ export async function createFullAccount() {
   await db.weeklyMessageDelivery.create({ data: { userId, weeklyMessageId: weeklyMessage.id, channel: 'EMAIL' } })
   await db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })
   await db.medicalNote.create({ data: { userId, kind: 'NOTE', body: 'Test' } })
-  await db.message.create({ data: { motherId: userId, doulaId: doula.id, senderId: userId, body: 'Question' } })
-  await db.message.create({ data: { motherId: userId, doulaId: doula.id, senderId: doula.id, body: 'Réponse' } })
+  await createMessage({ motherId: userId, doulaId: doula.id, senderId: userId, text: 'Question' })
+  await createMessage({ motherId: userId, doulaId: doula.id, senderId: doula.id, text: 'Réponse' })
+  await db.conversation.create({ data: { motherId: userId, doulaId: doula.id, settledAt: at(0) } })
+  await db.messageShare.create({ data: { motherId: userId, doulaId: doula.id, grantedAt: at(0) } })
 
   await db.accountNotice.create({ data: { userId, kind: 'DOULA_CHANGED', doulaId: doula.id, expiresAt: at(1) } })
 

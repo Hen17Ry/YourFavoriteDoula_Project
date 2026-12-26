@@ -198,7 +198,8 @@ test('doulas : inviter, réinitialiser un téléphone perdu, arrêter un accès 
   expect(await db.discoveryCall.findUnique({ where: { id: kept.id } })).toMatchObject({ doulaId: other.id, status: 'BOOKED' })
   expect(await db.discoveryCall.findUnique({ where: { id: dropped.id } })).toMatchObject({ status: 'CANCELLED' })
   expect(await db.enrollment.findUnique({ where: { id: enrollment.id } })).toMatchObject({ doulaId: other.id })
-  expect((await waitMail(mother.email, fr.mail.doulaChanged.subject)).text).toContain(noor)
+  // Aucun prénom de doula dans un e-mail
+  expect((await waitMail(mother.email, fr.mail.doulaChanged.subject)).text).not.toMatch(new RegExp(`${noor}|${awa}`))
   await waitMail(dropped.email, 'Appel annulé')
   expect(ofPage(errors)).toEqual([])
   expect(client.session).toBeTruthy()
@@ -236,7 +237,7 @@ test('offres, réglages, journal et compte', async ({ page, doula }) => {
   await page.getByLabel(t.settings.retentionDays).fill('3000')
   await button(page, fr.account.save).click()
   await saved(page, fr.account.saved)
-  await expect(page.getByText(t.settings.purgeOff, { exact: true })).toBeVisible()
+  await expect(page.getByText(t.settings.purgeOff, { exact: true }).first()).toBeVisible()
   await button(page, `${t.settings.purgeStart} : ${t.settings.purge}`).click()
   await expect(page.locator('.count')).toHaveText(t.settings.purgeCount.split(' | ')[0]!)
   await check(page, '12-effacement')

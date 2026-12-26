@@ -124,9 +124,10 @@ export async function loginMother(client = new Client()) {
 export const finishSetup = (doulaId: string) => db.doulaCalendar.create({ data: { doulaId, readyAt: new Date() } })
 
 /** Doula ou administrateur connecté, double authentification active. */
-export async function loginDoula(role: 'DOULA' | 'ADMIN' = 'DOULA', client = new Client()) {
-  const user = await createUser(role)
-  if (role === 'DOULA') await finishSetup(user.id)
+/** `known` : une doula déjà créée, avec ses horaires. */
+export async function loginDoula(role: 'DOULA' | 'ADMIN' = 'DOULA', client = new Client(), known?: Awaited<ReturnType<typeof createUser>>) {
+  const user = known ?? await createUser(role)
+  if (role === 'DOULA' && !known) await finishSetup(user.id)
   await client.login(user.email)
   const { secret } = (await client.send('POST', '/api/mfa/setup', {})).data as { secret: string }
   const activationCode = totpNow(secret)
