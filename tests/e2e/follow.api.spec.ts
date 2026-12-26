@@ -3,6 +3,7 @@ import { MESSAGE_MAX } from '../../shared/utils/messages'
 import { createCallDoula, createMessage, createOffer, createUser, db, giveProgram, redis } from '../db/factories'
 import { Client, dropMails, loginDoula, loginMother, readMail } from './client'
 import { startServer } from './server'
+import { test as shared } from './agenda'
 import { expect, test as plain } from './test'
 
 const MINUTE = 60_000, DAY = 86_400_000
@@ -44,7 +45,7 @@ plain('doula A devant les messages, les rendez-vous et les séances de la doula 
   expect((await db.cohortSession.findUniqueOrThrow({ where: { id: session.id } })).status).toBe('SCHEDULED')
 })
 
-plain('changement de doula : l\'ancienne ne voit plus rien, la nouvelle seulement avec un accord, retiré aussitôt', async () => {
+shared('changement de doula : l\'ancienne ne voit plus rien, la nouvelle seulement avec un accord, retiré aussitôt', async ({ agenda: _ }) => {
   const { client, user } = await loginMother(), [before, next, admin] = [await loginDoula(), await loginDoula(), await loginDoula('ADMIN')]
   const access = await follow(user.id, before.user.id), thread = `/api/doula/messages/thread?id=${access.id}`
   await client.send('POST', '/api/mother/messages', { doulaId: before.user.id, sendId: randomUUID(), text: 'ANCIEN-ECHANGE' })

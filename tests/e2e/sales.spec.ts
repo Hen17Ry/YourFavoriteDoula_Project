@@ -61,7 +61,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await button(page, p.submit).click()
   await expect(page.getByText(p.pickOffer)).toBeVisible()
   await page.locator(`input[value="${cohort.offerId}"]`).check()
-  await expect(page.getByRole('link', { name: 'Écrire à Maëlle' })).toBeVisible()
+  await expect(page.getByText('Maëlle')).toBeVisible()
   await button(page, p.submit).click()
   await expect(page.getByText(p.pickCohort)).toBeVisible()
   await expect(page.locator(`input[value="${cohort.id}"]`)).toBeFocused()

@@ -133,7 +133,7 @@ plain('doula A devant l\'appel, le groupe et la cliente de la doula B', async ()
   expect(await db.enrollment.findUnique({ where: { id: enrollment.id } })).toMatchObject({ doulaId: b.user.id })
 })
 
-plain('session de doula volée : rien ne part chez une mère avec une adresse piégée', async () => {
+test('session de doula volée : rien ne part chez une mère avec une adresse piégée', async ({ agenda: _ }) => {
   const { client, user } = await loginDoula()
   const link = 'https://visio.example.com/vraie'
   await db.doulaCalendar.update({ where: { doulaId: user.id }, data: { meetingUrl: link } })

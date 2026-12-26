@@ -33,8 +33,9 @@ async function cancel() {
     @done="emit('done', t('admin.calls.reassigned'))"
     @stale="refresh()"
   />
+  <!-- Jamais pendant le chargement : la liste, en arrivant, le déplacerait sous le doigt -->
   <button
-    v-if="!cancelling"
+    v-if="!cancelling && (data || status === 'error')"
     class="lien"
     type="button"
     @click="cancelling = true"
@@ -42,7 +43,7 @@ async function cancel() {
     {{ t('doula.calls.cancel') }}
   </button>
   <form
-    v-else
+    v-else-if="cancelling"
     @submit.prevent="cancel"
   >
     <p>{{ t('admin.calls.cancelText') }}</p>

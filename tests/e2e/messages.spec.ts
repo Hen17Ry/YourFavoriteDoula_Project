@@ -6,6 +6,7 @@ import { createMessage, createOffer, createUser, db, redis } from '../db/factori
 import type { Client } from './client'
 import { BASE, dropMails, loginDoula, loginMother } from './client'
 import { checkScreen } from './screen'
+import { test as shared } from './agenda'
 import { expect, test } from './test'
 
 const captures = 'design/captures/etape8'
@@ -220,7 +221,7 @@ test('une réponse arrive pendant que la page est ouverte ; la doula absente dit
   await expect.poll(async () => (await db.message.findFirst({ where: { senderId: doula.id } }))?.readAt).not.toBeNull()
 })
 
-test('changement de doula : une page neuve, puis la mère choisit qui lit les anciens échanges', async ({ page }) => {
+shared('changement de doula : une page neuve, puis la mère choisit qui lit les anciens échanges', async ({ page, agenda: _ }) => {
   const { client, user, thread, doula, access } = await pair(), next = await loginDoula(), admin = await createUser('ADMIN')
   await rename(next.user.id, 'Maëlle')
   await say(thread, user.id, 'Confié à Awa seulement', 2 * DAY)
