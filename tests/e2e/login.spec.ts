@@ -202,6 +202,8 @@ test('une doula revient avec un code de secours, puis avec son application', asy
   await button(page, t.verify.submit).click()
   await expect(page).toHaveURL('/doula')
 
+  // La page finit de charger avec sa session : sinon elle renvoie elle-même à la connexion, pendant que le test y va aussi
+  await page.waitForLoadState('networkidle')
   await context.clearCookies()
   await forgetLastTotp(user.id)
   await forgetPace(user.email)
