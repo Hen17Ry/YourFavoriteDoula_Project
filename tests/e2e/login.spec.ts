@@ -72,7 +72,8 @@ test('une mère se connecte avec le code, au clavier, puis se déconnecte', asyn
   // Rien de personnel lisible par un script. Nuxt y garde seulement les positions de défilement.
   const readable = await page.evaluate(() => JSON.stringify([document.cookie, { ...localStorage }, { ...sessionStorage }]))
   for (const value of [user.email, mail.code, mail.token, session.value]) expect(readable.toLowerCase()).not.toContain(value.toLowerCase())
-  expect(readable).toMatch(/^\["",\{\}/)
+  // Sur iPhone, l'aide à l'installation retient seulement qu'elle a été montrée
+  expect(readable).toMatch(/^\["",\{("accueil-explique":"1")?\}/)
   await page.goto('/connexion')
   await expect(page).toHaveURL('/espace')
   await page.waitForLoadState('networkidle')

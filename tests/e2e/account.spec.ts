@@ -33,10 +33,10 @@ test('une mère règle ses informations', async ({ page }) => {
   await open(page, client, '/espace')
   await page.getByRole('link', { name: fr.space.short }).click()
   await expect(page.getByRole('heading', { level: 1, name: t.title })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.journey.title, t.security.title, t.data.title])
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.journey.title, fr.mother.weekly.title, t.security.title, t.data.title])
   await page.waitForLoadState('networkidle')
   await check(page, '01-compte')
-  for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/programme', '/espace/rendez-vous', '/espace/messages', '/espace/achats', '/espace/compte', '/signes-alerte']).toContain(await link.getAttribute('href'))
+  for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/programme', '/espace/rendez-vous', '/espace/messages', '/espace/achats', '/espace/compte', '/espace/pause', '/signes-alerte']).toContain(await link.getAttribute('href'))
 
   await page.getByRole('button', { name: t.edit }).first().click()
   await page.getByLabel(t.profile.firstName).fill('')

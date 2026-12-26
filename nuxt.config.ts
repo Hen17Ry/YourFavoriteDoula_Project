@@ -50,6 +50,8 @@ export default defineNuxtConfig({
       // que si l'appareil l'affiche : voir useRecit3D.ts.
       for (const file of Object.values(manifest)) {
         file.dynamicImports = file.dynamicImports?.filter(name => !name.includes('facade3d'))
+        // Même raison pour un composant « Lazy » : le navigateur le demande quand la page l'affiche.
+        file.dynamicImports = file.dynamicImports?.filter(name => !name.includes('components/'))
         // Les textes sont toujours nécessaires : annoncés avec les scripts de la page, au lieu d'un « prefetch »,
         // que la CSP refuse dans Firefox.
         const textes = file.dynamicImports?.filter(name => name.includes('i18n.config')) ?? []
