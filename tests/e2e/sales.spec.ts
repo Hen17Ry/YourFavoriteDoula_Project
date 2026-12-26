@@ -128,7 +128,9 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await enter(page, { client: mother }, '/espace')
   await expect(page.getByRole('link', { name: 'Écrire à Maëlle' })).toBeVisible()
   await check(page, '09-espace')
-  await page.getByRole('navigation').getByRole('link', { name: fr.space.purchases, exact: true }).click()
+  // Les achats se rejoignent depuis « Compte » : la navigation garde cinq liens
+  await page.getByRole('navigation').getByRole('link', { name: fr.space.short, exact: true }).click()
+  await page.getByRole('main').locator('a[href="/espace/achats"]').click()
   await title(page, fr.purchases.title)
   await expect(page.locator('.payment')).toHaveText([/49,67.*Payé.*reçu YFD/, /49,67.*Prévu/, /49,66.*Prévu/])
   await check(page, '10-achats')
