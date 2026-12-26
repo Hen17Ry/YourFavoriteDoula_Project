@@ -1,5 +1,7 @@
 # Bunny Stream ou Mux
 
+**Décision du 26 décembre 2026 : Bunny Stream est retenu.** Aucun compte n'est créé avant l'étape 13. Les vérifications en bas de page restent à faire avant l'abonnement.
+
 Comparaison faite le 26 décembre 2026 dans la documentation officielle des deux services. Aucun compte n'a été créé, rien n'a été essayé.
 Le vrai service s'ajoute à l'étape 13, dans `server/utils/media/`.
 
@@ -34,7 +36,7 @@ Pour notre taille (six vidéos courtes), les deux coûtent presque rien. Le prix
   le Wi-Fi et la 4G : la lecture couperait. À décider à l'étape 13.
 - Aucun service, DRM compris, n'empêche de filmer un écran.
 
-## À vérifier à l'étape 13, avant de choisir pour de bon
+## À vérifier à l'étape 13, avant de s'abonner
 
 1. Le format des sous-titres accepté par Bunny (WebVTT n'est pas confirmé par écrit). Sans effet si les nôtres restent sur le site.
 2. La hauteur maximale des MP4 : 720p ou 1080p selon les pages.

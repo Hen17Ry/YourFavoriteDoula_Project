@@ -203,7 +203,7 @@ Fiches : Cryptographic Storage, Transport Layer Security, Key Management.
 - TLS 1.2 au minimum, 1.3 de préférence, géré par Caddy. HTTP redirigé vers HTTPS.
 - `node:crypto` seulement. Jamais d'algorithme écrit à la main, ni MD5, ni SHA-1.
 - Sauvegardes chiffrées avant de quitter le serveur. La clé n'est pas gardée au même endroit.
-- **À VALIDER** : chiffrer en plus les messages et les notes dans la base, selon l'avis du juriste.
+- Messages chiffrés dans la base depuis l'étape 8, voir « Messages ». **À VALIDER** : faire de même pour les plans et les notes (étape 11).
 
 ### Injections et XSS
 Fiches : Injection Prevention, Input Validation, Cross Site Scripting Prevention.
@@ -350,6 +350,42 @@ Fiches : Authorization, File Upload, Cross Site Scripting Prevention. Code : `se
 - Progression : lue et écrite seulement avec l'identifiant de la session. Administrateur : des totaux arrondis par cinq, rien sous cinq mères.
 - Écran verrouillé : « Écoute 1 » ou « Vidéo 1 », jamais le titre du module.
 
+### Séances et rendez-vous
+Fiches : Authorization, Transaction Authorization. Code : `server/utils/agenda.ts`, `appointments.ts`, `cohort-sessions.ts`, `agenda-notices.ts`.
+
+- **Lien visio :** il n'est dans aucune réponse avant les 15 minutes qui précèdent, ni après la fin, ni pour une cliente suspendue, ni pour un autre groupe. Le bouton
+  n'est pas seulement caché : le serveur n'envoie rien.
+- Une mère ne reçoit ni le nom, ni le nombre des autres participantes.
+- `bookAppointment()` verrouille l'agenda et l'accès : solde, fin d'accès, suspension, absences et conflits sont relus sous ce verrou. Remettre un rendez-vous en « prévu » passe par les mêmes contrôles.
+- La base refuse deux événements de la même doula au même moment, quelle que soit la table.
+- Rappels : un par personne et par heure de rendez-vous, garanti par un index unique. Relus au moment d'envoyer : déplacé ou annulé, l'ancien ne part pas.
+- E-mails et fichier calendrier : ni lien visio, ni prénom, ni thème, ni « doula », « grossesse » ou « bébé ».
+
+### Messages
+Fiches : Cryptographic Storage, Key Management, Logging, Cross Site Scripting Prevention. Code : `server/utils/message-crypto.ts`, `messages.ts`, `care.ts`.
+
+- **Chiffrement :** AES-256-GCM avec `MESSAGE_KEY`, différente d'`AUTH_KEY` et de `TOTP_KEY` (le site refuse de démarrer sinon). Chaque texte est lié à son numéro, à sa mère et à sa doula :
+  recopié ailleurs, il ne s'ouvre plus. La base refuse un texte en clair.
+- **Ce que cela protège :** une sauvegarde volée, un disque perdu, un accès en lecture à la base. Sans la clé, aucun texte ne se lit.
+- **Ce que cela ne protège pas :**
+  - Qui a la base **et** `.env`, ou contrôle le serveur, lit tout. Garder la clé ailleurs que les sauvegardes. Ce n'est pas un chiffrement de bout en bout.
+  - **Dans une sauvegarde volée, le reste est en clair :** qui écrit à quelle doula, quand, combien de fois, si c'est lu, la longueur approchée de chaque texte ; prénoms, e-mails, dates des
+    rendez-vous, absences, réponses types et **liens visio**. Le seul fait d'être cliente peut révéler une grossesse. Les sauvegardes doivent donc être chiffrées aussi.
+  - Un appareil déverrouillé, un compte volé, une capture d'écran.
+- **Clé absente :** le site ne démarre pas. **Clé fausse :** le site marche, les messages répondent « indisponible » et rien ne s'écrit. Remettre la bonne clé suffit.
+- **Clé perdue :** les messages sont perdus. Il n'existe aucun autre moyen de les lire.
+- **Changer la clé :** sauvegarder la base ; mettre l'ancienne valeur dans `MESSAGE_KEY_OLD` et la nouvelle dans `MESSAGE_KEY` ; relancer le site et le worker ; `pnpm messages:rekey` ; quand il annonce
+  que tout est fait, vider `MESSAGE_KEY_OLD` et relancer. Interrompu, il reprend où il en était. Une ancienne sauvegarde demande toujours l'ancienne clé.
+- **Qui lit :** la mère, et sa doula actuelle pour leur propre conversation. `findCare()` relit la doula actuelle à chaque requête : l'ancienne reçoit la même réponse que pour une inconnue.
+- **Anciens échanges :** fermés pour la nouvelle doula. Seule la mère les ouvre, et les referme quand elle veut. Un nouveau changement de doula retire l'accord,
+  et il ne vaut jamais pour un message écrit après lui à une autre doula.
+- **Administrateur :** un nombre et une durée. Aucune de ses routes ne nomme le contenu ; un test lit le code pour le vérifier.
+- **« Demander de l'aide » :** l'administrateur reçoit le prénom de la doula, jamais la cliente ni le message.
+- **Notifications :** « Un message t'attend », une par heure au plus. Redis ne reçoit qu'un numéro.
+- **Affichage :** toujours du texte. Un lien écrit par la doula s'affiche en entier, s'ouvre au clic seulement, sans dire d'où l'on vient. Un lien écrit par une mère n'est pas cliquable.
+- **Brouillon :** en clair sur l'appareil, 7 jours au plus, rangé par compte, effacé à l'envoi et à la déconnexion.
+- **Conservation :** même double accord que pour les appels (durée relue, puis activation séparée). Jamais pendant un accompagnement en cours.
+
 ### Limites de requêtes
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
 
@@ -358,6 +394,7 @@ Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuff
 - Appels : voir le tableau de la partie « Appel découverte ».
 - Vente : 240 ouvertures de lien par heure et par IP ; 20 paiements ou nouveaux liens par heure pour une même vente ; 20 notifications fausses par heure et par IP.
 - Programme : 1 200 enregistrements de position et 300 demandes d'adresse de média par heure et par personne.
+- Messages : 40 par heure et par personne, 4 000 signes au plus. Rendez-vous : 20 changements par heure. « Demander de l'aide » : 5 par heure.
 - L'adresse IP vient de Caddy. Ne jamais croire un `X-Forwarded-For` envoyé par le navigateur.
 - Si Redis est en panne, la connexion est refusée. Les pages publiques restent ouvertes, mais les heures
   libres et la réservation répondent 503.
@@ -483,11 +520,11 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V14.2.1, V14.3.1 à V14.3.3 | Rien de sensible dans l'adresse, le cache ou le navigateur | Testé dans Chromium |
 | V16.3.1 à V16.3.3 | Journal des connexions et des refus | Testé |
 
-### Programme, plans, notes et messages
+### Plans et notes (11)
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
-| V8.1.1, V8.1.2, V8.2.1 à V8.2.3, V8.3.1 | Droits par rôle, par donnée et par champ | À faire |
+| V8.1.1, V8.1.2, V8.2.1 à V8.2.3, V8.3.1 | Droits par rôle, par donnée et par champ | À faire pour les plans et les notes |
 | V14.1.1, V14.1.2 | Classement des données sensibles | Commencé dans `points-juridiques.md` |
 | V15.3.1, V15.3.3 | Champs renvoyés et acceptés | À faire |
 | V5.4.2 | Nom des fichiers PDF exportés | À faire |
@@ -541,8 +578,20 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
-| V2.2.3 | Cohérence des dates et du fuseau horaire | À faire |
-| V2.3.2, V2.3.4 | Solde respecté, créneau pris une seule fois | Testé en base ; route à faire |
+| V2.2.3 | Cohérence des dates et du fuseau horaire | Testé : changements d'heure de 2027 à Paris, Toronto et Zurich, `tests/db/appointments.spec.ts` |
+| V2.3.2, V2.3.4 | Solde respecté, créneau pris une seule fois | Testé : deux demandes en même temps pour le dernier rendez-vous |
+| V8.2.1, V8.2.2 | Seules la mère et sa doula actuelle voient et changent | Testé : `tests/e2e/follow.api.spec.ts` |
+
+### Messages (8)
+
+| Exigences | Sujet | État |
+| --- | --- | --- |
+| V8.2.2, V8.3.2 | Conversation privée ; un droit retiré l'est tout de suite | Testé : autre doula, ancienne doula, accord donné puis retiré |
+| V11.3.2, V11.3.3 | Chiffrement authentifié | Testé : texte modifié, déplacé, clé fausse (`tests/db/message-key.spec.ts`) |
+| V11.2.2, V13.3.4 | Changer de clé | Testé, interruption comprise. Aucune date de changement automatique |
+| V1.2.1 | Texte affiché sans être exécuté | Testé dans trois navigateurs |
+| V14.2.4 | Durée de conservation | Testé, mais désactivé tant que la durée n'est pas relue par un juriste |
+| V14.3.3 | Pas de donnée sensible dans le navigateur | **Écart :** le brouillon, gardé 7 jours pour ne jamais perdre un texte |
 
 ### Mise en ligne
 
@@ -614,7 +663,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
   et change son lien visio. Le journal montre le changement de lien. Réponse : arrêter l'accès, pas seulement réinitialiser les codes. Avec la boîte
   e-mail de la doula, il pourrait activer une nouvelle application après une réinitialisation.
 - Un administrateur malhonnête ne lit rien d'intime dans l'application. Mais il peut inviter une complice et lui confier des clientes : le journal le
-  montre, rien ne l'empêche. À partir de l'étape 8, les anciens messages resteront fermés sans l'accord de la mère.
+  montre, rien ne l'empêche. Les anciens messages restent fermés sans l'accord de la mère.
 - L'administrateur voit qu'une adresse a déjà un compte quand il l'invite.
 - Le journal n'est pas une preuve face à quelqu'un qui contrôle le serveur.
 - Les prénoms des doulas réservables sont publics, et on peut déduire leurs heures occupées des heures manquantes.
@@ -639,6 +688,13 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Le module en cours de lecture reste affiché dans la page déjà ouverte après une suspension, jusqu'au prochain chargement.
 - La lecture écran verrouillé n'a pas été essayée sur un vrai téléphone. Le titre neutre et les commandes, oui, dans les navigateurs de test.
 - `check:publication` vérifie qu'un relecteur et une date existent pour chaque module, pas que la relecture a eu lieu.
+
+- **Une ancienne doula** garde ce qu'elle a lu, copié ou photographié. Son brouillon reste sur son appareil 7 jours, ou jusqu'à sa déconnexion. Une page déjà ouverte se ferme au plus tard
+  20 secondes après.
+- **Le lien visio est le même à chaque rendez-vous.** Une mère qui le note peut revenir plus tard. Activer la salle d'attente du service visio, et changer de lien après un départ.
+- Le bouton « Corriger » disparaît quand la doula a lu : une mère attentive peut le deviner. L'écran ne dit jamais « vu ».
+- « Demander de l'aide » dépend d'un administrateur joignable. Ce n'est pas un service d'urgence, et l'écran le dit à la doula.
+- La doula peut écrire ce qu'elle veut à une mère, y compris un lien dangereux si son compte est volé. Il s'affiche en entier, rien de plus.
 
 ### À réexaminer à l'étape 12
 
@@ -666,7 +722,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 ## 5. Attaques essayées
 
 Les 25 et 26 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
-`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`, `sales.api.spec.ts`) et `pnpm test`
+`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`, `sales.api.spec.ts`, `program.api.spec.ts`, `follow.api.spec.ts`) et `pnpm test`
 (`tests/db/`). C'est la relecture de la personne qui a écrit le code, pas un audit extérieur.
 
 | Attaque | Résultat | Correction |
@@ -773,6 +829,21 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Deviner une mère avec les totaux, un jour après l'autre | Arrondi par cinq, rien sous cinq | Aucune |
 | Lire un module non relu, ou démarrer les médias locaux, sur `https://exemple.fr` | « En préparation » pour tous ; le site refuse de démarrer | Aucune |
 | Enregistrer sa première position depuis deux appareils au même instant | **Trouvé par un test :** erreur pour l'un des deux | Création sans conflit, la position la plus récente reste |
+| **Suivi (8) : une ancienne doula curieuse, une sauvegarde volée** | | |
+| Doula A : lire, écrire, marquer lu, noter, déplacer, annuler ou rouvrir chez la cliente ou le groupe de B | 404, réponse identique à celle d'un numéro inventé | Aucune |
+| Ancienne doula, même session, la seconde d'après | 404 partout, anciens échanges compris | Aucune |
+| Nouvelle doula : ouvrir les anciens échanges sans accord, ou après son retrait | 404 ; l'écran ouvert se vide | Aucune |
+| Accord donné, puis message écrit à une autre doula, puis retour à la première | **Trouvé par la revue automatique :** l'ancien accord couvrait le nouveau message | L'accord ne vaut que pour ce qui existait ce jour-là |
+| Mère : partager avec une doula qui n'est pas la sienne | Refusé | Aucune |
+| Lien visio 16 minutes avant, après la fin, suspendue, ou d'un autre groupe : pages et réponses | Absent partout | Aucune |
+| Réserver hors des heures, après la fin d'accès, suspendue, ou déplacer le rendez-vous d'une autre | Refusé | Aucune |
+| Envoyer trois fois le même message en même temps | Un seul message | Aucune |
+| Balise, script, caractère invisible, texte trop long ou vide | Affiché comme du texte, ou 400 | Aucune |
+| Administrateur : chercher un message dans les tables, Redis, les pages, l'e-mail et la sortie du site | Rien trouvé | Aucune |
+| Lire une sauvegarde sans la clé | Aucun texte de message. Tout le reste est lisible, voir « Messages » | Sauvegardes à chiffrer aussi (étape 13) |
+| Recopier un message chiffré chez une autre mère | Il ne s'ouvre pas | Aucune |
+| Démarrer avec une clé absente, puis fausse | Refus de démarrer ; puis 503 sur les messages seulement, rien d'écrit | Aucune |
+| Corriger un message pendant que la doula lit la page | **Trouvé en relisant :** la correction restait « non lue » pour toujours | La page le marque à nouveau |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

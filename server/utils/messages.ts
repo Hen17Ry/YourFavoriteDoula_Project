@@ -49,6 +49,15 @@ export async function findReturnDay(db: Db, doulaId: string, zone: string, now: 
 
 const readReplyHours = async (db: Db) => (await db.setting.findUnique({ where: { id: 1 }, select: { replyHours: true } }))?.replyHours ?? 24
 
+/**
+ * La mère accepte-t-elle que cette doula lise ses échanges avec les autres ? Son accord vaut pour ce qui existait quand elle l'a
+ * donné : un message écrit depuis à une autre doula le ferme, et la mère choisit à nouveau.
+ */
+async function hasShare(db: Db, { motherId, doulaId }: Thread): Promise<boolean> {
+  const share = await db.messageShare.findFirst({ where: { motherId, doulaId, withdrawnAt: null }, select: { grantedAt: true } })
+  return share !== null && !await db.message.count({ where: { motherId, doulaId: { not: doulaId }, OR: [{ createdAt: { gt: share.grantedAt } }, { editedAt: { gt: share.grantedAt } }] }, take: 1 })
+}
+
 /** La conversation de la mère avec sa doula actuelle, ou un ancien échange (`withDoula`), en lecture seule. */
 export async function readMotherThread(db: PrismaClient, motherId: string, { withDoula, before }: { withDoula?: string, before?: string }, now = new Date()) {
   const { timezone } = await db.user.findUniqueOrThrow({ where: { id: motherId }, select: { timezone: true } })
@@ -67,7 +76,7 @@ export async function readMotherThread(db: PrismaClient, motherId: string, { wit
     writing: !care ? 'ended' as const : !isThere ? 'changing' as const : 'open' as const,
     backOn: care && isThere ? await findReturnDay(db, care.doulaId, care.doula.timezone, now) : null,
     /** Son accord pour que sa doula actuelle lise les anciens échanges. Demandé seulement s'il y en a. */
-    shared: care && past.length ? await db.messageShare.count({ where: { motherId, doulaId: care.doulaId, withdrawnAt: null } }) > 0 : null,
+    shared: care && past.length ? await hasShare(db, { motherId, doulaId: care.doulaId }) : null,
     ...doulaId ? await listMessages(db, { motherId, doulaId }, motherId, before, now) : { messages: [], hasMore: false },
   }
 }
@@ -84,7 +93,7 @@ export async function readDoulaThread(db: PrismaClient, doulaId: string, enrollm
   const client = await findClient(db, doulaId, enrollmentId, now)
   if (!client) return null
   const { motherId, firstName } = client
-  const shared = await db.messageShare.count({ where: { motherId, doulaId, withdrawnAt: null } }) > 0
+  const shared = await hasShare(db, { motherId, doulaId })
   if (old && !shared) return null
   const { timezone } = await db.user.findUniqueOrThrow({ where: { id: doulaId }, select: { timezone: true } })
   const page = await listMessages(db, { motherId, doulaId: old ? { not: doulaId } : doulaId }, doulaId, before, now)
@@ -177,8 +186,10 @@ export async function countUnread(db: Db, motherId: string, now: Date): Promise<
 export function shareOldMessages(db: PrismaClient, motherId: string, doulaId: string, on: boolean, now = new Date()): Promise<boolean> {
   return db.$transaction(async (tx) => {
     if (!await lockCare(tx, doulaId, motherId, now)) return false
+    // Un accord qui couvre déjà tout reste tel quel. Un accord dépassé se ferme, et un nouveau commence
+    if (on && await hasShare(tx, { motherId, doulaId })) return true
+    await tx.messageShare.updateMany({ where: { motherId, doulaId, withdrawnAt: null }, data: { withdrawnAt: now } })
     if (on) await tx.messageShare.createMany({ data: [{ motherId, doulaId, grantedAt: now }], skipDuplicates: true })
-    else await tx.messageShare.updateMany({ where: { motherId, doulaId, withdrawnAt: null }, data: { withdrawnAt: now } })
     return true
   })
 }

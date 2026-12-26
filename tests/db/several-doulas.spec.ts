@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deliverAccountNotice } from '../../server/utils/account-notices'
 import { deliverNotice } from '../../server/utils/call-notices'
 import type { NewCall } from '../../server/utils/calls'
@@ -13,6 +13,8 @@ import { fromLocal } from '../../shared/utils/zones'
 import { at, createCallDoula, createEnrollment, createMessage, createOffer, createUser, db, disconnect, redis } from './factories'
 
 afterAll(disconnect)
+// Ce fichier passe seul : les doulas des autres ne servent plus, et chaque calcul les lirait toutes
+beforeAll(() => db.doulaCalendar.updateMany({ data: { meetingUrl: null } }))
 
 const DAY = 24 * 60 * 60_000
 const now = new Date()

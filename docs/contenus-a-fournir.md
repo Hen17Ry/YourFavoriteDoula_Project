@@ -58,7 +58,8 @@ Le site les lit dans la base, et `pnpm check:publication` aussi. Il faut donc le
 - **Les deux prix :** dans « Offres ». Prévus, À VALIDER : 149 € en groupe et 490 € en individuel. Sans offre active, la page d’accueil n’affiche aucun prix.
 - **L’adresse e-mail de contact :** dans « Réglages ». Une vraie boîte, lue par quelqu’un.
 - **L’ouverture des modules :** dans « Réglages ». 3 jours avant la séance, à confirmer par la doula.
-- **La durée de conservation des appels :** dans « Réglages », puis l’activation séparée de l’effacement.
+- **La durée de conservation des appels et celle des messages :** dans « Réglages », puis l’activation séparée de chaque effacement.
+- **Le délai de réponse aux messages :** dans « Réglages ». 24 heures ouvrées, à confirmer par les doulas.
 
 ## Questions fréquentes
 
@@ -83,6 +84,15 @@ Le site les lit dans la base, et `pnpm check:publication` aussi. Il faut donc le
 | Personne responsable de la publication | `publicationDirector` | À écrire | cliente | "[Prénom Nom]" |
 | Hébergeur : nom, adresse, téléphone | `hosting` | À écrire | cliente | "[Nom], [adresse], [téléphone]", choisi à l’étape 13 |
 | Médiateur de la consommation | `mediator` | À écrire | cliente | "[Nom], [adresse], [site]" |
+
+## Suivi : rendez-vous et messages
+
+| Contenu | Clé | État | Qui relit | Format attendu |
+| --- | --- | --- | --- | --- |
+| Réponses types de la doula, dont celle qui oriente vers les urgences | `replyTemplates` | À relire | soignant et doula | Trois réponses déjà écrites : un titre et un texte. Chaque doula peut ensuite modifier les siennes |
+| Marche à suivre quand une doula est inquiète | `helpProcedure` | À relire | soignant et juriste | Quatre phrases courtes, déjà écrites |
+| Règle des rendez-vous manqués | `absenceRule` | À relire | doula | Une ou deux phrases, montrées à la mère |
+| Durée de conservation des messages | `messageRetentionDays` | À écrire | juriste | Un nombre entier de jours, de 30 à 3650. La durée relue s’écrit dans « Réglages », puis l’effacement s’active à part |
 
 ## Pages à faire relire
 

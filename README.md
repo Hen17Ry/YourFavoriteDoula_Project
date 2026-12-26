@@ -16,7 +16,7 @@ La référence du projet est [docs/cahier-des-charges.md](docs/cahier-des-charge
 ```bash
 cp .env.example .env
 # Dans .env, remplacez « remplacez_moi » aux trois endroits par le même mot de passe,
-# fait de lettres et de chiffres. Pour AUTH_KEY et TOTP_KEY, deux clés différentes :
+# fait de lettres et de chiffres. Pour AUTH_KEY, TOTP_KEY et MESSAGE_KEY, trois clés différentes :
 # openssl rand -base64 32
 pnpm install
 pnpm exec playwright install chromium firefox webkit   # navigateurs utilisés par les tests
@@ -106,6 +106,17 @@ Sur la page « TEST », choisissez aussi un refus, l'accord de la banque, une co
 
 Les textes, la vidéo et le son sont des exemples marqués « À VALIDER ». Ils n'existent que sur cette machine. Pour les refaire : `design/outils/medias-test.sh`.
 
+### Essayer une séance, un rendez-vous et une conversation
+
+`pnpm db:seed`, puis `pnpm local`. Deux navigateurs différents : un pour la mère, un pour la doula. Les adresses sont dans « Se connecter en local ».
+
+1. **Séance.** Mère d'un groupe : **Rendez-vous** montre ses six séances. Doula du groupe : **Plus**, **Clientes**, le groupe, puis **Changer la date**. L'e-mail arrive dans Mailpit et la
+   nouvelle date chez la mère. Pour voir **Rejoindre la visio**, choisissez la date du jour et une heure dans moins de 15 minutes.
+2. **Rendez-vous.** Mère suivie seule : **Rendez-vous**, **Réserver un rendez-vous**, puis **Déplacer** ou **Annuler**. Doula : **Rendez-vous** le montre aussitôt.
+3. **Conversation.** Mère : **Messages**, écrivez, puis **Corriger**. Doula : **Messages**, ouvrez la conversation, répondez. La page de la mère se met à jour en 20 secondes.
+
+Ne changez pas `MESSAGE_KEY` à la main : les messages ne se liraient plus. La marche à suivre est dans [docs/securite.md](docs/securite.md), « Messages ».
+
 ### Activer la double authentification sans téléphone
 
 Une application sur ordinateur convient aussi. Avec KeePassXC :
@@ -129,6 +140,7 @@ pnpm test        # Vitest
 pnpm test:e2e    # Playwright : construit l'application
 pnpm check:publication  # contenus manquants, fictifs ou non relus : échoue tant qu'il en reste
 pnpm audit:deps  # failles connues des dépendances
+pnpm messages:rekey  # après un changement de MESSAGE_KEY : chiffre à nouveau les messages
 pnpm calls:simulate  # combien d'anciens appels seraient effacés ; n'efface rien
 ```
 
@@ -198,6 +210,7 @@ pnpm services:down   # les données sont conservées
 
 ## En cas de problème
 
+- **Les messages répondent « indisponible »** : `MESSAGE_KEY` n'est pas celle qui a chiffré la base. Remettez l'ancienne valeur : rien n'est perdu.
 - **« Configuration incomplète »** : une variable manque dans `.env`. Comparez avec `.env.example`.
 - **Client Prisma introuvable** : lancez `pnpm db:generate`.
 - **Mot de passe PostgreSQL refusé après un changement dans `.env`** : PostgreSQL garde celui de sa

@@ -27,9 +27,11 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - `pnpm admin:create adresse Prénom` / `pnpm admin:disable adresse` : seule façon de créer ou d'arrêter un administrateur
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm worker` : e-mails, rappels, paiements à vérifier et prélèvements, processus séparé du site ; `pnpm local` : site et worker ensemble
+- `pnpm messages:rekey` : après un changement de `MESSAGE_KEY`, chiffre à nouveau les messages (`docs/securite.md`)
+- `pnpm test` : `mailer` et `several-doulas` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
 - `pnpm calls:simulate` : combien d'anciens appels seraient effacés, sans rien effacer
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications. La suite e2e complète, **WebKit compris**, passe à
-  chaque étape
+  chaque étape. Un test marqué `@lourd` passe seul, après les autres : pour un test qui demande tout le processeur, jamais un délai plus long
 - `pnpm check:publication` : contenus manquants, fictifs ou non relus. Obligatoire avant tout déploiement
 - `pnpm audit:deps` : failles connues des dépendances ; `pnpm test:design` : captures et contrôles des
   maquettes, avec `pnpm dev` lancé à côté
@@ -129,7 +131,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 ### Appels et agenda
 
-- `server/utils/slots.ts` est le seul calcul des créneaux libres (appels, rendez-vous, séances de groupe), à reprendre à l'étape 8.
+- `server/utils/slots.ts` est le seul calcul des créneaux libres (appels, rendez-vous, séances de groupe).
 - Appels seulement avec `bookCall()`, `moveCall()`, `cancelCall()` et `markCall()`. Horaires en minutes locales, dans le fuseau de la doula.
 - La base refuse deux événements de la doula au même moment, toutes tables comprises (`refuse_agenda_overlap`).
 - `call_notices` dit quels e-mails partent et quand. Redis ne fait que réveiller le worker : ne rien y stocker qui manquerait s'il est vidé.
@@ -168,6 +170,17 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Jamais de retard, de pourcentage ni de série de jours. Ne jamais promettre que la copie est impossible.
 - `shared/utils/program.ts` arrive dans les pages : pas de Zod.
 
+### Séances, rendez-vous et messages
+
+- Lien visio : seulement par `readMotherAgenda()`, qui ne le donne que de 15 minutes avant jusqu'à la fin. Jamais dans une autre réponse, un e-mail, un fichier calendrier ou un journal.
+- Séance : `moveSession()` et `cancelSession()`. Rendez-vous : `bookAppointment()`, `moveAppointment()`, `cancelAppointment()`, `markAppointment()`.
+- Rappels des séances et rendez-vous : `agenda_notices`, relus au moment d'envoyer. Appels : `call_notices`.
+- Doula actuelle d'une mère : `findCare()`, relu à chaque requête. Messages : seulement `server/utils/messages.ts`.
+- Seul `message-crypto.ts` chiffre et ouvre un message. `openMessage` n'apparaît que dans `messages.ts` et `export.ts`. Jamais de contenu dans une erreur, un journal, un e-mail ou Redis.
+- Ne pas analyser les messages. Ne jamais afficher « vu ». « Ce n'est pas un service d'urgence » reste au-dessus de chaque champ.
+- Administrateur : `message-totals.ts`, un nombre et une durée.
+- `shared/utils/agenda.ts` et `messages.ts` arrivent dans les pages : pas de Zod.
+
 ### Limite connue
 
 - Un seul parcours par mère : une seconde grossesse n'est pas encore gérée.
@@ -175,10 +188,8 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 ### À faire dans les étapes suivantes
 
 - **Étape 6B :** Stripe s'ajoute dans `server/utils/payments/`, nulle part ailleurs. Faire valider la règle de `settlePendingInstallments()`.
-- **Étape 8 :** remettre un rendez-vous annulé en « prévu » doit revérifier les rendez-vous réservables et
-  les conflits d'horaire, comme une nouvelle réservation.
-- **Étape 8 :** une nouvelle doula ne lit jamais les anciens messages sans l'accord de la mère : filtrer sur `messages.doula_id`.
-- **Étape 8 :** les rendez-vous des clientes utilisent `getFreeSlots()` et les mêmes rappels (`call_notices` est lié aux appels : à élargir).
+- **Étape 11 :** plans et notes à chiffrer comme les messages, selon l'avis du juriste. Un partage vise une doula précise et ne suit pas.
+- **Étape 13 :** Bunny Stream est retenu (`docs/comparaison-video.md`). Sauvegardes chiffrées, clé gardée ailleurs.
 
 ## Règles permanentes
 

@@ -196,6 +196,27 @@ describe('changement de doula', () => {
     expect(await readDoulaThread(db, next.id, enrollment.id, { old: true }, now)).toBeNull()
   })
 
+  it('un accord ne couvre pas ce qui est écrit après lui à une autre doula, même sans passer par l\'administrateur', async () => {
+    const { mother, doula: first, enrollment, ask } = await follow(), admin = await createUser('ADMIN'), next = await createCallDoula(), at = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
+    await ask('Partagé')
+    await reassignClient(db, redis, admin.id, enrollment.id, next.id, [], now)
+    await shareOldMessages(db, mother.id, next.id, true, at(1))
+    const old = async (minutes: number) => readDoulaThread(db, next.id, enrollment.id, { old: true }, at(minutes))
+    expect(texts(await old(2))).toEqual(['Partagé'])
+    // Un second accompagnement, plus long, change sa doula actuelle ; puis il s'arrête
+    const third = await createCallDoula(), offer = await createOffer()
+    const other = await db.enrollment.create({ data: { userId: mother.id, offerId: offer.id, doulaId: third.id, startsAt: now, endsAt: new Date(enrollment.endsAt.getTime() + 86_400_000) } })
+    expect(await old(3)).toBeNull()
+    expect((await sendMessage(db, { motherId: mother.id, doulaId: third.id }, mother.id, { sendId: randomUUID(), text: 'Pour elle seule' }, at(4))).status).toBe('done')
+    await db.enrollment.update({ where: { id: other.id }, data: { status: 'ENDED' } })
+    expect(await old(5)).toBeNull()
+    expect(await readMotherThread(db, mother.id, {}, at(5))).toMatchObject({ shared: false })
+    // Un nouveau choix, fait en sachant ce qu'il ouvre
+    await shareOldMessages(db, mother.id, next.id, true, at(6))
+    expect(texts(await old(7))).toEqual(['Partagé', 'Pour elle seule'])
+    expect(first).not.toBe(next.id)
+  })
+
   it('un message envoyé pendant le changement : gardé avant, ou refusé ; jamais chez la mauvaise personne', async () => {
     const admin = await createUser('ADMIN')
     await Promise.all([1, 2, 3, 4].map(async () => {

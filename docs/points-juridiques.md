@@ -90,6 +90,16 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Mode nuit :** un cookie qui ne dit que « jour » ou « nuit ».
 - **Étape 13 :** le service vidéo recevra l'adresse IP de la mère et le nom du fichier.
 
+## Données ajoutées par le suivi (étape 8)
+
+- **Messages :** texte chiffré, date, lu ou non, corrigé ou non. Dans l'export de la mère. Effacés avec son compte, réponses de la doula comprises.
+- **Accord de partage :** quand la mère laisse sa nouvelle doula lire les anciens échanges, et quand elle le retire.
+- **Rendez-vous :** dates, « fait », « absente » ou « annulé », nombre de changements. **Séances :** anciennes dates, sans nom.
+- **Demande d'aide :** quelle doula, quand, et quand l'administrateur a répondu. Ni la cliente, ni la raison.
+- **Réponses types :** écrites par la doula. Elles ne doivent nommer personne.
+- **Brouillon :** sur l'appareil seulement, 7 jours au plus.
+- **Conservation des messages :** aucune suppression automatique tant que la durée n'est pas relue ici, puis activée. Jamais pendant un accompagnement en cours.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
@@ -118,3 +128,8 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 23. La progression dans un module sur le corps ou le moral est-elle une donnée de santé ? Faut-il un accord à part ?
 24. Peut-on afficher une référence de la cliente sur les vidéos, et comment l'en informer ?
 25. Que doit dire le contrat avec le service vidéo ? Voir [comparaison-video.md](comparaison-video.md).
+26. Combien de temps garder les messages après la fin de l'accompagnement ?
+27. La procédure « doula inquiète » (appeler les urgences, puis l'administrateur) convient-elle ? Que doit faire la doula si la mère ne répond plus ? À relire aussi par un soignant.
+28. Fermer la réservation après deux absences, et ne pas décompter une absence : ces règles doivent-elles être dans les conditions de vente ?
+29. Le délai de réponse affiché (24 heures ouvrées) engage-t-il l'entreprise ?
+30. La mère peut-elle refuser une nouvelle doula, et que devient alors son achat ?

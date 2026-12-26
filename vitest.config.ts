@@ -4,6 +4,9 @@ import { defineConfig } from 'vitest/config'
 // Dossier séparé de celui de « pnpm dev ».
 process.env.BUILD_DIR = '.nuxt-test'
 
+// Mesurent une heure précise, ou lisent toutes les doulas de la base : un par un, après les autres, avec le même délai.
+const ALONE = ['tests/db/mailer.spec.ts', 'tests/db/several-doulas.spec.ts']
+
 export default defineConfig({
   test: {
     projects: [
@@ -19,10 +22,21 @@ export default defineConfig({
         test: {
           name: 'db',
           include: ['tests/db/**/*.spec.ts'],
+          exclude: ALONE,
           environment: 'node',
           globalSetup: ['tests/db/global-setup.ts'],
           // Dix fichiers ouvrent la base en même temps : sur une machine occupée, le premier test dépasse 5 secondes.
           testTimeout: 20_000,
+        },
+      },
+      {
+        test: {
+          name: 'db-seul',
+          include: ALONE,
+          environment: 'node',
+          testTimeout: 20_000,
+          maxWorkers: 1,
+          sequence: { groupOrder: 1 },
         },
       },
       await defineVitestProject({

@@ -209,8 +209,8 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 ## Espace connecté
 
-- `SpaceShell.vue` : le cadre commun. Navigation en bas sur téléphone, à gauche sur ordinateur. Sur téléphone, au-delà de
-  quatre liens, les trois premiers et « Plus » ; `Échap` le ferme. Un lien n'y entre que quand sa page existe.
+- `SpaceShell.vue` : le cadre commun. Navigation en bas sur téléphone, à gauche sur ordinateur. Sur téléphone, la mère a cinq liens : Aujourd'hui,
+  Programme, Rendez-vous, Messages, Compte. Ailleurs, au-delà de quatre liens, les trois premiers et « Plus » ; `Échap` le ferme. Un lien n'y entre que quand sa page existe.
 - `components/account/` : « Mon compte » est une façade de quatre fenêtres. Chaque ligne montre ce qui est
   enregistré ; un seul formulaire s'ouvre à la fois.
 - Ce qui est écrit n'est jamais perdu : ni panne, ni session terminée, ni vérification d'identité ne vide un champ.
@@ -234,7 +234,7 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 ## Programme
 
 - **L'accueil de la mère** répond à une seule question : « qu'est-ce que je fais maintenant ? » Une fenêtre éclairée, un titre, une phrase, un bouton. La suite vient dessous : prochaine
-  séance, les six modules, sa doula, les signes d'alerte.
+  rendez-vous, messages, signes d'alerte. Si une séance commence bientôt, elle prend la place du module. L'immeuble des six modules a sa page, « Programme ».
 - Jamais de retard, de pourcentage, de série de jours, ni de « 3 sur 6 ». « Rien à faire aujourd'hui » est un état normal, écrit en grand.
 - **L'immeuble** (`program/Building.vue`) : trois étages de deux pièces, larges et étroites en quinconce. Une pièce ouverte est éclairée ; une pièce fermée a ses volets tirés et une date.
   Les images viennent de `design/blender/`, les volets sont en CSS. Ni 3D, ni GSAP.
@@ -245,3 +245,15 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
   le titre neutre et la CSP. Il est donc testé au clavier et avec axe, à chaque étape. Pas encore avec un vrai lecteur d'écran.
 - **Principes retenus ailleurs, sans rien copier :** une seule entrée « aujourd'hui » et des mots simples ([Headspace](https://developer.apple.com/news/?id=fkfnhq8u)) ; un seul prochain pas, et
   revenir en arrière est toujours permis ([Duolingo](https://blog.duolingo.com/new-duolingo-home-screen-design/)), sans ses séries de jours.
+
+## Rendez-vous et messages
+
+- **Un moment** (`agenda/Moment.vue`) : le jour dans une petite fenêtre, le reste à côté. La fenêtre du prochain est allumée, les autres restent claires.
+- « Rejoindre la visio » n'existe que 15 minutes avant. D'ici là, une phrase le dit : pas de bouton grisé.
+- Un seul formulaire ouvert à la fois, et une seule action principale : pendant un changement, « Réserver » disparaît.
+- Une absence s'écrit « Manqué, pas compté ». Une séance manquée : « ça arrive », et le module reste ouvert.
+- **Conversation :** deux couleurs, un trait à gauche pour la doula, à droite pour soi. Pas de bulles rondes, pas de « vu », pas de « en train d'écrire ».
+- Au-dessus du champ, toujours : « Ce n'est pas un service d'urgence », le lien vers les signes d'alerte, et le délai de réponse. Absente, la doula a une date de retour.
+- La page se relit toutes les 20 secondes, seulement si elle est visible. Le champ n'est jamais vidé ni déplacé par un message qui arrive.
+- **Accueil de la doula :** qui attend une réponse, puis son prochain rendez-vous. Aucun texte de message dans une liste : quelqu'un peut passer derrière l'écran.
+- Une heure ne se coupe jamais en fin de ligne : espaces insécables dans `formatMinute()`.
