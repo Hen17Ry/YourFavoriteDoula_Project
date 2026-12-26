@@ -40,7 +40,7 @@ test.describe('connexion', () => {
     expect(client.session).not.toBe(pending)
     const old = new Client()
     old.cookies.set('__Host-session', pending)
-    expect((await old.send('GET', '/api/session')).data).toEqual({ stage: null, role: null })
+    expect((await old.send('GET', '/api/session')).data).toEqual({ stage: null, role: null, paused: false })
     expect((await old.send('POST', '/api/mfa/setup', {})).status).toBe(401)
   })
 

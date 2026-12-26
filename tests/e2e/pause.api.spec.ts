@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { randomToken, sha256 } from '../../server/utils/crypto'
-import { createUser, db, giveProgram } from '../db/factories'
+import { createSession } from '../../server/utils/sessions'
+import { createUser, db, giveProgram, redis } from '../db/factories'
 import { Client, loginDoula, loginMother, raw } from './client'
 import { BASE } from './server'
 import { expect, test } from './test'
@@ -25,6 +26,10 @@ test('personne d\'autre ne lève la pause ni n\'en trouve la raison', async () =
   expect((await other.client.send('GET', `/api/doula/clients/detail?id=${enrollment.id}`)).status).toBe(404)
   // La session de la mère le dit, celle des autres n'en parle pas
   expect((await client.send('GET', '/api/session')).data).toMatchObject({ paused: true })
+  // Le second code n'est pas encore donné : la session ne dit rien de la pause
+  const half = new Client()
+  half.cookies.set('__Host-session', (await createSession(redis, { userId: user.id, role: 'MOTHER', stage: 'verify' })).token)
+  expect((await half.send('GET', '/api/session')).data).toEqual({ stage: 'verify', role: 'MOTHER', paused: false })
   expect((await client.send('DELETE', '/api/mother/pause', {})).status).toBe(200)
   expect((await client.send('GET', '/api/session')).data).toMatchObject({ paused: false })
 })

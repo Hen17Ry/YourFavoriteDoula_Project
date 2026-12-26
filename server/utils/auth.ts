@@ -24,6 +24,7 @@ export interface Auth {
   expiresAt: number
   hasFactor: boolean
   /** Une mère a mis son parcours en pause : son espace devient très calme. */
+  /** Toujours faux avant la fin de la connexion : une session à moitié ouverte n'apprend rien. */
   isPaused: boolean
   token: string
 }
@@ -80,7 +81,7 @@ async function readAuth(event: H3Event): Promise<Auth | null> {
     await closeSession(useRedis(), token)
     return null
   }
-  return { userId: session.userId, firstName: user.firstName, email: user.email, role: user.role, stage: session.stage, loginAt: session.loginAt, expiresAt: session.expiresAt, hasFactor: Boolean(user.twoFactor), isPaused: Boolean(user.journey?.pausedAt), token }
+  return { userId: session.userId, firstName: user.firstName, email: user.email, role: user.role, stage: session.stage, loginAt: session.loginAt, expiresAt: session.expiresAt, hasFactor: Boolean(user.twoFactor), isPaused: session.stage === 'full' && Boolean(user.journey?.pausedAt), token }
 }
 
 /** Session de la requête, lue une seule fois. */

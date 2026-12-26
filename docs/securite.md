@@ -939,6 +939,7 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | **Pause et message de la semaine (9) : lever la pause, trouver la raison, envoyer quand même** | | |
 | Doula, autre doula, administrateur, autre mère : lire, poser ou lever la pause | 403 ; une autre mère ne touche que la sienne | Aucune |
 | Glisser une raison dans la demande de pause | 400 | Aucune |
+| Lire la pause avec une session qui attend encore son second code | **Trouvé par une relecture :** `/api/session` la donnait | `getAuth()` ne la donne qu'après la connexion complète. Testé |
 | Pause une seconde avant l'envoi, pendant l'envoi, après un arrêt du processus | Rien ne part | Aucune |
 | Pause pendant la préparation d'un prélèvement | Le prestataire n'est pas appelé | Aucune |
 | Demander la pause sur un serveur très chargé | **Trouvé par un test :** une demande a échoué une fois | L'essentiel est écrit seul, en premier, avec plus de patience ; la page réessaie une fois |
