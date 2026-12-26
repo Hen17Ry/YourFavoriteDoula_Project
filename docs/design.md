@@ -230,3 +230,18 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 - Un refus ne parle jamais de faute : « Un paiement n'est pas passé. Ça arrive. » L'action suivante est toujours à côté.
 - Le paiement simulé porte « TEST : aucun argent ne bouge » et n'a aucun champ de carte.
 - Côté doula, un choix se touche sur toute sa case. Côté administrateur, l'état d'une vente est toujours écrit, jamais seulement coloré.
+
+## Programme
+
+- **L'accueil de la mère** répond à une seule question : « qu'est-ce que je fais maintenant ? » Une fenêtre éclairée, un titre, une phrase, un bouton. La suite vient dessous : prochaine
+  séance, les six modules, sa doula, les signes d'alerte.
+- Jamais de retard, de pourcentage, de série de jours, ni de « 3 sur 6 ». « Rien à faire aujourd'hui » est un état normal, écrit en grand.
+- **L'immeuble** (`program/Building.vue`) : trois étages de deux pièces, larges et étroites en quinconce. Une pièce ouverte est éclairée ; une pièce fermée a ses volets tirés et une date.
+  Les images viennent de `design/blender/`, les volets sont en CSS. Ni 3D, ni GSAP.
+- **Un module** : regarder, écouter ou lire, avec la durée de chacun. Le choix est retenu. Le texte intégral est toujours là.
+- Commandes du lecteur sous l'image, à portée du pouce. Elles ne cachent ni les sous-titres, ni la référence, en bas et en haut de l'image.
+- **Mode nuit :** suit le téléphone, ou l'interrupteur. Fond lilas très foncé, images assombries, texte crème. Jamais noir. Le serveur connaît le choix : aucun éclair blanc.
+- Lecteur : l'élément du navigateur, avec nos commandes. Le [W3C conseille](https://www.w3.org/WAI/media/av/player/) un lecteur accessible existant ; nous gardons le nôtre pour la référence de la cliente,
+  le titre neutre et la CSP. Il est donc testé au clavier et avec axe, à chaque étape. Pas encore avec un vrai lecteur d'écran.
+- **Principes retenus ailleurs, sans rien copier :** une seule entrée « aujourd'hui » et des mots simples ([Headspace](https://developer.apple.com/news/?id=fkfnhq8u)) ; un seul prochain pas, et
+  revenir en arrière est toujours permis ([Duolingo](https://blog.duolingo.com/new-duolingo-home-screen-design/)), sans ses séries de jours.

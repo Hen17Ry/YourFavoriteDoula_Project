@@ -14,6 +14,7 @@ Licences vérifiées le 24 décembre 2026.
 | Herringbone Parquet | Jenelle van Heerden et Sergej Majboroda, Poly Haven | [polyhaven.com](https://polyhaven.com/a/herringbone_parquet) | CC0 | Parquet |
 | Rough Linen | colormass et Rico Cilliers, Poly Haven | [polyhaven.com](https://polyhaven.com/a/rough_linen) | CC0 | Draps, tapis, linge, fauteuils |
 | Façades, rue, boulangerie, vélo, chat, plantes, chambre, six pièces du programme, cour, escalier, bureau, boîtes aux lettres, tissus, bébé emmailloté, cheveux, vêtements | Créés pour ce projet | `design/blender/` | Au projet | Tout le reste |
+| Vidéo, audio, sous-titres et fiche de test (`media-local/`), image d'écran verrouillé (`public/logo/lecture.png`) | Créés pour ce projet | `design/outils/medias-test.sh`, `design/outils/fiche-test.mjs` | Au projet | Essais du programme. Ni bébé, ni visage, ni voix. Jamais sur un vrai site |
 
 Le logo vient de la cliente (`design/references/logo/`). Léa et les autres personnages sont inventés.
 

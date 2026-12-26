@@ -47,6 +47,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `scripts/` : commandes ; `scripts/publication.ts` décide aussi du « noindex », au build
 - `server/api/` : routes API ; `server/plugins/` : démarrage ; `server/utils/` : code partagé
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
+  - `openModule()` : seul endroit qui ouvre un module ; `server/utils/media/` : seul endroit qui connaît un service vidéo
   - `sendMail()` : seule fonction d'envoi ; `logSecurity()` : seul journal de sécurité
 - `worker/` : processus des envois. Il importe `server/utils/`, donc rien de propre à Nuxt dans les fichiers qu'il utilise
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
@@ -59,7 +60,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
 - `docs/` : cahier des charges, `plan.md` (numéro et contenu des étapes, fait foi), `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
-  `points-juridiques.md`, `contenus-a-fournir.md` et `sources-signes-alerte.md`. Les PDF sont d'anciens documents : ne pas
+  `points-juridiques.md`, `contenus-a-fournir.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
 ## Sécurité
@@ -156,6 +157,16 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `orders.call_doula_id` : doula de l'appel. `orders.doula_id` : doula qui accompagne. À garder pour la rémunération (10B).
 - Texte des conditions de vente ou de la charte modifié : changer aussi `TERMS_VERSION` ou `CHARTER_VERSION`.
 - `shared/utils/sales.ts` arrive dans les pages : pas de Zod, que la CSP bloque.
+
+### Programme
+
+- Toute route du programme passe par `requireModule()`, y compris un morceau de fichier. Une adresse de média n'est jamais écrite dans la page.
+- `MEDIA_PROVIDER=local` est refusé hors de cette machine. Ses fichiers sont dans `media-local/`, jamais dans `public/`.
+- `moduleProgress` ne se nomme que dans `program.ts`, `program-totals.ts` et `export.ts` : ni la doula, ni l'administrateur ne lisent la progression d'une mère.
+- Délai d'ouverture : seulement `saveLeadDays()`, qui garde l'historique. Un module ouvert ne se referme pas.
+- Texte d'un module : `parseModuleText()` et `ProgramText`. Un module non relu ne sort pas sur un vrai site (`getContentState()`).
+- Jamais de retard, de pourcentage ni de série de jours. Ne jamais promettre que la copie est impossible.
+- `shared/utils/program.ts` arrive dans les pages : pas de Zod.
 
 ### Limite connue
 

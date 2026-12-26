@@ -81,6 +81,15 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Compte supprimé avant la dernière échéance :** règle appliquée, **À VALIDER par un juriste** : tout prélèvement s'arrête, l'accès se
   ferme, la trace comptable reste sans lien vers le compte, l'administrateur est prévenu. Rien n'est remboursé ni réclamé automatiquement.
 
+## Données ajoutées par le programme (étape 7)
+
+- **Progression :** pour chaque module, dernier endroit de la vidéo, de l'audio et du texte, dates, et « terminé ». Pas d'historique : seule la dernière position reste.
+- Elle peut dire ce qui préoccupe une mère. Ni la doula, ni l'administrateur ne la lisent. Elle est dans l'export et disparaît avec le compte.
+- **Administrateur :** nombre de mères par module, arrondi par cinq, rien sous cinq.
+- **Référence** sur les vidéos : huit caractères de l'identifiant du compte. Elle permet à l'entreprise de retrouver la cliente.
+- **Mode nuit :** un cookie qui ne dit que « jour » ou « nuit ».
+- **Étape 13 :** le service vidéo recevra l'adresse IP de la mère et le nom du fichier.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
@@ -106,3 +115,6 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 20. Les prix affichés comprennent-ils une taxe, et laquelle, pour une entreprise suisse qui vend en euros ?
 21. Le relevé bancaire et les e-mails restent neutres. Quelles mentions un reçu doit-il quand même porter ?
 22. Peut-on suspendre le programme après 7 jours de retard et deux rappels ?
+23. La progression dans un module sur le corps ou le moral est-elle une donnée de santé ? Faut-il un accord à part ?
+24. Peut-on afficher une référence de la cliente sur les vidéos, et comment l'en informer ?
+25. Que doit dire le contrat avec le service vidéo ? Voir [comparaison-video.md](comparaison-video.md).

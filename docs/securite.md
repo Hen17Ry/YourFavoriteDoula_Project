@@ -14,18 +14,18 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 8 (rendez-vous).
+Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 7 (programme, relue le 26 décembre 2026), 8 (rendez-vous).
 La liste complète est dans [plan.md](plan.md).
 
 ## 1. Les dix risques
 
 | Risque | Pour ce projet | Règle | Test qui le prouve | Étape | État |
 | --- | --- | --- | --- | --- | --- |
-| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts`, `tests/e2e/rights.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle, « Mon compte » et appels : testé entre deux mères et entre deux doulas. Plans, notes et messages : à faire, ils n'ont pas encore de route |
+| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts`, `tests/e2e/rights.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle, « Mon compte », appels et programme : testé entre deux mères et entre deux doulas. Plans, notes et messages : à faire, ils n'ont pas encore de route |
 | **A02** Mauvaise configuration | Page d'erreur bavarde, maquettes en ligne, base ouverte sur Internet | En-têtes sur chaque réponse, rien d'inutile en production, base et Redis en local seulement | `tests/e2e/security.spec.ts` | 3A, puis mise en ligne | En-têtes, erreurs et maquettes : fait. Serveur : à faire |
 | **A03** Chaîne d'approvisionnement | Un paquet npm piégé ou vulnérable | Versions fixées, `pnpm-lock.yaml` dans Git, scripts d'installation bloqués sauf liste, audit | `pnpm audit:deps` | 3A, puis chaque étape | Commande : faite. Automatisation : à faire |
 | **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | HSTS dans `security.spec.ts`, empreintes et chiffrement dans `tests/db/` | 3A, 3E, mise en ligne | HSTS, jetons et secret TOTP : testé. TLS et sauvegardes : à faire |
-| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion, « Mon compte » et réservation : testé. Autres formulaires : à faire |
+| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion, « Mon compte », réservation et textes des modules : testé. Autres formulaires : à faire |
 | **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts`, `tests/db/calls.spec.ts` | 2, 5, 6, 8 | Solde, chevauchements, réservation, places d'un groupe et paiement simulé : testé (`tests/db/sales.spec.ts`). Vrai prestataire : à faire |
 | **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 10 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
 | **A08** Intégrité des logiciels et des données | Fausse notification de paiement qui ouvre un accès | Signature vérifiée sur le corps brut, notification utilisable une fois, état relu chez le prestataire | `tests/e2e/sales.api.spec.ts`, `tests/db/sales.spec.ts` | 6A, 6B | Testé avec le prestataire simulé. Signature de Stripe : à faire |
@@ -71,11 +71,14 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Retirer sa double authentification | non | le sien | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non |
 | Ses achats, ses reçus et ses échéances | non | le sien | non | non |
+| Lire les modules : la mère, ceux que son achat ouvre ; l'équipe, tous | non | le sien | le sien | le sien |
+| Garder sa place dans un module, le marquer terminé ou le rouvrir | non | le sien | non | non |
 | Exporter ou supprimer son compte | non | le sien | non | non |
 | Voir, annuler et noter ses appels | non | non | le sien | non |
 | Proposer une offre après son propre appel, sans fixer de prix | non | non | le sien | non |
 | Régler ses horaires et son lien visio | non | non | le sien | non |
 | Voir ses clientes et ses groupes | non | non | le sien | non |
+| Voir combien de mères ont commencé ou fini chaque module, par cinq | non | non | non | oui |
 | Accueil et journal de l'administration | non | non | non | oui |
 | Voir l'équipe, inviter une doula, annuler une invitation | non | non | non | oui |
 | Réinitialiser la double authentification d'une doula, arrêter son accès | non | non | non | oui |
@@ -87,6 +90,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Activer ou arrêter l'effacement des anciens appels | non | non | non | oui |
 | Changer les offres et les réglages | non | non | non | oui |
 | Messages, plans, notes et dates de grossesse | non | le sien, dans son export | non, avant l'étape 8 | non, jamais |
+| Ce qu'une mère a regardé, écouté, lu ou terminé | non | le sien | non, jamais | non, seulement des totaux |
 | Se connecter à la place de quelqu'un | non | non | non | non |
 
 ### Connexion
@@ -318,6 +322,22 @@ Fiches : Third Party Payment Gateway Integration, Transaction Authorization, Bus
   qu'il est le seul.
 - **Mots neutres :** objets d'e-mail, relevé bancaire et numéros de vente ne disent rien d'une grossesse.
 
+### Programme et médias
+Fiches : Authorization, File Upload, Cross Site Scripting Prevention. Code : `server/utils/program.ts`, `server/utils/media/`.
+
+- `openModule()` est le seul endroit qui ouvre un module. La page, chaque adresse de média, la fiche, les sous-titres et **chaque morceau de fichier** y passent.
+  Une suspension, un remboursement ou une expiration compte donc dès la demande suivante.
+- Ouverture d'un groupe : minuit chez la mère, `n` jours avant la séance. Chaque délai est gardé avec sa date (`module_leads`) : le raccourcir ne referme rien.
+- Avant l'ouverture, seuls le titre et la date sortent du serveur. Un module non relu répond « en préparation » sur un vrai site, même à la doula et à l'administrateur.
+- Adresse de fichier : dix minutes, signée avec la personne, le module et le fichier. La personne n'y est pas lisible. Il faut aussi sa session.
+- Les fichiers locaux sont dans `media-local/`, hors de `public/`. Ce fournisseur refuse de démarrer si le site n'est pas sur cette machine.
+- Texte d'un module : découpé en titres, paragraphes et listes, puis affiché par Vue. Une balise reste du texte. Les caractères invisibles sont retirés.
+- Sous-titres : refaits à partir des seuls temps et textes. Ni style, ni position, ni balise.
+- **CSP : rien n'a été ajouté.** `media-src 'self'` suffisait déjà. L'étape 13 ajoutera un seul domaine exact.
+- Référence de la cliente : huit caractères de son identifiant, sur la vidéo et en bas de page. Ni nom, ni e-mail.
+- Progression : lue et écrite seulement avec l'identifiant de la session. Administrateur : des totaux arrondis par cinq, rien sous cinq mères.
+- Écran verrouillé : « Écoute 1 » ou « Vidéo 1 », jamais le titre du module.
+
 ### Limites de requêtes
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
 
@@ -325,6 +345,7 @@ Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuff
 - Connexion : voir le tableau plus haut.
 - Appels : voir le tableau de la partie « Appel découverte ».
 - Vente : 240 ouvertures de lien par heure et par IP ; 20 paiements ou nouveaux liens par heure pour une même vente ; 20 notifications fausses par heure et par IP.
+- Programme : 1 200 enregistrements de position et 300 demandes d'adresse de média par heure et par personne.
 - L'adresse IP vient de Caddy. Ne jamais croire un `X-Forwarded-For` envoyé par le navigateur.
 - Si Redis est en panne, la connexion est refusée. Les pages publiques restent ouvertes, mais les heures
   libres et la réservation répondent 503.
@@ -459,6 +480,15 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V15.3.1, V15.3.3 | Champs renvoyés et acceptés | À faire |
 | V5.4.2 | Nom des fichiers PDF exportés | À faire |
 
+### Programme (7)
+
+| Exigences | Sujet | État |
+| --- | --- | --- |
+| V8.2.1, V8.2.2, V8.3.1 | Module, fichier et progression réservés à leur mère | Testé : `tests/db/program.spec.ts`, `tests/e2e/program.api.spec.ts` |
+| V5.3.2, V5.4.1 | Chemin et nom des fichiers choisis par le serveur | Testé : adresse falsifiée, `../`, fichier demandé en direct |
+| V1.2.1 | Texte d'un module affiché sans être exécuté | Testé : texte et sous-titres piégés |
+| V14.2.1 | Adresse de fichier sans donnée personnelle, limitée dans le temps | Testé : copiée, modifiée, expirée |
+
 ### Vente et paiement (6A, 6B)
 
 | Exigences | Sujet | État |
@@ -587,6 +617,17 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - L'export de l'administrateur contient les numéros du prestataire : un fichier à garder en lieu sûr.
 - Le vrai comportement d'une banque, d'une carte expirée ou d'une contestation n'est pas testé avant l'étape 6B.
 
+- **La copie d'une vidéo, d'un audio, d'un texte ou d'une fiche n'est pas empêchée.** Une mère qui a payé peut enregistrer le fichier ou filmer son écran. Le site ne
+  promet nulle part le contraire.
+- **La référence affichée peut être retirée** : elle est posée par la page, pas gravée dans la vidéo. L'audio et la fiche PDF n'en ont pas.
+- **Une mère peut prêter son compte.** Rien ne limite le nombre d'appareils. Mais la personne verrait aussi ses achats et ses informations.
+- Un accès de groupe se partage aussi en lisant le texte à voix haute : seule la suspension arrête la suite.
+- Avec un vrai service vidéo, une adresse déjà donnée restera valable jusqu'à dix minutes après une suspension ([comparaison-video.md](comparaison-video.md)).
+- Le navigateur peut écrire l'adresse du site sur l'écran verrouillé, à côté du titre neutre. Rien ne permet de l'éviter.
+- Le module en cours de lecture reste affiché dans la page déjà ouverte après une suspension, jusqu'au prochain chargement.
+- La lecture écran verrouillé n'a pas été essayée sur un vrai téléphone. Le titre neutre et les commandes, oui, dans les navigateurs de test.
+- `check:publication` vérifie qu'un relecteur et une date existent pour chaque module, pas que la relecture a eu lieu.
+
 ### À réexaminer à l'étape 12
 
 - Les leurres de la réservation : peut-on cacher qu'une adresse a déjà un appel, sans qu'un robot puisse fermer l'agenda ? Piste : ne garder
@@ -708,6 +749,18 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Doula : proposer à la cliente d'une autre, rembourser, exporter, annuler, changer de doula | 404 ou 403 | Aucune |
 | Lire les participantes ou le lien visio d'un groupe ouvert | Absents de la réponse | Aucune |
 | Démarrer le paiement simulé sur `https://exemple.fr` | Le site refuse de démarrer | Aucune |
+| **Programme (7) : le voir sans payer, ou le partager à tout le monde** | | |
+| Ouvrir module, vidéo, audio, fiche et sous-titres sans achat, suspendue, remboursée, expirée, trop tôt ou avec un autre groupe | 403 partout ; ni texte, ni adresse dans la réponse | Aucune |
+| Lire le résumé d'un module fermé dans la réponse de l'accueil | **Trouvé en relisant :** le résumé partait, sans être affiché | Avant l'ouverture : titre et date seulement |
+| Donner son adresse de fichier à une amie qui a payé aussi, à la doula, ou sans compte | 404 ou 401 | Aucune |
+| Changer le module, le fichier, la qualité ou la date de fin dans l'adresse | 404 | Aucune |
+| Garder l'adresse après une suspension, pendant la lecture | 403 au morceau suivant | Aucune |
+| Demander `media-local/demo.mp3` en direct | 404 | Aucune |
+| Écrire du code dans le titre, le texte ou les sous-titres d'un module | Affiché tel quel, rien ne s'exécute | Aucune |
+| Chercher la progression d'une mère comme doula ou administrateur, avec son identifiant | Rien trouvé | Aucune |
+| Deviner une mère avec les totaux, un jour après l'autre | Arrondi par cinq, rien sous cinq | Aucune |
+| Lire un module non relu, ou démarrer les médias locaux, sur `https://exemple.fr` | « En préparation » pour tous ; le site refuse de démarrer | Aucune |
+| Enregistrer sa première position depuis deux appareils au même instant | **Trouvé par un test :** erreur pour l'un des deux | Création sans conflit, la position la plus récente reste |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

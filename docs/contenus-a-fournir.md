@@ -46,12 +46,18 @@ relecture a eu lieu. `reviewedBy` n’est affiché que sur les pages légales et
 | Durée d’une séance de groupe | `sessionLength` | À écrire | doula | "1 h 15" (exemple) |
 | Lien d’aide aux proches et réponses relues par un soignant | `later` | À relire | cliente | Confirmer que cela vient après le lancement |
 
+### Les six modules
+
+Chacun a sa fiche à remplir dans [`docs/modules/`](modules/modele.md), sans connaissance technique : objectif, script de la vidéo, texte, fiche à imprimer, action de la semaine, sources,
+relecteur et date. La doula écrit, un soignant relit. Tant qu’un module n’est pas relu, un vrai site affiche « en préparation » et `pnpm check:publication` refuse.
+
 ### Dans l’espace administrateur, pas dans ce fichier
 
 Le site les lit dans la base, et `pnpm check:publication` aussi. Il faut donc le lancer avec la base du vrai site.
 
 - **Les deux prix :** dans « Offres ». Prévus, À VALIDER : 149 € en groupe et 490 € en individuel. Sans offre active, la page d’accueil n’affiche aucun prix.
 - **L’adresse e-mail de contact :** dans « Réglages ». Une vraie boîte, lue par quelqu’un.
+- **L’ouverture des modules :** dans « Réglages ». 3 jours avant la séance, à confirmer par la doula.
 - **La durée de conservation des appels :** dans « Réglages », puis l’activation séparée de l’effacement.
 
 ## Questions fréquentes

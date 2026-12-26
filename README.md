@@ -97,6 +97,15 @@ docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -
 
 Sur la page « TEST », choisissez aussi un refus, l'accord de la banque, une confirmation en retard ou perdue, ou le refus des prochains prélèvements.
 
+### Essayer un module
+
+1. `pnpm local`, puis `http://127.0.0.1:3000/connexion` avec l'adresse d'une mère du jeu de test (voir plus haut). Une nouvelle cliente s'obtient avec « Essayer une vente ».
+2. Sur l'accueil, touchez **Commencer**. Essayez **Regarder**, **Écouter** et **Lire**, puis **Mode nuit**.
+3. Ouvrez la même page dans un autre navigateur, avec la même adresse : la lecture reprend au même endroit.
+4. **Doula :** `/doula/programme`, et les modules ouverts dans la page d'un groupe. **Administrateur :** `/admin/programme`, et le délai dans `/admin/reglages`.
+
+Les textes, la vidéo et le son sont des exemples marqués « À VALIDER ». Ils n'existent que sur cette machine. Pour les refaire : `design/outils/medias-test.sh`.
+
 ### Activer la double authentification sans téléphone
 
 Une application sur ordinateur convient aussi. Avec KeePassXC :
