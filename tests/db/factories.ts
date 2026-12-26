@@ -91,7 +91,11 @@ export async function createCallDoula(settings: { maxPerDay?: number, breakMinut
 export async function createOpenCohort({ capacity = 12, doulaId, priceCents = 14900 }: { capacity?: number, doulaId?: string, priceCents?: number } = {}) {
   const offer = await db.offer.create({ data: { slug: randomUUID(), type: 'GROUP', priceCents, isActive: true, translations: { create: { locale: 'FR', name: 'Accompagnement en groupe', description: 'Six séances.' } } } })
   // Une heure au hasard, dans dix ans : les groupes de deux tests ne se croisent jamais
-  const start = Date.now() + 3650 * 86_400_000 + Math.floor(Math.random() * 1e6) * 60_000 * 7
+  const pick = () => Date.now() + 3650 * 86_400_000 + Math.floor(Math.random() * 1e6) * 60_000 * 7
+  // Jamais autour du 23 avril : c'est la date témoin que « rights.api.spec.ts » cherche sur les pages de l'administrateur
+  const isWitness = (from: number) => Array.from({ length: 6 }, (_, week) => new Date(from + week * 7 * 86_400_000)).some(day => day.getUTCMonth() === 3 && Math.abs(day.getUTCDate() - 23) <= 1)
+  let start = pick()
+  while (isWitness(start)) start = pick()
   const time = (week: number) => ({ startsAt: new Date(start + week * 7 * 86_400_000), endsAt: new Date(start + week * 7 * 86_400_000 + 3_600_000) })
   const id = doulaId ?? (await createCallDoula()).id
   return db.cohort.create({ data: {

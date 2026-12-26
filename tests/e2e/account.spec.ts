@@ -35,7 +35,7 @@ test('une mère règle ses informations', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.journey.title, t.security.title, t.data.title])
   await page.waitForLoadState('networkidle')
   await check(page, '01-compte')
-  for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/compte', '/signes-alerte']).toContain(await link.getAttribute('href'))
+  for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/achats', '/espace/compte', '/signes-alerte']).toContain(await link.getAttribute('href'))
 
   await page.getByRole('button', { name: t.edit }).first().click()
   await page.getByLabel(t.profile.firstName).fill('')

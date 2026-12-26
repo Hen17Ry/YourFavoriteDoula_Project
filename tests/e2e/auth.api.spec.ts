@@ -3,7 +3,7 @@ import { changeRole, deleteAccount } from '../../server/utils/accounts'
 import { resetTwoFactor } from '../../server/utils/two-factor'
 import { createUser, db, redis } from '../db/factories'
 import { listApiRoutes } from '../routes'
-import { PARTIAL_API, PUBLIC_API } from '../../server/utils/access'
+import { PARTIAL_API, PUBLIC_API, SIGNED_API } from '../../server/utils/access'
 import { Client, forgetLastTotp, loginDoula, loginMother, newIp, raw, readMail, totpNow, unknownEmail } from './client'
 
 test.describe('connexion', () => {
@@ -229,7 +229,9 @@ test('chaque route d\'API est publique ou refusée sans session, et vérifie son
     if (method === 'GET') continue
     for (const headers of [{ origin: 'https://autre.fr' }, { 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': 'same-site' }, { origin: 'null' }] as Record<string, string>[]) {
       const foreign = await mother.send(method, path, body, headers)
-      expect([foreign.status, foreign.data.data], `${route} depuis ${JSON.stringify(headers)}`).toEqual([403, { code: 'origin' }])
+      // Le prestataire n'est pas un navigateur : c'est sa signature qui est exigée, d'où que vienne la demande
+      if (SIGNED_API.includes(route)) expect(foreign.status, `${route} sans signature`).toBe(400)
+      else expect([foreign.status, foreign.data.data], `${route} depuis ${JSON.stringify(headers)}`).toEqual([403, { code: 'origin' }])
     }
   }
   // Une route oubliée ou mal écrite reste fermée.
