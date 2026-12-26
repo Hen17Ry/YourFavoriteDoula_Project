@@ -14,8 +14,16 @@ const valid = {
 
 describe('parseEnv', () => {
   it('accepte une configuration complète', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [] })
+    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [], PAYMENT_PROVIDER: 'none' })
     expect(parseEnv({ ...valid, TRUSTED_PROXIES: '127.0.0.1, ::1' }).TRUSTED_PROXIES).toEqual(['127.0.0.1', '::1'])
+  })
+
+  it('le paiement simulé n\'existe que sur cette machine, même demandé exprès', () => {
+    for (const url of ['http://localhost:3000', 'https://localhost:3443', 'http://127.0.0.1:3000']) expect(parseEnv({ ...valid, APP_URL: url }).PAYMENT_PROVIDER, url).toBe('simulated')
+    for (const url of ['https://exemple.fr', 'https://localhost.exemple.fr', 'https://127.0.0.1.exemple.fr']) {
+      expect(parseEnv({ ...valid, APP_URL: url }).PAYMENT_PROVIDER, url).toBe('none')
+      expect(() => parseEnv({ ...valid, APP_URL: url, PAYMENT_PROVIDER: 'simulated' }), url).toThrow('PAYMENT_PROVIDER : format invalide')
+    }
   })
 
   it('nomme chaque variable manquante', () => {
@@ -36,6 +44,8 @@ describe('parseEnv', () => {
     ['AUTH_KEY', Buffer.alloc(16).toString('base64')],
     ['TOTP_KEY', valid.AUTH_KEY],
     ['TRUSTED_PROXIES', 'caddy'],
+    ['PAYMENT_PROVIDER', 'simulated'],
+    ['PAYMENT_PROVIDER', 'stripe'],
   ])('refuse %s = %s', (name, value) => {
     expect(() => parseEnv({ ...valid, [name]: value })).toThrow(`${name} : format invalide`)
   })

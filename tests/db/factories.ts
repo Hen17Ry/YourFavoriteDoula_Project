@@ -86,3 +86,24 @@ export async function createCallDoula(settings: { maxPerDay?: number, breakMinut
   })
   return doula
 }
+
+/** Un groupe ouvert, avec ses six séances à venir, confié à une doula qui reçoit déjà des appels. */
+export async function createOpenCohort({ capacity = 12, doulaId, priceCents = 14900 }: { capacity?: number, doulaId?: string, priceCents?: number } = {}) {
+  const offer = await db.offer.create({ data: { slug: randomUUID(), type: 'GROUP', priceCents, isActive: true, translations: { create: { locale: 'FR', name: 'Accompagnement en groupe', description: 'Six séances.' } } } })
+  // Une heure au hasard, dans dix ans : les groupes de deux tests ne se croisent jamais
+  const start = Date.now() + 3650 * 86_400_000 + Math.floor(Math.random() * 1e6) * 60_000 * 7
+  const time = (week: number) => ({ startsAt: new Date(start + week * 7 * 86_400_000), endsAt: new Date(start + week * 7 * 86_400_000 + 3_600_000) })
+  const id = doulaId ?? (await createCallDoula()).id
+  return db.cohort.create({ data: {
+    offerId: offer.id, doulaId: id, name: 'Groupe du test', capacity, status: 'OPEN', startsAt: time(0).startsAt, endsAt: time(5).endsAt,
+    sessions: { create: Array.from({ length: 6 }, (_, week) => ({ ...time(week), title: `Séance ${week + 1}`, meetingUrl: 'https://visio.example.com/secret' })) },
+  } })
+}
+
+/** Un appel découverte déjà noté « fait ». */
+export const createDoneCall = async (doulaId: string, { email = `${randomUUID()}@example.com`, userId }: { email?: string, userId?: string } = {}) => {
+  const start = Date.now() - 86_400_000 - Math.floor(Math.random() * 3e5) * 60_000
+  return db.discoveryCall.create({ data: { doulaId, email, userId, firstName: 'Nina', timezone: 'Europe/Paris', status: 'COMPLETED', startsAt: new Date(start), endsAt: new Date(start + 1_200_000) } })
+}
+
+export const createSoloOffer = (priceCents = 49000) => db.offer.create({ data: { slug: randomUUID(), type: 'INDIVIDUAL', priceCents, includedAppointments: 5, isActive: true, translations: { create: { locale: 'FR', name: 'Accompagnement individuel', description: 'Cinq rendez-vous.' } } } })

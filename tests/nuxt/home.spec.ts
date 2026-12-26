@@ -1,14 +1,19 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, vi } from 'vitest'
 import FacadeDoula from '~/components/facade/Doula.vue'
 import HomePage from '~/pages/index.vue'
+
+// Des prix que rien d'autre n'écrit : ils viennent donc bien de la réponse du serveur
+registerEndpoint('/api/site', () => ({ contactEmail: 'bonjour@example.com', retentionDays: null, prices: { group: { amount: 15100, currency: 'EUR' }, solo: null } }))
 
 describe('page d\'accueil', () => {
   it('affiche les textes du fichier de traduction, sans avis inventé', async () => {
     const page = await mountSuspended(HomePage)
 
     expect(page.get('h1').text()).toContain('Léa ne dort pas.')
-    expect(page.text()).toContain('149')
+    await vi.waitFor(() => expect(page.text()).toContain('151'))
+    // Pas de prix dans la base : la ligne disparaît, plutôt qu'un prix inventé
+    expect(page.findAll('.prix')).toHaveLength(1)
     // Une clé sans traduction s'afficherait telle quelle.
     expect(page.text()).not.toMatch(/landing\.|home\.|site\./)
     expect(page.find('.avis').exists()).toBe(false)

@@ -4,12 +4,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Redis } from 'ioredis'
 import { deliverNotice, findDueNotices, planNotices } from '../../server/utils/call-notices'
 import { countOldCalls, purgeCalls } from '../../server/utils/call-retention'
+import { randomToken, sha256 } from '../../server/utils/crypto'
+import { findProposalByToken, readProposal, sendProposal } from '../../server/utils/proposals'
+import { deliverSaleNotice } from '../../server/utils/sale-notices'
 import { bookCall, cancelCall, findCallByToken, moveCall } from '../../server/utils/calls'
 import type { Mail } from '../../server/utils/mail'
 import { fromLocal } from '../../shared/utils/zones'
 import { startMailer } from '../../worker/mailer'
 import { getTestRedisUrl } from './database'
-import { createCallDoula, createOrder, createUser, db, disconnect, redis } from './factories'
+import { createCallDoula, createDoneCall, createOrder, createSoloOffer, createUser, db, disconnect, redis } from './factories'
 
 afterAll(disconnect)
 
@@ -155,6 +158,43 @@ describe('messages', () => {
     tries = 0
     for (const minutes of [0, 1, 6, 12, 18]) await runAt(unknown.id, new Date(now.getTime() + minutes * MINUTE), send({ code: 'ECONNECTION' }))
     expect(tries).toBe(4)
+  })
+})
+
+// Dans ce fichier aussi : la suppression touche toute la table, et le processus d'envoi prendrait ces messages.
+describe('propositions', () => {
+  const later = (ms: number) => new Date(Date.now() + ms)
+  async function propose({ installments = 1 }: { installments?: 1 | 3 } = {}) {
+    const doula = await createCallDoula(), offer = await createSoloOffer(), call = await createDoneCall(doula.id)
+    expect(await sendProposal(db, doula.id, { callId: call.id, offerId: offer.id, cohortId: null, installments })).toBe('sent')
+    return { call, id: (await db.proposal.findFirstOrThrow({ where: { callId: call.id } })).id }
+  }
+
+  it('le lien : un jeton par e-mail, seule son empreinte est gardée ; il ne montre ni nom ni adresse', async () => {
+    const { id, call } = await propose({ installments: 3 })
+    const mails: Mail[] = []
+    const notice = await db.saleNotice.findFirstOrThrow({ where: { proposalId: id } })
+    expect(await deliverSaleNotice(db, notice.id, async mail => void mails.push(mail), 'http://localhost:3000')).toBe('sent')
+    expect(await deliverSaleNotice(db, notice.id, async mail => void mails.push(mail), 'http://localhost:3000')).toBe('skipped')
+    expect(mails.map(({ to }) => to)).toEqual([call.email])
+    const token = mails[0]!.text.match(/proposition#([\w-]{43})/)![1]!
+    expect(await findProposalByToken(db, token)).toBe(id)
+    expect(await findProposalByToken(db, randomToken())).toBeNull()
+    expect((await db.proposalLink.findMany({ where: { proposalId: id } })).map(({ tokenHash }) => tokenHash)).toEqual([sha256(token)])
+    const view = await readProposal(db, id)
+    expect(view).toMatchObject({ state: 'open', priceCents: 49000, isOther: false, schedule: [{ amountCents: 16334 }, { amountCents: 16333 }, { amountCents: 16333 }] })
+    expect(JSON.stringify(view)).not.toMatch(new RegExp(`Nina|${call.email}`))
+  })
+
+  it('un ancien appel lié à une proposition valable ou à un paiement n\'est pas effacé', async () => {
+    const { call, id } = await propose()
+    const old = { startsAt: later(-900 * DAY), endsAt: later(-900 * DAY + 1) }
+    const count = await countOldCalls(db, 365)
+    await db.discoveryCall.update({ where: { id: call.id }, data: old })
+    expect(await countOldCalls(db, 365)).toBe(count)
+    await db.proposal.update({ where: { id }, data: { expiresAt: later(-DAY) } })
+    expect(await countOldCalls(db, 365)).toBe(count + 1)
+    await db.discoveryCall.update({ where: { id: call.id }, data: { startsAt: later(-DAY), endsAt: later(-DAY + 1) } })
   })
 })
 

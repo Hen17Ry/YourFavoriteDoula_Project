@@ -80,3 +80,7 @@ describe('moteurs de recherche', () => {
     expect(files).not.toMatch(/espace|doula<|connexion|compte|dev/)
   })
 })
+
+it('le paiement simulé bloque la publication, quoi qu\'il arrive dans les textes', () => {
+  expect(getPublicationIssues().filter(({ label }) => label === 'Paiement')).toMatchObject([{ kind: 'fictional' }])
+})

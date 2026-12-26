@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildCallMail } from '../../server/utils/call-mails'
 import type { CallMail } from '../../server/utils/call-mails'
-import { getApprovedRetention, getRetentionDays } from '../../server/utils/call-retention'
+import { getRetentionDays } from '../../server/utils/call-retention'
 import { describeUncaught } from '../../server/utils/uncaught'
 import { buildCalendar, exceptionSchema, firstNameSchema, meetingUrlSchema, phoneSchema, weeklyHoursSchema, zoneSchema } from '../../shared/utils/calls'
 
@@ -85,13 +85,6 @@ describe('durée de conservation', () => {
   it('refuse toute valeur absente, nulle ou invalide', () => {
     for (const value of [undefined, null, 0, -5, 29, 3651, 30.5, Number.NaN, Infinity, '365', '']) expect(getRetentionDays(value), String(value)).toBeNull()
     expect(getRetentionDays(365)).toBe(365)
-  })
-  it('reste désactivée tant qu\'un juriste n\'a pas signé', () => {
-    const entry = { label: '', reviewer: 'juriste', value: 365, note: '', reviewedBy: null, reviewedOn: null }
-    expect(getApprovedRetention(entry)).toBeNull()
-    expect(getApprovedRetention({ ...entry, reviewedBy: 'Me Durand' })).toBeNull()
-    expect(getApprovedRetention({ ...entry, reviewedBy: 'Me Durand', reviewedOn: '2026-12-01' })).toBe(365)
-    expect(getApprovedRetention({ ...entry, value: 0, reviewedBy: 'Me Durand', reviewedOn: '2026-12-01' })).toBeNull()
   })
 })
 

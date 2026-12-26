@@ -17,7 +17,7 @@ describe('tableau des droits', () => {
 describe('l\'administration ne touche pas à l\'intime', () => {
   it('aucun de ses fichiers ne lit messages, plans, notes, dates ou accords', async () => {
     const routes = (await readdir('server/api/admin', { recursive: true })).filter(file => file.endsWith('.ts')).map(file => `server/api/admin/${file}`)
-    const utils = ['admin', 'departure', 'cohorts', 'offers', 'doulas', 'settings', 'journal', 'account-notices'].map(name => `server/utils/${name}.ts`)
+    const utils = ['admin', 'departure', 'cohorts', 'offers', 'doulas', 'settings', 'journal', 'account-notices', 'sales', 'refunds', 'proposals', 'checkout', 'installments'].map(name => `server/utils/${name}.ts`)
     expect(routes.length).toBeGreaterThan(15)
     for (const file of [...routes, ...utils]) {
       expect(await readFile(file, 'utf8'), file).not.toMatch(/\.(?:message|plan|medicalNote|journey|consent|weeklyMessageDelivery)\.|\b(?:journey|plans|medicalNotes|motherMessages|consents|dueDate|birthDate)\b/)

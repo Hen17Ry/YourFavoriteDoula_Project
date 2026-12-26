@@ -18,13 +18,13 @@ export default async function setup(): Promise<void> {
         AND current_database() LIKE '%\\_test'`
     const names = tables.map(({ tablename }) => `"${tablename}"`).join(', ')
     if (names) {
-      // Le journal refuse d'être vidé : sa protection est levée ici, dans cette transaction et sur la base de test seulement
-      const guard = (state: string) => db.$executeRawUnsafe(`ALTER TABLE "admin_events" ${state} TRIGGER USER`)
-      const hasJournal = tables.some(({ tablename }) => tablename === 'admin_events')
+      // Les journaux refusent d'être vidés : leur protection est levée ici, dans cette transaction et sur la base de test seulement
+      const journals = tables.filter(({ tablename }) => ['admin_events', 'sale_events'].includes(tablename))
+      const guard = (state: string) => journals.map(({ tablename }) => db.$executeRawUnsafe(`ALTER TABLE "${tablename}" ${state} TRIGGER USER`))
       await db.$transaction([
-        ...hasJournal ? [guard('DISABLE')] : [],
+        ...guard('DISABLE'),
         db.$executeRawUnsafe(`TRUNCATE ${names}`),
-        ...hasJournal ? [guard('ENABLE')] : [],
+        ...guard('ENABLE'),
       ])
     }
   }

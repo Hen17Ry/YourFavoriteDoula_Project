@@ -10,7 +10,7 @@ export async function createFullAccount() {
   const payment = await db.payment.create({
     data: { orderId: order.id, amountCents: 49000, currency: 'EUR', dueAt: at(0), paidAt: at(0), status: 'PAID' },
   })
-  await db.refund.create({ data: { paymentId: payment.id, amountCents: 1000, currency: 'EUR' } })
+  await db.refund.create({ data: { paymentId: payment.id, amountCents: 1000, currency: 'EUR', requestId: randomUUID(), reason: 'GOODWILL' } })
   await db.enrollment.update({ where: { id: enrollment.id }, data: { orderId: order.id } })
   await db.appointment.create({
     data: { enrollmentId: enrollment.id, doulaId: doula.id, startsAt: at(0), endsAt: at(1) },

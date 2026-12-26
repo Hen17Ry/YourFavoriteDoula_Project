@@ -150,7 +150,7 @@ describe('export', () => {
   it('contient tout ce qui la concerne, rien d\'une autre personne, aucun secret', async () => {
     const { mother, doula, order, enrollment } = await createFullAccount()
     const other = await createFullAccount()
-    await db.user.update({ where: { id: mother.id }, data: { stripeCustomerId: `cus_${randomUUID()}` } })
+    await db.order.update({ where: { id: order.id }, data: { providerMethodId: 'pm_SECRET' } })
     await db.user.update({ where: { id: doula.id }, data: { firstName: 'PrénomDeLaDoula' } })
     await db.appointment.updateMany({ where: { enrollmentId: enrollment.id }, data: { meetingUrl: 'https://visio.example/secret' } })
     await db.twoFactor.create({ data: { userId: mother.id, lastUsedStep: 0, encryptedSecret: 'SECRET-CHIFFRE', recoverySalt: 'SEL-SECRET', recoveryCodes: { create: { codeHash: `EMPREINTE-${randomUUID()}` } } } })

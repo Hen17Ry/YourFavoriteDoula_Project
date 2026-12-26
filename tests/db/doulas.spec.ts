@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { changeRole, createAdmin, disableAdmin } from '../../server/utils/accounts'
 import { sha256 } from '../../server/utils/crypto'
 import { acceptInvitation, cancelInvitation, finishSetup, INVITATION_TTL, inviteDoula, isBookable, listClients, listDoulas, readClient, readCohort, resetDoulaFactor } from '../../server/utils/doulas'
-import { getActiveRetention, readSettings, saveCompanySettings } from '../../server/utils/settings'
+import { getActiveRetention, readPrices, readSettings, saveCompanySettings, switchRetention } from '../../server/utils/settings'
 import { listEvents, recordEvent } from '../../server/utils/journal'
 import { updateOffer } from '../../server/utils/offers'
 import { createSession, readSession } from '../../server/utils/sessions'
@@ -217,12 +217,37 @@ describe('offres et réglages', () => {
   it('la suppression automatique demande une durée, un nom et une date passée', async () => {
     const admin = await createUser('ADMIN')
     const before = await readSettings(db)
-    const state = (patch: object) => getActiveRetention({ ...before, callRetentionDays: 400, retentionReviewedBy: null, retentionReviewedOn: null, ...patch })
+    const state = (patch: object) => getActiveRetention({ ...before, callRetentionDays: 400, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: new Date(), ...patch })
     expect(state({})).toBeNull()
     expect(state({ retentionReviewedBy: 'Me Durand', retentionReviewedOn: '2999-01-01' })).toBeNull()
     expect(state({ retentionReviewedBy: 'Me Durand', retentionReviewedOn: '2026-01-01' })).toBe(400)
+    expect(state({ retentionReviewedBy: 'Me Durand', retentionReviewedOn: '2026-01-01', retentionEnabledAt: null }), 'remplir un nom et une date ne suffit pas').toBeNull()
     await expect(saveCompanySettings(db, admin.id, { callRetentionDays: 5 })).rejects.toThrow('settings_retention_range')
     await expect(saveCompanySettings(db, admin.id, { callRetentionDays: 400, retentionReviewedBy: 'Me Durand' })).rejects.toThrow('settings_retention_review')
     expect(await readSettings(db)).toEqual(before)
+
+    // L'activation est un geste à part, avec le nombre d'appels affiché ; changer la durée l'arrête
+    expect(await switchRetention(db, admin.id, 0)).toBe('invalid')
+    await saveCompanySettings(db, admin.id, { callRetentionDays: 3000, retentionReviewedBy: 'Me Durand', retentionReviewedOn: '2026-01-01' })
+    expect(getActiveRetention(await readSettings(db))).toBeNull()
+    expect(await switchRetention(db, admin.id, 7)).toBe('changed')
+    expect(await switchRetention(db, admin.id, 0)).toBe('done')
+    expect(getActiveRetention(await readSettings(db))).toBe(3000)
+    await saveCompanySettings(db, admin.id, { callRetentionDays: 2999 })
+    expect(getActiveRetention(await readSettings(db))).toBeNull()
+    expect(await switchRetention(db, admin.id, 0)).toBe('done')
+    expect(await switchRetention(db, admin.id, null)).toBe('done')
+    expect(getActiveRetention(await readSettings(db))).toBeNull()
+    expect((await db.adminEvent.findMany({ where: { actorId: admin.id, action: { startsWith: 'retention_' } }, orderBy: { id: 'asc' } })).map(({ action }) => action)).toEqual(['retention_enabled', 'retention_enabled', 'retention_disabled'])
+    await saveCompanySettings(db, admin.id, { callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null })
+  })
+
+  it('les prix publics sont ceux des offres ouvertes, jamais une offre fermée ou gratuite', async () => {
+    const { group, solo } = await readPrices(db)
+    const open = await db.offer.findMany({ where: { isActive: true } })
+    if (group) expect(open.map(({ priceCents }) => priceCents)).toContain(group.amount)
+    if (solo) expect(open.map(({ priceCents }) => priceCents)).toContain(solo.amount)
+    await createOffer('GROUP')
+    expect(await readPrices(db)).toEqual({ group, solo })
   })
 })

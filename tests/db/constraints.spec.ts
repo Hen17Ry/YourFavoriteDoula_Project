@@ -51,10 +51,10 @@ describe('comptes', () => {
 })
 
 describe('vente', () => {
-  it('refuse un événement Stripe en double', async () => {
+  it('refuse un message du prestataire en double', async () => {
     const data = { id: `evt_${randomUUID()}`, type: 'checkout.session.completed' }
-    await db.stripeEvent.create({ data })
-    await expect(db.stripeEvent.create({ data })).rejects.toMatchObject(uniqueError)
+    await db.providerEvent.create({ data })
+    await expect(db.providerEvent.create({ data })).rejects.toMatchObject(uniqueError)
   })
 
   it('refuse les montants négatifs', async () => {
@@ -71,9 +71,9 @@ describe('vente', () => {
     await expect(payment).rejects.toThrow(/payments_amount_positive/)
 
     const paid = await db.payment.create({
-      data: { orderId: order.id, amountCents: 100, currency: 'EUR', dueAt: at(0) },
+      data: { orderId: order.id, amountCents: 49000, currency: 'EUR', dueAt: at(0), status: 'PAID', paidAt: at(0) },
     })
-    const refund = db.refund.create({ data: { paymentId: paid.id, amountCents: -1, currency: 'EUR' } })
+    const refund = db.refund.create({ data: { paymentId: paid.id, requestId: randomUUID(), amountCents: -1, currency: 'EUR' } })
     await expect(refund).rejects.toThrow(/refunds_amount_positive/)
   })
 
@@ -85,11 +85,14 @@ describe('vente', () => {
 
   it('limite les échéances de 1 à 3, sans doublon', async () => {
     const { id: orderId } = await createOrder()
-    const pay = (installmentNumber: number) =>
-      db.payment.create({ data: { orderId, installmentNumber, amountCents: 100, currency: 'EUR', dueAt: at(0) } })
+    const line = (installmentNumber: number, amountCents = 100) => ({ orderId, installmentNumber, amountCents, currency: 'EUR', dueAt: at(0) })
+    const pay = (installmentNumber: number) => db.payment.create({ data: line(installmentNumber) })
 
-    await pay(1)
-    await pay(3)
+    // Un total faux, ou une échéance en moins, est refusé à la fin de la transaction
+    await db.order.update({ where: { id: orderId }, data: { installmentCount: 3 } })
+    await expect(db.payment.createMany({ data: [line(1, 24500), line(3, 24500)] })).rejects.toThrow(/order_total_mismatch/)
+    await expect(db.payment.createMany({ data: [line(1), line(2), line(3)] })).rejects.toThrow(/order_total_mismatch/)
+    await db.payment.createMany({ data: [line(1, 16334), line(2, 16333), line(3, 16333)] })
     await expect(pay(1)).rejects.toMatchObject(uniqueError)
     await expect(pay(0)).rejects.toThrow(/payments_installment_number_range/)
     await expect(pay(4)).rejects.toThrow(/payments_installment_number_range/)
