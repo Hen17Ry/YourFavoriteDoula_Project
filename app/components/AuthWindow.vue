@@ -1,12 +1,15 @@
 <script setup lang="ts">
 /** `wide` : deux colonnes sur un grand écran, pour une page à lire. */
-const { wide = false } = defineProps<{ wide?: boolean }>()
+const { wide = false, plain = false } = defineProps<{ wide?: boolean, /** Ouverte depuis un e-mail, peut-être après une perte : ni rose, ni logo, qui montre une mère et ses enfants. */ plain?: boolean }>()
 const { t } = useI18n()
 </script>
 
 <!-- Une fenêtre éclairée dans une façade rose : le formulaire est la seule lumière de la page. -->
 <template>
-  <div class="page">
+  <div
+    class="page"
+    :class="{ calm: plain }"
+  >
     <main>
       <div
         class="opening"
@@ -18,6 +21,7 @@ const { t } = useI18n()
         />
         <div class="window">
           <img
+            v-if="!plain"
             class="logo"
             src="/logo/coeur-prune.svg"
             width="710"
@@ -39,16 +43,18 @@ const { t } = useI18n()
       </div>
       <a
         class="lien alert"
-        href="/signes-alerte"
+        :href="plain ? '/numeros' : '/signes-alerte'"
       ><span
+        v-if="!plain"
         class="icon icon-alert"
         aria-hidden="true"
-      />{{ t('site.alert') }}</a>
+      />{{ t(plain ? 'space.numbers' : 'site.alert') }}</a>
     </main>
   </div>
 </template>
 
 <style scoped>
+.calm { --rose: #a99cd0; --rose-clair: #d9cff0; --aube: #f4f1fa; }
 .page { display: flex; min-height: 100dvh; flex-direction: column; background: var(--rose-clair); }
 main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.25rem 0 2.5rem; }
 .opening { display: flex; width: 100%; max-width: 58rem; justify-content: center; border-bottom: 14px solid var(--craie); }

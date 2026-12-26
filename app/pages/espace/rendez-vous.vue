@@ -4,6 +4,7 @@ import { formatDate, formatMoment, getZoneCity } from '#shared/utils/zones'
 definePageMeta({ access: 'mother' })
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('agenda.title')} · ${t('home.title')}`, robots: 'noindex' })
+const paused = usePaused()
 const { data, error, refresh } = await useFetch('/api/mother/agenda')
 const agenda = useKept(data, error)
 type Session = typeof agenda.value.sessions[number]
@@ -61,7 +62,7 @@ async function cancel(id: string) {
       {{ t('agenda.zone', { city: getZoneCity(zone) }) }}
     </p>
     <p
-      v-if="isPaused"
+      v-if="isPaused && !paused"
       class="notice"
     >
       {{ t('agenda.pause') }} <NuxtLink
@@ -69,8 +70,14 @@ async function cancel(id: string) {
         to="/espace/achats"
       >{{ t('mother.see') }}</NuxtLink>
     </p>
+    <p
+      v-if="paused"
+      class="zone"
+    >
+      {{ t(agenda.hasCare ? 'agenda.paused' : 'agenda.soloNone') }}
+    </p>
     <div
-      v-if="!agenda.hasCare"
+      v-if="!agenda.hasCare && !paused"
       class="none"
     >
       <p>{{ t('agenda.none') }}</p>
@@ -80,7 +87,7 @@ async function cancel(id: string) {
       >{{ t('agenda.noneAction') }}</NuxtLink>
     </div>
     <div
-      v-else
+      v-else-if="agenda.hasCare"
       class="front"
       :class="{ two: agenda.sessions.length }"
     >
@@ -297,8 +304,11 @@ async function cancel(id: string) {
               {{ t('agenda.book') }}
             </button>
           </template>
-          <p class="rule">
-            {{ getContent('absenceRule').value }} <ContentMark of="absenceRule" />
+          <p
+            v-if="!paused"
+            class="rule"
+          >
+            {{ t('agenda.rule', { n: agenda.booking.limit }, agenda.booking.limit) }}
           </p>
           <template v-if="past.length">
             <h3>{{ t('agenda.past') }}</h3>

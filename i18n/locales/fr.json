@@ -141,7 +141,15 @@
     "soonText": "{when}, avec {doula}.",
     "seeAgenda": "Voir mes rendez-vous",
     "module": "Ton module en cours",
-    "purchases": "Tes achats et tes reçus"
+    "purchases": "Tes achats et tes reçus",
+    "weekly": {
+      "title": "Message de la semaine",
+      "open": "Ouvrir",
+      "date": "Tu peux recevoir un court message par semaine. Il faut pour ça une date et ton accord. C’est facultatif, et sans date rien ne part.",
+      "dateLink": "Voir dans mon compte",
+      "choice": "Tu peux recevoir un court message par semaine, par e-mail ou par notification. Rien ne part tant que tu n’as pas choisi.",
+      "choiceLink": "Choisir"
+    }
   },
   "doula": {
     "hello": "Bonjour {name}",
@@ -288,7 +296,11 @@
       "remaining": "Aucun rendez-vous restant | 1 rendez-vous restant | {n} rendez-vous restants",
       "back": "Revenir à mes clientes",
       "sessions": "Les séances",
-      "nobody": "Personne n’est encore inscrit."
+      "nobody": "Personne n’est encore inscrit.",
+      "paused": "En pause",
+      "pausedTitle": "Son parcours est en pause",
+      "contactYes": "Tu peux lui écrire.",
+      "contactNo": "Elle préfère ne pas être contactée pour le moment. Si elle t’écrit, tu peux lui répondre."
     },
     "proposal": {
       "title": "Proposition",
@@ -381,7 +393,7 @@
       "refused": {
         "taken": "Cette heure est déjà prise dans ton agenda.",
         "expired": "Ce rendez-vous a changé entre-temps. La page est à jour.",
-        "suspended": "Son programme est en pause : ce rendez-vous ne peut pas être déplacé.",
+        "suspended": "Son programme est suspendu : ce rendez-vous ne peut pas être déplacé.",
         "full": "Elle a déjà utilisé tous ses rendez-vous. Celui-ci ne peut pas revenir.",
         "late": "Ce rendez-vous a changé entre-temps. La page est à jour.",
         "absences": "Ce rendez-vous a changé entre-temps. La page est à jour."
@@ -415,7 +427,7 @@
       "back": "Tous mes messages",
       "with": "Messages avec {name}",
       "private": "Cette conversation est entre vous deux. L’administrateur ne peut pas la lire dans son espace.",
-      "empty": "Pas encore de message. Un petit mot de bienvenue lui fera plaisir.",
+      "empty": "Pas encore de message. Tu peux lui écrire en premier.",
       "settle": "Pas besoin de réponse",
       "settled": "C’est noté : cette conversation n’attend plus.",
       "label": "Ta réponse",
@@ -475,7 +487,9 @@
     "today": "Aujourd’hui",
     "agenda": "Rendez-vous",
     "messages": "Messages",
-    "short": "Compte"
+    "short": "Compte",
+    "situation": "Ma situation a changé",
+    "numbers": "Numéros d’urgence"
   },
   "account": {
     "title": "Mon compte",
@@ -522,14 +536,14 @@
       "editing": "Change ce que tu veux, puis enregistre."
     },
     "journey": {
-      "title": "Ma grossesse, mon bébé",
+      "title": "Mes dates",
       "none": "Aucune date enregistrée. C’est facultatif.",
       "add": "Ajouter une date",
       "dueDate": "Date prévue",
       "birthDate": "Date de naissance",
       "empty": "Non indiquée",
       "why": "Une date sert à te proposer les bons contenus au bon moment. C’est tout. Sans elle, ton compte marche quand même.",
-      "consent": "J’accepte que YourFavoriteDoula garde cette date, qui est une donnée de santé, pour adapter mon programme. Je peux changer d’avis quand je veux.",
+      "consent": "J’accepte que YourFavoriteDoula garde cette date, qui est une donnée de santé, pour adapter mon programme et m’envoyer un message par semaine. Je peux changer d’avis quand je veux.",
       "consentError": "Coche la case pour enregistrer une date.",
       "optional": "Remplis celle que tu veux, ou aucune.",
       "dateError": "Cette date semble trop lointaine. Vérifie l’année.",
@@ -1280,7 +1294,7 @@
       "leadLabel": "Un module s’ouvre",
       "reply": "Délai de réponse aux messages",
       "replyValue": "{n} heure ouvrée | {n} heures ouvrées",
-      "replyText": "Les mères voient ce délai au-dessus de leur message. Du lundi au vendredi. À VALIDER avec les doulas.",
+      "replyText": "Les mères voient ce délai au-dessus de leur message. Du lundi au vendredi.",
       "replyLabel": "Une doula répond sous",
       "messageRetention": "Conservation des messages",
       "messageRetentionOn": "Effacés {n} jours après la fin de l’accompagnement.",
@@ -1290,7 +1304,11 @@
       "messagePurgeText": "Un message effacé ne revient pas. Ceux d’un accompagnement en cours ne sont jamais effacés.",
       "messagePurgeCount": "Dès l’activation, aucun message n’est à effacer. | Dès l’activation, 1 message sera effacé pour toujours. | Dès l’activation, {n} messages seront effacés pour toujours.",
       "messagePurgeConfirm": "Activer l’effacement | Activer, et effacer 1 message | Activer, et effacer {n} messages",
-      "messagePurgeStop": "Plus aucun message ne sera effacé."
+      "messagePurgeStop": "Plus aucun message ne sera effacé.",
+      "absences": "Rendez-vous manqués",
+      "absencesValue": "La réservation se ferme après {n} absence. | La réservation se ferme après {n} absence. | La réservation se ferme après {n} absences.",
+      "absencesText": "Un rendez-vous manqué n’est jamais compté. Après ce nombre d’absences, la doula rouvre elle-même la réservation.",
+      "absencesLabel": "Nombre d’absences, de 1 à 10"
     },
     "journal": {
       "title": "Journal",
@@ -1326,7 +1344,8 @@
         "callRetentionDays": "Conservation, en jours",
         "moduleLeadDays": "Ouverture des modules, en jours avant la séance",
         "replyHours": "Délai de réponse, en heures ouvrées",
-        "messageRetentionDays": "Conservation des messages, en jours"
+        "messageRetentionDays": "Conservation des messages, en jours",
+        "absenceLimit": "absences avant fermeture"
       },
       "fields": {
         "contact": "Adresse de contact modifiée.",
@@ -1505,7 +1524,8 @@
       "upcoming": "Ses rendez-vous à venir",
       "upcomingText": "Son accès est en pause. 1 rendez-vous reste prévu tant que tu ne l’annules pas. | Son accès est en pause. 1 rendez-vous reste prévu tant que tu ne l’annules pas. | Son accès est en pause. {n} rendez-vous restent prévus tant que tu ne les annules pas.",
       "upcomingAction": "Voir",
-      "upcomingSubmit": "Annuler ce rendez-vous | Annuler ce rendez-vous | Annuler ces {n} rendez-vous"
+      "upcomingSubmit": "Annuler ce rendez-vous | Annuler ce rendez-vous | Annuler ces {n} rendez-vous",
+      "paused": "Compte en pause, ne pas relancer"
     },
     "handOverPlan": {
       "for": "Le rendez-vous de {when}",
@@ -1633,7 +1653,7 @@
     "until": "Ton accès est ouvert jusqu’au {day}.",
     "ended": "Ton accès s’est terminé. Tes plans et tes notes restent à toi.",
     "noAccess": "Cet achat n’a pas ouvert d’accès. On t’écrit à ce sujet.",
-    "suspended": "Ton programme est en pause, à cause d’un paiement en attente. Ton compte, tes notes et tes données restent ouverts. Tout revient dès le paiement.",
+    "suspended": "Ton programme est suspendu, à cause d’un paiement en attente. Ton compte, tes notes et tes données restent ouverts. Tout revient dès le paiement.",
     "sessions": "Tes prochaines séances",
     "payment": "Paiements et reçus",
     "late": "Un paiement n’est pas passé. Ça arrive. Tu peux le régler ici.",
@@ -1647,13 +1667,15 @@
       "PENDING": "Prévu",
       "PAID": "Payé",
       "FAILED": "En attente de paiement",
-      "CANCELLED": "Annulé, rien ne sera demandé"
+      "CANCELLED": "Annulé, rien ne sera demandé",
+      "PAUSED": "Suspendu"
     },
     "refused": {
       "busy": "Un paiement est déjà en cours de vérification. Attends une minute, puis réessaie.",
       "paid": "Ce paiement est déjà fait. Merci.",
       "unavailable": "Ce paiement n’est plus demandé."
-    }
+    },
+    "paused": "Ton parcours est en pause : rien ne sera prélevé, et personne ne te relancera."
   },
   "program": {
     "title": "Programme",
@@ -1678,17 +1700,17 @@
       "restNoDate": "Tu as fini les modules ouverts. Le suivant est en préparation.",
       "doneTitle": "Tu as fini les six modules",
       "done": "Ils restent ouverts jusqu’au {day}. Tu peux les revoir quand tu veux.",
-      "suspendedTitle": "Ton programme est en pause",
+      "suspendedTitle": "Ton programme est suspendu",
       "suspended": "Un paiement n’est pas passé. Ta place dans les modules est gardée, et tout se rouvre dès que c’est réglé.",
       "endedTitle": "Ton accès est terminé",
-      "ended": "Ton programme s’est arrêté le {day}. Merci d’avoir fait ce chemin avec nous.",
+      "ended": "Ton programme s’est arrêté le {day}.",
       "noneTitle": "Tu n’as pas encore de programme",
       "none": "Tout commence par un appel avec une doula : 20 minutes, gratuites."
     },
     "locked": {
       "soon": "Ce module ouvre {day}. Tu n’as rien à préparer.",
       "preparing": "Ce module est en préparation. Il ouvrira ici.",
-      "suspended": "Ton programme est en pause : un paiement n’est pas passé. Ta place est gardée.",
+      "suspended": "Ton programme est suspendu : un paiement n’est pas passé. Ta place est gardée.",
       "ended": "Ton accès au programme est terminé.",
       "none": "Ce module fait partie du programme. Il s’ouvre après l’achat."
     },
@@ -1787,9 +1809,9 @@
       "moved": "Nouvelle date",
       "now": "En ce moment"
     },
-    "cancelledText": "Une nouvelle date viendra peut-être. On te prévient par e-mail.",
+    "cancelledText": "Une nouvelle date viendra peut-être. Elle s’affichera ici.",
     "missed": "Une séance manquée, ça arrive. Son module reste ouvert, tu peux le suivre quand tu veux.",
-    "pause": "Ton programme est en pause : le lien visio et les réservations reviennent dès que le paiement est réglé.",
+    "pause": "Ton programme est suspendu : le lien visio et les réservations reviennent dès que le paiement est réglé.",
     "solo": "Tes rendez-vous avec {doula}",
     "soloNone": "Rien de prévu pour l’instant.",
     "left": "Tu as réservé tous tes rendez-vous. | Il te reste 1 rendez-vous à réserver, sur {included}. | Il te reste {n} rendez-vous à réserver, sur {included}.",
@@ -1799,7 +1821,7 @@
     "bookSubmit": "Réserver {when}",
     "bookEmpty": "Réserver",
     "booked": "C’est réservé. Un e-mail le confirme.",
-    "absences": "Tu as manqué deux rendez-vous. Écris à ta doula : elle rouvre la réservation avec toi.",
+    "absences": "La réservation est fermée pour le moment. Écris à ta doula : elle la rouvre avec toi.",
     "write": "Écrire à ma doula",
     "move": "Déplacer",
     "moveTitle": "Choisis une autre heure",
@@ -1821,7 +1843,7 @@
       "taken": "Cette heure vient d’être prise. Choisis-en une autre.",
       "late": "C’est dans moins de 24 heures. Pour changer, écris à ta doula.",
       "expired": "Ce rendez-vous ou ton accès a changé entre-temps. La page est à jour.",
-      "suspended": "Ton programme est en pause. Les réservations reviennent dès que le paiement est réglé.",
+      "suspended": "Ton programme est suspendu. Les réservations reviennent dès que le paiement est réglé.",
       "absences": "Écris à ta doula : elle rouvre la réservation avec toi.",
       "full": "Tu as déjà réservé tous tes rendez-vous."
     },
@@ -1835,15 +1857,16 @@
     "none": "Tes séances et tes rendez-vous arriveront ici, après ton inscription.",
     "noneAction": "Réserver un appel gratuit",
     "noSolo": "Ton programme ne comprend pas de rendez-vous individuel. Pour une question, écris à ta doula.",
-    "withLow": "avec {doula}"
+    "withLow": "avec {doula}",
+    "rule": "Un rendez-vous manqué n’est pas compté. Après {n} absence, ta doula rouvre la réservation avec toi. | Un rendez-vous manqué n’est pas compté. Après {n} absence, ta doula rouvre la réservation avec toi. | Un rendez-vous manqué n’est pas compté. Après {n} absences, ta doula rouvre la réservation avec toi.",
+    "paused": "Ton parcours est en pause. Tu peux garder ou annuler tes rendez-vous."
   },
   "messages": {
     "title": "Messages",
     "withDoula": "Tes messages avec {doula}",
     "urgent": "Ce n’est pas un service d’urgence.",
     "urgentLink": "Voir les signes d’alerte",
-    "reply": "{doula} répond en semaine, en général sous {n} heures ouvrées. | {doula} répond en semaine, en général sous {n} heure ouvrée. | {doula} répond en semaine, en général sous {n} heures ouvrées.",
-    "replyToValidate": "Délai À VALIDER",
+    "reply": "{doula} répond du lundi au vendredi, en général sous {n} heures ouvrées. | {doula} répond du lundi au vendredi, en général sous {n} heure ouvrée. | {doula} répond du lundi au vendredi, en général sous {n} heures ouvrées.",
     "away": "{doula} est absente. Elle revient {day}.",
     "label": "Ton message",
     "send": "Envoyer",
@@ -1864,7 +1887,7 @@
     "older": "Voir les messages d’avant",
     "new": "Un nouveau message est arrivé.",
     "offline": "La connexion est coupée. Les nouveaux messages arriveront à son retour.",
-    "none": "Pas encore de message. Une question, une envie de raconter ta journée ? Écris à {doula} ici.",
+    "none": "Pas encore de message. Tu peux écrire à {doula} ici, pour une question ou autre chose.",
     "noneOld": "Aucun message ici.",
     "ended": "Ton accès est terminé. Tes messages restent là pour toi.",
     "changing": "Ta doula est partie. On te présente la suivante très vite, et tu pourras lui écrire ici.",

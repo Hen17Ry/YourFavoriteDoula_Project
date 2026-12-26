@@ -13,13 +13,13 @@ const status = useStatusOf(open)
 const page = useTemplateRef('page')
 const { pending, problem, minutes, send } = useAuthRequest(() => page.value!.confirmIdentity())
 
-const NOTICE = [1, 2, 4, 12, 24, 48, 72, 168], DAYS = [7, 14, 30, 60, 90], REPLY = [24, 48, 72]
+const NOTICE = [1, 2, 4, 12, 24, 48, 72, 168], DAYS = [7, 14, 30, 60, 90], REPLY = [24, 48, 72], ABSENCES = [1, 2, 3, 4]
 const withCurrent = (list: number[], current: number) => [...new Set([...list, current])].sort((a, b) => a - b)
-const draft = reactive({ moduleLeadDays: 3, minNoticeHours: 1, openDays: 90, replyHours: 24, contactEmail: '' })
+const draft = reactive({ moduleLeadDays: 3, minNoticeHours: 1, openDays: 90, replyHours: 24, absenceLimit: 2, contactEmail: '' })
 const wrong = ref<'contact' | null>(null)
 watch(open, () => {
-  const { minNoticeHours, openDays, replyHours, contactEmail } = settings.value
-  Object.assign(draft, { moduleLeadDays: site.value.moduleLeadDays, minNoticeHours, openDays, replyHours, contactEmail: contactEmail ?? '' })
+  const { minNoticeHours, openDays, replyHours, absenceLimit, contactEmail } = settings.value
+  Object.assign(draft, { moduleLeadDays: site.value.moduleLeadDays, minNoticeHours, openDays, replyHours, absenceLimit, contactEmail: contactEmail ?? '' })
   wrong.value = null
   problem.value = null
 }, { immediate: true })
@@ -162,6 +162,40 @@ async function finish(message: string) {
                 :value="n"
               >
                 {{ t('admin.settings.replyValue', { n }, n) }}
+              </option>
+            </select>
+          </div>
+          <AdminNotice
+            :problem="problem"
+            :minutes="minutes"
+          />
+          <AccountActions
+            :label="t('account.save')"
+            :pending="pending"
+            @cancel="open = null"
+          />
+        </form>
+      </AccountRow>
+      <AccountRow
+        name="absences"
+        :label="t('admin.settings.absences')"
+        :value="t('admin.settings.absencesValue', { n: settings.absenceLimit }, settings.absenceLimit)"
+        :action="t('account.edit')"
+      >
+        <form @submit.prevent="save({ absenceLimit: draft.absenceLimit })">
+          <p>{{ t('admin.settings.absencesText') }}</p>
+          <div class="field">
+            <label for="absences">{{ t('admin.settings.absencesLabel') }}</label>
+            <select
+              id="absences"
+              v-model="draft.absenceLimit"
+            >
+              <option
+                v-for="n in withCurrent(ABSENCES, settings.absenceLimit)"
+                :key="n"
+                :value="n"
+              >
+                {{ t('admin.settings.absencesValue', { n }, n) }}
               </option>
             </select>
           </div>

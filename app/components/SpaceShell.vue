@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Cadre d'un espace connecté. Une entrée n'existe que quand sa page existe. Sur téléphone, cinq pour la mère, quatre pour l'équipe : le reste est dans « Plus ». */
-const { home, night = false } = defineProps<{ home: '/espace' | '/doula' | '/admin', /** Écran lu la nuit : suit le téléphone ou l'interrupteur. */ night?: boolean }>()
+const { home, night = false, calm = false } = defineProps<{ home: '/espace' | '/doula' | '/admin', /** Écran lu la nuit : suit le téléphone ou l'interrupteur. */ night?: boolean, /** Sans rose ni logo, même hors pause : la page « Ma situation a changé ». */ calm?: boolean }>()
 const { light } = useLight()
 const { t } = useI18n()
 const LINKS = {
@@ -9,10 +9,18 @@ const LINKS = {
   '/admin': [['/doulas', 'doulas'], ['/appels', 'calls'], ['/groupes', 'cohorts'], ['/programme', 'program'], ['/ventes', 'sales'], ['/offres', 'offers'], ['/reglages', 'settings'], ['/journal', 'journal']],
 } as const
 const isMother = home === '/espace'
-const links = [['', isMother ? 'today' : 'home'] as const, ...LINKS[home], ['/compte', isMother ? 'short' : 'account'] as const].map(([path, key]) => ({ to: home + path, key }))
+const paused = usePaused()
+const isCalm = computed(() => isMother && (calm || paused.value))
+const links = [['', isMother && !paused.value ? 'today' : 'home'] as const, ...LINKS[home], ['/compte', isMother ? 'short' : 'account'] as const]
+  .filter(([, key]) => !(isMother && paused.value && key === 'program')).map(([path, key]) => ({ to: home + path, key }))
 // Les cinq de la mère tiennent sous le pouce : rien n'est caché
 const first = links.length > 5 ? links.slice(0, 3) : links
 const rest = links.slice(first.length)
+
+// Page hors connexion et notifications. En développement, il garderait d'anciennes pages.
+onMounted(() => {
+  if (isMother && !import.meta.dev) navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
+})
 
 const { path } = useRoute()
 const isInRest = rest.some(({ to }) => path === to || path.startsWith(`${to}/`))
@@ -28,10 +36,13 @@ function close() {
 <template>
   <div
     class="shell"
-    :class="night && `light-${light ?? 'auto'}`"
+    :class="[night && `light-${light ?? 'auto'}`, { calm: isCalm }]"
   >
     <header>
+      <!-- Le logo montre une mère et ses enfants : ici, seulement le nom -->
+      <strong v-if="isCalm">{{ t('home.title') }}</strong>
       <img
+        v-else
         src="/logo/navbar.svg"
         width="2656"
         height="547"
@@ -39,11 +50,12 @@ function close() {
       >
       <a
         class="lien alert"
-        href="/signes-alerte"
+        :href="isCalm ? '/numeros' : '/signes-alerte'"
       ><span
+        v-if="!isCalm"
         class="icon icon-alert"
         aria-hidden="true"
-      />{{ t('site.alert') }}</a>
+      />{{ t(isCalm ? 'space.numbers' : 'site.alert') }}</a>
     </header>
     <nav
       :aria-label="t('space.nav')"
@@ -93,6 +105,11 @@ function close() {
     <main>
       <slot />
       <p class="out">
+        <NuxtLink
+          v-if="isMother && !isCalm"
+          class="lien"
+          to="/espace/pause"
+        >{{ t('space.situation') }}</NuxtLink>
         <LogoutButton :label="t('auth.logout')" />
       </p>
     </main>
@@ -101,6 +118,9 @@ function close() {
 
 <style scoped>
 .shell { --creux: var(--rose-peche); --rail-vide: rgb(58 46 74 / .32); --ecran: #3a2e4a; }
+/* Pendant une pause : lilas et brume, aucun rose, aucune image. */
+.calm { --rose: #a99cd0; --rose-clair: #d9cff0; --rose-peche: #ece7f6; --aube: #f4f1fa; --beurre: #cfe0f2; --creux: #e3dcf3; }
+header strong { font-size: 1.25rem; font-weight: 600; }
 /* La nuit est lilas, jamais noire. Mêmes noms de couleurs : tout l'écran suit. Contrastes : docs/design.md. */
 .light-night { --craie: #2b2238; --aube: #352a46; --rose-peche: #41345a; --rose-clair: #6a5684; --rose: #8f6f95; --prune: #f3e9f2; --prune-clair: #ffffff; --action: #f4d3dc; --creux: #382d4a; --rail-vide: rgb(243 233 242 / .4); --ecran: #1f182a;
   --beurre: #4a4056; --abricot: #523f52; --brume: #3c4160; --lilas: #4a3e6a; --sauge: #3d4a58; --encre: var(--prune); color: var(--encre); background: var(--craie); min-height: 100dvh; color-scheme: dark; }
@@ -118,7 +138,7 @@ header { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .alert { gap: .5rem; }
 img { display: block; width: auto; height: 2.125rem; }
 main { padding: 1.5rem 1.25rem 7rem; }
-.out { margin-top: 1.5rem; }
+.out { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 2rem; max-width: none !important; margin-top: 1.5rem; }
 /* En bas sur téléphone, sous le pouce */
 nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--craie); border-top: 4px solid var(--rose-clair); padding-bottom: env(safe-area-inset-bottom); }
 /* Cinq mots courts : chacun prend sa place, sans se couper */

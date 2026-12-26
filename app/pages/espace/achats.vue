@@ -4,6 +4,7 @@ import { formatDate, formatMoment, getZoneCity } from '#shared/utils/zones'
 definePageMeta({ access: 'mother' })
 const { t, te } = useI18n()
 useSeoMeta({ title: () => `${t('purchases.title')} · ${t('home.title')}`, robots: 'noindex' })
+const paused = usePaused()
 const { data, error, refresh } = await useFetch('/api/mother/purchases')
 const kept = useKept(data, error)
 const zone = computed(() => kept.value.timezone)
@@ -33,6 +34,12 @@ onBeforeUnmount(() => clearTimeout(timer))
   <SpaceShell home="/espace">
     <h1>{{ t('purchases.title') }}</h1>
     <p
+      v-if="paused && kept.purchases.length"
+      class="lead"
+    >
+      {{ t('purchases.paused') }}
+    </p>
+    <p
       v-if="!kept.purchases.length"
       class="lead"
     >
@@ -45,7 +52,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     >
       <AccountPanel :title="purchase.offer">
         <p
-          v-if="purchase.access?.status === 'SUSPENDED'"
+          v-if="purchase.access?.status === 'SUSPENDED' && !paused"
           class="notice"
         >
           {{ t('purchases.suspended') }}
@@ -58,7 +65,7 @@ onBeforeUnmount(() => clearTimeout(timer))
           <p v-if="purchase.access.includedAppointments">
             {{ t('sale.appointments', { n: purchase.access.includedAppointments }, purchase.access.includedAppointments) }}
           </p>
-          <template v-if="purchase.access.sessions.length">
+          <template v-if="purchase.access.sessions.length && !paused">
             <h3>{{ t('purchases.sessions') }}</h3>
             <p>{{ t('sale.zone', { city: getZoneCity(zone) }) }}</p>
             <ul>
@@ -77,7 +84,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         </p>
       </AccountPanel>
       <AccountPanel :title="t('purchases.payment')">
-        <template v-if="late(purchase)">
+        <template v-if="late(purchase) && !paused">
           <p
             v-if="back === 'ok'"
             role="status"
@@ -119,11 +126,11 @@ onBeforeUnmount(() => clearTimeout(timer))
           >
             <span>{{ day(payment.paidAt ?? payment.dueAt) }}</span>
             <strong>{{ formatPrice({ amount: payment.amountCents, currency: purchase.currency }) }}</strong>
-            <span>{{ t(`purchases.payments.${payment.status}`) }}<template v-if="payment.status === 'PAID'">, {{ t('purchases.receipt', { number: payment.receipt }) }}</template></span>
+            <span>{{ t(`purchases.payments.${paused && (payment.status === 'PENDING' || payment.status === 'FAILED') ? 'PAUSED' : payment.status}`) }}<template v-if="payment.status === 'PAID'">, {{ t('purchases.receipt', { number: payment.receipt }) }}</template></span>
             <span v-if="payment.refundedCents">{{ t('purchases.refunded', { price: formatPrice({ amount: payment.refundedCents, currency: purchase.currency }) }) }}</span>
           </li>
         </ul>
-        <p v-if="isWaiting(purchase) && !late(purchase)">
+        <p v-if="isWaiting(purchase) && !late(purchase) && !paused">
           {{ t('purchases.auto', { n: kept.noticeDays }) }}
         </p>
       </AccountPanel>

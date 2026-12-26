@@ -79,7 +79,7 @@ const isFuture = (row: Row) => Date.parse(row.startsAt) > Date.parse(agenda.valu
             v-if="agenda.toMark.length"
             class="help"
           >
-            {{ t('doula.agenda.absentHelp') }} <ContentMark of="absenceRule" />
+            {{ t('doula.agenda.absentHelp') }}
           </p>
           <AccountNotice
             v-if="!open"

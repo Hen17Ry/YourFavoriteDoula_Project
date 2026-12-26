@@ -11,7 +11,10 @@ watch(data, (value) => {
   if (value) account.value = value
 })
 
-const open = ref<string | null>(null)
+// Un lien de l'accueil peut ouvrir la bonne ligne
+const ROWS: Record<string, string> = { dates: 'journey', semaine: 'weekly' }
+const paused = usePaused()
+const open = ref<string | null>(paused.value ? null : ROWS[String(useRoute().query.ouvrir)] ?? null)
 const removed = ref(false)
 const check = useTemplateRef('check')
 async function confirmIdentity() {
@@ -48,7 +51,10 @@ provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, 
       :class="{ busy: open }"
     >
       <AccountProfile />
-      <AccountJourney v-if="account.mother" />
+      <template v-if="account.mother && !paused">
+        <AccountJourney />
+        <AccountWeekly />
+      </template>
       <AccountSecurity />
       <AccountData v-if="account.mother" />
     </div>

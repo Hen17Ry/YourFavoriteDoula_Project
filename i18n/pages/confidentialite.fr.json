@@ -61,6 +61,14 @@
       ]
     },
     {
+      "title": "Message de la semaine et « Ma situation a changé »",
+      "body": [
+        "Si tu choisis le message de la semaine, on garde le jour, le moment et les messages déjà envoyés. Tu l’arrêtes quand tu veux, depuis chaque e-mail ou dans « Mon compte ».",
+        "Si tu choisis les notifications, on garde l’adresse donnée par ton navigateur. Apple, Google, Mozilla ou Microsoft transmet la notification. Elle ne dit rien de toi.",
+        "Si tu mets tout en pause, on garde la date et ton choix d’être contactée ou non. On ne te demande jamais pourquoi. Ta doula et l’administrateur voient la pause, pas la raison."
+      ]
+    },
+    {
       "title": "Pour protéger ton compte",
       "body": [
         "On garde une empreinte de ton adresse e-mail et de ton adresse IP pendant 25 heures au plus, pour bloquer les attaques. Une empreinte ne permet pas de relire l’adresse.",

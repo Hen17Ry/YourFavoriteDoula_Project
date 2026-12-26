@@ -81,6 +81,7 @@ async function changed(message: string) {
           class="lien"
           :to="`/doula/clientes/${client.id}`"
         >{{ client.firstName }}</NuxtLink>
+        <strong v-if="client.isPaused">{{ t('doula.clients.paused') }}</strong>
       </li>
     </ul>
     <NuxtLink

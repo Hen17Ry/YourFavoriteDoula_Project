@@ -1,0 +1,148 @@
+{
+  "sourcesTitle": "D’où viennent ces numéros",
+  "sourcesText": "Services publics, hôpitaux et associations. Pages lues le {date}.",
+  "unreviewed": "Cette liste n’est pas encore relue par un soignant.",
+  "reviewed": "Liste relue par {name}, le {date}.",
+  "other": "Autre pays",
+  "otherText": "Un médecin, une sage-femme ou l’hôpital peut te dire qui écoute près de chez toi.",
+  "loss": "Après une perte",
+  "countries": [
+    {
+      "id": "fr",
+      "name": "France",
+      "lines": [
+        {
+          "number": "3114",
+          "tel": "3114",
+          "text": "Prévention du suicide. Gratuit, jour et nuit.",
+          "source": "fr-3114"
+        }
+      ],
+      "loss": [
+        {
+          "number": "01 40 45 06 36",
+          "tel": "+33140450636",
+          "text": "Agapa. Grossesse arrêtée, quelle qu’en soit la raison, et deuil périnatal. Horaires : À VALIDER.",
+          "source": "fr-agapa"
+        },
+        {
+          "number": "01 47 23 05 08",
+          "tel": "+33147230508",
+          "text": "Naître et Vivre. Deuil d’un tout-petit. Jour et nuit. Numéro : À VALIDER.",
+          "source": "fr-naitre"
+        }
+      ]
+    },
+    {
+      "id": "be",
+      "name": "Belgique",
+      "lines": [
+        {
+          "number": "107",
+          "tel": "107",
+          "text": "Télé-Accueil. Gratuit, jour et nuit.",
+          "source": "be-107"
+        },
+        {
+          "number": "0800 32 123",
+          "tel": "080032123",
+          "text": "Prévention du suicide. Gratuit, jour et nuit.",
+          "source": "be-suicide"
+        }
+      ],
+      "loss": [],
+      "lossNote": "Aucune ligne d’écoute vérifiée pour le moment. À VALIDER. L’hôpital qui t’a suivie peut t’orienter."
+    },
+    {
+      "id": "ch",
+      "name": "Suisse",
+      "lines": [
+        {
+          "number": "143",
+          "tel": "143",
+          "text": "La Main Tendue, jour et nuit. De 20 à 70 centimes par appel.",
+          "source": "ch-ofsp"
+        }
+      ],
+      "loss": [
+        {
+          "number": "031 333 33 60",
+          "tel": "+41313333360",
+          "text": "Perte d’un enfant, centre kindsverlust.ch. Gratuit, le mardi et le jeudi de 8 h 30 à 11 h 30. Réponse en français : À VALIDER.",
+          "source": "ch-kindsverlust"
+        },
+        {
+          "number": "022 372 48 70",
+          "tel": "+41223724870",
+          "text": "Hôpitaux universitaires de Genève. Groupes de parole pour parents endeuillés.",
+          "source": "ch-hug"
+        }
+      ]
+    },
+    {
+      "id": "qc",
+      "name": "Québec",
+      "lines": [
+        {
+          "number": "811",
+          "tel": "811",
+          "text": "Info-Social : une personne formée t’écoute. Gratuit, jour et nuit.",
+          "source": "qc-social"
+        },
+        {
+          "number": "1 866 277-3553",
+          "tel": "+18662773553",
+          "text": "Prévention du suicide. Gratuit, jour et nuit.",
+          "source": "qc-866"
+        }
+      ],
+      "loss": [
+        {
+          "number": "1 844 338-4522",
+          "tel": "+18443384522",
+          "text": "Parents Orphelins. Deuil périnatal. Horaires : À VALIDER.",
+          "source": "qc-orphelins"
+        },
+        {
+          "number": "1 888 533-3845",
+          "tel": "+18885333845",
+          "text": "Tel-Écoute, ligne deuil. Horaires : À VALIDER.",
+          "source": "qc-deuil"
+        }
+      ]
+    }
+  ],
+  "readOn": "2026-12-26",
+  "sources": [
+    {
+      "id": "fr-agapa",
+      "name": "Agapa (France)",
+      "url": "https://association-agapa.fr/"
+    },
+    {
+      "id": "fr-naitre",
+      "name": "Naître et Vivre (France)",
+      "url": "https://naitre-et-vivre.org/"
+    },
+    {
+      "id": "ch-kindsverlust",
+      "name": "kindsverlust.ch, conseil (Suisse, page en allemand)",
+      "url": "https://www.kindsverlust.ch/beratung/betroffene/"
+    },
+    {
+      "id": "ch-hug",
+      "name": "Hôpitaux universitaires de Genève, groupes de parole",
+      "url": "https://www.hug.ch/obstetrique/groupes-parole-pour-parents-endeuilles"
+    },
+    {
+      "id": "qc-orphelins",
+      "name": "Institut national de santé publique du Québec, ressources",
+      "url": "https://www.inspq.qc.ca/information-perinatale/fiches/deces-et-deuil-perinatal/ressources"
+    },
+    {
+      "id": "qc-deuil",
+      "name": "Tel-Écoute, dans la liste du CCSMTL (Québec)",
+      "url": "https://ccsmtlpro.ca/"
+    }
+  ]
+}

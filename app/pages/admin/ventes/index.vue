@@ -75,6 +75,7 @@ async function download() {
             <span>{{ sale.offer }}, {{ formatPrice({ amount: sale.totalCents, currency: sale.currency }) }}</span>
             <span>{{ t('admin.sales.sentOn', { doula: sale.callDoula, day: formatDate(Date.parse(sale.createdAt), 'Europe/Zurich') }) }}</span>
           </NuxtLink>
+          <span v-if="sale.isPaused">{{ t('admin.sales.paused') }}</span>
           <AdminSaleTag
             :state="sale.state"
             :attention="sale.attention"

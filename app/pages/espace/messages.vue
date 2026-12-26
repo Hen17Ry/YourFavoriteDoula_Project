@@ -19,6 +19,7 @@ const { thread, messages, hasMore, trouble, arrived, refresh, showOlder } = useT
   read: 'doula' in query ? undefined : asOf => $fetch('/api/mother/messages/read', { method: 'POST', body: { doulaId: shown.value, asOf }, retry: 0 }),
   identify: page => page.doula?.id,
 })
+const paused = usePaused()
 const name = computed(() => thread.value.doula?.firstName ?? '')
 const clock = ref(Date.parse(first.now))
 watch(thread, page => clock.value = Date.parse(page.now))
@@ -37,8 +38,6 @@ async function edit(id: string, text: string) {
   if (fix.problem.value === 'too-many') return t('account.problem.tooMany', { n: fix.minutes.value }, fix.minutes.value)
   return t(fix.problem.value === 'late' ? 'messages.editLate' : fix.problem.value === 'login' ? 'account.problem.login' : 'messages.notSent')
 }
-/** Repère de relecture, en développement seulement. */
-const isDev = import.meta.dev
 const share = useAuthRequest()
 const shareStatus = ref('')
 async function choose(on: boolean) {
@@ -134,10 +133,6 @@ onMounted(toEnd)
               {{ t('messages.away', { doula: name, day: formatDay(Date.parse(`${thread.backOn}T12:00:00Z`), 'UTC') }) }}
             </template>
             {{ t('messages.reply', { doula: name, n: thread.replyHours }, thread.replyHours) }}
-            <span
-              v-if="isDev"
-              class="valider"
-            >{{ t('messages.replyToValidate') }}</span>
           </p>
         </MessageComposer>
         <div
@@ -148,16 +143,16 @@ onMounted(toEnd)
           <p>
             <strong>{{ t('messages.urgent') }}</strong> <a
               class="lien"
-              href="/signes-alerte"
-            >{{ t('messages.urgentLink') }}</a>
+              :href="paused ? '/numeros' : '/signes-alerte'"
+            >{{ t(paused ? 'space.numbers' : 'messages.urgentLink') }}</a>
           </p>
         </div>
       </div>
       <p v-else>
         <strong>{{ t('messages.urgent') }}</strong> <a
           class="lien"
-          href="/signes-alerte"
-        >{{ t('messages.urgentLink') }}</a>
+          :href="paused ? '/numeros' : '/signes-alerte'"
+        >{{ t(paused ? 'space.numbers' : 'messages.urgentLink') }}</a>
       </p>
     </div>
     <section

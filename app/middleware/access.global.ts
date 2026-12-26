@@ -28,10 +28,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return stage === 'full' ? navigateTo(getHomePath(role!)) : undefined
   }
 
-  const { stage, role } = await getStatus()
+  const { stage, role, paused } = await getStatus()
+  usePaused().value = paused
   if (!stage || !role) return navigateTo({ path: '/connexion', query: { retour: to.path } })
   if (stage !== 'full') return access === stage ? undefined : navigateTo(getNextPath(stage, role, to.path))
   if (access === 'setup' || access === 'verify') return navigateTo(getHomePath(role))
   // Le même refus que pour une page qui n'existe pas.
   if (access !== role.toLowerCase()) throw createError({ status: 404, statusText: 'Not Found', fatal: true })
+  // En pause, ni module, ni image du programme
+  if (paused && to.path.startsWith('/espace/programme')) return navigateTo('/espace')
 })

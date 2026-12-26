@@ -78,6 +78,12 @@ async function refund() {
         class="lien"
         to="/admin/ventes"
       >{{ t('admin.sales.back') }}</NuxtLink>
+      <p
+        v-if="sale.isPaused"
+        class="notice"
+      >
+        {{ t('admin.sales.paused') }}
+      </p>
     </template>
     <AccountPanel
       :title="t('admin.sales.sale')"

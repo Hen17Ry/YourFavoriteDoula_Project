@@ -66,6 +66,10 @@ onMounted(toEnd)
     </p>
     <template v-else>
       <p>{{ t(isOld ? 'doula.messages.oldText' : 'doula.messages.private') }}</p>
+      <DoulaPause
+        v-if="thread.pause && !isOld"
+        :pause="thread.pause"
+      />
       <p
         v-if="!isOld"
         class="links"
@@ -93,7 +97,7 @@ onMounted(toEnd)
           v-if="!messages.length"
           class="empty"
         >
-          {{ t(isOld ? 'messages.noneOld' : 'doula.messages.empty') }}
+          {{ t(isOld || thread.pause ? 'messages.noneOld' : 'doula.messages.empty') }}
         </p>
         <MessageList
           :messages="messages"

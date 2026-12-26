@@ -14,6 +14,10 @@ useSeoMeta({ title: () => `${client.value.firstName} · ${t('home.title')}`, rob
     home="/doula"
     :title="client.firstName"
   >
+    <DoulaPause
+      v-if="client.pause"
+      :pause="client.pause"
+    />
     <dl>
       <div>
         <dt>{{ t('doula.clients.offer') }}</dt>

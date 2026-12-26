@@ -26,6 +26,7 @@ const list = useKept(data, error)
               :to="`/doula/clientes/${client.id}`"
             >{{ client.firstName }}</NuxtLink>
             <span>{{ client.cohort ?? client.offer }}</span>
+            <strong v-if="client.isPaused">{{ t('doula.clients.paused') }}</strong>
           </li>
         </ul>
       </AccountPanel>

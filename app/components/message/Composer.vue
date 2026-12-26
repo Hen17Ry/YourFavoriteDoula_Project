@@ -8,6 +8,7 @@ import type { AuthProblem } from '~/composables/useAuthRequest'
  */
 const { draftKey, arrived, post, problem, refusals = {} } = defineProps<{ draftKey: string, label: string, arrived: (string | null)[], pending: boolean, problem: AuthProblem | null, minutes: number, post: (sendId: string, text: string) => Promise<boolean>, refusals?: Partial<Record<AuthProblem, string>> }>()
 const { t } = useI18n()
+const paused = usePaused()
 const refusal = computed(() => problem ? refusals[problem] ?? (problem === 'unavailable' ? t('messages.notSent') : '') : '')
 const { text, isKept, restore, clear, start, renew } = useMessageDraft(draftKey)
 const field = useTemplateRef('field')
@@ -64,8 +65,8 @@ defineExpose({
     <p class="urgent">
       <strong>{{ t('messages.urgent') }}</strong> <a
         class="lien"
-        href="/signes-alerte"
-      >{{ t('messages.urgentLink') }}</a>
+        :href="paused ? '/numeros' : '/signes-alerte'"
+      >{{ t(paused ? 'space.numbers' : 'messages.urgentLink') }}</a>
     </p>
     <slot />
     <div class="field">

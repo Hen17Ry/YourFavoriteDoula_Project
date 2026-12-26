@@ -377,19 +377,46 @@
     "reviewedOn": null,
     "health": true
   },
-  "absenceRule": {
-    "label": "Rendez-vous manqués",
-    "reviewer": "doula",
-    "value": "Un rendez-vous manqué n’est pas compté. Après deux absences, la doula rouvre la réservation.",
-    "note": "Règle À VALIDER",
-    "reviewedBy": null,
-    "reviewedOn": null
-  },
   "messageRetentionDays": {
     "label": "Durée de conservation des messages, en jours",
     "reviewer": "juriste",
     "value": null,
     "note": "Durée : À VALIDER par un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "pauseHelp": {
+    "label": "Aide à la doula, quand une cliente est en pause",
+    "reviewer": "soignant",
+    "value": "Écris-lui toi-même, avec tes mots. Une ou deux phrases suffisent : tu penses à elle, et tu es là si elle le souhaite. Ne suppose pas ce qui s’est passé, et ne le demande pas. Ne parle ni de programme, ni de paiement. Si elle ne répond pas, n’insiste pas.",
+    "note": "À VALIDER par un soignant",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "health": true
+  },
+  "listeningPlaces": {
+    "label": "Lieux d’écoute de l’espace en pause",
+    "reviewer": "soignant",
+    "value": "i18n/pages/ecoute.fr.json",
+    "note": "À relire par un soignant. Sources : docs/sources-lieux-ecoute.md",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "health": true
+  },
+  "pauseTexts": {
+    "label": "Textes de « Ma situation a changé »",
+    "reviewer": "soignant",
+    "value": "i18n/pages/pause.fr.json",
+    "note": "À relire par un soignant et par la doula",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "health": true
+  },
+  "pausePayments": {
+    "label": "Prélèvements pendant une pause",
+    "reviewer": "juriste",
+    "value": "Rien n’est prélevé ni relancé pendant la pause. À la reprise, chaque échéance recule d’autant.",
+    "note": "Règle À VALIDER par un juriste",
     "reviewedBy": null,
     "reviewedOn": null
   }

@@ -1,0 +1,49 @@
+{
+  "title": "Message de la semaine",
+  "label": "Comment le recevoir",
+  "none": "Pas encore choisi.",
+  "edit": "Changer",
+  "off": "Aucun message.",
+  "text": "Un court message par semaine, adapté à la date que tu as indiquée. Sans date, rien ne part.",
+  "how": "Comment ?",
+  "email": "Par e-mail",
+  "push": "Par notification, sur cet appareil",
+  "nothing": "Rien",
+  "pushText": "La notification dit seulement « Un message t’attend ». Si elle ne passe pas, le message arrive par e-mail.",
+  "pushIphone": "Sur iPhone et iPad, il faut d’abord ajouter le site à l’écran d’accueil : l’explication est plus bas.",
+  "pushNo": "Ce navigateur ne permet pas les notifications. L’e-mail reste.",
+  "pushRefused": "L’appareil n’a pas donné son accord. Rien n’a changé. Tu peux l’autoriser dans ses réglages, ou garder l’e-mail.",
+  "pushFailed": "L’appareil n’a pas pu s’inscrire. Rien n’a changé. Réessaie plus tard, ou garde l’e-mail.",
+  "day": "Jour",
+  "moment": "Moment",
+  "moments": {
+    "MORNING": "Le matin, vers 9 h",
+    "NOON": "Le midi, vers 12 h 30",
+    "EVENING": "Le soir, vers 18 h"
+  },
+  "zone": "À l’heure de {city}. Jamais la nuit.",
+  "summary": {
+    "EMAIL": "Par e-mail, le {day}.",
+    "WEB_PUSH": "Par notification, le {day}.",
+    "NONE": "Aucun message."
+  },
+  "saved": "C’est enregistré.",
+  "install": "Le site comme une application",
+  "installText": "Une icône sur ton écran, sans magasin d’applications. C’est facultatif.",
+  "installAction": "Installer",
+  "installHow": "Comment faire",
+  "installed": "C’est déjà fait sur cet appareil.",
+  "iphone": [
+    "Ouvre ce site dans Safari.",
+    "Touche le bouton Partager, un carré avec une flèche vers le haut.",
+    "Choisis « Sur l’écran d’accueil », puis « Ajouter »."
+  ],
+  "others": [
+    "Sur Android : ouvre le menu du navigateur, puis « Installer » ou « Ajouter à l’écran d’accueil ».",
+    "Sur ordinateur, avec Chrome ou Edge : l’icône d’installation est à droite de l’adresse."
+  ],
+  "iphoneTitle": "Sur iPhone et iPad",
+  "othersTitle": "Ailleurs",
+  "hint": "Tu peux garder ce site sur ton écran d’accueil : bouton Partager, puis « Sur l’écran d’accueil ».",
+  "hintClose": "D’accord"
+}
