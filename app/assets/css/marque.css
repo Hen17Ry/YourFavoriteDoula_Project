@@ -62,3 +62,18 @@
 /* Un contenu à fournir ou à relire : visible en développement seulement. */
 .facade .valider { width: fit-content; font-size: 1.0625rem; font-weight: 600; background: linear-gradient(var(--beurre), var(--beurre)) 0 100% / 100% 100% no-repeat; padding: 0 .375rem; box-decoration-break: clone; }
 .facade .valider .valider { padding: 0; }
+.icon-program { --icon: url('@phosphor-icons/core/assets/regular/book-open-text.svg'); }
+.icon-done { --icon: url('@phosphor-icons/core/assets/regular/check-circle.svg'); }
+.icon-moon { --icon: url('@phosphor-icons/core/assets/regular/moon-stars.svg'); }
+.icon-video { --icon: url('@phosphor-icons/core/assets/regular/monitor-play.svg'); }
+.icon-audio { --icon: url('@phosphor-icons/core/assets/regular/headphones.svg'); }
+.icon-text { --icon: url('@phosphor-icons/core/assets/regular/book-open.svg'); }
+.icon-back { --icon: url('@phosphor-icons/core/assets/regular/arrow-left.svg'); }
+.icon-play { --icon: url('@phosphor-icons/core/assets/fill/play-fill.svg'); }
+.icon-pause { --icon: url('@phosphor-icons/core/assets/fill/pause-fill.svg'); }
+.icon-minus { --icon: url('@phosphor-icons/core/assets/regular/arrow-counter-clockwise.svg'); }
+.icon-plus { --icon: url('@phosphor-icons/core/assets/regular/arrow-clockwise.svg'); }
+.icon-captions { --icon: url('@phosphor-icons/core/assets/regular/closed-captioning.svg'); }
+.icon-full { --icon: url('@phosphor-icons/core/assets/regular/corners-out.svg'); }
+.icon-small { --icon: url('@phosphor-icons/core/assets/regular/corners-in.svg'); }
+.icon-sheet { --icon: url('@phosphor-icons/core/assets/regular/file-arrow-down.svg'); }

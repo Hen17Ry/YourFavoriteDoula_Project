@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatMoment } from '#shared/utils/zones'
+import { formatDay, formatMoment } from '#shared/utils/zones'
 
 definePageMeta({ access: 'doula' })
 const { t } = useI18n()
@@ -33,6 +33,20 @@ useSeoMeta({ title: () => `${cohort.value.name} · ${t('home.title')}`, robots: 
         >{{ t('doula.calls.join') }}</a>
       </li>
     </ol>
+    <h2>{{ t('program.title') }}</h2>
+    <ul class="modules">
+      <li
+        v-for="item in cohort.modules"
+        :key="item.slug"
+      >
+        <NuxtLink
+          class="lien"
+          :to="`/doula/programme/${item.slug}`"
+        >{{ item.title }}</NuxtLink>
+        <span>{{ t(item.isOpen ? 'program.openForGroup' : 'program.opens', { day: formatDay(Date.parse(item.opensAt), cohort.zone) }) }}</span>
+      </li>
+    </ul>
+    <p>{{ t('program.private') }}</p>
     <h2>{{ t('doula.clients.followed') }}</h2>
     <p v-if="!cohort.clients.length">
       {{ t('doula.clients.nobody') }}
@@ -61,5 +75,7 @@ ol { margin: 0; padding: 0; list-style: none; }
 ol li { display: grid; padding: .625rem 0; border-top: 2px solid var(--rose-clair); }
 ol .lien { width: fit-content; }
 ul { margin-bottom: 1rem; }
+.modules li { display: grid; padding: .5rem 0; border-top: 2px solid var(--rose-clair); }
+.modules .lien { width: fit-content; }
 @media (min-width: 48rem) { ol li { grid-template-columns: 9rem 1fr auto; align-items: center; } }
 </style>

@@ -122,10 +122,10 @@
   "mother": {
     "hello": "Bonjour {name}",
     "title": "Ton espace",
-    "text": "Ton programme, tes plans et tes messages arriveront ici.",
-    "offer": "Ton accompagnement",
     "see": "Voir mes achats",
-    "late": "Un paiement n’est pas passé. Rien n’est perdu : tu peux le régler dans tes achats."
+    "late": "Un paiement n’est pas passé. Rien n’est perdu : tu peux le régler dans tes achats.",
+    "next": "Ta prochaine séance",
+    "doula": "Ta doula"
   },
   "doula": {
     "hello": "Bonjour {name}",
@@ -528,7 +528,8 @@
     "journal": "Journal",
     "more": "Plus",
     "purchases": "Achats",
-    "sales": "Ventes"
+    "sales": "Ventes",
+    "program": "Programme"
   },
   "account": {
     "title": "Mon compte",
@@ -1315,7 +1316,11 @@
       "purgeStopText": "Plus aucun appel ne sera effacé.",
       "purgeStopConfirm": "Arrêter l’effacement",
       "purgeStarted": "L’effacement est activé.",
-      "purgeStopped": "L’effacement est arrêté."
+      "purgeStopped": "L’effacement est arrêté.",
+      "lead": "Ouverture des modules",
+      "leadValue": "Le jour de la séance | 1 jour avant la séance | {n} jours avant la séance",
+      "leadText": "Pour les groupes, chaque module s’ouvre avant la séance qui en parle. Un module déjà ouvert le reste, même si tu réduis ce délai.",
+      "leadLabel": "Un module s’ouvre"
     },
     "journal": {
       "title": "Journal",
@@ -1348,7 +1353,8 @@
         "status": "Inscriptions",
         "minNoticeHours": "Délai minimum, en heures",
         "openDays": "Jours ouverts",
-        "callRetentionDays": "Conservation, en jours"
+        "callRetentionDays": "Conservation, en jours",
+        "moduleLeadDays": "Ouverture des modules, en jours avant la séance"
       },
       "fields": {
         "contact": "Adresse de contact modifiée.",
@@ -1655,6 +1661,110 @@
       "busy": "Un paiement est déjà en cours de vérification. Attends une minute, puis réessaie.",
       "paid": "Ce paiement est déjà fait. Merci.",
       "unavailable": "Ce paiement n’est plus demandé."
+    }
+  },
+  "program": {
+    "title": "Programme",
+    "all": "Les six modules",
+    "solo": "Tout est ouvert. Tu peux suivre cet ordre, ou le tien.",
+    "start": "Commencer",
+    "resume": "Reprendre",
+    "night": "Mode nuit",
+    "opens": "Ouvre {day}",
+    "preparing": "En préparation",
+    "done": "Terminé",
+    "started": "Commencé",
+    "openForGroup": "Ouvert",
+    "private": "Ce que chaque mère a regardé, écouté ou lu reste privé.",
+    "now": {
+      "call": "Réserver un appel",
+      "waitingTitle": "Ça commence bientôt",
+      "waiting": "Ton premier module ouvre {day}. D’ici là, tu n’as rien à préparer.",
+      "preparing": "Tes modules sont en préparation. Tu n’as rien à faire.",
+      "restTitle": "Rien à faire aujourd’hui",
+      "rest": "Tu as fini les modules ouverts. Le suivant, « {module} », ouvre {day}.",
+      "restNoDate": "Tu as fini les modules ouverts. Le suivant est en préparation.",
+      "doneTitle": "Tu as fini les six modules",
+      "done": "Ils restent ouverts jusqu’au {day}. Tu peux les revoir quand tu veux.",
+      "suspendedTitle": "Ton programme est en pause",
+      "suspended": "Un paiement n’est pas passé. Ta place dans les modules est gardée, et tout se rouvre dès que c’est réglé.",
+      "endedTitle": "Ton accès est terminé",
+      "ended": "Ton programme s’est arrêté le {day}. Merci d’avoir fait ce chemin avec nous.",
+      "noneTitle": "Tu n’as pas encore de programme",
+      "none": "Tout commence par un appel avec une doula : 20 minutes, gratuites."
+    },
+    "locked": {
+      "soon": "Ce module ouvre {day}. Tu n’as rien à préparer.",
+      "preparing": "Ce module est en préparation. Il ouvrira ici.",
+      "suspended": "Ton programme est en pause : un paiement n’est pas passé. Ta place est gardée.",
+      "ended": "Ton accès au programme est terminé.",
+      "none": "Ce module fait partie du programme. Il s’ouvre après l’achat."
+    },
+    "backHome": "Accueil",
+    "backList": "Programme",
+    "stuck": "La connexion est coupée. Reste sur cette page : tout ce qui est écrit ici est encore lisible, et ta place est gardée.",
+    "draft": "À relire : ce module contient des textes et une vidéo d’exemple. Il ne peut pas être publié.",
+    "choose": "Choisis ce qui t’arrange",
+    "formats": {
+      "video": "Regarder",
+      "audio": "Écouter",
+      "text": "Lire"
+    },
+    "minutes": "{n} min",
+    "transcript": {
+      "video": "Le texte de la vidéo",
+      "audio": "Le texte de l’audio"
+    },
+    "part": "Partie {n}",
+    "nextPart": "Partie suivante",
+    "action": "Une petite chose, cette semaine",
+    "sheet": "Télécharger la fiche à imprimer (PDF)",
+    "finish": "J’ai fini ce module",
+    "isDone": "Module terminé",
+    "reopen": "Le remettre en cours",
+    "markedDone": "C’est noté.",
+    "reopened": "Le module est de nouveau en cours.",
+    "reviewed": "Relu par {name}, le {day}.",
+    "unreviewed": "Pas encore relu par un soignant.",
+    "doubt": "Un doute, un symptôme ?",
+    "alert": "Voir les signes d’alerte",
+    "personal": "Cette page est personnelle : ta référence {reference} y est inscrite.",
+    "doulaLead": "Les six modules, tels que les mères les voient.",
+    "totals": {
+      "title": "Combien de mères",
+      "text": "Des totaux arrondis par cinq, jamais une personne. Rien n’est affiché sous {n} mères.",
+      "few": "moins de {n}",
+      "least": "au moins {n}",
+      "started": "Commencé : {n}",
+      "done": "Terminé : {n}"
+    },
+    "player": {
+      "video": "Vidéo",
+      "audio": "Audio",
+      "neutralVideo": "Vidéo {n}",
+      "neutralAudio": "Écoute {n}",
+      "french": "Français",
+      "play": "Lire",
+      "pause": "Mettre en pause",
+      "back": "Reculer de 10 secondes",
+      "forward": "Avancer de 10 secondes",
+      "seek": "Position",
+      "time": "{now} sur {total}",
+      "spoken": "{m} min {s} s",
+      "rate": "Vitesse",
+      "normal": "Normale",
+      "times": "{n} fois",
+      "quality": "Qualité",
+      "auto": "Automatique",
+      "height": "{n}p",
+      "captions": "Sous-titres",
+      "full": "Plein écran",
+      "small": "Réduire",
+      "loading": "Un instant…",
+      "needsScript": "La lecture ne marche pas dans ce navigateur. Tout le texte est juste en dessous.",
+      "offline": "Connexion coupée. Ta place est gardée, la lecture reprendra au retour du réseau.",
+      "closed": "Cette lecture n’est plus disponible. Recharge la page pour voir pourquoi.",
+      "failed": "La lecture n’a pas démarré. Réessaie, ou lis le texte juste en dessous."
     }
   }
 }

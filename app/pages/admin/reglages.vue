@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nameSchema, RETENTION } from '#shared/utils/admin'
+import { LEAD_CHOICES } from '#shared/utils/program'
 
 definePageMeta({ access: 'admin' })
 const { t } = useI18n()
@@ -15,11 +16,11 @@ const { pending, problem, minutes, send } = useAuthRequest(() => page.value!.con
 
 const NOTICE = [1, 2, 4, 12, 24, 48, 72, 168], DAYS = [7, 14, 30, 60, 90]
 const withCurrent = (list: number[], current: number) => [...new Set([...list, current])].sort((a, b) => a - b)
-const draft = reactive({ minNoticeHours: 1, openDays: 90, contactEmail: '', days: '', by: '', on: '' })
+const draft = reactive({ moduleLeadDays: 3, minNoticeHours: 1, openDays: 90, contactEmail: '', days: '', by: '', on: '' })
 const wrong = ref<'contact' | 'days' | 'review' | null>(null)
 watch(open, () => {
   const { minNoticeHours, openDays, contactEmail, callRetentionDays, retentionReviewedBy, retentionReviewedOn } = settings.value
-  Object.assign(draft, { minNoticeHours, openDays, contactEmail: contactEmail ?? '', days: String(callRetentionDays ?? site.value.fallback.callRetentionDays ?? ''), by: retentionReviewedBy ?? '', on: retentionReviewedOn ?? '' })
+  Object.assign(draft, { moduleLeadDays: site.value.moduleLeadDays, minNoticeHours, openDays, contactEmail: contactEmail ?? '', days: String(callRetentionDays ?? site.value.fallback.callRetentionDays ?? ''), by: retentionReviewedBy ?? '', on: retentionReviewedOn ?? '' })
   wrong.value = null
   problem.value = null
 }, { immediate: true })
@@ -105,6 +106,40 @@ async function switchPurge(on: boolean) {
                 :value="n"
               >
                 {{ t('admin.settings.days', { n }) }}
+              </option>
+            </select>
+          </div>
+          <AdminNotice
+            :problem="problem"
+            :minutes="minutes"
+          />
+          <AccountActions
+            :label="t('account.save')"
+            :pending="pending"
+            @cancel="open = null"
+          />
+        </form>
+      </AccountRow>
+      <AccountRow
+        name="lead"
+        :label="t('admin.settings.lead')"
+        :value="t('admin.settings.leadValue', { n: site.moduleLeadDays }, site.moduleLeadDays)"
+        :action="t('account.edit')"
+      >
+        <form @submit.prevent="save({ moduleLeadDays: draft.moduleLeadDays })">
+          <p>{{ t('admin.settings.leadText') }}</p>
+          <div class="field">
+            <label for="lead">{{ t('admin.settings.leadLabel') }}</label>
+            <select
+              id="lead"
+              v-model="draft.moduleLeadDays"
+            >
+              <option
+                v-for="n in withCurrent(LEAD_CHOICES, site.moduleLeadDays)"
+                :key="n"
+                :value="n"
+              >
+                {{ t('admin.settings.leadValue', { n }, n) }}
               </option>
             </select>
           </div>

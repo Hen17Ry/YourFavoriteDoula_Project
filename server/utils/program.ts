@@ -106,8 +106,8 @@ export async function readProgram(db: PrismaClient, reader: Reader, options: Opt
     const own = progress.get(row.id), last = getLastUse(own)
     return {
       slug: row.slug as ModuleSlug, position: row.position, title: content?.title ?? '',
-      // Un résumé pas encore relu n'est pas montré
-      summary: content && room !== 'preparing' && (options.showDrafts || getContentState(row, now) === 'ready') ? cleanText(content.summary) : null,
+      // Rien du contenu avant l'ouverture : un titre et une date suffisent
+      summary: content && room === 'open' ? cleanText(content.summary) : null,
       room, opensAt, isDraft: room === 'open' && getContentState(row, now) === 'draft',
       isStarted: last !== null, isDone: Boolean(own?.completedAt), usedAt: last?.at ?? null,
     }
@@ -145,7 +145,7 @@ export async function openModule(db: PrismaClient, reader: Reader, slug: string,
 }
 
 /** Référence écrite sur les vidéos et en bas de page. Elle ne dit rien à personne, sauf à nous. */
-export const getReference = (userId: string) => userId.replaceAll('-', '').slice(-8).toUpperCase().replace(/(.{4})/, '$1 ')
+export const getReference = (userId: string) => userId.replaceAll('-', '').slice(-8).toUpperCase().replace(/(.{4})/, '$1\u00A0')
 
 /** Le contenu d'un module ouvert, déjà découpé en texte simple. Aucune adresse de média : elles se demandent à part. */
 export async function readModule(db: PrismaClient, reader: Reader, opened: Extract<OpenedModule, { status: 'open' }>, hasMedia: boolean) {
@@ -168,17 +168,19 @@ export async function readModule(db: PrismaClient, reader: Reader, opened: Extra
 }
 
 const COLUMNS = { video: ['videoPositionSeconds', 'videoPositionAt'], audio: ['audioPositionSeconds', 'audioPositionAt'], text: ['textPart', 'textPartAt'] } as const
+/** Deux appareils au même moment : une seule ligne, sans erreur pour aucun des deux. */
+const ensureRow = (db: PrismaClient, userId: string, moduleId: string) => db.moduleProgress.createMany({ data: { userId, moduleId }, skipDuplicates: true })
 export interface Position { kind: Format, position: number, recordedAt: Date }
 
 /** Garde une position. Deux appareils, ou un envoi retardé par une coupure : la plus récente l'emporte, jamais la dernière arrivée. */
 export async function savePosition(db: PrismaClient, userId: string, moduleId: string, { kind, position, recordedAt }: Position): Promise<void> {
   const [value, at] = COLUMNS[kind]
-  await db.moduleProgress.upsert({ where: { userId_moduleId: { userId, moduleId } }, create: { userId, moduleId }, update: {} })
+  await ensureRow(db, userId, moduleId)
   await db.moduleProgress.updateMany({ where: { userId, moduleId, OR: [{ [at]: null }, { [at]: { lt: recordedAt } }] }, data: { [value]: position, [at]: recordedAt } })
 }
 
 /** « Terminé », ou rouvert. C'est elle qui décide : rien ne le fait à sa place. */
 export async function markModule(db: PrismaClient, userId: string, moduleId: string, isDone: boolean, now = new Date()): Promise<void> {
-  const completedAt = isDone ? now : null
-  await db.moduleProgress.upsert({ where: { userId_moduleId: { userId, moduleId } }, create: { userId, moduleId, completedAt }, update: { completedAt } })
+  await ensureRow(db, userId, moduleId)
+  await db.moduleProgress.updateMany({ where: { userId, moduleId }, data: { completedAt: isDone ? now : null } })
 }

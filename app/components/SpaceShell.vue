@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /** Cadre d'un espace connecté. Une entrée n'existe que quand sa page existe. Sur téléphone, quatre au plus : le reste est dans « Plus ». */
-const { home } = defineProps<{ home: '/espace' | '/doula' | '/admin' }>()
+const { home, night = false } = defineProps<{ home: '/espace' | '/doula' | '/admin', /** Écran lu la nuit : suit le téléphone ou l'interrupteur. */ night?: boolean }>()
+const { light } = useLight()
 const { t } = useI18n()
 const LINKS = {
   '/espace': [['/achats', 'purchases']],
-  '/doula': [['/appels', 'calls'], ['/clientes', 'clients'], ['/disponibilites', 'hours']],
-  '/admin': [['/doulas', 'doulas'], ['/appels', 'calls'], ['/groupes', 'cohorts'], ['/ventes', 'sales'], ['/offres', 'offers'], ['/reglages', 'settings'], ['/journal', 'journal']],
+  '/doula': [['/appels', 'calls'], ['/clientes', 'clients'], ['/programme', 'program'], ['/disponibilites', 'hours']],
+  '/admin': [['/doulas', 'doulas'], ['/appels', 'calls'], ['/groupes', 'cohorts'], ['/programme', 'program'], ['/ventes', 'sales'], ['/offres', 'offers'], ['/reglages', 'settings'], ['/journal', 'journal']],
 } as const
 const links = [['', 'home'] as const, ...LINKS[home], ['/compte', 'account'] as const].map(([path, key]) => ({ to: home + path, key }))
 const first = links.length > 4 ? links.slice(0, 3) : links
@@ -23,7 +24,10 @@ function close() {
 </script>
 
 <template>
-  <div class="shell">
+  <div
+    class="shell"
+    :class="night && `light-${light ?? 'auto'}`"
+  >
     <header>
       <img
         src="/logo/navbar.svg"
@@ -93,6 +97,20 @@ function close() {
 </template>
 
 <style scoped>
+.shell { --creux: var(--rose-peche); --rail-vide: rgb(58 46 74 / .32); --ecran: #3a2e4a; }
+/* La nuit est lilas, jamais noire. Mêmes noms de couleurs : tout l'écran suit. Contrastes : docs/design.md. */
+.light-night { --craie: #2b2238; --aube: #352a46; --rose-peche: #41345a; --rose-clair: #6a5684; --rose: #8f6f95; --prune: #f3e9f2; --prune-clair: #ffffff; --action: #f4d3dc; --creux: #382d4a; --rail-vide: rgb(243 233 242 / .4); --ecran: #1f182a;
+  --beurre: #4a4056; --abricot: #523f52; --brume: #3c4160; --lilas: #4a3e6a; --sauge: #3d4a58; --encre: var(--prune); color: var(--encre); background: var(--craie); min-height: 100dvh; color-scheme: dark; }
+.light-night header img { filter: brightness(0) invert(.92); }
+.light-night :deep(.room img) { filter: brightness(.72) saturate(.9); }
+.light-night :deep(.volets) { filter: brightness(.55); }
+@media (prefers-color-scheme: dark) {
+  .light-auto { --craie: #2b2238; --aube: #352a46; --rose-peche: #41345a; --rose-clair: #6a5684; --rose: #8f6f95; --prune: #f3e9f2; --prune-clair: #ffffff; --action: #f4d3dc; --creux: #382d4a; --rail-vide: rgb(243 233 242 / .4); --ecran: #1f182a;
+    --beurre: #4a4056; --abricot: #523f52; --brume: #3c4160; --lilas: #4a3e6a; --sauge: #3d4a58; --encre: var(--prune); color: var(--encre); background: var(--craie); min-height: 100dvh; color-scheme: dark; }
+  .light-auto header img { filter: brightness(0) invert(.92); }
+  .light-auto :deep(.room img) { filter: brightness(.72) saturate(.9); }
+  .light-auto :deep(.volets) { filter: brightness(.55); }
+}
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: 1rem 1.25rem 0; }
 .alert { gap: .5rem; }
 img { display: block; width: auto; height: 2.125rem; }
