@@ -1,7 +1,9 @@
 import type { InjectionKey } from 'vue'
 import type { FetchError } from 'ofetch'
 
-export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'taken' | 'full' | 'unavailable' | AdminProblem
+export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'taken' | 'full' | 'unavailable' | AgendaProblem | AdminProblem
+/** Refus d'un rendez-vous ou d'un message : chaque écran a ses propres textes. */
+export type AgendaProblem = 'late' | 'suspended' | 'absences'
 /** Refus propres à l'administration et au choix d'une doula : leurs textes sont dans « admin.problem ». */
 export type AdminProblem = 'other' | 'known' | 'changed' | 'order' | 'past' | 'offer' | 'doula' | 'capacity' | 'enrolled' | SaleProblem
 /** Refus d'une vente : chaque écran a ses propres textes. */
@@ -9,7 +11,7 @@ export type SaleProblem = 'busy' | 'cohort-full' | 'paid' | 'too-high' | 'not-do
 /** Ce que le serveur ajoute à un refus : une autre doula libre, ou le numéro de la séance en conflit. */
 export interface ProblemDetails { doula?: { id: string, firstName: string }, session?: number }
 type AuthError = FetchError<{ data?: { code?: AuthProblem | 'recent-login', retryAfter?: number } & ProblemDetails }>
-const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full', 'other', 'known', 'changed', 'order', 'past', 'offer', 'doula', 'capacity', 'enrolled', 'busy', 'cohort-full', 'unavailable', 'paid', 'too-high', 'not-done', 'address', 'already']
+const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full', 'other', 'known', 'changed', 'order', 'past', 'offer', 'doula', 'capacity', 'enrolled', 'busy', 'cohort-full', 'unavailable', 'paid', 'too-high', 'not-done', 'address', 'already', 'late', 'suspended', 'absences']
 
 /** Fournie par « Mon compte » : redemande une preuve d'identité. Renvoie false si la personne renonce. */
 export const recentCheckKey: InjectionKey<() => Promise<boolean>> = Symbol('vérification récente')
@@ -38,7 +40,7 @@ export function useAuthRequest(confirm?: () => Promise<boolean>) {
       const data = (error as AuthError).data?.data
       details.value = data ?? {}
       minutes.value = Math.max(1, Math.ceil((data?.retryAfter ?? 60) / 60))
-      problem.value = data?.code && (KNOWN as string[]).includes(data.code) ? data.code as AuthProblem : 'unavailable'
+      problem.value = data?.code && (KNOWN as string[]).includes(data.code) ? data.code as AuthProblem : (error as AuthError).statusCode === 404 ? 'expired' : 'unavailable'
       return null
     }
     finally {

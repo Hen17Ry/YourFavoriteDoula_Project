@@ -47,9 +47,11 @@
 /* Icônes Phosphor (licence MIT), colorées par le texte. */
 .icon { display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; background: currentColor; mask: var(--icon) center / contain no-repeat; }
 .icon-today, .icon-home { --icon: url('@phosphor-icons/core/assets/regular/sun-horizon.svg'); }
+.icon-agenda { --icon: url('@phosphor-icons/core/assets/regular/calendar-dots.svg'); }
+.icon-messages { --icon: url('@phosphor-icons/core/assets/regular/envelope-simple.svg'); }
 .icon-calls { --icon: url('@phosphor-icons/core/assets/regular/chats-circle.svg'); }
 .icon-hours { --icon: url('@phosphor-icons/core/assets/regular/clock.svg'); }
-.icon-account { --icon: url('@phosphor-icons/core/assets/regular/user-circle.svg'); }
+.icon-account, .icon-short { --icon: url('@phosphor-icons/core/assets/regular/user-circle.svg'); }
 .icon-clients { --icon: url('@phosphor-icons/core/assets/regular/users.svg'); }
 .icon-doulas { --icon: url('@phosphor-icons/core/assets/regular/users.svg'); }
 .icon-cohorts { --icon: url('@phosphor-icons/core/assets/regular/users-three.svg'); }

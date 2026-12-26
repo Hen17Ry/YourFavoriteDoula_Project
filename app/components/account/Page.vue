@@ -38,6 +38,11 @@ provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, 
     :home="home"
   >
     <h1>{{ t('account.title') }}</h1>
+    <NuxtLink
+      v-if="account.mother"
+      class="lien"
+      to="/espace/achats"
+    >{{ t('mother.purchases') }}</NuxtLink>
     <div
       class="front"
       :class="{ busy: open }"

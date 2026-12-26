@@ -42,6 +42,10 @@ async function act(url: 'resend' | 'cancel' | 'resolve', id: string) {
   if (await send(`/api/admin/sales/${url}`, { id })) await finish(`admin.sales.done.${url}`)
   else if (problem.value === 'changed') await refresh()
 }
+async function cancelUpcoming() {
+  if (await send('/api/admin/sales/appointments', { id: sale.value.orderId!, count: sale.value.upcoming.length })) await finish('admin.sales.done.appointments')
+  else if (problem.value === 'changed') await refresh()
+}
 const cents = computed(() => parsePrice(amount.value))
 async function refund() {
   const isAmountWrong = !cents.value || cents.value > sale.value.refundableCents
@@ -246,17 +250,44 @@ async function refund() {
         </form>
       </AccountRow>
       <AccountRow
+        v-if="sale.upcoming.length && sale.orderId"
+        name="upcoming"
+        :label="t('admin.sales.upcoming')"
+        :value="t('admin.sales.upcomingText', { n: sale.upcoming.length }, sale.upcoming.length)"
+        :action="t('admin.sales.upcomingAction')"
+      >
+        <form @submit.prevent="cancelUpcoming">
+          <ul>
+            <li
+              v-for="item in sale.upcoming"
+              :key="item.id"
+            >
+              <span class="when">{{ formatMoment(Date.parse(item.startsAt), zone) }}</span>
+            </li>
+          </ul>
+          <AdminNotice
+            :problem="problem"
+            :minutes="minutes"
+          />
+          <AccountActions
+            :label="t('admin.sales.upcomingSubmit', { n: sale.upcoming.length }, sale.upcoming.length)"
+            :pending="pending"
+            :back="t('admin.stop.later')"
+            @cancel="open = null"
+          />
+        </form>
+      </AccountRow>
+      <AccountRow
         v-if="sale.enrollmentId && sale.access !== 'ENDED'"
         name="doula"
         :label="t('admin.sales.change')"
         :value="t('admin.sales.changeText')"
         :action="t('admin.sales.changeAction')"
       >
-        <AdminHandOver
+        <AdminClientHandOver
           :id="sale.enrollmentId"
-          url="/api/admin/clients/reassign"
           :label="t('admin.sales.changeLabel')"
-          :options="kept.doulas.filter(({ firstName }) => firstName !== sale.doula).map(doula => ({ ...doula, fit: 'free' as const }))"
+          :options="kept.doulas.filter(({ firstName }) => firstName !== sale.doula).map(doula => ({ ...doula, fit: 'free' as const, clashes: 0 }))"
           @done="finish('admin.sales.done.change')"
           @stale="refresh()"
         />
@@ -321,6 +352,6 @@ ul, ol { margin: .5rem 0 0; padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: .75rem 0; }
 li + li { border-top: 2px solid var(--rose-clair); }
 li span:last-child, ol strong { grid-column: 1 / -1; }
-ol span::first-letter { text-transform: uppercase; }
+ol span::first-letter, .when::first-letter { text-transform: uppercase; }
 @media (min-width: 75rem) { .column { gap: 2.5rem; } }
 </style>

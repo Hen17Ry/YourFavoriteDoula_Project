@@ -8,6 +8,7 @@ export interface ContentTypes {
   doulaRole: { yes: string[], no: string[] }
   modules: { id: string, name: string, learn: string, take: string }[]
   callRetentionDays: number
+  helpProcedure: string[]
   session: { name: string, text: string }[]
 }
 type Value<K extends ContentKey> = K extends keyof ContentTypes ? ContentTypes[K] : string

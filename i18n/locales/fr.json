@@ -124,15 +124,31 @@
     "title": "Ton espace",
     "see": "Voir mes achats",
     "late": "Un paiement n’est pas passé. Rien n’est perdu : tu peux le régler dans tes achats.",
-    "next": "Ta prochaine séance",
-    "doula": "Ta doula"
+    "next": "Ton prochain rendez-vous",
+    "doula": "Ta doula",
+    "unread": "1 message t’attend | 1 message t’attend | {n} messages t’attendent",
+    "read": "Lire",
+    "messages": "Tes messages",
+    "write": "Écrire à {doula}",
+    "soon": {
+      "session": "Ta séance commence bientôt",
+      "appointment": "Ton rendez-vous commence bientôt"
+    },
+    "nowOn": {
+      "session": "Ta séance a commencé",
+      "appointment": "Ton rendez-vous a commencé"
+    },
+    "soonText": "{when}, avec {doula}.",
+    "seeAgenda": "Voir mes rendez-vous",
+    "module": "Ton module en cours",
+    "purchases": "Tes achats et tes reçus"
   },
   "doula": {
     "hello": "Bonjour {name}",
     "title": "Espace doula",
-    "next": "Tes prochains appels",
-    "none": "Aucun appel prévu pour le moment.",
-    "open": "Tes horaires sont ouverts. Les appels arriveront ici.",
+    "next": "Ton prochain rendez-vous",
+    "none": "Rien de prévu pour le moment.",
+    "open": "Tes horaires sont ouverts. Les rendez-vous arriveront ici.",
     "allCalls": "Voir tous mes appels",
     "missing": {
       "link": "Pour recevoir des appels, ajoute ton lien visio et tes horaires.",
@@ -200,7 +216,7 @@
       "remove": "Retirer",
       "removeRange": "Retirer la plage de {from}",
       "closedHelp": "Aucune plage : tu ne reçois pas d’appel ce jour-là.",
-      "rangeError": "Chaque plage dure au moins 20 minutes, sans en chevaucher une autre.",
+      "rangeError": "Une plage dure au moins 20 minutes, ou 1 h 30 si elle sert aux rendez-vous seulement. Deux plages ne se chevauchent pas.",
       "exceptions": "Dates à part",
       "exceptionsHelp": "Bloque des congés ou un rendez-vous. Ouvre une heure en plus.",
       "noException": "Aucune date à part.",
@@ -233,7 +249,17 @@
       "max": "Appels par jour, au plus",
       "maxValue": "{n} appel | {n} appels",
       "newLink": "Nouvelle adresse",
-      "ruleLine": "{name} : {value}"
+      "ruleLine": "{name} : {value}",
+      "purpose": "Ouvert pour",
+      "purposes": {
+        "BOTH": "Appels et rendez-vous",
+        "CALLS": "Appels seulement",
+        "APPOINTMENTS": "Rendez-vous seulement"
+      },
+      "only": {
+        "CALLS": "appels",
+        "APPOINTMENTS": "rendez-vous"
+      }
     },
     "setup": {
       "title": "Prépare ton espace",
@@ -300,6 +326,138 @@
         "accepted": "Proposition acceptée",
         "expired": "Proposition plus valable"
       }
+    },
+    "then": "Ensuite",
+    "seeAgenda": "Voir tous mes rendez-vous",
+    "waiting": "Qui attend une réponse",
+    "nobodyWaits": "Personne n’attend de réponse.",
+    "since": "Attend depuis {when}",
+    "late": "Délai dépassé",
+    "reply": "Répondre",
+    "kinds": {
+      "call": "Appel découverte",
+      "appointment": "Rendez-vous",
+      "session": "Séance de groupe"
+    },
+    "toMark": "1 rendez-vous est à noter. | 1 rendez-vous est à noter. | {n} rendez-vous sont à noter.",
+    "mark": "Les noter",
+    "agenda": {
+      "title": "Rendez-vous",
+      "zone": "Heures de {city}, ton fuseau.",
+      "upcoming": "À venir",
+      "noUpcoming": "Rien de prévu. Tes clientes réservent dans tes horaires ouverts.",
+      "toMark": "Comment ça s’est passé ?",
+      "past": "Passés ou annulés",
+      "noPast": "Rien ici pour le moment.",
+      "see": "Voir",
+      "client": "Rendez-vous avec {name}",
+      "session": "Séance {n}, {group}",
+      "sessionCancelled": "Séance annulée",
+      "seeGroup": "Voir le groupe",
+      "write": "Lui écrire",
+      "join": "Ouvrir la visio",
+      "joinSelf": "Elle voit le lien 15 minutes avant.",
+      "noLink": "Ajoute ton lien visio dans « Horaires » : sans lui, elle ne peut pas te rejoindre.",
+      "status": {
+        "SCHEDULED": "Prévu",
+        "COMPLETED": "Fait",
+        "NO_SHOW": "Absente",
+        "CANCELLED": "Annulé"
+      },
+      "done": "Fait",
+      "absent": "Absente",
+      "off": "Annulé",
+      "marked": "C’est noté.",
+      "absentHelp": "Une absence n’est pas comptée dans ses rendez-vous.",
+      "restore": "Remettre en prévu",
+      "restored": "Le rendez-vous est de nouveau prévu. Elle est prévenue.",
+      "blocked": "Réservation à rouvrir",
+      "blockedText": "{name} a manqué deux rendez-vous. Parlez-en ensemble, puis rouvre la réservation.",
+      "reopen": "Rouvrir pour {name}",
+      "reopened": "{name} peut réserver à nouveau.",
+      "cancelText": "Elle est prévenue par e-mail, et ce rendez-vous lui revient.",
+      "cancelSubmit": "Annuler et la prévenir",
+      "cancelled": "C’est annulé. Elle est prévenue.",
+      "moved": "C’est déplacé. Elle est prévenue.",
+      "refused": {
+        "taken": "Cette heure est déjà prise dans ton agenda.",
+        "expired": "Ce rendez-vous a changé entre-temps. La page est à jour.",
+        "suspended": "Son programme est en pause : ce rendez-vous ne peut pas être déplacé.",
+        "full": "Elle a déjà utilisé tous ses rendez-vous. Celui-ci ne peut pas revenir.",
+        "late": "Ce rendez-vous a changé entre-temps. La page est à jour.",
+        "absences": "Ce rendez-vous a changé entre-temps. La page est à jour."
+      }
+    },
+    "session": {
+      "move": "Changer la date",
+      "new": "Donner une nouvelle date",
+      "cancel": "Annuler la séance",
+      "day": "Jour",
+      "hour": "Heure",
+      "moveText": "Heures de {city}. Toutes les inscrites reçoivent un e-mail. Un module déjà ouvert le reste.",
+      "moveSubmit": "Changer et prévenir",
+      "dayError": "Choisis un jour.",
+      "cancelText": "Toutes les inscrites reçoivent un e-mail. Tu pourras donner une nouvelle date ensuite.",
+      "cancelSubmit": "Annuler et prévenir",
+      "keep": "Garder la séance",
+      "moved": "La séance a une nouvelle date. Les inscrites sont prévenues.",
+      "cancelled": "La séance est annulée. Les inscrites sont prévenues.",
+      "taken": "La doula est déjà prise à ce moment-là. Rien n’a changé.",
+      "past": "Choisis une date à venir. Une séance déjà commencée ne change plus.",
+      "off": "Annulée"
+    },
+    "messages": {
+      "title": "Messages",
+      "lead": "La plus longue attente d’abord.",
+      "none": "Tes conversations arriveront ici avec tes premières clientes.",
+      "waits": "1 message | 1 message | {n} messages",
+      "last": "Dernier message {when}",
+      "quiet": "Pas encore de message",
+      "see": "Ouvrir la conversation avec {name}",
+      "back": "Tous mes messages",
+      "with": "Messages avec {name}",
+      "private": "Cette conversation est entre vous deux. L’administrateur ne peut pas la lire dans son espace.",
+      "empty": "Pas encore de message. Un petit mot de bienvenue lui fera plaisir.",
+      "settle": "Pas besoin de réponse",
+      "settled": "C’est noté : cette conversation n’attend plus.",
+      "label": "Ta réponse",
+      "reply": "Elle attend une réponse sous {n} heures ouvrées.",
+      "template": "Partir d’une réponse type",
+      "pick": "Choisir…",
+      "inserted": "La réponse est dans ton message. Relis-la avant d’envoyer.",
+      "old": "Lire ses échanges d’avant",
+      "oldTitle": "Ses échanges d’avant",
+      "oldText": "Elle a accepté que tu les lises. Elle peut changer d’avis à tout moment.",
+      "oldBack": "Revenir à notre conversation",
+      "mother": "{name}",
+      "earlier": "Une autre doula",
+      "closed": "Cette conversation n’est plus à toi. Ton texte n’est pas parti.",
+      "client": "Voir sa fiche",
+      "insert": "Mettre dans ma réponse",
+      "oldClosed": "Elle ne partage plus ces échanges avec toi."
+    },
+    "templates": {
+      "title": "Mes réponses types",
+      "text": "Elles partent seulement quand tu les envoies. Change-les avec tes mots.",
+      "urgent": "Pour orienter vers un soignant",
+      "add": "Ajouter une réponse",
+      "new": "Nouvelle réponse",
+      "name": "Titre",
+      "body": "Texte",
+      "nameError": "Écris un titre, de {max} lettres au plus.",
+      "bodyError": "Écris un texte, de {max} lettres au plus.",
+      "remove": "Effacer",
+      "saved": "C’est enregistré.",
+      "removed": "C’est effacé.",
+      "full": "Tu as déjà 20 réponses. Efface-en une d’abord."
+    },
+    "help": {
+      "title": "Inquiète pour une cliente ?",
+      "ask": "Demander de l’aide",
+      "text": "L’administrateur reçoit seulement ton prénom. Aucun message ne lui est transmis.",
+      "asked": "C’est envoyé. L’administrateur va t’appeler.",
+      "waiting": "Ta demande est partie {when}. L’administrateur va t’appeler.",
+      "notNow": "Si quelqu’un est en danger maintenant, n’attends pas cet appel."
     }
   },
   "mail": {
@@ -415,7 +573,9 @@
     },
     "callFreed": {
       "subject": "Appel annulé : {when}",
-      "text": "Une personne a supprimé son compte. Son appel prévu {when}, heure de {city}, disparaît avec lui. L’heure est de nouveau libre."
+      "text": "Une personne a supprimé son compte. Son appel prévu {when}, heure de {city}, disparaît avec lui. L’heure est de nouveau libre.",
+      "soloSubject": "Rendez-vous annulé : {when}",
+      "solo": "Une personne a supprimé son compte. Son rendez-vous prévu {when}, heure de {city}, disparaît avec lui. L’heure est de nouveau libre."
     },
     "invitation": {
       "subject": "Ton invitation sur YourFavoriteDoula",
@@ -428,14 +588,14 @@
     },
     "doulaChanged": {
       "subject": "Un changement dans ton accompagnement",
-      "text": "À partir d’aujourd’hui, c’est {doula} qui t’accompagne. Elle prend la suite de ta doula, et elle a hâte de faire ta connaissance.",
-      "same": "Tes séances et tes rendez-vous gardent les mêmes dates et les mêmes heures.",
-      "messages": "Tes échanges passés restent privés : ta nouvelle doula ne peut pas les lire sans ton accord.",
-      "nothing": "Tu n’as rien à faire. Si ce changement te pose question, réponds à ce message."
+      "text": "Une nouvelle personne prend la suite et t’accompagne à partir d’aujourd’hui. Son prénom est dans ton espace. Elle a hâte de faire ta connaissance.",
+      "same": "Tes séances gardent les mêmes dates. Si un rendez-vous doit changer, un e-mail à part te le dit.",
+      "messages": "Tes échanges passés restent privés : elle ne peut pas les lire sans ton accord. C’est toi qui choisis, dans tes messages.",
+      "button": "Ouvrir mon espace"
     },
     "workGiven": {
       "subject": "Du nouveau dans ton espace",
-      "text": "Un groupe ou une cliente vient de t’être confié. Les dates déjà prévues ne changent pas. Tout est dans ton espace.",
+      "text": "Un groupe ou une cliente vient de t’être confié. Les dates à venir sont dans ton espace.",
       "button": "Voir mes clientes"
     },
     "accessEnded": {
@@ -512,6 +672,45 @@
       "subject": "Une vente attend ta décision",
       "text": "Une vente demande ton attention. Le détail est dans ton espace.",
       "button": "Voir les ventes"
+    },
+    "agenda": {
+      "hello": "Bonjour,",
+      "subject": {
+        "BOOKED": "C’est réservé : {when}",
+        "MOVED": "Nouvelle heure : {when}",
+        "CANCELLED": "Annulé : {when}",
+        "DAY_BEFORE": "Rappel : {when}",
+        "HOUR_BEFORE": "Rappel : aujourd’hui à {time}"
+      },
+      "solo": {
+        "BOOKED": "Un rendez-vous d’une heure et demie est réservé : {when}.",
+        "MOVED": "Le rendez-vous a changé d’heure. C’est maintenant : {when}.",
+        "CANCELLED": "Le rendez-vous prévu {when} est annulé.",
+        "DAY_BEFORE": "Un rendez-vous t’attend : {when}.",
+        "HOUR_BEFORE": "Un rendez-vous t’attend aujourd’hui, à {time}."
+      },
+      "group": {
+        "MOVED": "Une séance de groupe a changé de date. C’est maintenant : {when}.",
+        "CANCELLED": "La séance de groupe prévue {when} n’aura pas lieu à cette date.",
+        "DAY_BEFORE": "Une séance de groupe t’attend : {when}.",
+        "HOUR_BEFORE": "Une séance de groupe t’attend aujourd’hui, à {time}."
+      },
+      "zone": "C’est l’heure de {city}.",
+      "join": "Le lien de la visio apparaît dans ton espace, 15 minutes avant.",
+      "button": "Voir mes rendez-vous"
+    },
+    "waiting": {
+      "message": {
+        "subject": "Un message t’attend",
+        "text": "Un message t’attend dans ton espace. Son contenu n’est jamais écrit dans un e-mail.",
+        "button": "Ouvrir mes messages"
+      },
+      "help": {
+        "subject": "Une demande d’aide t’attend",
+        "text": "Quelqu’un de l’équipe demande de l’aide. Ouvre ton espace pour voir qui appeler.",
+        "button": "Ouvrir mon espace"
+      },
+      "urgent": "Ces messages ne sont pas un service d’urgence. Si c’est urgent, n’attends pas une réponse : appelle les urgences."
     }
   },
   "space": {
@@ -529,7 +728,11 @@
     "more": "Plus",
     "purchases": "Achats",
     "sales": "Ventes",
-    "program": "Programme"
+    "program": "Programme",
+    "today": "Aujourd’hui",
+    "agenda": "Rendez-vous",
+    "messages": "Messages",
+    "short": "Compte"
   },
   "account": {
     "title": "Mon compte",
@@ -1073,7 +1276,8 @@
     "nobodyFree": "Aucune autre doula n’est libre à cette heure.",
     "fit": {
       "outside": "{name}, hors de ses horaires",
-      "busy": "{name}, déjà prise"
+      "busy": "{name}, déjà prise",
+      "clashes": "{name}, 1 rendez-vous à changer | {name}, 1 rendez-vous à changer | {name}, {n} rendez-vous à changer"
     },
     "missing": {
       "twoFactor": "N’a pas encore activé sa double authentification.",
@@ -1116,12 +1320,20 @@
         "clients": "Clientes suivies",
         "cohorts": "Groupes ouverts ou en cours",
         "places": "Places libres dans les groupes ouverts",
-        "doulas": "Doulas actives"
+        "doulas": "Doulas actives",
+        "messages": "Messages en attente de réponse",
+        "oldest": "Plus longue attente"
       },
       "saleTodo": "1 vente attend ta décision. | 1 vente attend ta décision. | {n} ventes attendent ta décision.",
       "saleLate": "1 paiement est en retard. | 1 paiement est en retard. | {n} ventes ont un paiement en retard.",
       "saleExpiring": "1 proposition expire dans les deux jours. | 1 proposition expire dans les deux jours. | {n} propositions expirent dans les deux jours.",
-      "seeSales": "Voir ces ventes"
+      "seeSales": "Voir ces ventes",
+      "help": "{name} demande de l’aide depuis {when}. Appelle-la.",
+      "helpText": "Elle est peut-être inquiète pour une cliente. Aucun message ne t’est transmis : elle t’explique de vive voix.",
+      "helpDone": "Je l’ai eue au téléphone",
+      "helpClosed": "C’est classé.",
+      "noWait": "Aucune",
+      "wait": "{n} h ouvrées"
     },
     "doulas": {
       "title": "Doulas",
@@ -1194,7 +1406,8 @@
       "waiting": "Rien à décider. | 1 suivi reste sans doula. Il apparaîtra sur ton accueil. | {n} suivis restent sans doula. Ils apparaîtront sur ton accueil.",
       "mails": "Chaque mère concernée reçoit un e-mail.",
       "messages": "La nouvelle doula ne lit pas les anciens messages.",
-      "submit": "Arrêter l’accès de {name}"
+      "submit": "Arrêter l’accès de {name}",
+      "clashes": "1 rendez-vous tombe sur une heure déjà prise. Il sera annulé, et rendu à la cliente. | 1 rendez-vous tombe sur une heure déjà prise. Il sera annulé, et rendu à la cliente. | {n} rendez-vous tombent sur des heures déjà prises. Ils seront annulés, et rendus aux clientes."
     },
     "calls": {
       "title": "Tous les appels",
@@ -1250,7 +1463,7 @@
       "sessions": "Les six séances",
       "session": "Séance {n}",
       "zone": "Heures de {city}, ton fuseau. La première date remplit les suivantes, une par semaine.",
-      "frozen": "Une personne est inscrite : ces dates ne changent plus.",
+      "frozen": "Une personne est inscrite : chaque date se change une par une, plus bas.",
       "minutes": "Durée d’une séance",
       "day": "Jour",
       "hour": "Heure",
@@ -1259,7 +1472,8 @@
       "removeText": "Le groupe et ses six séances disparaissent. Les heures redeviennent libres.",
       "removeSubmit": "Effacer le groupe",
       "removed": "Le groupe est effacé. Ses heures sont libres.",
-      "keep": "Garder le groupe"
+      "keep": "Garder le groupe",
+      "dates": "Changer une date"
     },
     "offers": {
       "title": "Offres",
@@ -1320,7 +1534,20 @@
       "lead": "Ouverture des modules",
       "leadValue": "Le jour de la séance | 1 jour avant la séance | {n} jours avant la séance",
       "leadText": "Pour les groupes, chaque module s’ouvre avant la séance qui en parle. Un module déjà ouvert le reste, même si tu réduis ce délai.",
-      "leadLabel": "Un module s’ouvre"
+      "leadLabel": "Un module s’ouvre",
+      "reply": "Délai de réponse aux messages",
+      "replyValue": "{n} heure ouvrée | {n} heures ouvrées",
+      "replyText": "Les mères voient ce délai au-dessus de leur message. Du lundi au vendredi. À VALIDER avec les doulas.",
+      "replyLabel": "Une doula répond sous",
+      "messageRetention": "Conservation des messages",
+      "messageRetentionOn": "Effacés {n} jours après la fin de l’accompagnement.",
+      "messageRetentionOff": "Rien n’est effacé. La durée reste à choisir avec un juriste.",
+      "messageRetentionText": "Le nombre de jours part de la fin de l’accompagnement. Le nom du juriste et la date de sa relecture sont obligatoires pour activer l’effacement. Changer un de ces champs l’arrête.",
+      "messagePurge": "Effacement automatique des messages",
+      "messagePurgeText": "Un message effacé ne revient pas. Ceux d’un accompagnement en cours ne sont jamais effacés.",
+      "messagePurgeCount": "Dès l’activation, aucun message n’est à effacer. | Dès l’activation, 1 message sera effacé pour toujours. | Dès l’activation, {n} messages seront effacés pour toujours.",
+      "messagePurgeConfirm": "Activer l’effacement | Activer, et effacer 1 message | Activer, et effacer {n} messages",
+      "messagePurgeStop": "Plus aucun message ne sera effacé."
     },
     "journal": {
       "title": "Journal",
@@ -1354,14 +1581,17 @@
         "minNoticeHours": "Délai minimum, en heures",
         "openDays": "Jours ouverts",
         "callRetentionDays": "Conservation, en jours",
-        "moduleLeadDays": "Ouverture des modules, en jours avant la séance"
+        "moduleLeadDays": "Ouverture des modules, en jours avant la séance",
+        "replyHours": "Délai de réponse, en heures ouvrées",
+        "messageRetentionDays": "Conservation des messages, en jours"
       },
       "fields": {
         "contact": "Adresse de contact modifiée.",
         "name": "Nom modifié.",
         "link": "Lien visio modifié.",
         "sessions": "Dates des séances modifiées.",
-        "retentionReview": "Relecture du juriste modifiée."
+        "retentionReview": "Relecture du juriste modifiée.",
+        "messageReview": "Relecture du juriste modifiée, pour les messages."
       },
       "actions": {
         "doula_invited": "Doula invitée : {target}",
@@ -1382,7 +1612,13 @@
         "admin_created": "Administrateur ajouté : {target}",
         "admin_disabled": "Administrateur retiré : {target}",
         "retention_enabled": "Effacement des anciens appels activé",
-        "retention_disabled": "Effacement des anciens appels arrêté"
+        "retention_disabled": "Effacement des anciens appels arrêté",
+        "session_moved": "Séance déplacée : {target}",
+        "session_cancelled": "Séance annulée : {target}",
+        "appointments_cancelled": "Rendez-vous annulés, accès en pause",
+        "help_closed": "Demande d’aide classée : {target}",
+        "message_retention_enabled": "Effacement des anciens messages activé",
+        "message_retention_disabled": "Effacement des anciens messages arrêté"
       }
     },
     "sales": {
@@ -1478,7 +1714,7 @@
       "resolveAction": "Classer",
       "resolveSubmit": "C’est réglé",
       "change": "Changer sa doula",
-      "changeText": "Elle et les deux doulas reçoivent un e-mail.",
+      "changeText": "Elle et les deux doulas reçoivent un e-mail. La nouvelle ne lit pas les anciens messages sans son accord.",
       "changeAction": "Changer",
       "changeLabel": "La confier à",
       "changeGroup": "Elle suit la doula de son groupe. Pour en changer, confie le groupe à une autre.",
@@ -1520,8 +1756,21 @@
         "cancel": "La proposition est annulée.",
         "resolve": "L’alerte est classée.",
         "refund": "Le remboursement est enregistré. La cliente reçoit un e-mail quand il est parti.",
-        "change": "C’est fait. Les trois personnes reçoivent un e-mail."
-      }
+        "change": "C’est fait. Les trois personnes reçoivent un e-mail.",
+        "appointments": "C’est annulé. La cliente et sa doula reçoivent un e-mail."
+      },
+      "upcoming": "Ses rendez-vous à venir",
+      "upcomingText": "Son accès est en pause. 1 rendez-vous reste prévu tant que tu ne l’annules pas. | Son accès est en pause. 1 rendez-vous reste prévu tant que tu ne l’annules pas. | Son accès est en pause. {n} rendez-vous restent prévus tant que tu ne les annules pas.",
+      "upcomingAction": "Voir",
+      "upcomingSubmit": "Annuler ce rendez-vous | Annuler ce rendez-vous | Annuler ces {n} rendez-vous"
+    },
+    "handOverPlan": {
+      "for": "Le rendez-vous de {when}",
+      "keep": "Garder cette heure",
+      "busy": "Garder cette heure : déjà prise",
+      "cancel": "Annuler, elle en réservera un autre",
+      "loading": "On regarde l’agenda…",
+      "clash": "{when} : la nouvelle doula est déjà prise. Choisis une autre heure, ou annule."
     }
   },
   "sale": {
@@ -1700,7 +1949,6 @@
       "ended": "Ton accès au programme est terminé.",
       "none": "Ce module fait partie du programme. Il s’ouvre après l’achat."
     },
-    "backHome": "Accueil",
     "backList": "Programme",
     "stuck": "La connexion est coupée. Reste sur cette page : tout ce qui est écrit ici est encore lisible, et ta place est gardée.",
     "draft": "À relire : ce module contient des textes et une vidéo d’exemple. Il ne peut pas être publié.",
@@ -1765,6 +2013,134 @@
       "offline": "Connexion coupée. Ta place est gardée, la lecture reprendra au retour du réseau.",
       "closed": "Cette lecture n’est plus disponible. Recharge la page pour voir pourquoi.",
       "failed": "La lecture n’a pas démarré. Réessaie, ou lis le texte juste en dessous."
+    }
+  },
+  "agenda": {
+    "title": "Rendez-vous",
+    "zone": "Heures de {city}.",
+    "minutes": "{n} minutes",
+    "length": {
+      "60": "1 h",
+      "75": "1 h 15",
+      "90": "1 h 30",
+      "105": "1 h 45",
+      "120": "2 h"
+    },
+    "join": "Rejoindre la visio",
+    "joinOf": "Rejoindre la visio : {what}",
+    "joinSoon": "Le lien de la visio apparaît ici 15 minutes avant.",
+    "calendar": "Ajouter au calendrier",
+    "calendarOf": "Ajouter au calendrier : {when}",
+    "event": "Rendez-vous en visio",
+    "eventText": "Le lien est dans ton espace, 15 minutes avant.",
+    "with": "Avec {doula}",
+    "at": "{time}, {length}",
+    "sessions": "Tes six séances de groupe",
+    "session": "Séance {n}",
+    "sessionWith": "séance {n}, avec {doula}",
+    "sessionStates": {
+      "past": "Passée",
+      "cancelled": "Annulée",
+      "moved": "Nouvelle date",
+      "now": "En ce moment"
+    },
+    "cancelledText": "Une nouvelle date viendra peut-être. On te prévient par e-mail.",
+    "missed": "Une séance manquée, ça arrive. Son module reste ouvert, tu peux le suivre quand tu veux.",
+    "pause": "Ton programme est en pause : le lien visio et les réservations reviennent dès que le paiement est réglé.",
+    "solo": "Tes rendez-vous avec {doula}",
+    "soloNone": "Rien de prévu pour l’instant.",
+    "left": "Tu as réservé tous tes rendez-vous. | Il te reste 1 rendez-vous à réserver, sur {included}. | Il te reste {n} rendez-vous à réserver, sur {included}.",
+    "book": "Réserver un rendez-vous",
+    "bookTitle": "Choisis ton heure",
+    "bookText": "1 h 30 en visio, avec {doula}, jusqu’au {day}.",
+    "bookSubmit": "Réserver {when}",
+    "bookEmpty": "Réserver",
+    "booked": "C’est réservé. Un e-mail le confirme.",
+    "absences": "Tu as manqué deux rendez-vous. Écris à ta doula : elle rouvre la réservation avec toi.",
+    "write": "Écrire à ma doula",
+    "change": "Changer",
+    "move": "Déplacer",
+    "moveTitle": "Choisis une autre heure",
+    "moveText": "L’heure actuelle reste réservée jusqu’à ton choix.",
+    "moveSubmit": "Déplacer à {when}",
+    "moveEmpty": "Déplacer",
+    "moved": "C’est déplacé. Un e-mail le confirme.",
+    "cancel": "Annuler",
+    "cancelText": "L’heure se libère, et ce rendez-vous te revient. Tu pourras en réserver un autre.",
+    "cancelSubmit": "Oui, annuler",
+    "keep": "Garder ce rendez-vous",
+    "cancelled": "C’est annulé. Ce rendez-vous te revient.",
+    "late": "C’est dans moins de 24 heures. Pour changer, écris à ta doula.",
+    "loading": "On cherche les heures libres…",
+    "noSlots": "Aucune heure libre pour le moment. Reviens dans un jour ou deux, ou écris à ta doula.",
+    "failed": "Les heures libres ne s’affichent pas. Vérifie ta connexion, puis réessaie.",
+    "retry": "Réessayer",
+    "refused": {
+      "taken": "Cette heure vient d’être prise. Choisis-en une autre.",
+      "late": "C’est dans moins de 24 heures. Pour changer, écris à ta doula.",
+      "expired": "Ce rendez-vous ou ton accès a changé entre-temps. La page est à jour.",
+      "suspended": "Ton programme est en pause. Les réservations reviennent dès que le paiement est réglé.",
+      "absences": "Écris à ta doula : elle rouvre la réservation avec toi.",
+      "full": "Tu as déjà réservé tous tes rendez-vous."
+    },
+    "past": "Déjà passés",
+    "states": {
+      "SCHEDULED": "Passé",
+      "COMPLETED": "Fait",
+      "NO_SHOW": "Manqué, pas compté",
+      "CANCELLED": "Annulé"
+    },
+    "none": "Tes séances et tes rendez-vous arriveront ici, après ton inscription.",
+    "noneAction": "Réserver un appel gratuit",
+    "noSolo": "Ton programme ne comprend pas de rendez-vous individuel. Pour une question, écris à ta doula.",
+    "withLow": "avec {doula}"
+  },
+  "messages": {
+    "title": "Messages",
+    "withDoula": "Tes messages avec {doula}",
+    "urgent": "Ce n’est pas un service d’urgence.",
+    "urgentLink": "Voir les signes d’alerte",
+    "reply": "{doula} répond en semaine, en général sous {n} heures ouvrées. | {doula} répond en semaine, en général sous {n} heure ouvrée. | {doula} répond en semaine, en général sous {n} heures ouvrées.",
+    "replyToValidate": "Délai À VALIDER",
+    "away": "{doula} est absente. Elle revient {day}.",
+    "label": "Ton message",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "sent": "C’est envoyé.",
+    "empty": "Écris d’abord ton message.",
+    "tooLong": "Ton message dépasse {max} lettres. Coupe-le en deux.",
+    "count": "{n} lettres sur {max}",
+    "draft": "Ton brouillon est gardé sur cet appareil.",
+    "notSent": "Ton message n’est pas parti. Il est toujours là : réessaie quand la connexion revient.",
+    "changed": "Ta doula vient de changer. Ton message n’est pas parti, et il est toujours là. Relis-le avant de l’envoyer.",
+    "you": "Toi",
+    "edited": "corrigé",
+    "edit": "Corriger",
+    "editLabel": "Corriger ton message",
+    "editSave": "Enregistrer",
+    "editLate": "Ce message ne peut plus être corrigé. Tu peux en écrire un nouveau.",
+    "older": "Voir les messages d’avant",
+    "new": "Un nouveau message est arrivé.",
+    "offline": "La connexion est coupée. Les nouveaux messages arriveront à son retour.",
+    "none": "Pas encore de message. Une question, une envie de raconter ta journée ? Écris à {doula} ici.",
+    "noneOld": "Aucun message ici.",
+    "ended": "Ton accès est terminé. Tes messages restent là pour toi.",
+    "changing": "Ta doula est partie. On te présente la suivante très vite, et tu pourras lui écrire ici.",
+    "noCare": "Tu pourras écrire à ta doula ici, dès ton inscription.",
+    "past": "Tes échanges d’avant",
+    "pastWith": "Relire mes messages avec {doula}",
+    "pastTitle": "Tes messages avec {doula}, avant",
+    "pastText": "Tu peux relire, mais plus écrire ici.",
+    "back": "Revenir à mes messages",
+    "share": {
+      "title": "Qui peut les lire ?",
+      "off": "{doula} ne peut pas lire ces échanges. C’est toi qui choisis.",
+      "on": "{doula} peut lire ces échanges, parce que tu l’as accepté.",
+      "give": "Laisser {doula} les lire",
+      "take": "Ne plus les partager",
+      "given": "C’est fait. {doula} peut maintenant les lire.",
+      "taken": "C’est fait. {doula} ne peut plus les lire.",
+      "help": "Tu peux changer d’avis à tout moment."
     }
   }
 }

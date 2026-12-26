@@ -28,7 +28,6 @@ async function cancel() {
   <AdminHandOver
     v-else
     :id="id"
-    url="/api/admin/calls/reassign"
     :label="t('admin.calls.other')"
     :options="data.options"
     @done="emit('done', t('admin.calls.reassigned'))"

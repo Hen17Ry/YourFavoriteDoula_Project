@@ -11,7 +11,7 @@ const { data, error, refresh } = await useFetch('/api/program/module', { query: 
 const kept = useKept(data, error)
 const module = computed(() => kept.value.module), locked = computed(() => kept.value.locked)
 const isMother = home === '/espace'
-const back = isMother ? home : `${home}/programme`
+const back = `${home}/programme`
 useSeoMeta({ title: () => `${module.value?.title ?? locked.value?.title} · ${t('home.title')}`, robots: 'noindex' })
 
 const offered = computed(() => FORMATS.filter(kind => kind === 'text' ? module.value?.parts.length : module.value?.[kind]))
@@ -93,7 +93,7 @@ onBeforeUnmount(() => window.removeEventListener('online', release))
       ><span
         class="icon icon-back"
         aria-hidden="true"
-      />{{ t(isMother ? 'program.backHome' : 'program.backList') }}</NuxtLink>
+      />{{ t('program.backList') }}</NuxtLink>
       <ProgramLightSwitch />
     </div>
     <p
@@ -120,7 +120,7 @@ onBeforeUnmount(() => window.removeEventListener('online', release))
       <NuxtLink
         class="btn"
         :to="locked.reason === 'suspended' ? '/espace/achats' : back"
-      >{{ t(locked.reason === 'suspended' ? 'mother.see' : isMother ? 'program.backHome' : 'program.backList') }}</NuxtLink>
+      >{{ t(locked.reason === 'suspended' ? 'mother.see' : 'program.backList') }}</NuxtLink>
     </article>
     <article
       v-else-if="module"

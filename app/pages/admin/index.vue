@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getBusinessHours } from '#shared/utils/agenda'
 import { formatMoment } from '#shared/utils/zones'
 
 definePageMeta({ access: 'admin' })
@@ -12,13 +13,26 @@ const check = useTemplateRef('check')
 provide(recentCheckKey, () => check.value!.ask())
 const done = ref('')
 const isCalm = computed(() => {
-  const { nobody, clients, cohorts, invitations, unready, sales } = overview.value
-  return !nobody && !clients.length && !cohorts.length && !invitations.length && !unready.length && !SALES.some(({ key }) => sales[key])
+  const { nobody, clients, cohorts, invitations, unready, sales, help } = overview.value
+  return !nobody && !help.length && !clients.length && !cohorts.length && !invitations.length && !unready.length && !SALES.some(({ key }) => sales[key])
 })
 async function handedOver() {
   await refresh()
   done.value = t('admin.home.done')
 }
+const { pending, problem, minutes, send } = useAuthRequest()
+async function closeHelp(id: string) {
+  const isClosed = await send('/api/admin/help/close', { id })
+  if (!isClosed && problem.value !== 'expired') return
+  problem.value = null
+  await refresh()
+  done.value = t('admin.home.helpClosed')
+}
+/** Une durée arrondie : ni qui, ni quoi. */
+const oldest = computed(() => {
+  const { waiting: { since }, now, timezone } = overview.value
+  return since ? t('admin.home.wait', { n: getBusinessHours(Date.parse(since), Date.parse(now), timezone) }) : t('admin.home.noWait')
+})
 const NUMBERS = ['callsToday', 'callsWeek', 'clients', 'cohorts', 'places', 'doulas'] as const
 </script>
 
@@ -41,6 +55,25 @@ const NUMBERS = ['callsToday', 'callsWeek', 'clients', 'cohorts', 'places', 'dou
       v-else
       class="todo"
     >
+      <li
+        v-for="item in overview.help"
+        :key="item.id"
+      >
+        <p>{{ t('admin.home.help', { name: item.firstName, when: formatMoment(Date.parse(item.createdAt), overview.timezone) }) }}</p>
+        <p>{{ t('admin.home.helpText') }}</p>
+        <AccountNotice
+          :problem="problem"
+          :minutes="minutes"
+        />
+        <button
+          class="lien"
+          type="button"
+          :aria-disabled="pending"
+          @click="closeHelp(item.id)"
+        >
+          {{ t('admin.home.helpDone') }}
+        </button>
+      </li>
       <li v-if="overview.nobody">
         <p>{{ t('admin.home.nobody') }}</p>
         <NuxtLink
@@ -65,9 +98,8 @@ const NUMBERS = ['callsToday', 'callsWeek', 'clients', 'cohorts', 'places', 'dou
         :key="client.id"
       >
         <p>{{ t('admin.home.client', { name: client.firstName, doula: client.doula }) }}</p>
-        <AdminHandOver
+        <AdminClientHandOver
           :id="client.id"
-          url="/api/admin/clients/reassign"
           :label="t('admin.home.clientLabel', { name: client.firstName })"
           :options="client.options"
           @done="handedOver"
@@ -113,6 +145,14 @@ const NUMBERS = ['callsToday', 'callsWeek', 'clients', 'cohorts', 'places', 'dou
       >
         <dt>{{ t(`admin.home.numbers.${number}`) }}</dt>
         <dd>{{ overview.numbers[number] }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('admin.home.numbers.messages') }}</dt>
+        <dd>{{ overview.waiting.waiting }}</dd>
+      </div>
+      <div>
+        <dt>{{ t('admin.home.numbers.oldest') }}</dt>
+        <dd>{{ oldest }}</dd>
       </div>
     </dl>
     <AccountIdentity ref="check" />

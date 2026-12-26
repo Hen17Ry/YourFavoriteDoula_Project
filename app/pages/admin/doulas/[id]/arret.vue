@@ -21,6 +21,8 @@ watch(list, ({ calls, cohorts, clients }) => {
 }, { immediate: true })
 const cancelled = computed(() => list.value.calls.filter(({ id }) => !choices.value[id]).length)
 const later = computed(() => [...list.value.cohorts, ...list.value.clients].filter(({ id }) => !choices.value[id]).length)
+/** Rendez-vous de clientes qui tombent sur une heure déjà prise chez la doula choisie. */
+const clashes = computed(() => [...list.value.cohorts, ...list.value.clients].reduce((sum, { id, options }) => sum + (options.find(option => option.id === choices.value[id])?.clashes ?? 0), 0))
 const isEmpty = computed(() => KINDS.every(kind => !list.value[kind].length))
 
 const page = useTemplateRef('page')
@@ -103,6 +105,9 @@ async function submit() {
           <li>{{ t('admin.stop.cut', { name }) }}</li>
           <li v-if="cancelled">
             {{ t('admin.stop.cancelled', { n: cancelled }, cancelled) }}
+          </li>
+          <li v-if="clashes">
+            {{ t('admin.stop.clashes', { n: clashes }, clashes) }}
           </li>
           <li v-if="later">
             {{ t('admin.stop.waiting', { n: later }, later) }}

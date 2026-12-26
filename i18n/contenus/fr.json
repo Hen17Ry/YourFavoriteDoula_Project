@@ -338,5 +338,59 @@
     "note": "365 jours, À VALIDER par un juriste",
     "reviewedBy": null,
     "reviewedOn": null
+  },
+  "replyTemplates": {
+    "label": "Réponses types de la doula, dont celle qui oriente vers les urgences",
+    "reviewer": "soignant et doula",
+    "value": {
+      "urgent": {
+        "title": "À voir tout de suite avec un soignant",
+        "body": "Ce que tu décris ne peut pas attendre ma réponse. Appelle maintenant les urgences, ta sage-femme ou ton médecin. Les numéros sont sur la page « Signes d’alerte », en haut de cette conversation.\n\nJe ne suis pas soignante et je peux répondre trop tard. Dis-moi quand quelqu’un s’occupe de toi."
+      },
+      "others": [
+        {
+          "title": "Bien reçu",
+          "body": "J’ai lu ton message. Je prends le temps d’y penser et je te réponds demain matin."
+        },
+        {
+          "title": "On en parle de vive voix",
+          "body": "Merci de me l’avoir écrit. On en parle à notre prochain moment ensemble ?"
+        }
+      ]
+    },
+    "note": "À VALIDER par un soignant et par la doula",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "health": true
+  },
+  "helpProcedure": {
+    "label": "Marche à suivre quand une doula est inquiète pour une cliente",
+    "reviewer": "soignant et juriste",
+    "value": [
+      "Si quelqu’un est en danger maintenant : ce n’est pas à toi de gérer seule. Demande à ta cliente d’appeler les urgences, ou appelle-les toi-même.",
+      "Envoie la réponse type « À voir tout de suite avec un soignant ».",
+      "Demande de l’aide avec le bouton ci-dessous. L’administrateur reçoit seulement ton prénom et t’appelle.",
+      "Ne copie pas les messages de ta cliente ailleurs. Raconte de vive voix ce qui est nécessaire, sans plus."
+    ],
+    "note": "Procédure À VALIDER par un soignant et un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null,
+    "health": true
+  },
+  "absenceRule": {
+    "label": "Rendez-vous manqués",
+    "reviewer": "doula",
+    "value": "Un rendez-vous manqué n’est pas compté. Après deux absences, la doula rouvre la réservation.",
+    "note": "Règle À VALIDER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "messageRetentionDays": {
+    "label": "Durée de conservation des messages, en jours",
+    "reviewer": "juriste",
+    "value": null,
+    "note": "Durée : À VALIDER par un juriste",
+    "reviewedBy": null,
+    "reviewedOn": null
   }
 }

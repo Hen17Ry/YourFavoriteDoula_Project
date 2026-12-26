@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Confie un appel ou une cliente à une autre doula. */
-const { id, url, options } = defineProps<{ id: string, url: '/api/admin/calls/reassign' | '/api/admin/clients/reassign', label: string, options: { id: string, firstName: string, fit: 'free' | 'outside' | 'busy' }[] }>()
+/** Confie un appel à une autre doula. */
+const { id, options } = defineProps<{ id: string, label: string, options: { id: string, firstName: string, fit: 'free' | 'outside' | 'busy' }[] }>()
 const emit = defineEmits<{ done: [], stale: [] }>()
 const { t } = useI18n()
 const doulaId = ref('')
@@ -10,7 +10,7 @@ watch(doulaId, () => error.value = '')
 async function submit() {
   error.value = doulaId.value ? '' : t('admin.pickError')
   if (error.value) return
-  if (await send(url, { id, doulaId: doulaId.value })) emit('done')
+  if (await send('/api/admin/calls/reassign', { id, doulaId: doulaId.value })) emit('done')
   else if (problem.value === 'taken' || problem.value === 'expired') emit('stale')
 }
 </script>

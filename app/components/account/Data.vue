@@ -42,7 +42,10 @@ async function remove() {
   last.value = 'delete'
   error.value = word.value.trim().toLowerCase() === DELETE_WORD ? '' : t('account.data.wordError')
   if (error.value) return input.value?.focus()
-  if (await send('/api/account/delete', { confirmation: word.value })) removed.value = true
+  if (await send('/api/account/delete', { confirmation: word.value })) {
+    forgetDrafts()
+    removed.value = true
+  }
 }
 </script>
 

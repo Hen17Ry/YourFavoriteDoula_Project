@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { exceptionSchema } from '#shared/utils/calls'
+import { exceptionSchema, HOURS_PURPOSES } from '#shared/utils/calls'
+import type { HoursPurpose } from '#shared/utils/calls'
 import { addDays, formatDay, formatMinute, getLocalDay } from '#shared/utils/zones'
 
 const { t } = useI18n()
@@ -9,7 +10,7 @@ const status = useStatusOf(open)
 const { pending, problem, minutes, send } = useAuthRequest()
 
 const today = () => getLocalDay(Date.now(), calendar.value.timezone)
-const start = () => ({ kind: 'BLOCKED' as 'BLOCKED' | 'OPEN', firstDay: today(), lastDay: today(), allDay: true, from: 540, to: 720 })
+const start = () => ({ kind: 'BLOCKED' as 'BLOCKED' | 'OPEN', firstDay: today(), lastDay: today(), allDay: true, from: 540, to: 720, purpose: 'BOTH' as HoursPurpose })
 const draft = reactive(start())
 const error = ref('')
 watch(open, (name) => {
@@ -24,7 +25,7 @@ watch(() => draft.firstDay, (day) => {
 const name = (day: string) => formatDay(Date.parse(`${day}T12:00:00Z`), 'UTC')
 type Item = typeof calendar.value.exceptions[number]
 const days = ({ firstDay, lastDay }: Item) => firstDay === lastDay ? name(firstDay) : t('doula.hours.days2', { from: name(firstDay), to: name(lastDay) })
-const what = ({ kind, startMinute, endMinute }: Item) => `${t(kind === 'OPEN' ? 'doula.hours.isOpen' : 'doula.hours.isBlocked')}, ${startMinute === 0 && endMinute === 1440 ? t('doula.hours.allDayValue') : t('doula.hours.range', { from: formatMinute(startMinute), to: endMinute === 1440 ? t('doula.hours.midnight') : formatMinute(endMinute) }).toLowerCase()}`
+const what = ({ kind, startMinute, endMinute, purpose }: Item) => `${t(kind === 'OPEN' ? 'doula.hours.isOpen' : 'doula.hours.isBlocked')}, ${startMinute === 0 && endMinute === 1440 ? t('doula.hours.allDayValue') : t('doula.hours.range', { from: formatMinute(startMinute), to: endMinute === 1440 ? t('doula.hours.midnight') : formatMinute(endMinute) }).toLowerCase()}${purpose === 'BOTH' ? '' : ` (${t(`doula.hours.only.${purpose}`)})`}`
 
 async function finish() {
   await refresh()
@@ -33,11 +34,11 @@ async function finish() {
   status.value = t('doula.hours.saved')
 }
 async function save() {
-  const { kind, firstDay, lastDay, allDay, from, to } = draft
+  const { kind, firstDay, lastDay, allDay, from, to, purpose } = draft
   const isAllDay = kind === 'BLOCKED' && allDay
-  const body = { kind, firstDay, lastDay, startMinute: isAllDay ? 0 : from, endMinute: isAllDay ? 1440 : to }
+  const body = { kind, firstDay, lastDay, startMinute: isAllDay ? 0 : from, endMinute: isAllDay ? 1440 : to, purpose: kind === 'OPEN' ? purpose : 'BOTH' }
   const result = exceptionSchema.safeParse(body)
-  error.value = result.success ? '' : t(!isAllDay && to - from < 20 ? 'doula.hours.rangeError' : 'doula.hours.dateError')
+  error.value = result.success ? '' : t(!isAllDay && to - from < (body.purpose === 'APPOINTMENTS' ? 90 : 20) ? 'doula.hours.rangeError' : 'doula.hours.dateError')
   if (!error.value && await send('/api/doula/calendar/exceptions', body)) return finish()
   if (problem.value === 'full') error.value = t('doula.hours.full')
 }
@@ -132,6 +133,24 @@ async function remove(id: string) {
           v-model:from="draft.from"
           v-model:to="draft.to"
         />
+        <div
+          v-if="draft.kind === 'OPEN'"
+          class="field"
+        >
+          <label for="purpose">{{ t('doula.hours.purpose') }}</label>
+          <select
+            id="purpose"
+            v-model="draft.purpose"
+          >
+            <option
+              v-for="purpose in HOURS_PURPOSES"
+              :key="purpose"
+              :value="purpose"
+            >
+              {{ t(`doula.hours.purposes.${purpose}`) }}
+            </option>
+          </select>
+        </div>
         <p
           class="problem"
           role="alert"

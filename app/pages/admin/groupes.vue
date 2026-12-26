@@ -13,6 +13,7 @@ const open = ref<string | null>(null)
 provide(openRowKey, open)
 const status = useStatusOf(open)
 const { pending, problem, minutes, send } = useAuthRequest()
+const now = Date.now()
 const removing = ref(false)
 watch(open, () => {
   removing.value = false
@@ -27,7 +28,7 @@ async function finish(message: string) {
 async function remove(id: string) {
   if (await send('/api/admin/cohorts/remove', { id })) await finish(t('admin.cohorts.removed'))
 }
-const next = ({ sessions }: Cohort) => sessions.find(({ startsAt }) => Date.parse(startsAt) > Date.now())
+const next = ({ sessions }: Cohort) => sessions.find(({ startsAt, status }) => status === 'SCHEDULED' && Date.parse(startsAt) > Date.now())
 const day = (date: string) => formatDay(Date.parse(date), list.value.timezone)
 </script>
 
@@ -89,6 +90,28 @@ const day = (date: string) => formatDay(Date.parse(date), list.value.timezone)
           @done="finish"
           @cancel="open = null"
         />
+        <div
+          v-if="cohort.isLinked"
+          class="dates"
+        >
+          <h3>{{ t('admin.cohorts.dates') }}</h3>
+          <div
+            v-for="session in cohort.sessions.filter(item => Date.parse(item.startsAt) > now || item.status === 'CANCELLED')"
+            :key="session.id + session.startsAt + session.status"
+          >
+            <p>
+              <strong>{{ t('admin.cohorts.session', { n: session.position }) }}</strong> {{ formatMoment(Date.parse(session.startsAt), list.timezone) }}<template v-if="session.status === 'CANCELLED'">
+                , {{ t('doula.session.off').toLowerCase() }}
+              </template>
+            </p>
+            <AgendaSession
+              :session="session"
+              :zone="list.timezone"
+              side="admin"
+              @done="finish"
+            />
+          </div>
+        </div>
         <template v-if="!cohort.isLinked">
           <button
             v-if="!removing"
@@ -138,4 +161,9 @@ const day = (date: string) => formatDay(Date.parse(date), list.value.timezone)
 .tag.OPEN { background: var(--sauge); }
 .tag.CLOSED { background: var(--rose-peche); }
 .lien { margin-top: .75rem; }
+.dates { margin-top: 1.5rem; }
+h3 { font-size: 1.1875rem; font-weight: 600; }
+.dates > div { padding: .75rem 0 .25rem; border-top: 2px solid var(--rose-clair); }
+.dates h3 + div { margin-top: .5rem; }
+.dates strong { font-weight: 600; }
 </style>

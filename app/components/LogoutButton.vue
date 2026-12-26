@@ -6,7 +6,10 @@ const { problem, send } = useAuthRequest()
 async function logout() {
   await send(everywhere ? '/api/auth/logout-all' : '/api/auth/logout')
   // « login » : la session était déjà finie.
-  if (!problem.value || problem.value === 'login') return openPage('/connexion')
+  if (!problem.value || problem.value === 'login') {
+    forgetDrafts()
+    return openPage('/connexion')
+  }
 }
 
 // Le bouton « Retour » ne doit pas montrer une page privée gardée par le navigateur.

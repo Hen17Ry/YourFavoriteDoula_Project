@@ -1,16 +1,20 @@
 <script setup lang="ts">
+import { HOUR } from '#shared/utils/agenda'
 import { formatDate, formatDay, formatMoment } from '#shared/utils/zones'
 
 definePageMeta({ access: 'mother' })
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('mother.title')} · ${t('home.title')}`, robots: 'noindex' })
 
-const [{ data, error }, { data: rooms, error: failed }] = await Promise.all([useFetch('/api/mother/overview'), useFetch('/api/program')])
+const [{ data, error, refresh }, { data: rooms, error: failed }] = await Promise.all([useFetch('/api/mother/overview'), useFetch('/api/program')])
 const home = useKept(data, error), program = useKept(rooms, failed)
-const isOpen = computed(() => !['none', 'suspended', 'ended'].includes(program.value.state))
-const next = computed(() => isOpen.value && home.value.current?.next ? formatMoment(Date.parse(home.value.current.next), home.value.timezone) : '')
-/** Une phrase et un seul bouton, selon l'endroit où elle en est. */
-const now = computed(() => {
+const next = computed(() => home.value.current?.next ?? null)
+const clock = useAgendaClock(() => home.value.now, () => next.value ? [next.value] : [], refresh)
+/** Une séance ou un rendez-vous dans moins de trois heures passe devant le module. */
+const isSoon = computed(() => next.value !== null && Date.parse(next.value.startsAt) - clock.value < 3 * HOUR)
+const when = computed(() => next.value ? formatMoment(Date.parse(next.value.startsAt), home.value.timezone) : '')
+/** Où elle en est dans le programme : une phrase et un seul bouton. */
+const module = computed(() => {
   const { state, today, next, zone, endsAt } = program.value
   const day = next ? formatDay(Date.parse(next.opensAt), zone) : '', end = endsAt ? formatDate(Date.parse(endsAt), zone) : ''
   if (state === 'active') return { slug: today!.slug, title: today!.title, text: today!.summary ?? '', to: `/espace/programme/${today!.slug}`, action: t(today!.isStarted ? 'program.resume' : 'program.start') }
@@ -22,6 +26,14 @@ const now = computed(() => {
       : state === 'none' ? t('program.now.none') : t(`program.now.${state}`, { day: end })
   const link = state === 'none' ? { to: '/reserver', action: t('program.now.call') } : state === 'suspended' ? { to: '/espace/achats', action: t('mother.see') } : { to: '', action: '' }
   return { slug, title: t(`program.now.${state}Title`), text, ...link }
+})
+/** Une seule action principale : le moment qui approche, sinon le module. */
+const now = computed(() => {
+  if (!isSoon.value) return { ...module.value, joinUrl: null }
+  const { kind, theme, doula, startsAt, joinUrl } = next.value!
+  const slug = program.value.modules.find(({ title }) => title === theme)?.slug ?? 'preparer-l-apres'
+  const text = [theme ? `${theme}.` : '', t('mother.soonText', { when: when.value.replace(/^./, first => first.toUpperCase()), doula }), joinUrl ? '' : t('agenda.joinSoon')].filter(Boolean).join(' ')
+  return { slug, title: t(`mother.${Date.parse(startsAt) > clock.value ? 'soon' : 'nowOn'}.${kind}`), text, joinUrl, to: '/espace/rendez-vous', action: t('mother.seeAgenda') }
 })
 </script>
 
@@ -35,29 +47,37 @@ const now = computed(() => {
       <ProgramLightSwitch />
     </div>
     <div class="layout">
-      <div>
-        <section
-          class="today"
-          aria-labelledby="today"
-        >
-          <ProgramRoom
-            class="picture"
-            :slug="(now.slug as 'nourrir-bebe')"
-            :closed="program.state !== 'active' && program.state !== 'done'"
-            eager
-          />
-          <div class="words">
-            <h2 id="today">
-              {{ now.title }}
-            </h2>
-            <p>{{ now.text }}</p>
-            <NuxtLink
-              v-if="now.to"
-              class="btn"
-              :to="now.to"
-            >{{ now.action }}</NuxtLink>
-          </div>
-        </section>
+      <section
+        class="today"
+        aria-labelledby="today"
+      >
+        <ProgramRoom
+          :key="now.slug"
+          class="picture"
+          :slug="(now.slug as 'nourrir-bebe')"
+          :closed="!isSoon && program.state !== 'active' && program.state !== 'done'"
+          eager
+        />
+        <div class="words">
+          <h2 id="today">
+            {{ now.title }}
+          </h2>
+          <p>{{ now.text }}</p>
+          <a
+            v-if="now.joinUrl"
+            class="btn"
+            :href="now.joinUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >{{ t('agenda.join') }}</a>
+          <NuxtLink
+            v-else-if="now.to"
+            class="btn"
+            :to="now.to"
+          >{{ now.action }}</NuxtLink>
+        </div>
+      </section>
+      <div class="side">
         <p
           v-if="home.isLate && program.state !== 'suspended'"
           class="notice"
@@ -68,35 +88,46 @@ const now = computed(() => {
           >{{ t('mother.see') }}</NuxtLink>
         </p>
         <section
-          v-if="next"
+          v-if="next && !isSoon"
           class="line"
         >
           <h2>{{ t('mother.next') }}</h2>
-          <p>{{ next }}</p>
+          <AgendaMoment
+            :key="next.id + next.startsAt"
+            :starts-at="next.startsAt"
+            :ends-at="next.endsAt"
+            :zone="home.timezone"
+            :title="next.theme ?? t('agenda.with', { doula: next.doula })"
+            :note="next.theme ? t('agenda.withLow', { doula: next.doula }) : undefined"
+          >
+            <NuxtLink
+              class="lien"
+              to="/espace/rendez-vous"
+            >{{ t('mother.seeAgenda') }}</NuxtLink>
+          </AgendaMoment>
         </section>
-      </div>
-      <section
-        v-if="program.modules.length"
-        class="all"
-      >
-        <h2>{{ t('program.all') }}</h2>
-        <p v-if="program.isSolo">
-          {{ t('program.solo') }}
-        </p>
-        <ProgramBuilding
-          class="rooms"
-          :modules="program.modules"
-          :zone="program.zone"
-          base="/espace/programme"
-        />
-      </section>
-      <div class="people">
+        <section
+          v-if="isSoon && program.state === 'active'"
+          class="line"
+        >
+          <h2>{{ t('mother.module') }}</h2>
+          <NuxtLink
+            class="lien"
+            :to="module.to"
+          >{{ module.title }}</NuxtLink>
+        </section>
         <section
           v-if="home.current"
           class="line"
         >
-          <h2>{{ t('mother.doula') }}</h2>
-          <p>{{ t('sale.with', { doula: home.current.doula }) }}</p>
+          <h2>{{ t('mother.messages') }}</h2>
+          <p v-if="home.current.unread">
+            {{ t('mother.unread', { n: home.current.unread }, home.current.unread) }}
+          </p>
+          <NuxtLink
+            class="lien"
+            to="/espace/messages"
+          >{{ home.current.unread ? t('mother.read') : t('mother.write', { doula: home.current.doula }) }}</NuxtLink>
         </section>
         <section class="line">
           <h2>{{ t('program.doubt') }}</h2>
@@ -114,7 +145,7 @@ const now = computed(() => {
 .hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 h1 { font-size: 1.75rem; }
 h2 { font-size: 1.5rem; }
-.layout { display: grid; gap: 2rem; margin-top: 1rem; }
+.layout { display: grid; gap: 1.5rem; margin-top: 1rem; }
 /* La fenêtre d'aujourd'hui, éclairée, posée sur son appui */
 .today { margin-inline: -1.25rem; background: linear-gradient(var(--aube), var(--craie)); border-bottom: 12px solid var(--rose); }
 .picture { --vue: 74%; --haut: -4.5rem; height: 15rem; }
@@ -122,23 +153,19 @@ h2 { font-size: 1.5rem; }
 .words h2 { font-size: 1.875rem; }
 .words p { margin-top: .5rem; font-size: 1.125rem; }
 .words .btn { width: 100%; max-width: 24rem; margin-top: 1.25rem; }
-.notice { margin: 1.25rem 0 0; }
-.line { margin-top: 1.5rem; }
+.notice { margin: 0 0 1rem; }
+.line { padding: .875rem 0; }
+.line + .line { border-top: 2px solid var(--rose-clair); }
 .line h2 { font-size: 1.25rem; }
-.line p::first-letter { text-transform: uppercase; }
-.people .line:first-child { margin-top: 0; }
-.all > p { margin-top: .375rem; }
-.all .rooms { margin: .875rem -1.25rem 0; }
+.moment { padding: .75rem 0 .5rem; }
 @media (min-width: 48rem) {
   h1 { font-size: 2.25rem; }
-  .today, .all .rooms { margin-inline: 0; }
+  .today { margin-inline: 0; }
   .picture { height: 21rem; --vue: 64%; --haut: -6rem; }
   .words { padding: 1.75rem 2rem 2rem; }
 }
 @media (min-width: 75rem) {
-  .layout { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.05fr); gap: 0 3rem; }
-  .all { grid-area: 1 / 2 / 3; }
-  .people { margin-top: 1.5rem; }
-  .picture { height: 17rem; --vue: 78%; }
+  .layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 3rem; align-items: start; }
+  .line:first-child { padding-top: 0; }
 }
 </style>

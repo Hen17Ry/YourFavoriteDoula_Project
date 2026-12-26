@@ -1,15 +1,17 @@
 <script setup lang="ts">
-/** Cadre d'un espace connecté. Une entrée n'existe que quand sa page existe. Sur téléphone, quatre au plus : le reste est dans « Plus ». */
+/** Cadre d'un espace connecté. Une entrée n'existe que quand sa page existe. Sur téléphone, cinq pour la mère, quatre pour l'équipe : le reste est dans « Plus ». */
 const { home, night = false } = defineProps<{ home: '/espace' | '/doula' | '/admin', /** Écran lu la nuit : suit le téléphone ou l'interrupteur. */ night?: boolean }>()
 const { light } = useLight()
 const { t } = useI18n()
 const LINKS = {
-  '/espace': [['/achats', 'purchases']],
-  '/doula': [['/appels', 'calls'], ['/clientes', 'clients'], ['/programme', 'program'], ['/disponibilites', 'hours']],
+  '/espace': [['/programme', 'program'], ['/rendez-vous', 'agenda'], ['/messages', 'messages']],
+  '/doula': [['/messages', 'messages'], ['/rendez-vous', 'agenda'], ['/appels', 'calls'], ['/clientes', 'clients'], ['/programme', 'program'], ['/disponibilites', 'hours']],
   '/admin': [['/doulas', 'doulas'], ['/appels', 'calls'], ['/groupes', 'cohorts'], ['/programme', 'program'], ['/ventes', 'sales'], ['/offres', 'offers'], ['/reglages', 'settings'], ['/journal', 'journal']],
 } as const
-const links = [['', 'home'] as const, ...LINKS[home], ['/compte', 'account'] as const].map(([path, key]) => ({ to: home + path, key }))
-const first = links.length > 4 ? links.slice(0, 3) : links
+const isMother = home === '/espace'
+const links = [['', isMother ? 'today' : 'home'] as const, ...LINKS[home], ['/compte', isMother ? 'short' : 'account'] as const].map(([path, key]) => ({ to: home + path, key }))
+// Les cinq de la mère tiennent sous le pouce : rien n'est caché
+const first = links.length > 5 ? links.slice(0, 3) : links
 const rest = links.slice(first.length)
 
 const { path } = useRoute()
@@ -45,6 +47,7 @@ function close() {
     </header>
     <nav
       :aria-label="t('space.nav')"
+      :class="{ five: first.length === 5 }"
       @keydown.esc="close"
     >
       <NuxtLink
@@ -118,6 +121,9 @@ main { padding: 1.5rem 1.25rem 7rem; }
 .out { margin-top: 1.5rem; }
 /* En bas sur téléphone, sous le pouce */
 nav { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--craie); border-top: 4px solid var(--rose-clair); padding-bottom: env(safe-area-inset-bottom); }
+/* Cinq mots courts : chacun prend sa place, sans se couper */
+nav.five { grid-auto-columns: auto; }
+.five a { font-size: .875rem; }
 nav :is(a, button) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; min-height: 4rem; font: inherit; font-size: .9375rem; font-weight: 500; color: inherit; background: none; border: 0; cursor: pointer; outline-offset: -5px !important; }
 .rest { position: absolute; inset: auto 0 100%; display: none; padding: .5rem 0; background: var(--craie); border-top: 4px solid var(--rose); }
 .rest.open { display: grid; }
@@ -130,7 +136,7 @@ nav :is(a[aria-current], .here) { background: var(--rose-clair); font-weight: 60
   nav { grid-area: 2 / 1; position: static; display: flex; flex-direction: column; background: var(--rose-peche); border: 0; }
   nav button { display: none; }
   .rest { display: contents; }
-  nav a { flex-direction: row; justify-content: flex-start; gap: .75rem; min-height: 3.5rem; padding-inline: 1.5rem; font-size: 1.0625rem; }
+  nav a, .five a { flex-direction: row; justify-content: flex-start; gap: .75rem; min-height: 3.5rem; padding-inline: 1.5rem; font-size: 1.0625rem; }
   main { grid-area: 1 / 2 / 3; padding: 2.5rem 3.5rem 3rem; }
 }
 </style>

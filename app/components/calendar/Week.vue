@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { weeklyHoursSchema } from '#shared/utils/calls'
+import { HOURS_PURPOSES, weeklyHoursSchema } from '#shared/utils/calls'
+import type { HoursPurpose } from '#shared/utils/calls'
 import { formatMinute } from '#shared/utils/zones'
 
 const { t } = useI18n()
@@ -8,25 +9,25 @@ const open = inject(openRowKey)!
 const status = useStatusOf(open)
 const { pending, problem, minutes, send } = useAuthRequest()
 
-const draft = ref<{ from: number, to: number }[]>([])
+const draft = ref<{ from: number, to: number, purpose: HoursPurpose }[]>([])
 const error = ref('')
 const of = (weekday: number) => calendar.value.hours.filter(range => range.weekday === weekday)
 const end = (minute: number) => minute === 1440 ? t('doula.hours.midnight') : formatMinute(minute)
-const summary = (weekday: number) => of(weekday).map(range => t('doula.hours.range', { from: formatMinute(range.startMinute), to: end(range.endMinute) })).join(', ') || t('doula.hours.closed')
+const summary = (weekday: number) => of(weekday).map(range => t('doula.hours.range', { from: formatMinute(range.startMinute), to: end(range.endMinute) }) + (range.purpose === 'BOTH' ? '' : ` (${t(`doula.hours.only.${range.purpose}`)})`)).join(', ') || t('doula.hours.closed')
 watch(open, (name) => {
   error.value = ''
   problem.value = null
-  if (name?.startsWith('day-')) draft.value = of(Number(name.slice(4))).map(({ startMinute, endMinute }) => ({ from: startMinute, to: endMinute }))
+  if (name?.startsWith('day-')) draft.value = of(Number(name.slice(4))).map(({ startMinute, endMinute, purpose }) => ({ from: startMinute, to: endMinute, purpose }))
 })
 function add() {
   error.value = ''
   const last = draft.value.at(-1)
   // La plage suivante commence une heure après la précédente
   const from = last ? Math.min(last.to + 60, 1380) : 540
-  draft.value.push({ from, to: Math.min(from + 180, 1440) })
+  draft.value.push({ from, to: Math.min(from + 180, 1440), purpose: 'BOTH' })
 }
 async function save(weekday: number) {
-  const ranges = draft.value.map(({ from, to }) => ({ weekday, startMinute: from, endMinute: to })).sort((a, b) => a.startMinute - b.startMinute)
+  const ranges = draft.value.map(({ from, to, purpose }) => ({ weekday, startMinute: from, endMinute: to, purpose })).sort((a, b) => a.startMinute - b.startMinute)
   error.value = weeklyHoursSchema.safeParse(ranges).success ? '' : t('doula.hours.rangeError')
   if (error.value) return
   if (!await send('/api/doula/calendar/hours', { hours: [...calendar.value.hours.filter(range => range.weekday !== weekday), ...ranges] }, 'PUT')) return
@@ -63,6 +64,21 @@ async function save(weekday: number) {
           v-model:from="range.from"
           v-model:to="range.to"
         >
+          <div class="field purpose">
+            <label :for="`purpose-${weekday}-${index}`">{{ t('doula.hours.purpose') }}</label>
+            <select
+              :id="`purpose-${weekday}-${index}`"
+              v-model="range.purpose"
+            >
+              <option
+                v-for="purpose in HOURS_PURPOSES"
+                :key="purpose"
+                :value="purpose"
+              >
+                {{ t(`doula.hours.purposes.${purpose}`) }}
+              </option>
+            </select>
+          </div>
           <button
             class="lien"
             type="button"
@@ -102,6 +118,8 @@ async function save(weekday: number) {
 
 <style scoped>
 form { display: grid; gap: 1rem; }
+
+.purpose { flex: 2 1 14rem; }
 .add { justify-self: start; }
 .problem { font-weight: 600; }
 .problem:empty { display: none; }
