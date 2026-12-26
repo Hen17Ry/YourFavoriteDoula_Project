@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { changeEmail } from '../../server/utils/account'
 import { deleteAccount } from '../../server/utils/accounts'
 import { addException, readCalendar, saveHours, saveSettings } from '../../server/utils/calendar'
-import { bookCall, cancelCall, findCallByToken, getMoveSlots, getPublicSlots, listConflicts, markCall, MAX_NEW_CALLS, moveCall } from '../../server/utils/calls'
+import { bookCall, cancelCall, findCallByToken, getCallMoveSlots, getPublicSlots, listConflicts, markCall, MAX_NEW_CALLS, moveCall } from '../../server/utils/calls'
 import type { NewCall } from '../../server/utils/calls'
 import { randomToken, sha256 } from '../../server/utils/crypto'
 import { buildExport } from '../../server/utils/export'
@@ -150,7 +150,7 @@ describe('déplacer et annuler', () => {
 
   it('libère l\'ancienne heure et prend la nouvelle, en une fois', async () => {
     const { doula, call } = await booked()
-    expect(await getMoveSlots(db, redis, call, now)).not.toContain(paris(3, 9).toISOString())
+    expect(await getCallMoveSlots(db, redis, call, now)).not.toContain(paris(3, 9).toISOString())
     expect(await moveCall(db, redis, call, paris(4, 10), now)).toEqual({ status: 'moved' })
     const slots = await getPublicSlots(db, redis, doula.id, now)
     expect(slots).toContain(paris(3, 9).toISOString())

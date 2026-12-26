@@ -4,6 +4,7 @@ import { Redis } from 'ioredis'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { planNotices } from '../../server/utils/call-notices'
 import type { Mail } from '../../server/utils/mail'
+import { pauseJourney } from '../../server/utils/pause'
 import { startMailer } from '../../worker/mailer'
 import { getTestRedisUrl } from './database'
 import { createCallDoula, createOffer, createUser, db, disconnect } from './factories'
@@ -66,10 +67,9 @@ describe('processus d\'envoi', () => {
   })
 
   /** Un appel dans une heure et quelques secondes : son rappel doit partir dans `delay` ms. */
-  async function callSoon(delay: number) {
+  async function callSoon(delay: number, email = `${randomUUID()}@example.com`) {
     const doula = await createCallDoula()
     const startsAt = new Date(Date.now() + 3_600_000 + delay)
-    const email = `${randomUUID()}@example.com`
     const call = await db.discoveryCall.create({ data: { firstName: 'Nina', email, timezone: 'Europe/Paris', doulaId: doula.id, startsAt, endsAt: new Date(startsAt.getTime() + 1_200_000) } })
     await db.$transaction(tx => planNotices(tx, call, 'BOOKED', ['GUEST'], new Date()))
     return { email, call }
@@ -98,6 +98,20 @@ describe('processus d\'envoi', () => {
     await until(() => count(email) === 2)
     expect(mails.filter(({ to }) => to === email).map(({ subject }) => subject.split(' ')[0])).toEqual(['Ton', 'Rappel,'])
     await mailer.close()
+  })
+
+  it('parcours en pause, rappel déjà dans la file, processus arrêté, Redis vidé : le rappel ne part jamais', async () => {
+    const mother = await createUser()
+    await callSoon(3000, mother.email)
+    const first = await start(mother.email, 300)
+    await until(() => count(mother.email) === 1)
+    await pauseJourney(db, mother.id, true)
+    await first.close()
+    await queueRedis.flushdb()
+    const second = await start(mother.email, 300)
+    await sleep(4000)
+    await second.close()
+    expect(count(mother.email)).toBe(1)
   })
 
   it('processus arrêté puis relancé : le rappel manqué part, sans répéter la confirmation', async () => {

@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config'
 // Dossier séparé de celui de « pnpm dev ».
 process.env.BUILD_DIR = '.nuxt-test'
 
-// Mesurent une heure précise, ou lisent toutes les doulas de la base : un par un, après les autres, avec le même délai.
-const ALONE = ['tests/db/mailer.spec.ts', 'tests/db/several-doulas.spec.ts']
+// Mesurent une heure précise, lisent toutes les doulas de la base ou en font avancer tous les paiements : un par un, après les autres, avec le même délai.
+const ALONE = ['tests/db/mailer.spec.ts', 'tests/db/pause-payments.spec.ts', 'tests/db/several-doulas.spec.ts']
 
 export default defineConfig({
   test: {

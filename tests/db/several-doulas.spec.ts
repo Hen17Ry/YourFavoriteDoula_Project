@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deliverAccountNotice } from '../../server/utils/account-notices'
 import { deliverNotice } from '../../server/utils/call-notices'
 import type { NewCall } from '../../server/utils/calls'
-import { bookCall, cancelCall, findCallByToken, getMoveSlots, getOpenSlots, isUpcoming, listAllCalls, listCallCandidates, moveCall, reassignCall } from '../../server/utils/calls'
+import { bookCall, cancelCall, findCallByToken, getCallMoveSlots, getOpenSlots, isUpcoming, listAllCalls, listCallCandidates, moveCall, reassignCall } from '../../server/utils/calls'
 import { createCohort as openCohort, deleteCohort, updateCohort } from '../../server/utils/cohorts'
 import type { CohortData } from '../../server/utils/cohorts'
 import { disableDoula, listOrphans, readDeparture, reassignClient } from '../../server/utils/departure'
@@ -84,7 +84,7 @@ describe('déplacer un appel', () => {
   it('garde la même doula, et refuse une autre tant que la sienne a de la place', async () => {
     const a = await createCallDoula(), b = await createCallDoula()
     const call = await find((await book(a.id, paris(3, 9))).email)
-    const move = await getMoveSlots(db, redis, call, now)
+    const move = await getCallMoveSlots(db, redis, call, now)
     expect(move.other).toBe(false)
     expect(move.doulas).toEqual([{ id: a.id, firstName: 'Test' }])
     expect((await moveCall(db, redis, call, paris(4, 9), now, b.id)).status).toBe('taken')
@@ -96,7 +96,7 @@ describe('déplacer un appel', () => {
     const a = await createCallDoula(), b = await createCallDoula()
     const call = await find((await book(a.id, paris(3, 9))).email)
     await db.availabilityHours.deleteMany({ where: { doulaId: a.id } })
-    const move = await getMoveSlots(db, redis, call, now)
+    const move = await getCallMoveSlots(db, redis, call, now)
     expect(move.other).toBe(true)
     expect(move.doulas.map(({ id }) => id)).not.toContain(a.id)
     expect((await moveCall(db, redis, call, paris(4, 9), now, b.id)).status).toBe('moved')

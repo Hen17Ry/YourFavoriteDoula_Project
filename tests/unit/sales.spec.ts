@@ -49,7 +49,7 @@ describe('demande d\'une doula', () => {
 describe('textes acceptés', () => {
   const mark = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12)
   it.each([
-    ['conditions de vente', TERMS_VERSION, 'vente-1', mark(terms), 'b4163c98a3c4'],
+    ['conditions de vente', TERMS_VERSION, 'vente-2', mark(terms), 'c049ec5d57ea'],
     ['charte', CHARTER_VERSION, 'charte-1', mark(charter), 'e61dd026c0fd'],
   ])('%s : le texte est celui de sa version', (_, version, expected, current, known) => {
     expect(version).toBe(expected)

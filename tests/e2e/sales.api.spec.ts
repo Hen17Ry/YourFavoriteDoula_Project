@@ -7,7 +7,7 @@ import { startServer } from './server'
 import { expect, test } from './test'
 import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 
-const accepted = { terms: 'vente-1', charter: 'charte-1' }
+const accepted = { terms: 'vente-2', charter: 'charte-1' }
 type Person = Awaited<ReturnType<typeof loginDoula>>
 async function propose(doula: Person, installments: 1 | 3 = 1, capacity = 12) {
   const email = unknownEmail(), group = await createUser('DOULA')

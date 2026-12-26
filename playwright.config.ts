@@ -11,14 +11,15 @@ export default defineConfig({
   globalSetup: './tests/db/global-setup.ts',
   forbidOnly: !!process.env.CI,
   workers: 3,
+  // Le service worker a son propre test (weekly.spec.ts). Ailleurs, il cacherait à Playwright les réponses que les tests simulent.
   // Le certificat ne sert qu'à cette adresse de test. Il n'est installé nulle part.
-  use: { baseURL: BASE, ignoreHTTPSErrors: true, locale: 'fr-FR' },
+  use: { baseURL: BASE, ignoreHTTPSErrors: true, locale: 'fr-FR', serviceWorkers: 'block' },
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    // Les deux autres moteurs, sur les pages publiques, la connexion, la réservation, l'administration, l'invitation, la vente, le programme, les rendez-vous et les messages. « webkit » est le moteur de Safari.
-    { name: 'firefox', testMatch: /(public|login|booking|admin|invitation|sales|program|agenda|messages)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
-    { name: 'webkit', testMatch: /(public|login|booking|admin|invitation|sales|program|agenda|messages)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
+    // Les deux autres moteurs, sur les pages publiques, la connexion, la réservation, l'administration, l'invitation, la vente, le programme, les rendez-vous, les messages, la pause et le message de la semaine. « webkit » est le moteur de Safari.
+    { name: 'firefox', testMatch: /(public|login|booking|admin|invitation|sales|program|agenda|messages|pause|weekly)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    { name: 'webkit', testMatch: /(public|login|booking|admin|invitation|sales|program|agenda|messages|pause|weekly)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
     // Sans écran : une seule fois suffit.
     { name: 'api', testMatch: /\.api\.spec\.ts$/ },
   ].map(project => ({ testIgnore: project.name === 'api' ? undefined : /\.api\.spec\.ts$/, ...project })),

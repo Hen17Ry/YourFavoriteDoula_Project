@@ -9,7 +9,7 @@ const { journey, data } = fr.account
 /** Une phrase changée sans nouvelle version fausserait la preuve de ce qui a été accepté. */
 describe('textes d\'accord', () => {
   it.each([
-    ['HEALTH_DATA', 'sante-1', mark(journey.why, journey.consent), '13b7b4a0aee1'],
+    ['HEALTH_DATA', 'sante-2', mark(journey.why, journey.consent), '289ee587196b'],
     ['MARKETING', 'informations-1', mark(data.marketing, data.marketingHelp), 'e98a4136d285'],
   ] as const)('%s : le texte affiché est celui de la version %s', (type, version, current, expected) => {
     expect(CONSENT_VERSIONS[type]).toBe(version)

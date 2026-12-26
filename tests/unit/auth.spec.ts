@@ -11,7 +11,7 @@ import { buildLoginMail } from '../../server/utils/mail-templates'
 beforeEach(() => vi.spyOn(console, 'info').mockImplementation(() => {}))
 afterEach(() => vi.restoreAllMocks())
 
-const mother: Auth = { userId: 'mere', firstName: 'Claire', email: 'claire@example.com', role: 'MOTHER', stage: 'full', loginAt: Date.now(), expiresAt: Date.now() + 60_000, hasFactor: false, token: 'x' }
+const mother: Auth = { userId: 'mere', firstName: 'Claire', email: 'claire@example.com', role: 'MOTHER', stage: 'full', loginAt: Date.now(), expiresAt: Date.now() + 60_000, hasFactor: false, isPaused: false, token: 'x' }
 
 function eventFor(auth: Partial<Auth> | null): H3Event {
   const req = new IncomingMessage(new Socket())

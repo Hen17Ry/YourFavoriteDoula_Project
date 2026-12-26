@@ -57,6 +57,8 @@ describe('parseEnv', () => {
     ['MESSAGE_KEY', valid.TOTP_KEY],
     ['MESSAGE_KEY_OLD', valid.MESSAGE_KEY],
     ['MESSAGE_KEY_OLD', 'trop-courte'],
+    ['PUSH_KEY', 'trop-courte'],
+    ['PUSH_KEY', valid.MESSAGE_KEY],
     ['TRUSTED_PROXIES', 'caddy'],
     ['PAYMENT_PROVIDER', 'simulated'],
     ['PAYMENT_PROVIDER', 'stripe'],

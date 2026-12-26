@@ -19,11 +19,14 @@ export const RIGHTS: Line[] = [
   { what: 'Se connecter, lire les prix et l\'adresse de contact, savoir si le site marche', who: ALL, routes: ['POST /api/auth/start', 'POST /api/auth/code', 'POST /api/auth/link', 'GET /api/session', 'GET /api/site', 'GET /api/health'] },
   { what: 'Ouvrir, payer ou redemander une proposition avec son lien personnel', who: ALL, routes: ['POST /api/sales/open', 'POST /api/sales/start', 'POST /api/sales/renew'] },
   { what: 'Annoncer un paiement, avec la signature du prestataire', who: ALL, routes: ['POST /api/payments/notification'] },
+  { what: 'Arrêter le message de la semaine, avec le lien de l\'e-mail', who: ALL, routes: ['POST /api/messages/unsubscribe'] },
   { what: 'Page de paiement « TEST », sur cette machine seulement', who: ALL, routes: ['POST /api/test-payment/open', 'POST /api/test-payment/act'] },
   { what: 'Se déconnecter', who: SELF, routes: ['POST /api/auth/logout', 'POST /api/auth/logout-all'] },
   { what: 'Voir et changer ses informations, son adresse et ses appareils', who: SELF, routes: ['GET /api/account', 'PUT /api/account/profile', 'POST /api/account/email', 'POST /api/account/email/confirm', 'POST /api/account/sessions/close', 'POST /api/account/sessions/close-others', 'POST /api/account/verify', 'POST /api/account/verify/start'] },
   { what: 'Retirer sa double authentification', who: MOTHER, routes: ['POST /api/mfa/disable'] },
   { what: 'Son accueil, ses dates de grossesse et ses accords', who: MOTHER, routes: ['GET /api/mother/overview', 'PUT /api/account/journey', 'DELETE /api/account/journey', 'PUT /api/account/marketing'] },
+  { what: 'Mettre son parcours en pause, choisir d\'être contactée ou non, et reprendre', who: MOTHER, routes: ['GET /api/mother/pause', 'POST /api/mother/pause', 'DELETE /api/mother/pause'] },
+  { what: 'Choisir comment et quand recevoir le message de la semaine', who: MOTHER, routes: ['PUT /api/mother/weekly', 'POST /api/mother/weekly/device'] },
   { what: 'Ses achats, ses reçus et ses échéances', who: MOTHER, routes: ['GET /api/mother/purchases', 'POST /api/mother/purchases/pay'] },
   { what: 'Lire les modules : la mère, ceux que son achat ouvre ; l\'équipe, tous', who: SELF, routes: ['GET /api/program', 'GET /api/program/module', 'GET /api/program/media', 'GET /api/program/sheet', 'GET /api/program/captions', 'GET /api/program/file'] },
   { what: 'Garder sa place dans un module, le marquer terminé ou le rouvrir', who: MOTHER, routes: ['PUT /api/mother/program/progress', 'POST /api/mother/program/done'] },
@@ -64,6 +67,8 @@ export const PRIVATE_LINES = [
   ['Le texte des messages', 'non', 'le sien', 'ceux de ses clientes actuelles ; ceux d\'une doula d\'avant, seulement si la mère l\'accepte', 'non, jamais ; seulement combien attendent et depuis quand'],
   ['Plans, notes et dates de grossesse', 'non', 'le sien', 'non, avant l\'étape 11', 'non, jamais'],
   ['Ce qu\'une mère a regardé, écouté, lu ou terminé', 'non', 'le sien', 'non, jamais', 'non, seulement des totaux'],
+  ['Savoir qu\'un parcours est en pause', 'non', 'le sien', 'celui de ses clientes actuelles, et si elle peut leur écrire', '« ne pas relancer » sur la vente'],
+  ['La raison d\'une pause', 'non', 'jamais demandée', 'jamais demandée', 'jamais demandée'],
   ['Se connecter à la place de quelqu\'un', 'non', 'non', 'non', 'non'],
 ]
 

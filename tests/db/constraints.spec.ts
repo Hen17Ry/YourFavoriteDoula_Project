@@ -180,7 +180,7 @@ describe('contenus de santé', () => {
   it('applique la même règle aux messages de la semaine et aux articles', async () => {
     const message = await createWeeklyMessage(1)
     const translation = db.weeklyMessageTranslation.create({
-      data: { ...health, weeklyMessageId: message.id, subject: 'Test', publishedAt: at(1) },
+      data: { ...health, weeklyMessageId: message.id, title: 'Test', publishedAt: at(1) },
     })
     await expect(translation).rejects.toThrow(/weekly_message_translations_health_review/)
 

@@ -1,6 +1,7 @@
 import type { AddressInfo } from 'node:net'
 import { createServer } from 'node:http'
 import { connect } from 'node:net'
+import type { Duplex } from 'node:stream'
 import { test as base } from '@playwright/test'
 import { newIp } from './client'
 
@@ -11,6 +12,7 @@ export { expect } from '@playwright/test'
  * Le tunnel ne lit rien, le HTTPS va du navigateur à Caddy. C'est donc Caddy qui constate l'adresse, comme en production.
  */
 export async function startTunnel(ip = newIp()) {
+  const open = new Set<Duplex>()
   const server = createServer((_, response) => response.writeHead(502).end())
   server.on('connect', (request, client, head) => {
     const caddy = connect({ host: '127.0.0.1', port: Number(request.url!.split(':').at(-1)), localAddress: ip }, () => {
@@ -18,8 +20,9 @@ export async function startTunnel(ip = newIp()) {
       caddy.write(head)
       caddy.pipe(client).pipe(caddy)
     })
+    open.add(client)
     caddy.on('error', () => client.destroy()).on('close', () => client.destroy())
-    client.on('error', () => caddy.destroy()).on('close', () => caddy.destroy())
+    client.on('error', () => caddy.destroy()).on('close', () => (open.delete(client), caddy.destroy()))
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   return {
@@ -27,6 +30,8 @@ export async function startTunnel(ip = newIp()) {
     stop: () => {
       server.close()
       server.closeAllConnections()
+      // Les tunnels déjà ouverts ne comptent pas parmi les connexions du serveur
+      for (const client of open) client.destroy()
     },
   }
 }

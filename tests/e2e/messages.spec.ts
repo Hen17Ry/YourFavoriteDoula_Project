@@ -56,7 +56,7 @@ test('la mère écrit, corrige, et le texte piégé reste du texte', async ({ pa
   // Toujours au-dessus du champ : pas une urgence, et le chemin vers les signes d'alerte
   await expect(page.locator('.composer .urgent')).toContainText(m.urgent)
   await expect(page.locator('.composer .urgent a')).toHaveAttribute('href', '/signes-alerte')
-  await expect(page.locator('.delay')).toContainText('Awa répond en semaine, en général sous 24 heures ouvrées.')
+  await expect(page.locator('.delay')).toContainText('Awa répond du lundi au vendredi, en général sous 24 heures ouvrées.')
   await check(page, '40-mere-premier-message')
   await button(page, m.send).click()
   await expect(page.getByText(m.empty)).toBeVisible()

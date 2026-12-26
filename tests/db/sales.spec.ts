@@ -118,7 +118,7 @@ describe('proposition', () => {
 describe('paiement', () => {
   it('réussi : un compte, un accès, un e-mail, un reçu ; la doula de l\'appel accompagne', async () => {
     const { id, doula, call, order, userId, page } = await buy({ installments: 3 })
-    expect(order).toMatchObject({ status: 'PARTIALLY_PAID', totalCents: 49000, callDoulaId: doula.id, doulaId: doula.id, termsVersion: 'vente-1', charterVersion: 'charte-1' })
+    expect(order).toMatchObject({ status: 'PARTIALLY_PAID', totalCents: 49000, callDoulaId: doula.id, doulaId: doula.id, termsVersion: 'vente-2', charterVersion: 'charte-1' })
     expect(order.payments.map(({ status, amountCents }) => [status, amountCents])).toEqual([['PAID', 16334], ['PENDING', 16333], ['PENDING', 16333]])
     expect(order.enrollment).toMatchObject({ userId, doulaId: doula.id, includedAppointments: 5, status: 'ACTIVE' })
     expect(await db.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({ email: call.email, role: 'MOTHER', firstName: 'Nina', country: 'FR' })
@@ -499,7 +499,7 @@ describe('traces', () => {
 it('check:publication lit les mêmes prix et la même adresse que le site', async () => {
   const undo = new Error('annulé')
   await expect(db.$transaction(async (tx) => {
-    const labels = async () => (await getDatabaseIssues(tx as typeof db)).filter(({ label }) => !label.startsWith('Module ')).map(({ kind, label }) => `${kind} : ${label}`)
+    const labels = async () => (await getDatabaseIssues(tx as typeof db)).filter(({ label }) => !/^(?:Module|Messages) /.test(label)).map(({ kind, label }) => `${kind} : ${label}`)
     await tx.offer.updateMany({ data: { isActive: false } })
     await tx.setting.updateMany({ data: { contactEmail: null } })
     expect(await labels()).toEqual(['missing : Prix de l\'accompagnement en groupe', 'missing : Prix de l\'accompagnement individuel', 'missing : Adresse e-mail de contact'])

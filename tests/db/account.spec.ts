@@ -37,7 +37,7 @@ describe('accord et dates', () => {
 
     await saveJourney(db, id, dates, true)
     const history = await db.consent.findMany({ where: { userId: id }, orderBy: { grantedAt: 'asc' } })
-    expect(history.map(c => [c.type, c.textVersion, Boolean(c.withdrawnAt)])).toEqual([['HEALTH_DATA', 'sante-1', true], ['HEALTH_DATA', 'sante-1', false]])
+    expect(history.map(c => [c.type, c.textVersion, Boolean(c.withdrawnAt)])).toEqual([['HEALTH_DATA', 'sante-2', true], ['HEALTH_DATA', 'sante-2', false]])
   })
 
   it('retrait et enregistrement en même temps : jamais une date sans accord', async () => {
@@ -156,9 +156,9 @@ describe('export', () => {
     await db.twoFactor.create({ data: { userId: mother.id, lastUsedStep: 0, encryptedSecret: 'SECRET-CHIFFRE', recoverySalt: 'SEL-SECRET', recoveryCodes: { create: { codeHash: `EMPREINTE-${randomUUID()}` } } } })
 
     const data = JSON.parse(JSON.stringify(await buildExport(db, mother.id, [])))
-    expect(Object.keys(data)).toEqual(['aPropos', 'informations', 'dates', 'accords', 'securite', 'commandes', 'acces', 'programme', 'plans', 'notes', 'messages', 'anciensMessagesPartages', 'messagesHebdomadaires', 'appelsDecouverte'])
+    expect(Object.keys(data)).toEqual(['aPropos', 'informations', 'dates', 'accords', 'securite', 'commandes', 'acces', 'programme', 'plans', 'notes', 'messages', 'anciensMessagesPartages', 'messageDeLaSemaine', 'appareilsAvecNotifications', 'messagesHebdomadaires', 'appelsDecouverte'])
     expect(data.informations).toEqual({ prenom: 'Test', email: mother.email, langue: 'FR', pays: 'FR', fuseauHoraire: 'Europe/Paris', compteCreeLe: mother.createdAt.toISOString() })
-    expect(data.dates).toEqual({ datePrevue: '2027-01-11', dateDeNaissance: null, pauseDepuis: null })
+    expect(data.dates).toEqual({ datePrevue: '2027-01-11', dateDeNaissance: null, pauseDepuis: null, contactAccepteEnPause: null })
     expect(data.accords).toEqual([{ sujet: 'HEALTH_DATA', versionDuTexte: 'v1', donneLe: at(0).toISOString(), retireLe: null }])
     expect(data.securite).toMatchObject({ codesDeSecoursRestants: 1, appareilsConnectes: [] })
     expect(data.commandes[0]).toMatchObject({ total: 49000, devise: 'EUR', versionDesConditions: 'test', paiements: [{ montant: 49000, statut: 'PAID', remboursements: [{ montant: 1000 }] }] })

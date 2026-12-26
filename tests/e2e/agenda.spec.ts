@@ -160,7 +160,7 @@ test('rendez-vous : réserver, déplacer, annuler, au clavier ; et l\'heure pris
   await Promise.all([dropMails(user.email), dropMails(doula.email)])
 })
 
-test('moins de 24 heures, deux absences, programme en pause, aucun suivi : chaque état dit quoi faire', async ({ page, doula }) => {
+test('moins de 24 heures, deux absences, programme suspendu, aucun suivi : chaque état dit quoi faire', async ({ page, doula }) => {
   const see = async (name: string, prepare: (userId: string) => Promise<unknown>, text: string) => {
     const { client, user } = await loginMother()
     await prepare(user.id)
@@ -175,7 +175,7 @@ test('moins de 24 heures, deux absences, programme en pause, aucun suivi : chaqu
     for (const n of [3, 5]) await put(access, doula.id, after(-n * DAY), 'NO_SHOW')
   }, a.absences)
   await expect(button(page, a.book)).toHaveCount(0)
-  await see('14-mere-suspendue', async id => db.enrollment.update({ where: { id: (await follow(id, doula.id)).id }, data: { status: 'SUSPENDED' } }), 'Ton programme est en pause')
+  await see('14-mere-suspendue', async id => db.enrollment.update({ where: { id: (await follow(id, doula.id)).id }, data: { status: 'SUSPENDED' } }), 'Ton programme est suspendu')
   await expect(button(page, a.book)).toHaveCount(0)
   await see('15-mere-sans-suivi', async () => {}, a.none)
 })
