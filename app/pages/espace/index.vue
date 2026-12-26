@@ -75,7 +75,10 @@ const now = computed(() => {
           <p>{{ next }}</p>
         </section>
       </div>
-      <section class="all">
+      <section
+        v-if="program.modules.length"
+        class="all"
+      >
         <h2>{{ t('program.all') }}</h2>
         <p v-if="program.isSolo">
           {{ t('program.solo') }}

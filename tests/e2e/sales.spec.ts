@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
-import { createDoneCall, createOpenCohort, createUser, db } from '../db/factories'
+import { createDoneCall, createOpenCohort, createUser, db, ensureModules } from '../db/factories'
 import { waitMail } from './agenda'
 import { BASE, Client, dropMails, forgetLastTotp, loginDoula, totpNow, unknownEmail } from './client'
 import { checkScreen } from './screen'
@@ -10,7 +10,10 @@ import { expect, test } from './test'
 const captures = 'design/captures/vente'
 test.use({ timezoneId: 'Europe/Paris' })
 test.describe.configure({ timeout: 180_000 })
-test.beforeAll(() => mkdir(captures, { recursive: true }))
+test.beforeAll(async () => {
+  await mkdir(captures, { recursive: true })
+  await ensureModules()
+})
 
 const s = fr.sale, p = fr.doula.proposal, a = fr.admin.sales
 /** Sur ordinateur, chaque écran est aussi contrôlé à la largeur d'une tablette. */
@@ -124,7 +127,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await enter(page, { client: mother }, '/espace')
   await expect(page.getByText('Maëlle')).toBeVisible()
   await check(page, '09-espace')
-  await page.getByRole('main').getByRole('link', { name: fr.mother.see }).click()
+  await page.getByRole('navigation').getByRole('link', { name: fr.space.purchases, exact: true }).click()
   await title(page, fr.purchases.title)
   await expect(page.locator('.payment')).toHaveText([/49,67.*Payé.*reçu YFD/, /49,67.*Prévu/, /49,66.*Prévu/])
   await check(page, '10-achats')
@@ -247,12 +250,17 @@ test('échéance refusée : un message doux, la pause, puis tout revient dès le
   // Un prélèvement refusé il y a huit jours, et le programme en pause
   const { id: orderId } = await db.order.findFirstOrThrow({ where: { user: { email } } })
   await db.payment.updateMany({ where: { orderId, installmentNumber: 2 }, data: { status: 'FAILED', failedAt: new Date(Date.now() - 8 * 86_400_000) } })
-  await db.enrollment.updateMany({ where: { orderId }, data: { status: 'SUSPENDED' } })
   const mother = new Client()
   await mother.login(email)
   await enter(page, { client: mother }, '/espace')
+  // Pas encore en pause : une ligne douce, et le programme reste là
   await expect(page.getByText(fr.mother.late)).toBeVisible()
-  await check(page, '19-espace-retard')
+  await check(page, '18-espace-retard')
+  await db.enrollment.updateMany({ where: { orderId }, data: { status: 'SUSPENDED' } })
+  await page.reload({ waitUntil: 'networkidle' })
+  await expect(page.getByRole('heading', { name: fr.program.now.suspendedTitle })).toBeVisible()
+  await expect(page.getByText(fr.mother.late)).toHaveCount(0)
+  await check(page, '19-espace-pause')
   await page.getByRole('main').getByRole('link', { name: fr.mother.see }).click()
   await expect(page.getByText(fr.purchases.suspended)).toBeVisible()
   await check(page, '20-achats-pause')

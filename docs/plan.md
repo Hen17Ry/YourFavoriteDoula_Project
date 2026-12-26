@@ -35,6 +35,7 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
   Même règle pour un plan ou une note partagés : le partage vise une doula précise (`shared_with_doula_id`) et ne suit pas.
 - **8 :** les rendez-vous utilisent le même calcul de créneaux et les mêmes rappels que les appels.
 - **10 :** ajouter « Contenus » à l'espace administrateur : écrire les modules, envoyer les médias, inscrire la relecture. Les textes viennent de [modules/](modules/modele.md).
+  Un vrai site neuf n'a aucun module : ils viennent aujourd'hui du jeu de test. L'accueil le supporte, `check:publication` le signale.
   D'ici là, un vrai module s'écrit en base par un développeur. Un texte corrigé après relecture doit perdre sa relecture.
 - **10 :** Présenter chaque doula sur le site, avec son accord.
 - **13 :** le vrai service vidéo, comparé dans [comparaison-video.md](comparaison-video.md). Le fournisseur local refuse de démarrer sur un vrai site.
