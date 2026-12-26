@@ -1,8 +1,10 @@
 import { expect, test } from './test'
 import type { Page } from '@playwright/test'
+import { giveProgram } from '../db/factories'
+import { BASE, loginMother } from './client'
 
 /** Limites de poids, en Ko réellement transférés. À ne relever qu'avec accord. */
-const LIMITS = { mobileBefore3D: 450, desktop3D: 3000, alert: 60 }
+const LIMITS = { mobileBefore3D: 450, desktop3D: 3000, alert: 60, module: 300 }
 
 // Une seule mesure suffit : les tailles sont choisies ici, pas par le projet.
 test.beforeEach(({ browserName }, info) => test.skip(browserName !== 'chromium' || info.project.name !== 'desktop'))
@@ -87,4 +89,20 @@ test('les signes d\'alerte restent sous 60 Ko', async ({ page }) => {
   const { total, list } = read()
   console.log(`Signes d'alerte : ${Math.round(total)} Ko\n  ${list.join('\n  ')}`)
   expect(total).toBeLessThan(LIMITS.alert)
+})
+
+test('mobile : la page d\'un module reste sous 300 Ko avant la vidéo', async ({ browser }) => {
+  const { client, user } = await loginMother()
+  await giveProgram(user.id)
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+  await context.addCookies([{ name: '__Host-session', value: client.session!, url: BASE, secure: true, httpOnly: true, sameSite: 'Lax' }])
+  const page = await context.newPage()
+  const read = await measure(page)
+  await page.goto('/espace/programme/preparer-l-apres', { waitUntil: 'networkidle' })
+  const { total, list } = read()
+  console.log(`Module : ${Math.round(total)} Ko\n  ${list.slice(0, 12).join('\n  ')}`)
+  // Rien de la vidéo ni de l'audio ne part avant qu'elle le demande
+  expect(list.filter(file => file.includes('/file?token'))).toEqual([])
+  expect(total).toBeLessThan(LIMITS.module)
+  await context.close()
 })

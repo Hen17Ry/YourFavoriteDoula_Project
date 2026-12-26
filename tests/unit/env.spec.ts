@@ -14,7 +14,7 @@ const valid = {
 
 describe('parseEnv', () => {
   it('accepte une configuration complète', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [], PAYMENT_PROVIDER: 'none' })
+    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [], PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none' })
     expect(parseEnv({ ...valid, TRUSTED_PROXIES: '127.0.0.1, ::1' }).TRUSTED_PROXIES).toEqual(['127.0.0.1', '::1'])
   })
 
@@ -23,6 +23,14 @@ describe('parseEnv', () => {
     for (const url of ['https://exemple.fr', 'https://localhost.exemple.fr', 'https://127.0.0.1.exemple.fr']) {
       expect(parseEnv({ ...valid, APP_URL: url }).PAYMENT_PROVIDER, url).toBe('none')
       expect(() => parseEnv({ ...valid, APP_URL: url, PAYMENT_PROVIDER: 'simulated' }), url).toThrow('PAYMENT_PROVIDER : format invalide')
+    }
+  })
+
+  it('les médias locaux n\'existent que sur cette machine, même demandés exprès', () => {
+    expect(parseEnv({ ...valid, APP_URL: 'https://localhost:3443' }).MEDIA_PROVIDER).toBe('local')
+    for (const url of ['https://exemple.fr', 'https://localhost.exemple.fr']) {
+      expect(parseEnv({ ...valid, APP_URL: url }).MEDIA_PROVIDER, url).toBe('none')
+      expect(() => parseEnv({ ...valid, APP_URL: url, MEDIA_PROVIDER: 'local' }), url).toThrow('MEDIA_PROVIDER : format invalide')
     }
   })
 

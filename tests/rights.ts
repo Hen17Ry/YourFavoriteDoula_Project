@@ -25,11 +25,14 @@ export const RIGHTS: Line[] = [
   { what: 'Retirer sa double authentification', who: MOTHER, routes: ['POST /api/mfa/disable'] },
   { what: 'Son accueil, ses dates de grossesse et ses accords', who: MOTHER, routes: ['GET /api/mother/overview', 'PUT /api/account/journey', 'DELETE /api/account/journey', 'PUT /api/account/marketing'] },
   { what: 'Ses achats, ses reçus et ses échéances', who: MOTHER, routes: ['GET /api/mother/purchases', 'POST /api/mother/purchases/pay'] },
+  { what: 'Lire les modules : la mère, ceux que son achat ouvre ; l\'équipe, tous', who: SELF, routes: ['GET /api/program', 'GET /api/program/module', 'GET /api/program/media', 'GET /api/program/sheet', 'GET /api/program/captions', 'GET /api/program/file'] },
+  { what: 'Garder sa place dans un module, le marquer terminé ou le rouvrir', who: MOTHER, routes: ['PUT /api/mother/program/progress', 'POST /api/mother/program/done'] },
   { what: 'Exporter ou supprimer son compte', who: MOTHER, routes: ['POST /api/account/export', 'POST /api/account/delete'] },
   { what: 'Voir, annuler et noter ses appels', who: DOULA, routes: ['GET /api/doula/overview', 'GET /api/doula/calls', 'POST /api/doula/calls/cancel', 'POST /api/doula/calls/mark'] },
   { what: 'Proposer une offre après son propre appel, sans fixer de prix', who: DOULA, routes: ['GET /api/doula/sales/options', 'POST /api/doula/sales/send'] },
   { what: 'Régler ses horaires et son lien visio', who: DOULA, routes: ['POST /api/doula/setup', 'GET /api/doula/calendar', 'PUT /api/doula/calendar/hours', 'PUT /api/doula/calendar/settings', 'POST /api/doula/calendar/exceptions', 'POST /api/doula/calendar/exceptions/remove'] },
   { what: 'Voir ses clientes et ses groupes', who: DOULA, routes: ['GET /api/doula/clients', 'GET /api/doula/clients/detail', 'GET /api/doula/cohorts/detail'] },
+  { what: 'Voir combien de mères ont commencé ou fini chaque module, par cinq', who: ADMIN, routes: ['GET /api/admin/program'] },
   { what: 'Accueil et journal de l\'administration', who: ADMIN, routes: ['GET /api/admin/overview', 'GET /api/admin/journal'] },
   { what: 'Voir l\'équipe, inviter une doula, annuler une invitation', who: ADMIN, routes: ['GET /api/admin/doulas', 'GET /api/admin/doulas/detail', 'POST /api/admin/doulas/invite', 'POST /api/admin/doulas/cancel-invitation'] },
   { what: 'Réinitialiser la double authentification d\'une doula, arrêter son accès', who: ADMIN, routes: ['POST /api/admin/doulas/reset-factor', 'GET /api/admin/doulas/departure', 'POST /api/admin/doulas/disable'] },
@@ -48,6 +51,7 @@ export const LOGIN_STEPS = ['POST /api/mfa/setup', 'POST /api/mfa/activate', 'PO
 /** Ce que personne d'autre ne lit. Aucune route n'existe encore pour ces données, sauf l'export de la mère. */
 export const PRIVATE_LINES = [
   ['Messages, plans, notes et dates de grossesse', 'non', 'le sien, dans son export', 'non, avant l\'étape 8', 'non, jamais'],
+  ['Ce qu\'une mère a regardé, écouté, lu ou terminé', 'non', 'le sien', 'non, jamais', 'non, seulement des totaux'],
   ['Se connecter à la place de quelqu\'un', 'non', 'non', 'non', 'non'],
 ]
 

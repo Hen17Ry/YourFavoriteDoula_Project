@@ -12,10 +12,11 @@ import { runSales } from '../../server/utils/installments'
 import type { PaymentProvider } from '../../server/utils/payments/provider'
 import { createSimulated, payPage } from '../../server/utils/payments/simulated'
 import { cancelProposal, listCallProposals, listProposable, MAX_PROPOSALS, readProposal, renewProposal, sendProposal } from '../../server/utils/proposals'
+import { openModule } from '../../server/utils/program'
 import { requestRefund, sendRefund } from '../../server/utils/refunds'
 import { exportSales, listSales, readPurchases, readSale } from '../../server/utils/sales'
 import { handOverCohort } from '../../server/utils/cohorts'
-import { createCallDoula, createDoneCall, createOpenCohort, createSoloOffer, createUser, db, disconnect, redis } from './factories'
+import { createCallDoula, createDoneCall, createOpenCohort, createSoloOffer, createUser, db, disconnect, ensureModules, redis } from './factories'
 
 afterAll(disconnect)
 
@@ -503,4 +504,16 @@ it('check:publication lit les mêmes prix et la même adresse que le site', asyn
     // Rien ne reste : les autres tests partagent ces tables
     throw undo
   })).rejects.toBe(undo)
+})
+
+it('programme : ouvert par l\'achat, fermé aussitôt par un remboursement complet', async () => {
+  await ensureModules()
+  const admin = await createUser('ADMIN'), { order, userId } = await buy()
+  const look = () => openModule(db, { userId, role: 'MOTHER' }, 'nourrir-bebe', { showDrafts: true })
+  expect(await look()).toMatchObject({ status: 'open' })
+  // Une partie seulement : elle garde son programme
+  expect(await requestRefund(db, admin.id, order.id, { amountCents: 1000, expected: 49000, reason: 'GOODWILL' })).toMatchObject({ status: 'done', isFull: false })
+  expect(await look()).toMatchObject({ status: 'open' })
+  expect(await requestRefund(db, admin.id, order.id, { amountCents: 48000, expected: 48000, reason: 'REQUESTED' })).toMatchObject({ status: 'done', isFull: true })
+  expect(await look()).toMatchObject({ status: 'locked', reason: 'ended' })
 })

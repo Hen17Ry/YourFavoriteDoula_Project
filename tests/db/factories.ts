@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../../prisma/generated/client'
 import { Redis } from 'ioredis'
+import { SAMPLE } from '../../prisma/seed-modules'
+import { MODULE_SLUGS } from '../../shared/utils/program'
+import type { ModuleSlug } from '../../shared/utils/program'
 import { getTestDatabaseUrl, getTestRedisUrl } from './database'
 
 export const db = new PrismaClient({
@@ -111,3 +114,26 @@ export const createDoneCall = async (doulaId: string, { email = `${randomUUID()}
 }
 
 export const createSoloOffer = (priceCents = 49000) => db.offer.create({ data: { slug: randomUUID(), type: 'INDIVIDUAL', priceCents, includedAppointments: 5, isActive: true, translations: { create: { locale: 'FR', name: 'Accompagnement individuel', description: 'Cinq rendez-vous.' } } } })
+
+const MODULE_TITLES: Record<string, string> = { 'preparer-l-apres': 'Préparer l\'après', 'le-corps-qui-recupere': 'Le corps qui récupère', 'nourrir-bebe': 'Nourrir bébé', 'sommeil-et-organisation': 'Sommeil et organisation', 'emotions-et-entourage': 'Émotions et entourage', 'place-du-partenaire': 'Place du partenaire' }
+/** Les six modules, avec leurs textes d'exemple. Partagés par tous les tests : ne pas les modifier sans remettre. */
+export async function ensureModules() {
+  await db.module.createMany({ data: MODULE_SLUGS.map((slug, index) => ({ slug, position: index + 1 })), skipDuplicates: true })
+  const modules = await db.module.findMany({ where: { slug: { in: MODULE_SLUGS } } })
+  await db.moduleTranslation.createMany({ data: modules.map(({ id, slug }) => ({ moduleId: id, locale: 'FR' as const, title: MODULE_TITLES[slug]!, ...SAMPLE })), skipDuplicates: true })
+  return new Map(modules.map(({ slug, id }) => [slug as ModuleSlug, id]))
+}
+
+interface AccessOptions { type?: 'GROUP' | 'INDIVIDUAL', doulaId?: string, firstSession?: Date, status?: 'ACTIVE' | 'SUSPENDED' | 'ENDED', startsAt?: Date, endsAt?: Date, includesProgram?: boolean }
+/** Un accès au programme. En groupe : six séances, une par semaine, à partir de `firstSession`. */
+export async function giveProgram(userId: string, { type = 'INDIVIDUAL', firstSession = new Date(Date.now() + 86_400_000), doulaId, status = 'ACTIVE', startsAt = new Date(Date.now() - 86_400_000), endsAt = new Date(Date.now() + 90 * 86_400_000), includesProgram = true }: AccessOptions = {}) {
+  await ensureModules()
+  const id = doulaId ?? (await db.user.update({ where: { id: (await createUser('DOULA')).id }, data: { firstName: 'Awa' } })).id
+  const offer = await db.offer.create({ data: { slug: randomUUID(), type, priceCents: 14900, includesProgram, translations: { create: { locale: 'FR', name: 'Programme', description: 'Test' } } } })
+  const week = (n: number, hours = 0) => new Date(firstSession.getTime() + n * 7 * 86_400_000 + hours * 3_600_000)
+  const cohort = type === 'GROUP'
+    ? await db.cohort.create({ data: { offerId: offer.id, doulaId: id, name: 'Groupe du mardi', capacity: 12, startsAt: week(0), endsAt: week(5, 1), sessions: { create: [0, 1, 2, 3, 4, 5].map(n => ({ title: `Séance ${n + 1}`, startsAt: week(n), endsAt: week(n, 1), meetingUrl: 'https://visio.example.com/secret' })) } } })
+    : null
+  const enrollment = await db.enrollment.create({ data: { userId, offerId: offer.id, doulaId: id, cohortId: cohort?.id, status, startsAt, endsAt } })
+  return { enrollment, cohort, offer, doulaId: id }
+}
