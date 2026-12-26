@@ -100,6 +100,14 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Brouillon :** sur l'appareil seulement, 7 jours au plus.
 - **Conservation des messages :** aucune suppression automatique tant que la durée n'est pas relue ici, puis activée. Jamais pendant un accompagnement en cours.
 
+## Données ajoutées par la pause et le message de la semaine (étape 9)
+
+- **Pause :** une date de début, une date de reprise, et si la mère accepte d'être contactée. Jamais de raison. Le seul fait d'être en pause peut laisser deviner une perte.
+- **Message de la semaine :** canal, jour, moment, et la liste des messages reçus, donc l'étape de la grossesse. Effacés à la reprise et à la suppression du compte.
+- **Notifications :** une adresse donnée par Apple, Google, Mozilla ou Microsoft, liée à l'appareil. Ces entreprises savent qu'une notification part, pas ce qu'elle dit.
+- **Accord sur les dates :** le texte dit maintenant qu'un message part chaque semaine (version `sante-2`). Un accord donné avant n'est pas redemandé.
+- Tout est dans l'export et disparaît avec le compte.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
@@ -133,3 +141,8 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 28. Fermer la réservation après deux absences, et ne pas décompter une absence : ces règles doivent-elles être dans les conditions de vente ?
 29. Le délai de réponse affiché (24 heures ouvrées) engage-t-il l'entreprise ?
 30. La mère peut-elle refuser une nouvelle doula, et que devient alors son achat ?
+31. Pendant une pause, rien n'est prélevé ni relancé ; à la reprise, chaque échéance recule de la durée de la pause, sept jours au moins, avec une nouvelle annonce. Est-ce valable ? Faut-il l'écrire dans les conditions de vente ?
+32. Une pause très longue : jusqu'à quand attendre les échéances restantes ? L'administrateur peut-il y renoncer ?
+33. La date de fin d'accès ne bouge pas pendant une pause. Faut-il la prolonger ?
+34. Le fait d'être en pause est-il une donnée de santé ? La doula et l'administrateur peuvent-ils le voir sans autre accord ?
+35. Faut-il redemander leur accord aux mères qui ont accepté l'ancien texte ?

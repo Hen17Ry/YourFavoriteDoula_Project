@@ -16,7 +16,7 @@ La référence du projet est [docs/cahier-des-charges.md](docs/cahier-des-charge
 ```bash
 cp .env.example .env
 # Dans .env, remplacez « remplacez_moi » aux trois endroits par le même mot de passe,
-# fait de lettres et de chiffres. Pour AUTH_KEY, TOTP_KEY et MESSAGE_KEY, trois clés différentes :
+# fait de lettres et de chiffres. Pour AUTH_KEY, TOTP_KEY, MESSAGE_KEY et PUSH_KEY, quatre clés différentes :
 # openssl rand -base64 32
 pnpm install
 pnpm exec playwright install chromium firefox webkit   # navigateurs utilisés par les tests
@@ -116,6 +116,14 @@ Les textes, la vidéo et le son sont des exemples marqués « À VALIDER ». Ils
 3. **Conversation.** Mère : **Messages**, écrivez, puis **Corriger**. Doula : **Messages**, ouvrez la conversation, répondez. La page de la mère se met à jour en 20 secondes.
 
 Ne changez pas `MESSAGE_KEY` à la main : les messages ne se liraient plus. La marche à suivre est dans [docs/securite.md](docs/securite.md), « Messages ».
+
+### Essayer une pause et un message de la semaine
+
+`julie@example.com` est déjà en pause. Pour les autres, le lien « Ma situation a changé » est en bas de chaque page de l'espace. Pour un message de la semaine, il faut
+une date dans « Mon compte », puis le jour d'aujourd'hui et le prochain moment : 9 h, 12 h 30 ou 18 h. Les notifications demandent `PUSH_KEY`.
+Le service worker ne tourne pas avec `pnpm dev` : utiliser `pnpm build` puis `pnpm start`.
+
+Tout ce qui est à essayer à la main est dans [docs/tests-manuels.md](docs/tests-manuels.md).
 
 ### Activer la double authentification sans téléphone
 

@@ -59,7 +59,8 @@ Le site les lit dans la base, et `pnpm check:publication` aussi. Il faut donc le
 - **L’adresse e-mail de contact :** dans « Réglages ». Une vraie boîte, lue par quelqu’un.
 - **L’ouverture des modules :** dans « Réglages ». 3 jours avant la séance, à confirmer par la doula.
 - **La durée de conservation des appels et celle des messages :** dans « Réglages », puis l’activation séparée de chaque effacement.
-- **Le délai de réponse aux messages :** dans « Réglages ». 24 heures ouvrées, à confirmer par les doulas.
+- **Le délai de réponse aux messages :** dans « Réglages ». 24 heures ouvrées, décidé.
+- **Le nombre d’absences avant de fermer la réservation :** dans « Réglages ». Deux, décidé.
 
 ## Questions fréquentes
 
@@ -91,8 +92,18 @@ Le site les lit dans la base, et `pnpm check:publication` aussi. Il faut donc le
 | --- | --- | --- | --- | --- |
 | Réponses types de la doula, dont celle qui oriente vers les urgences | `replyTemplates` | À relire | soignant et doula | Trois réponses déjà écrites : un titre et un texte. Chaque doula peut ensuite modifier les siennes |
 | Marche à suivre quand une doula est inquiète | `helpProcedure` | À relire | soignant et juriste | Quatre phrases courtes, déjà écrites |
-| Règle des rendez-vous manqués | `absenceRule` | À relire | doula | Une ou deux phrases, montrées à la mère |
 | Durée de conservation des messages | `messageRetentionDays` | À écrire | juriste | Un nombre entier de jours, de 30 à 3650. La durée relue s’écrit dans « Réglages », puis l’effacement s’active à part |
+
+## Pause et message de la semaine
+
+| Contenu | Clé | État | Qui relit | Format attendu |
+| --- | --- | --- | --- | --- |
+| Textes de « Ma situation a changé » | `pauseTexts` | À relire | soignant | Relire `/espace/pause` et l’espace en pause, puis donner nom, métier et date |
+| Lieux d’écoute de l’espace en pause | `listeningPlaces` | À relire | soignant | Appeler chaque numéro, avec [sources-lieux-ecoute.md](sources-lieux-ecoute.md) |
+| Aide à la doula, quand une cliente est en pause | `pauseHelp` | À relire | soignant | Quelques phrases, déjà écrites |
+| Prélèvements pendant une pause | `pausePayments` | À relire | juriste | La règle est écrite : à confirmer ou à changer |
+
+**Les 27 messages de la semaine** sont à écrire : [modèle](messages/modele.md), [liste](messages/a-ecrire.md).
 
 ## Pages à faire relire
 

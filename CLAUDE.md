@@ -28,7 +28,7 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm worker` : e-mails, rappels, paiements à vérifier et prélèvements, processus séparé du site ; `pnpm local` : site et worker ensemble
 - `pnpm messages:rekey` : après un changement de `MESSAGE_KEY`, chiffre à nouveau les messages (`docs/securite.md`)
-- `pnpm test` : `mailer` et `several-doulas` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
+- `pnpm test` : `mailer`, `pause-payments` et `several-doulas` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
 - `pnpm calls:simulate` : combien d'anciens appels seraient effacés, sans rien effacer
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications. La suite e2e complète, **WebKit compris**, passe à
   chaque étape. Un test marqué `@lourd` passe seul, après les autres : pour un test qui demande tout le processeur, jamais un délai plus long
@@ -50,7 +50,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `server/api/` : routes API ; `server/plugins/` : démarrage ; `server/utils/` : code partagé
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
   - `openModule()` : seul endroit qui ouvre un module ; `server/utils/media/` : seul endroit qui connaît un service vidéo
-  - `sendMail()` : seule fonction d'envoi ; `logSecurity()` : seul journal de sécurité
+  - `maySend()` décide de chaque envoi, `sendMail()` et `sendPush()` refusent sans son autorisation ; `logSecurity()` : seul journal de sécurité
 - `worker/` : processus des envois. Il importe `server/utils/`, donc rien de propre à Nuxt dans les fichiers qu'il utilise
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
 - `i18n/locales/` : textes de l'interface, livrés avec le code par `i18n/i18n.config.ts`, jamais par une requête à part ; `i18n/contenus/fr.json` : tout ce qui est à fournir ou à relire ;
@@ -61,7 +61,8 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `design/` : maquettes, chargées seulement en développement sous `/dev/design`
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
-- `docs/` : cahier des charges, `plan.md` (numéro et contenu des étapes, fait foi), `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
+- `docs/tests-manuels.md` : ce que la cliente essaie elle-même à l'étape 12. **À compléter à chaque étape.**
+- `docs/` : cahier des charges, `messages/` (messages de la semaine à écrire), `sources-lieux-ecoute.md`, `plan.md` (numéro et contenu des étapes, fait foi), `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
   `points-juridiques.md`, `contenus-a-fournir.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
@@ -180,6 +181,16 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Ne pas analyser les messages. Ne jamais afficher « vu ». « Ce n'est pas un service d'urgence » reste au-dessus de chaque champ.
 - Administrateur : `message-totals.ts`, un nombre et une durée.
 - `shared/utils/agenda.ts` et `messages.ts` arrivent dans les pages : pas de Zod.
+
+### Pause, message de la semaine et notifications
+
+- **Nouvel envoi :** une ligne dans `SENDS` (`may-send.ts`) et dans `tests/sends.ts`, puis le tableau de `docs/securite.md`. Jamais d'envoi sans `maySend()` juste avant.
+- La pause : seulement `pauseJourney()` et `resumeJourney()`, par la mère. Jamais de raison, ni dans un journal, une statistique ou l'export comptable.
+- Toute requête qui cherche un prélèvement ou une relance contient `NOT_PAUSED`.
+- Un écran de la mère lit `usePaused()`. En pause : ni bébé, ni semaine, ni module, ni image, ni rose. « Pause » ne sert jamais pour un paiement : dire « suspendu ».
+- Message de la semaine : `weekly-rules.ts`. Une date prévue passée ne veut jamais dire que le bébé est né. Rien n'est rattrapé.
+- Service worker (`offline-page.ts`) : il ne garde que `/numeros`. Ne jamais y ajouter une page privée.
+- Relire chaque phrase en imaginant qu'elle est lue par une femme qui vient de perdre son bébé.
 
 ### Limite connue
 

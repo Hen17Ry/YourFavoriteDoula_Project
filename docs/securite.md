@@ -14,7 +14,7 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 7 (programme, relue le 26 décembre 2026), 8 (rendez-vous).
+Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 7 (programme, relue le 26 décembre 2026), 8 (rendez-vous et messages), 9 (pause, message de la semaine, notifications, relue le 26 décembre 2026).
 La liste complète est dans [plan.md](plan.md).
 
 ## 1. Les dix risques
@@ -65,11 +65,14 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Se connecter, lire les prix et l'adresse de contact, savoir si le site marche | oui | oui | oui | oui |
 | Ouvrir, payer ou redemander une proposition avec son lien personnel | oui | oui | oui | oui |
 | Annoncer un paiement, avec la signature du prestataire | oui | oui | oui | oui |
+| Arrêter le message de la semaine, avec le lien de l'e-mail | oui | oui | oui | oui |
 | Page de paiement « TEST », sur cette machine seulement | oui | oui | oui | oui |
 | Se déconnecter | non | le sien | le sien | le sien |
 | Voir et changer ses informations, son adresse et ses appareils | non | le sien | le sien | le sien |
 | Retirer sa double authentification | non | le sien | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non |
+| Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non |
+| Choisir comment et quand recevoir le message de la semaine | non | le sien | non | non |
 | Ses achats, ses reçus et ses échéances | non | le sien | non | non |
 | Lire les modules : la mère, ceux que son achat ouvre ; l'équipe, tous | non | le sien | le sien | le sien |
 | Garder sa place dans un module, le marquer terminé ou le rouvrir | non | le sien | non | non |
@@ -103,7 +106,63 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Le texte des messages | non | le sien | ceux de ses clientes actuelles ; ceux d'une doula d'avant, seulement si la mère l'accepte | non, jamais ; seulement combien attendent et depuis quand |
 | Plans, notes et dates de grossesse | non | le sien | non, avant l'étape 11 | non, jamais |
 | Ce qu'une mère a regardé, écouté, lu ou terminé | non | le sien | non, jamais | non, seulement des totaux |
+| Savoir qu'un parcours est en pause | non | le sien | celui de ses clientes actuelles, et si elle peut leur écrire | « ne pas relancer » sur la vente |
+| La raison d'une pause | non | jamais demandée | jamais demandée | jamais demandée |
 | Se connecter à la place de quelqu'un | non | non | non | non |
+
+### Tableau des envois automatiques
+
+Chaque envoi demande son autorisation à `maySend()`, juste avant de partir. Ce tableau est écrit par `tests/sends.ts` et
+comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, reçoivent toujours les leurs.
+
+<!-- envois -->
+| Envoi | Pendant une pause | Lien « Ma situation a changé » |
+| --- | --- | --- |
+| Lien et code de connexion (`login`) | part | non |
+| Code pour confirmer son identité (`identity`) | part | non |
+| Lien vers une nouvelle adresse (`email-change`) | part | non |
+| Changement de sécurité du compte (`security-notice`) | part | non |
+| Invitation d'une doula (`invitation`) | part | non |
+| Accès fermé, à une doula (`access-ended`) | part | non |
+| Trop de réservations, à une doula (`call-limit`) | part | non |
+| Heure libérée par une suppression de compte, à une doula (`hour-freed`) | part | non |
+| Appel réservé (`call:BOOKED`) | part | oui |
+| Appel déplacé (`call:MOVED`) | part | oui |
+| Appel annulé (`call:CANCELLED`) | part | oui |
+| Appel déjà prévu (`call:EXISTING`) | part | oui |
+| Appel confié à une autre doula (`call:REASSIGNED`) | part | oui |
+| Appel retiré, à l'ancienne doula (`call:HANDED_OVER`) | part | non |
+| Rappel d'appel, la veille (`call:DAY_BEFORE`) | ne part pas | oui |
+| Rappel d'appel, une heure avant (`call:HOUR_BEFORE`) | ne part pas | oui |
+| Une autre doula prend la suite (`account:DOULA_CHANGED`) | ne part pas | oui |
+| Un message t'attend (`account:MESSAGE_WAITING`) | part seulement si elle accepte d'être contactée | oui |
+| Cliente confiée, à une doula (`account:WORK_GIVEN`) | part | non |
+| Cliente retirée, à une doula (`account:WORK_TAKEN`) | part | non |
+| Vente à traiter, à l'administrateur (`account:SALE_ATTENTION`) | part | non |
+| Demande d'aide, à l'administrateur (`account:HELP_ASKED`) | part | non |
+| Une cliente est en pause, à sa doula (`account:CLIENT_PAUSED`) | part | non |
+| Proposition (`sale:PROPOSAL`) | ne part pas | oui |
+| Paiement confirmé, espace ouvert (`sale:WELCOME`) | part | oui |
+| Reçu (`sale:RECEIPT`) | part | oui |
+| Remboursement (`sale:REFUNDED`) | part | oui |
+| Paiement reçu, accès bloqué (`sale:PROBLEM`) | part | oui |
+| Prélèvement annoncé (`sale:INSTALLMENT_SOON`) | ne part pas | oui |
+| Prélèvement refusé (`sale:INSTALLMENT_FAILED`) | ne part pas | oui |
+| Premier rappel de paiement (`sale:REMINDER_ONE`) | ne part pas | oui |
+| Second rappel de paiement (`sale:REMINDER_TWO`) | ne part pas | oui |
+| Programme suspendu (`sale:SUSPENDED`) | ne part pas | oui |
+| Rendez-vous réservé (`appointment:BOOKED`) | part | oui |
+| Rendez-vous déplacé (`appointment:MOVED`) | part | oui |
+| Rendez-vous annulé (`appointment:CANCELLED`) | part | oui |
+| Rappel de rendez-vous, la veille (`appointment:DAY_BEFORE`) | ne part pas | oui |
+| Rappel de rendez-vous, une heure avant (`appointment:HOUR_BEFORE`) | ne part pas | oui |
+| Séance de groupe ajoutée (`session:BOOKED`) | ne part pas | oui |
+| Séance de groupe déplacée (`session:MOVED`) | ne part pas | oui |
+| Séance de groupe annulée (`session:CANCELLED`) | ne part pas | oui |
+| Rappel de séance, la veille (`session:DAY_BEFORE`) | ne part pas | oui |
+| Rappel de séance, une heure avant (`session:HOUR_BEFORE`) | ne part pas | oui |
+| Message de la semaine, par e-mail ou notification, et invitation après la date prévue (`weekly`) | ne part pas | oui |
+<!-- /envois -->
 
 ### Connexion
 Fiches : Authentication, Forgot Password, Credential Stuffing Prevention. Code :
@@ -386,6 +445,22 @@ Fiches : Cryptographic Storage, Key Management, Logging, Cross Site Scripting Pr
 - **Brouillon :** en clair sur l'appareil, 7 jours au plus, rangé par compte, effacé à l'envoi et à la déconnexion.
 - **Conservation :** même double accord que pour les appels (durée relue, puis activation séparée). Jamais pendant un accompagnement en cours.
 
+### Pause, message de la semaine et notifications
+Fiches : Access Control, Logging, Server Side Request Forgery Prevention, HTML5 Security. Code : `server/utils/pause.ts`, `may-send.ts`, `weekly-rules.ts`, `weekly.ts`, `push.ts`, `offline-page.ts`.
+
+- **Une seule décision :** `maySend()` donne une autorisation à usage unique, pour une adresse, valable une minute. `sendMail()` et `sendPush()` refusent sans elle. La pause est donc relue
+  juste avant le départ, même pour un envoi déjà prévu. `tests/unit/may-send.spec.ts` parcourt tous les types d'envoi et le code qui envoie.
+- **Limite :** un e-mail déjà remis au serveur d'envoi ne se rattrape pas. L'écran le dit.
+- **Prélèvements :** la pause est relue avant de préparer l'essai, puis avant d'appeler le prestataire. Un prélèvement déjà demandé est suivi jusqu'à sa réponse.
+- **Qui lève la pause :** la mère, avec sa session. Aucune autre route, aucune commande.
+- **Raison :** aucun champ, aucune colonne. Une requête avec un champ en plus répond 400.
+- **Qui voit la pause :** la mère, sa doula actuelle, l'administrateur (« ne pas relancer », sur la vente). Ni journal, ni statistique, ni export comptable, ni e-mail avec un nom.
+- **Message de la semaine :** la semaine est réservée en base avant l'envoi. Dans le doute, il ne repart pas. Fenêtre de deux heures, jamais entre 21 h et 8 h, cinq jours au moins entre deux.
+- **Désinscription :** jeton de 256 bits, gardé haché, envoyé en POST (RFC 8058). Une visite n'arrête rien. La réponse ne dit pas si le lien est connu.
+- **Notifications :** texte fixe, sans charge utile. L'adresse donnée par le navigateur doit être en https, sur le port normal, chez Apple, Google, Mozilla ou Microsoft ; aucune redirection
+  n'est suivie. `PUSH_KEY` est différente des autres clés. Chaque abonnement est lié à une session : déconnexion, pause, autre choix et suppression du compte l'effacent.
+- **Service worker :** il ne garde que `/numeros`, une page publique. Aucune autre réponse n'est lue ni gardée. Il est servi « no-store », et une nouvelle version efface l'ancienne.
+
 ### Limites de requêtes
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
 
@@ -593,6 +668,16 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V14.2.4 | Durée de conservation | Testé, mais désactivé tant que la durée n'est pas relue par un juriste |
 | V14.3.3 | Pas de donnée sensible dans le navigateur | **Écart :** le brouillon, gardé 7 jours pour ne jamais perdre un texte |
 
+### Pause, message de la semaine et notifications (9)
+
+| Exigences | Sujet | État |
+| --- | --- | --- |
+| V8.2.1, V8.2.2 | Seule la mère met en pause et reprend | Testé : `tests/e2e/pause.api.spec.ts`, avec sa doula, une autre doula, un administrateur et une autre mère |
+| V2.3.1, V2.3.4 | Aucun envoi ne contourne la décision ; jamais deux messages la même semaine | Testé : `may-send.spec.ts`, `pause.spec.ts`, `pause-payments.spec.ts`, `weekly.spec.ts` |
+| V1.3.6 | Adresses de notification limitées | Testé : `tests/unit/push.spec.ts`. Aucun essai avec un vrai service |
+| V14.3.2, V14.3.3 | Rien de privé gardé par le navigateur | Testé hors connexion, dans trois moteurs |
+| V16.2.5 | Pause absente des journaux | Testé : aucune ligne écrite |
+
 ### Mise en ligne
 
 | Exigences | Sujet | État |
@@ -696,6 +781,13 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - « Demander de l'aide » dépend d'un administrateur joignable. Ce n'est pas un service d'urgence, et l'écran le dit à la doula.
 - La doula peut écrire ce qu'elle veut à une mère, y compris un lien dangereux si son compte est volé. Il s'affiche en entier, rien de plus.
 
+- **Une notification affiche le nom du site.** Le système l'ajoute, comme le nom de l'expéditeur d'un e-mail. Rien ne permet de l'éviter.
+- Le lien d'arrêt d'un e-mail transféré permet à une autre personne d'arrêter le message de la semaine. Rien d'autre.
+- Le jeton de désinscription en un geste est dans l'adresse, comme le veut la norme : l'étape 13 ne doit pas garder les adresses complètes dans le journal de Caddy.
+- Sa doula devine qu'il s'est passé quelque chose. Elle ne sait pas quoi.
+- Une page déjà ouverte sur un autre appareil garde son ancien contenu jusqu'au prochain changement de page.
+- **Pas encore essayé :** un vrai iPhone, un vrai Android, une vraie notification, une vraie messagerie qui utilise l'en-tête de désinscription.
+
 ### À réexaminer à l'étape 12
 
 - Les leurres de la réservation : peut-on cacher qu'une adresse a déjà un appel, sans qu'un robot puisse fermer l'agenda ? Piste : ne garder
@@ -722,7 +814,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 ## 5. Attaques essayées
 
 Les 25 et 26 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
-`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`, `sales.api.spec.ts`, `program.api.spec.ts`, `follow.api.spec.ts`) et `pnpm test`
+`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`, `sales.api.spec.ts`, `program.api.spec.ts`, `follow.api.spec.ts`, `pause.api.spec.ts`) et `pnpm test`
 (`tests/db/`). C'est la relecture de la personne qui a écrit le code, pas un audit extérieur.
 
 | Attaque | Résultat | Correction |
@@ -844,6 +936,15 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Recopier un message chiffré chez une autre mère | Il ne s'ouvre pas | Aucune |
 | Démarrer avec une clé absente, puis fausse | Refus de démarrer ; puis 503 sur les messages seulement, rien d'écrit | Aucune |
 | Corriger un message pendant que la doula lit la page | **Trouvé en relisant :** la correction restait « non lue » pour toujours | La page le marque à nouveau |
+| **Pause et message de la semaine (9) : lever la pause, trouver la raison, envoyer quand même** | | |
+| Doula, autre doula, administrateur, autre mère : lire, poser ou lever la pause | 403 ; une autre mère ne touche que la sienne | Aucune |
+| Glisser une raison dans la demande de pause | 400 | Aucune |
+| Pause une seconde avant l'envoi, pendant l'envoi, après un arrêt du processus | Rien ne part | Aucune |
+| Pause pendant la préparation d'un prélèvement | Le prestataire n'est pas appelé | Aucune |
+| Demander la pause sur un serveur très chargé | **Trouvé par un test :** une demande a échoué une fois | L'essentiel est écrit seul, en premier, avec plus de patience ; la page réessaie une fois |
+| Outil qui visite les liens de l'e-mail | Rien ne s'arrête | Aucune |
+| Adresse de notification vers `127.0.0.1`, un autre port, un domaine ressemblant | 400 | Aucune |
+| Chercher une page privée dans la mémoire du service worker, connexion coupée | Seulement la page des numéros | Aucune |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

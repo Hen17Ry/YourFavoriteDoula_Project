@@ -257,3 +257,17 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 - La page se relit toutes les 20 secondes, seulement si elle est visible. Le champ n'est jamais vidé ni déplacé par un message qui arrive.
 - **Accueil de la doula :** qui attend une réponse, puis son prochain rendez-vous. Aucun texte de message dans une liste : quelqu'un peut passer derrière l'écran.
 - Une heure ne se coupe jamais en fin de ligne : espaces insécables dans `formatMinute()`.
+
+## Pause
+
+- **Aucun rose, aucun logo, aucune image, aucune animation.** Lilas et brume sur craie. Le logo montre une mère et ses enfants : il laisse la place au nom.
+- Texte plus grand que dans le reste de l'espace. Une seule action, puis « Revenir ».
+- Mots interdits sur ces écrans : bébé, grossesse, naissance, semaine, module. Un test les cherche.
+- « Pause » veut dire une seule chose : le choix de la mère. Un accès arrêté par un paiement est « suspendu ».
+- Ce qui parle d'une perte reste fermé, jusqu'à ce qu'elle l'ouvre. Jamais « pourquoi », jamais « reviens ».
+- La page d'arrêt des messages suit les mêmes règles : elle s'ouvre peut-être après une perte.
+
+## Message de la semaine et application
+
+- Une idée, trois phrases, une action, un lien. Objet et aperçu toujours les mêmes.
+- L'aide pour iPhone s'affiche une fois. Rien ne propose les notifications en dehors de « Mon compte ».
