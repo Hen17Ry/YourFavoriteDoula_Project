@@ -1,8 +1,8 @@
 import { CONSENT_VERSIONS } from '../shared/utils/consents'
 import { getAccessEnd } from '../server/utils/enrollments'
 import type { PrismaClient, UserRole } from './generated/client'
+import { SAMPLE, TO_VALIDATE } from './seed-modules'
 
-const TO_VALIDATE = 'À VALIDER'
 const DAY = 24 * 60 * 60 * 1000
 const MINUTE = 60 * 1000
 
@@ -155,10 +155,12 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
       create: {
         slug,
         position: index + 1,
-        translations: { create: { locale: 'FR', title, summary: TO_VALIDATE, body: TO_VALIDATE } },
+        translations: { create: { locale: 'FR', title, ...SAMPLE } },
       },
     })
   }
+  // Bases créées avant l'étape 7 : seulement les modules restés vides, jamais un texte écrit depuis
+  await db.moduleTranslation.updateMany({ where: { summary: TO_VALIDATE, body: TO_VALIDATE, publishedAt: null }, data: SAMPLE })
 
   for (const [index, user] of [claire, julie].entries()) {
     await db.enrollment.upsert({

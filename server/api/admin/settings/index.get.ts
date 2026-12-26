@@ -1,6 +1,7 @@
 import contents from '../../../../i18n/contenus/fr.json'
 import { orUnavailable, requireRole } from '../../../utils/auth'
 import { countOldCalls } from '../../../utils/call-retention'
+import { readLeadDays } from '../../../utils/module-openings'
 import { usePrisma } from '../../../utils/prisma'
 import { getActiveRetention, getReviewedRetention, readSettings } from '../../../utils/settings'
 
@@ -11,6 +12,8 @@ export default defineEventHandler(async (event) => {
     const proposedDays = settings.callRetentionDays ?? contents.callRetentionDays.value
     return {
       settings,
+      /** Un module s'ouvre ce nombre de jours avant sa séance. */
+      moduleLeadDays: await readLeadDays(usePrisma()),
       fallback: { callRetentionDays: contents.callRetentionDays.value },
       /** Null : la suppression automatique ne marche pas encore. */
       activeRetention: getActiveRetention(settings),

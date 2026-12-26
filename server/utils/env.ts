@@ -20,13 +20,17 @@ const envSchema = z.object({
   TOTP_KEY: key,
   /** Étape 6B : « stripe » s'ajoute ici. Vide : le paiement simulé sur cette machine, aucun ailleurs. */
   PAYMENT_PROVIDER: z.enum(['simulated', 'none']).optional(),
+  /** Étape 13 : le vrai service de vidéos s'ajoute ici. Vide : les fichiers de cette machine, aucun ailleurs. */
+  MEDIA_PROVIDER: z.enum(['local', 'none']).optional(),
   TRUSTED_PROXIES: z.string().default('')
     .transform(value => value.split(',').map(ip => ip.trim()).filter(Boolean))
     .refine(ips => ips.every(ip => isIP(ip) > 0)),
 }).refine(env => env.AUTH_KEY !== env.TOTP_KEY, { path: ['TOTP_KEY'] })
   // Le faux prestataire ne démarre jamais sur un vrai site : il donnerait des accès sans argent
   .refine(env => env.PAYMENT_PROVIDER !== 'simulated' || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
-  .transform(env => ({ ...env, PAYMENT_PROVIDER: env.PAYMENT_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'simulated' as const : 'none' as const) }))
+  // Les médias locaux non plus : ils ne sont ni protégés ni diffusés comme il faut
+  .refine(env => env.MEDIA_PROVIDER !== 'local' || isLocalSite(env.APP_URL), { path: ['MEDIA_PROVIDER'] })
+  .transform(env => ({ ...env, PAYMENT_PROVIDER: env.PAYMENT_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'simulated' as const : 'none' as const), MEDIA_PROVIDER: env.MEDIA_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'local' as const : 'none' as const) }))
 
 export type Env = z.infer<typeof envSchema>
 

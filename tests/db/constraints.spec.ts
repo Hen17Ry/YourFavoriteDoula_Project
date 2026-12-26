@@ -138,12 +138,12 @@ describe('contenus de santé', () => {
   const health = { locale: 'FR' as const, body: 'À VALIDER' }
   const review = { reviewerName: 'Relectrice Test', reviewedAt: at(0) }
 
-  const createModule = (data: { publishedAt?: Date, reviewerName?: string, reviewedAt?: Date, isHealthContent?: boolean }) =>
+  const createModule = (data: { publishedAt?: Date, reviewerName?: string, reviewedAt?: Date, isHealthContent?: boolean, body?: string, weeklyAction?: string, captions?: string, videoAssetId?: string }) =>
     db.module.create({
       data: {
         slug: randomUUID(),
         position: Math.floor(Math.random() * 1_000_000_000) + 100,
-        translations: { create: { ...health, title: 'Test', summary: 'Test', ...data } },
+        translations: { create: { ...health, body: 'Texte', title: 'Test', summary: 'Test', ...data } },
       },
       include: { translations: true },
     })
@@ -165,6 +165,16 @@ describe('contenus de santé', () => {
   it('accepte la publication relue, ou sans relecture hors santé', async () => {
     await createModule({ publishedAt: at(1), ...review })
     await createModule({ publishedAt: at(1), isHealthContent: false })
+  })
+
+  it('refuse de publier un texte provisoire, même avec un nom et une date', async () => {
+    for (const text of [{ body: 'À VALIDER' }, { body: 'Texte. À compléter.' }, { weeklyAction: 'à valider' }, { captions: 'À RELIRE' }]) {
+      await expect(createModule({ publishedAt: at(1), ...review, ...text })).rejects.toThrow(/module_translations_no_draft_text/)
+    }
+  })
+
+  it('refuse une adresse ou un chemin à la place d\'un numéro de média', async () => {
+    for (const id of ['https://exemple.fr/v.mp4', '../secret', 'a b', '']) await expect(createModule({ videoAssetId: id })).rejects.toThrow(/module_translations_asset_ids/)
   })
 
   it('applique la même règle aux messages de la semaine et aux articles', async () => {

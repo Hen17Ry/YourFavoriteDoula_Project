@@ -493,7 +493,7 @@ describe('traces', () => {
 it('check:publication lit les mêmes prix et la même adresse que le site', async () => {
   const undo = new Error('annulé')
   await expect(db.$transaction(async (tx) => {
-    const labels = async () => (await getDatabaseIssues(tx as typeof db)).map(({ kind, label }) => `${kind} : ${label}`)
+    const labels = async () => (await getDatabaseIssues(tx as typeof db)).filter(({ label }) => !label.startsWith('Module ')).map(({ kind, label }) => `${kind} : ${label}`)
     await tx.offer.updateMany({ data: { isActive: false } })
     await tx.setting.updateMany({ data: { contactEmail: null } })
     expect(await labels()).toEqual(['missing : Prix de l\'accompagnement en groupe', 'missing : Prix de l\'accompagnement individuel', 'missing : Adresse e-mail de contact'])

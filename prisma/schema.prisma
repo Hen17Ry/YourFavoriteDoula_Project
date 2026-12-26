@@ -428,6 +428,8 @@ model Offer {
   includedAppointments Int       @default(0) @map("included_appointments")
   accessMonths         Int       @default(12) @map("access_months")
   isActive             Boolean   @default(false) @map("is_active")
+  /// Cette offre ouvre les six modules.
+  includesProgram      Boolean   @default(true) @map("includes_program")
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -887,11 +889,22 @@ model ModuleTranslation {
   moduleId        String    @map("module_id") @db.Uuid
   locale          Locale
   title           String
+  /// Une phrase : à quoi sert ce module.
   summary         String
+  /// Texte en petites parties : « ## » commence une partie, « - » une liste. Jamais de HTML : voir server/utils/module-text.ts.
   body            String
+  /// Texte intégral de la vidéo et de l'audio, écrit de la même façon.
+  transcript      String    @default("")
+  /// Sous-titres français de la vidéo, au format WebVTT.
+  captions        String    @default("")
+  /// Une seule petite chose à faire cette semaine.
+  weeklyAction    String    @default("") @map("weekly_action")
+  /// Numéros chez le fournisseur de médias. Jamais une adresse.
   videoAssetId    String?   @map("video_asset_id")
   audioAssetId    String?   @map("audio_asset_id")
-  worksheetUrl    String?   @map("worksheet_url")
+  sheetAssetId    String?   @map("sheet_asset_id")
+  videoSeconds    Int?      @map("video_seconds")
+  audioSeconds    Int?      @map("audio_seconds")
   isHealthContent Boolean   @default(true) @map("is_health_content")
   reviewerName    String?   @map("reviewer_name")
   reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
@@ -905,12 +918,18 @@ model ModuleTranslation {
   @@map("module_translations")
 }
 
+/// Privé : ni la doula ni l'administrateur ne lisent ces lignes. Une position n'est remplacée que par une plus récente.
 model ModuleProgress {
   id                   String    @id @default(uuid(7)) @db.Uuid
   userId               String    @map("user_id") @db.Uuid
   moduleId             String    @map("module_id") @db.Uuid
   videoPositionSeconds Int       @default(0) @map("video_position_seconds")
   audioPositionSeconds Int       @default(0) @map("audio_position_seconds")
+  /// Dernière partie du texte ouverte, à partir de 0.
+  textPart             Int       @default(0) @map("text_part")
+  videoPositionAt      DateTime? @map("video_position_at") @db.Timestamptz(3)
+  audioPositionAt      DateTime? @map("audio_position_at") @db.Timestamptz(3)
+  textPartAt           DateTime? @map("text_part_at") @db.Timestamptz(3)
   completedAt          DateTime? @map("completed_at") @db.Timestamptz(3)
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -920,6 +939,15 @@ model ModuleProgress {
 
   @@unique([userId, moduleId])
   @@map("module_progress")
+}
+
+/// Combien de jours avant sa séance un module s'ouvre, et depuis quand. L'historique est gardé : un module déjà ouvert ne se
+/// referme pas quand l'administrateur change ce délai.
+model ModuleLead {
+  since DateTime @id @db.Timestamptz(3)
+  days  Int
+
+  @@map("module_leads")
 }
 
 enum AppointmentStatus {

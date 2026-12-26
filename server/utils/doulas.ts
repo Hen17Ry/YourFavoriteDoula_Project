@@ -199,7 +199,7 @@ export async function readCohort(db: PrismaClient, doulaId: string, id: string, 
   const row = await db.cohort.findFirst({
     where: { id, doulaId, ...currentCohort(now) },
     select: {
-      name: true, capacity: true,
+      name: true, capacity: true, startsAt: true,
       sessions: { orderBy: { startsAt: 'asc' }, select: { id: true, title: true, startsAt: true, endsAt: true, meetingUrl: true } },
       enrollments: { where: currentEnrollment(now), orderBy: [{ user: { firstName: 'asc' } }, { id: 'asc' }], select: { id: true, user: { select: { firstName: true } } } },
     },

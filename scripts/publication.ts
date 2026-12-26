@@ -37,5 +37,7 @@ export function getPublicationIssues(root = process.cwd()): Issue[] {
   }
   // Étape 6B : cette ligne disparaît avec le premier vrai prestataire
   issues.push({ kind: 'fictional', label: 'Paiement', detail: 'le prestataire est simulé : aucun argent n\'arrive. Un vrai prestataire est prévu à l\'étape 6B' })
+  // Étape 13 : celle-ci disparaît avec le vrai service de vidéos
+  issues.push({ kind: 'fictional', label: 'Vidéos et audios', detail: 'les fichiers viennent de cette machine. Un vrai service est prévu à l\'étape 13' })
   return issues
 }

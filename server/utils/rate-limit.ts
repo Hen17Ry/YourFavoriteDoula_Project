@@ -29,6 +29,9 @@ export const LIMITS = {
   deleteByUser: { free: 5, wait: MINUTE, max: HOUR, window: HOUR },
   /** Enregistrements ordinaires : informations, dates, accords, appareils. */
   writeByUser: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Programme : positions gardées toutes les quinze secondes, et adresses de médias demandées. */
+  progressByUser: { free: 1200, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
+  mediaByUser: { free: 300, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   /** Réserver un appel : par adresse IP, puis par e-mail. Un essai compte même si le créneau est pris. */
   callByIp: { free: 10, wait: 10 * MINUTE, max: HOUR, window: HOUR },
   callByEmail: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },

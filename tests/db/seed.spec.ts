@@ -36,7 +36,7 @@ describe('seedDatabase', () => {
     expect(first.users.flatMap(user => user.doulaCohorts).map(cohort => cohort.capacity)).toEqual([12])
     expect(first.modules).toHaveLength(6)
     for (const { translations } of first.modules) {
-      expect(translations).toMatchObject([{ body: 'À VALIDER', publishedAt: null, isHealthContent: true }])
+      expect(translations).toMatchObject([{ body: expect.stringContaining('À VALIDER'), publishedAt: null, reviewerName: null, isHealthContent: true }])
     }
   })
 })
