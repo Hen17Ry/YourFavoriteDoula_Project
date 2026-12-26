@@ -3,7 +3,7 @@ import type { ContentKey } from '~/composables/useContent'
 import { getContentStatus } from '#shared/utils/content'
 
 /** Mentions légales, confidentialité, conditions de vente et charte. Les textes sont dans i18n/pages/. */
-type Block = string | { list: string[] } | { contents: ContentKey[] } | { prices: true } | { role: true } | { retention: true } | { alert: true }
+type Block = string | { list: string[] } | { contents: (ContentKey | 'contactEmail')[] } | { prices: true } | { role: true } | { retention: true } | { alert: true }
 interface Text { title: string, description: string, lead: string, sections: { title: string, body: Block[] }[] }
 const { text, review } = defineProps<{ text: unknown, review: ContentKey }>()
 
@@ -15,10 +15,9 @@ const entry = getContent(review)
 const ready = getContentStatus(entry) === 'ready'
 const language = computed(() => localeProperties.value.language)
 const date = ready ? new Intl.DateTimeFormat(language.value, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(entry.reviewedOn!)) : ''
-const group = getContent('priceGroup').value, solo = getContent('priceSolo').value
 const role = getContent('doulaRole').value
 const retention = getContent('callRetentionDays')
-const { contact, retentionDays } = useSite()
+const { contact, retentionDays, prices } = useSite()
 const anchor = (index: number) => `partie-${index + 1}`
 </script>
 
@@ -71,16 +70,16 @@ const anchor = (index: number) => `partie-${index + 1}`
                 v-for="key in block.contents"
                 :key="key"
               >
-                <dt>{{ getContent(key).label }}</dt>
+                <dt>{{ key === 'contactEmail' ? t('site.legal.contact') : getContent(key).label }}</dt>
                 <dd>{{ (key === 'contactEmail' ? contact : getContent(key).value) ?? t('site.legal.missing') }}</dd>
               </div>
             </dl>
             <ul v-else-if="'prices' in block">
-              <li v-if="group">
-                {{ t('site.legal.group', { price: formatPrice(group, language) }) }}
+              <li v-if="prices.group">
+                {{ t('site.legal.group', { price: formatPrice(prices.group, language) }) }}
               </li>
-              <li v-if="solo">
-                {{ t('site.legal.solo', { price: formatPrice(solo, language) }) }}
+              <li v-if="prices.solo">
+                {{ t('site.legal.solo', { price: formatPrice(prices.solo, language) }) }}
               </li>
             </ul>
             <template v-else-if="'role' in block && role">

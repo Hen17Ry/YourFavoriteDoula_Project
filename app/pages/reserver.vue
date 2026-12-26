@@ -201,7 +201,7 @@ function addToCalendar() {
               :href="`mailto:${contact}`"
             >{{ t('site.booking.none.email') }}</a>
           </template>
-          <p>{{ t('site.booking.none.program') }} <ContentMark of="contactEmail" /></p>
+          <p>{{ t('site.booking.none.program') }}</p>
           <NuxtLink
             :class="contact ? 'lien' : 'btn'"
             to="/#programme"

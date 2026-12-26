@@ -4,9 +4,10 @@
   "lead": "Ce que tu achètes, comment tu paies, et ce qui se passe si tes plans changent.",
   "sections": [
     {
-      "title": "La vente n’est pas encore ouverte",
+      "title": "D’abord, un appel",
       "body": [
-        "Tu ne peux rien acheter sur ce site pour le moment. Ce texte est un projet."
+        "Tu ne peux pas acheter directement sur ce site. Après ton appel découverte, ta doula peut t’envoyer une proposition par e-mail. Elle est valable sept jours.",
+        "Le prix écrit dans ta proposition ne change pas pendant ces sept jours."
       ]
     },
     {
@@ -27,8 +28,9 @@
         {
           "prices": true
         },
-        "Prix, taxes, frais et échéances : À VALIDER.",
-        "Tu paies par carte, en une ou trois fois. L’accès s’ouvre quand le paiement est confirmé."
+        "Taxes : À VALIDER.",
+        "Tu paies par carte, en une ou trois fois. En trois fois, tu paies le jour de l’achat, puis 30 et 60 jours après, sans frais en plus. On te prévient trois jours avant chaque prélèvement. L’accès s’ouvre quand le paiement est confirmé.",
+        "Si un paiement ne passe pas, tu reçois deux rappels. Après sept jours, ton programme se met en pause. Ton compte, tes notes et tes données restent ouverts, et tout revient dès le paiement. Règle : À VALIDER par un juriste."
       ]
     },
     {
@@ -53,7 +55,7 @@
       "title": "Remboursement",
       "body": [
         "Cas de remboursement, montant et délai : À VALIDER par un juriste.",
-        "Supprimer ton compte n’est pas une demande de remboursement."
+        "Supprimer ton compte n’est pas une demande de remboursement. S’il restait des paiements prévus, plus rien n’est prélevé. Règle : À VALIDER par un juriste."
       ]
     },
     {

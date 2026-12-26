@@ -3,16 +3,16 @@
 const { home } = defineProps<{ home: '/espace' | '/doula' | '/admin' }>()
 const { t } = useI18n()
 const LINKS = {
-  '/espace': [],
+  '/espace': [['/achats', 'purchases']],
   '/doula': [['/appels', 'calls'], ['/clientes', 'clients'], ['/disponibilites', 'hours']],
-  '/admin': [['/doulas', 'doulas'], ['/appels', 'calls'], ['/groupes', 'cohorts'], ['/offres', 'offers'], ['/reglages', 'settings'], ['/journal', 'journal']],
+  '/admin': [['/doulas', 'doulas'], ['/appels', 'calls'], ['/groupes', 'cohorts'], ['/ventes', 'sales'], ['/offres', 'offers'], ['/reglages', 'settings'], ['/journal', 'journal']],
 } as const
 const links = [['', 'home'] as const, ...LINKS[home], ['/compte', 'account'] as const].map(([path, key]) => ({ to: home + path, key }))
 const first = links.length > 4 ? links.slice(0, 3) : links
 const rest = links.slice(first.length)
 
 const { path } = useRoute()
-const isInRest = rest.some(({ to }) => to === path)
+const isInRest = rest.some(({ to }) => path === to || path.startsWith(`${to}/`))
 const open = ref(false)
 const more = useTemplateRef('more')
 function close() {

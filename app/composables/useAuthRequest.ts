@@ -3,11 +3,13 @@ import type { FetchError } from 'ofetch'
 
 export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'taken' | 'full' | 'unavailable' | AdminProblem
 /** Refus propres à l'administration et au choix d'une doula : leurs textes sont dans « admin.problem ». */
-export type AdminProblem = 'other' | 'known' | 'changed' | 'order' | 'past' | 'offer' | 'doula' | 'capacity' | 'enrolled'
+export type AdminProblem = 'other' | 'known' | 'changed' | 'order' | 'past' | 'offer' | 'doula' | 'capacity' | 'enrolled' | SaleProblem
+/** Refus d'une vente : chaque écran a ses propres textes. */
+export type SaleProblem = 'busy' | 'cohort-full' | 'paid' | 'too-high' | 'not-done' | 'address' | 'already'
 /** Ce que le serveur ajoute à un refus : une autre doula libre, ou le numéro de la séance en conflit. */
 export interface ProblemDetails { doula?: { id: string, firstName: string }, session?: number }
 type AuthError = FetchError<{ data?: { code?: AuthProblem | 'recent-login', retryAfter?: number } & ProblemDetails }>
-const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full', 'other', 'known', 'changed', 'order', 'past', 'offer', 'doula', 'capacity', 'enrolled']
+const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full', 'other', 'known', 'changed', 'order', 'past', 'offer', 'doula', 'capacity', 'enrolled', 'busy', 'cohort-full', 'unavailable', 'paid', 'too-high', 'not-done', 'address', 'already']
 
 /** Fournie par « Mon compte » : redemande une preuve d'identité. Renvoie false si la personne renonce. */
 export const recentCheckKey: InjectionKey<() => Promise<boolean>> = Symbol('vérification récente')

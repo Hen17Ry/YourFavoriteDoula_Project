@@ -67,33 +67,19 @@
     "reviewedBy": null,
     "reviewedOn": null
   },
-  "priceGroup": {
-    "label": "Prix de l’accompagnement en groupe",
-    "reviewer": "cliente",
-    "value": {
-      "amount": 14900,
-      "currency": "EUR"
-    },
-    "note": "Prix À VALIDER",
-    "reviewedBy": null,
-    "reviewedOn": null
-  },
-  "priceSolo": {
-    "label": "Prix de l’accompagnement individuel",
-    "reviewer": "cliente",
-    "value": {
-      "amount": 49000,
-      "currency": "EUR"
-    },
-    "note": "Prix À VALIDER",
-    "reviewedBy": null,
-    "reviewedOn": null
-  },
   "installments": {
     "label": "Paiement en plusieurs fois",
     "reviewer": "cliente",
     "value": "Paiement en une ou trois fois",
     "note": "Échéances À VALIDER",
+    "reviewedBy": null,
+    "reviewedOn": null
+  },
+  "saleTax": {
+    "label": "Taxes comprises dans le prix",
+    "reviewer": "juriste",
+    "value": null,
+    "note": "Taxes : À VALIDER par un juriste.",
     "reviewedBy": null,
     "reviewedOn": null
   },
@@ -237,14 +223,6 @@
     "reviewer": "juriste",
     "value": null,
     "note": "Rétractation et remboursement : À VALIDER avec un juriste.",
-    "reviewedBy": null,
-    "reviewedOn": null
-  },
-  "contactEmail": {
-    "label": "Adresse e-mail de contact",
-    "reviewer": "cliente",
-    "value": null,
-    "note": "Adresse e-mail : À COMPLÉTER",
     "reviewedBy": null,
     "reviewedOn": null
   },

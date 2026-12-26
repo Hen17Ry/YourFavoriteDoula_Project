@@ -49,6 +49,16 @@ function saveRetention() {
   if (Boolean(by) !== Boolean(draft.on) || (by && !nameSchema.safeParse(by).success) || (draft.on && Date.parse(draft.on) > Date.now())) return refuse('review')
   return save({ callRetentionDays: days, retentionReviewedBy: by || null, retentionReviewedOn: draft.on || null })
 }
+/** Activer efface des appels pour toujours : un geste à part, avec leur nombre. Le serveur refuse si ce nombre a changé. */
+async function switchPurge(on: boolean) {
+  if (await send('/api/admin/settings/retention', on ? { on, calls: site.value.oldCalls } : { on })) {
+    await refresh()
+    open.value = null
+    await nextTick()
+    status.value = t(on ? 'admin.settings.purgeStarted' : 'admin.settings.purgeStopped')
+  }
+  else if (problem.value === 'changed') await refresh()
+}
 </script>
 
 <template>
@@ -112,7 +122,7 @@ function saveRetention() {
       <AccountRow
         name="contact"
         :label="t('admin.settings.contact')"
-        :value="settings.contactEmail ?? site.fallback.contactEmail ?? t('admin.settings.noContact')"
+        :value="settings.contactEmail ?? t('admin.settings.noContact')"
         :action="t('account.edit')"
       >
         <form
@@ -160,7 +170,7 @@ function saveRetention() {
         :action="t('account.edit')"
       >
         <template #value>
-          <p>{{ site.activeRetention ? t('admin.settings.retentionOn', { n: site.activeRetention }) : t('admin.settings.retentionOff', { n: settings.callRetentionDays ?? site.fallback.callRetentionDays }) }}</p>
+          <p>{{ site.activeRetention ? t('admin.settings.retentionOn', { n: site.activeRetention }) : t(site.isReviewed ? 'admin.settings.retentionReady' : 'admin.settings.retentionOff', { n: settings.callRetentionDays ?? site.fallback.callRetentionDays }) }}</p>
         </template>
         <form
           ref="form"
@@ -230,11 +240,45 @@ function saveRetention() {
           />
         </form>
       </AccountRow>
+      <AccountRow
+        name="purge"
+        :label="t('admin.settings.purge')"
+        :value="t(site.activeRetention ? 'admin.settings.purgeOn' : 'admin.settings.purgeOff')"
+        :action="t(site.activeRetention ? 'admin.settings.purgeStop' : 'admin.settings.purgeStart')"
+      >
+        <p v-if="!site.activeRetention && !site.isReviewed">
+          {{ t('admin.settings.purgeNotReady') }}
+        </p>
+        <form
+          v-else
+          @submit.prevent="switchPurge(!site.activeRetention)"
+        >
+          <template v-if="site.activeRetention">
+            <p>{{ t('admin.settings.purgeStopText') }}</p>
+          </template>
+          <template v-else>
+            <p>{{ t('admin.settings.purgeText') }}</p>
+            <p class="count">
+              {{ t('admin.settings.purgeCount', { n: site.oldCalls }, site.oldCalls) }}
+            </p>
+          </template>
+          <AdminNotice
+            :problem="problem"
+            :minutes="minutes"
+          />
+          <AccountActions
+            :label="site.activeRetention ? t('admin.settings.purgeStopConfirm') : t('admin.settings.purgeConfirm', { n: site.oldCalls }, site.oldCalls)"
+            :pending="pending"
+            @cancel="open = null"
+          />
+        </form>
+      </AccountRow>
     </AccountPanel>
   </AdminPage>
 </template>
 
 <style scoped>
+.count { font-weight: 600; }
 form { display: grid; gap: 1.25rem; }
 .field { max-width: 26rem; }
 .problem { font-weight: 600; }

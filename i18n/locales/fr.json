@@ -122,7 +122,10 @@
   "mother": {
     "hello": "Bonjour {name}",
     "title": "Ton espace",
-    "text": "Ton programme, tes plans et tes messages arriveront ici."
+    "text": "Ton programme, tes plans et tes messages arriveront ici.",
+    "offer": "Ton accompagnement",
+    "see": "Voir mes achats",
+    "late": "Un paiement n’est pas passé. Rien n’est perdu : tu peux le régler dans tes achats."
   },
   "doula": {
     "hello": "Bonjour {name}",
@@ -261,6 +264,42 @@
       "back": "Revenir à mes clientes",
       "sessions": "Les séances",
       "nobody": "Personne n’est encore inscrit."
+    },
+    "proposal": {
+      "title": "Proposition",
+      "action": "Proposer une offre",
+      "again": "Envoyer une nouvelle proposition",
+      "loading": "On cherche les offres…",
+      "none": "Aucune offre n’est ouverte pour le moment.",
+      "offer": "Que proposes-tu à {name} ?",
+      "cohort": "Quel groupe ?",
+      "noCohort": "Aucun groupe ouvert n’a de place pour le moment.",
+      "dates": "{start}, jusqu’au {end}",
+      "with": "Avec {doula}.",
+      "places": "Complet. | 1 place. | {n} places.",
+      "payment": "Comment paie-t-elle ?",
+      "once": "En une fois : {price}",
+      "thrice": "En trois fois : {list}",
+      "followSolo": "{doula}, c’est toi qui la suivras.",
+      "followGroup": "La doula du groupe la suivra. Si ce n’est pas toi, tu gardes seulement ton appel passé.",
+      "pickOffer": "Choisis d’abord une offre.",
+      "pickCohort": "Choisis un groupe.",
+      "submit": "Envoyer par e-mail",
+      "sent": "La proposition est partie. Elle est valable sept jours.",
+      "stale": "Une proposition est déjà partie pour cet appel. La liste est à jour.",
+      "refused": {
+        "not-done": "Note d’abord cet appel comme « fait ».",
+        "offer": "Cette offre ou ce groupe vient de changer. La liste est à jour.",
+        "cohort-full": "Ce groupe vient de se remplir. Choisis-en un autre.",
+        "doula": "Cette doula n’est plus disponible. Choisis une autre offre.",
+        "address": "Cette adresse ne peut pas recevoir de proposition. Préviens l’administrateur.",
+        "full": "Tu as envoyé beaucoup de propositions aujourd’hui. Réessaie demain."
+      },
+      "states": {
+        "sent": "Proposition envoyée",
+        "accepted": "Proposition acceptée",
+        "expired": "Proposition plus valable"
+      }
     }
   },
   "mail": {
@@ -404,6 +443,75 @@
       "text": "Ton accès à YourFavoriteDoula vient d’être fermé. Tes appareils sont déconnectés, et plus aucun appel ne peut être réservé avec toi.",
       "kept": "Tes appels passés restent enregistrés. Les personnes que tu suivais sont prévenues par nos soins.",
       "question": "Une question ? Réponds à ce message."
+    },
+    "sale": {
+      "space": "Voir mes achats",
+      "receipt": "Reçu {number} : {offer}, {amount}, payé le {paid}.",
+      "receiptPart": "Reçu {number} : {offer}, paiement {n} sur {count}, {amount}, le {paid}.",
+      "PROPOSAL": {
+        "subject": "Ta proposition est prête",
+        "text": "Merci pour ton appel. Voici la proposition de {name}. Tout est écrit sur la page : ce qui est compris, les dates et le prix.",
+        "button": "Voir ma proposition",
+        "secret": "Ce lien est personnel. Ne le donne à personne.",
+        "end": "Prends ton temps. Le lien marche jusqu’au {until}. Si ce n’est pas pour toi, tu n’as rien à faire."
+      },
+      "WELCOME": {
+        "subject": "Ton paiement est confirmé",
+        "text": "C’est confirmé, et ton espace est ouvert. {doula} t’accompagne.",
+        "button": "Ouvrir mon espace",
+        "how": "Pour entrer, écris cette adresse e-mail. Tu recevras un lien. Il n’y a pas de mot de passe.",
+        "end": "Garde ce message : il contient ton reçu. Tu le retrouves aussi dans ton espace."
+      },
+      "RECEIPT": {
+        "subject": "Ton paiement est confirmé",
+        "text": "Ton paiement est bien arrivé. Merci.",
+        "end": "Garde ce message : il contient ton reçu."
+      },
+      "INSTALLMENT_SOON": {
+        "subject": "Un paiement est prévu bientôt",
+        "text": "Le {day}, {amount} seront prélevés sur la carte que tu as utilisée. C’est l’échéance prévue lors de ton achat.",
+        "end": "Tu n’as rien à faire. Une question ? Réponds à ce message."
+      },
+      "INSTALLMENT_FAILED": {
+        "subject": "Un paiement n’est pas passé",
+        "text": "Le paiement de {amount} n’est pas passé. Ça arrive : une carte expirée ou une limite atteinte. Ton espace reste ouvert.",
+        "end": "Tu peux payer dans ton espace, avec la même carte ou une autre. Un souci ? Réponds à ce message, on trouve une solution."
+      },
+      "REMINDER_ONE": {
+        "subject": "Un paiement reste à régler",
+        "text": "Le paiement de {amount} n’est toujours pas passé. Tu peux le régler dans ton espace, avec la carte de ton choix.",
+        "end": "Si c’est compliqué en ce moment, réponds à ce message. On en parle simplement."
+      },
+      "REMINDER_TWO": {
+        "subject": "Ton paiement en attente",
+        "text": "Le paiement de {amount} est encore en attente. Sans lui, ton programme se met en pause demain.",
+        "end": "Ton compte, tes notes et tes données restent ouverts, quoi qu’il arrive. Un souci ? Réponds à ce message."
+      },
+      "SUSPENDED": {
+        "subject": "Ton programme est en pause",
+        "text": "Le paiement de {amount} n’est pas arrivé, alors ton programme est en pause. Ton compte, tes notes et tes données restent ouverts.",
+        "end": "Tout revient dès que le paiement est fait. Un souci ? Réponds à ce message."
+      },
+      "REFUNDED": {
+        "subject": "Ton remboursement est parti",
+        "text": "{amount} te sont rendus, sur la carte que tu as utilisée. Ta banque peut mettre quelques jours à l’afficher.",
+        "end": "Une question ? Réponds à ce message."
+      },
+      "PROBLEM": {
+        "subject": "Ton paiement est arrivé, mais il y a un souci",
+        "text": "Ton paiement de {amount} est bien arrivé, mais ton accès n’a pas pu s’ouvrir. Ce n’est pas ta faute. On s’en occupe, et ton argent peut t’être rendu.",
+        "end": "Tu n’as rien à faire. On t’écrit vite, en journée. Ne paie pas une deuxième fois."
+      }
+    },
+    "workTaken": {
+      "subject": "Un changement dans ton espace",
+      "text": "Un groupe ou une cliente vient d’être confié à une autre doula. Tu n’y as plus accès. Les personnes concernées sont prévenues.",
+      "button": "Voir mes clientes"
+    },
+    "saleAttention": {
+      "subject": "Une vente attend ta décision",
+      "text": "Une vente demande ton attention. Le détail est dans ton espace.",
+      "button": "Voir les ventes"
     }
   },
   "space": {
@@ -418,7 +526,9 @@
     "offers": "Offres",
     "settings": "Réglages",
     "journal": "Journal",
-    "more": "Plus"
+    "more": "Plus",
+    "purchases": "Achats",
+    "sales": "Ventes"
   },
   "account": {
     "title": "Mon compte",
@@ -540,14 +650,16 @@
       "erased": "Ce qui sera effacé",
       "erasedText": "Tes informations, tes dates, ton programme, tes plans, tes notes, tes messages et ceux de la doula, tes rendez-vous, tes accords et tes appareils connectés.",
       "kept": "Ce qui sera gardé",
-      "keptText": "La trace de tes achats, sans lien avec ton compte : offre, montants, dates, pays et numéros de paiement Stripe. Avec ces numéros, Stripe peut encore te reconnaître. Le journal de sécurité garde aussi un numéro interne, sans ton nom ni ton e-mail.",
+      "keptText": "La trace de tes achats, sans lien avec ton compte : offre, montants, dates et numéros de paiement. Avec ces numéros, le prestataire de paiement peut encore te reconnaître. Le journal de sécurité garde aussi un numéro interne, sans ton nom ni ton e-mail.",
       "copyFirst": "Tu peux d’abord télécharger une copie de tes données.",
       "word": "Écris « supprimer » pour confirmer",
       "wordError": "Écris le mot « supprimer » en entier.",
       "deleteSubmit": "Supprimer mon compte",
       "gone": "Ton compte est supprimé",
       "goneText": "Tes données sont effacées et tous tes appareils sont déconnectés.",
-      "goneAction": "Revenir à l’accueil"
+      "goneAction": "Revenir à l’accueil",
+      "installments": "Tu as encore des paiements prévus",
+      "installmentsText": "En supprimant ton compte, tu perds ton accès tout de suite, et plus rien n’est prélevé. L’équipe est prévenue qu’il restait des paiements, sans ton nom ni ton e-mail. Supprimer ton compte n’est pas une demande de remboursement."
     },
     "check": {
       "title": "On vérifie que c’est toi",
@@ -979,7 +1091,10 @@
       "offer": "Cette offre n’est pas une offre de groupe.",
       "doula": "Cette doula ne reçoit pas de réservations pour le moment. Choisis-en une autre.",
       "capacity": "Il y a déjà plus de personnes inscrites que de places.",
-      "enrolled": "Une personne est déjà inscrite. Les dates ne changent plus et le groupe ne peut pas être effacé."
+      "enrolled": "Une personne est déjà inscrite. Les dates ne changent plus et le groupe ne peut pas être effacé.",
+      "too-high": "Ce montant dépasse ce qui reste à rendre. Rien n’a été remboursé.",
+      "busy": "Un paiement est en cours sur cette vente. Réessaie dans une demi-heure.",
+      "cohort-full": "Le groupe est complet. Rien n’a été envoyé."
     },
     "home": {
       "todo": "À faire aujourd’hui",
@@ -1001,7 +1116,11 @@
         "cohorts": "Groupes ouverts ou en cours",
         "places": "Places libres dans les groupes ouverts",
         "doulas": "Doulas actives"
-      }
+      },
+      "saleTodo": "1 vente attend ta décision. | 1 vente attend ta décision. | {n} ventes attendent ta décision.",
+      "saleLate": "1 paiement est en retard. | 1 paiement est en retard. | {n} ventes ont un paiement en retard.",
+      "saleExpiring": "1 proposition expire dans les deux jours. | 1 proposition expire dans les deux jours. | {n} propositions expirent dans les deux jours.",
+      "seeSales": "Voir ces ventes"
     },
     "doulas": {
       "title": "Doulas",
@@ -1171,18 +1290,32 @@
       "openDays": "Réservations ouvertes, au plus, sur",
       "contact": "Adresse de contact",
       "contactLabel": "Adresse affichée sur le site",
-      "contactHelp": "Tout le monde peut la lire. Laisse vide pour revenir à celle des contenus du site.",
+      "contactHelp": "Tout le monde peut la lire. Sans adresse, le site ne peut pas être publié.",
       "noContact": "Pas encore choisie",
       "retention": "Conservation des anciens appels",
       "retentionOn": "Effacés {n} jours après l’appel.",
       "retentionOff": "Rien n’est effacé. Durée proposée : {n} jours, à faire relire par un juriste.",
-      "retentionText": "L’effacement automatique ne démarre qu’avec le nom du juriste et la date de sa relecture. Un appel effacé ne revient pas.",
+      "retentionText": "Le nom du juriste et la date de sa relecture sont obligatoires pour activer l’effacement. Changer un de ces champs arrête l’effacement : il faut ensuite le confirmer à nouveau.",
       "oldCalls": "Avec la durée enregistrée, aucun appel ne serait effacé aujourd’hui. | Avec la durée enregistrée, 1 appel serait effacé aujourd’hui. | Avec la durée enregistrée, {n} appels seraient effacés aujourd’hui.",
       "retentionDays": "Durée, en jours",
       "retentionError": "Écris un nombre entre {min} et {max}.",
       "reviewedBy": "Relue par (nom du juriste)",
       "reviewedOn": "Relue le",
-      "reviewError": "Remplis le nom et une date passée, ou laisse les deux vides."
+      "reviewError": "Remplis le nom et une date passée, ou laisse les deux vides.",
+      "retentionReady": "Relue par un juriste. L’effacement n’est pas activé.",
+      "purge": "Effacement automatique",
+      "purgeOn": "Activé",
+      "purgeOff": "Pas activé",
+      "purgeStart": "Activer",
+      "purgeStop": "Arrêter",
+      "purgeText": "Un appel effacé ne revient pas. Les appels des clientes ne sont jamais effacés.",
+      "purgeCount": "Dès l’activation, aucun appel n’est à effacer. Les suivants partiront à leur tour. | Dès l’activation, 1 appel sera effacé pour toujours. | Dès l’activation, {n} appels seront effacés pour toujours.",
+      "purgeNotReady": "D’abord, enregistre la durée, le nom du juriste et la date de sa relecture.",
+      "purgeConfirm": "Activer l’effacement | Activer, et effacer 1 appel | Activer, et effacer {n} appels",
+      "purgeStopText": "Plus aucun appel ne sera effacé.",
+      "purgeStopConfirm": "Arrêter l’effacement",
+      "purgeStarted": "L’effacement est activé.",
+      "purgeStopped": "L’effacement est arrêté."
     },
     "journal": {
       "title": "Journal",
@@ -1241,8 +1374,287 @@
         "offer_updated": "Offre modifiée : {target}",
         "settings_updated": "Réglages modifiés",
         "admin_created": "Administrateur ajouté : {target}",
-        "admin_disabled": "Administrateur retiré : {target}"
+        "admin_disabled": "Administrateur retiré : {target}",
+        "retention_enabled": "Effacement des anciens appels activé",
+        "retention_disabled": "Effacement des anciens appels arrêté"
       }
+    },
+    "sales": {
+      "title": "Ventes",
+      "lead": "Les propositions envoyées, les paiements et les remboursements.",
+      "filter": "Quelles ventes",
+      "all": "Toutes",
+      "states": {
+        "todo": "À traiter",
+        "sent": "Envoyées",
+        "paid": "Payées",
+        "late": "En retard",
+        "refunded": "Remboursées",
+        "expired": "Expirées",
+        "cancelled": "Annulées"
+      },
+      "state": {
+        "todo": "À traiter",
+        "sent": "Envoyée",
+        "paid": "Payée",
+        "late": "En retard",
+        "refunded": "Remboursée",
+        "expired": "Expirée",
+        "cancelled": "Annulée",
+        "part": "Remboursée en partie"
+      },
+      "none": "Aucune vente ici.",
+      "gone": "Compte supprimé",
+      "sentOn": "Proposée par {doula}, le {day}",
+      "accounting": "Comptabilité",
+      "export": "Relevé des paiements",
+      "exportText": "Un fichier pour un tableur. Sans nom ni e-mail de cliente.",
+      "choose": "Choisir les dates",
+      "from": "Du",
+      "to": "Au",
+      "download": "Télécharger",
+      "exported": "Le relevé est dans tes téléchargements.",
+      "back": "Toutes les ventes",
+      "sale": "La vente",
+      "number": "Numéro",
+      "callDoula": "Doula de l’appel",
+      "doula": "Doula qui accompagne",
+      "cohort": "Groupe",
+      "access": "Accès",
+      "accesses": {
+        "ACTIVE": "Ouvert",
+        "SUSPENDED": "En pause",
+        "ENDED": "Terminé"
+      },
+      "expires": "Fin de validité",
+      "attention": {
+        "COHORT_FULL": "Elle a payé, mais le groupe s’est rempli entre-temps. Aucun accès n’est ouvert. Rembourse-la, ou trouve une place avec elle.",
+        "OFFER_CANCELLED": "Un paiement est arrivé après l’arrêt de cette vente ou de sa doula. Rien ne s’est ouvert. Rembourse-le.",
+        "NOT_ELIGIBLE": "Elle a payé, mais elle suit déjà ce groupe, ou son adresse est celle d’une personne de l’équipe. Rembourse-la.",
+        "PAID_TWICE": "La même échéance a été payée deux fois. Rembourse le second paiement chez le prestataire.",
+        "MISMATCH": "Le montant reçu n’est pas celui de la vente. Rien ne s’est ouvert. Vérifie chez le prestataire.",
+        "ACCOUNT_DELETED": "Elle a supprimé son compte avant la dernière échéance. Plus rien ne sera prélevé. À toi de décider de la suite.",
+        "REFUND_FAILED": "Le prestataire a refusé un remboursement. Réessaie, ou regarde chez lui."
+      },
+      "refund": "Rembourser",
+      "refundable": "Il reste {price} à rendre au plus.",
+      "refundAction": "Rembourser",
+      "refundText": "Si tu rends tout, l’accès se ferme et les prochains prélèvements s’arrêtent. Un remboursement partiel ne change pas l’accès.",
+      "amount": "Montant, en {currency}",
+      "amountError": "Écris un montant jusqu’à {price}.",
+      "reason": "Motif",
+      "pick": "Choisir",
+      "reasonError": "Choisis un motif.",
+      "refundSubmit": "Rembourser {price}",
+      "reasons": {
+        "REQUESTED": "Demande de la cliente",
+        "COHORT_FULL": "Groupe complet",
+        "PAYMENT_ERROR": "Erreur de paiement",
+        "GOODWILL": "Geste commercial",
+        "OTHER": "Autre"
+      },
+      "refunds": {
+        "PENDING": "en cours",
+        "SUCCEEDED": "fait",
+        "FAILED": "refusé"
+      },
+      "resend": "Renvoyer le lien",
+      "resendText": "Un nouvel e-mail part, au même prix et jusqu’à la même date.",
+      "resendExpired": "Un nouvel e-mail part, au prix d’aujourd’hui, pour sept jours.",
+      "resendAction": "Renvoyer",
+      "resendSubmit": "Envoyer l’e-mail",
+      "cancel": "Annuler la proposition",
+      "cancelText": "Son lien ne permettra plus de payer.",
+      "cancelAction": "Annuler",
+      "cancelSubmit": "Annuler la proposition",
+      "resolve": "Classer cette alerte",
+      "resolveText": "Seulement si tu as tout réglé.",
+      "resolveAction": "Classer",
+      "resolveSubmit": "C’est réglé",
+      "change": "Changer sa doula",
+      "changeText": "Elle et les deux doulas reçoivent un e-mail.",
+      "changeAction": "Changer",
+      "changeLabel": "La confier à",
+      "changeGroup": "Elle suit la doula de son groupe. Pour en changer, confie le groupe à une autre.",
+      "payments": "Paiements et remboursements",
+      "noPayments": "Aucun paiement pour le moment.",
+      "payment": "Échéance {n} sur {count}",
+      "refunded": "Remboursement de l’échéance {n}",
+      "history": "Historique",
+      "historyText": "Personne ne peut le modifier. Heures de {city}.",
+      "actors": {
+        "MOTHER": "Par la cliente",
+        "DOULA": "Par la doula",
+        "ADMIN": "Par l’administrateur",
+        "SYSTEM": "Automatique"
+      },
+      "events": {
+        "proposal_sent": "Proposition envoyée",
+        "proposal_resent": "Lien renvoyé",
+        "proposal_renewed": "Nouveau lien demandé",
+        "proposal_cancelled": "Proposition annulée",
+        "payment_started": "Page de paiement ouverte",
+        "payment_received": "Paiement reçu",
+        "payment_failed": "Paiement refusé",
+        "payment_expired": "Page de paiement abandonnée",
+        "access_opened": "Accès ouvert",
+        "access_suspended": "Accès en pause",
+        "access_resumed": "Accès rouvert",
+        "access_ended": "Accès fermé",
+        "refund_requested": "Remboursement demandé",
+        "refund_done": "Remboursement fait",
+        "refund_failed": "Remboursement refusé",
+        "installments_stopped": "Prochains prélèvements arrêtés",
+        "attention": "Vente à traiter",
+        "settled": "Alerte classée",
+        "doula_changed": "Doula changée"
+      },
+      "done": {
+        "resend": "Le lien est parti.",
+        "cancel": "La proposition est annulée.",
+        "resolve": "L’alerte est classée.",
+        "refund": "Le remboursement est enregistré. La cliente reçoit un e-mail quand il est parti.",
+        "change": "C’est fait. Les trois personnes reçoivent un e-mail."
+      }
+    }
+  },
+  "sale": {
+    "title": "Ta proposition",
+    "loading": "On ouvre ta proposition…",
+    "with": "{doula} t’accompagne.",
+    "other": "Tu as parlé avec {call}. Ce groupe est celui de {doula} : c’est donc elle qui te suivra.",
+    "included": "Ce qui est compris",
+    "sessions": "{n} séances de groupe, en direct et en visio",
+    "appointments": "1 rendez-vous individuel | 1 rendez-vous individuel | {n} rendez-vous individuels",
+    "program": "Les modules à écouter quand tu veux, et les messages avec ta doula",
+    "access": "Un accès pendant {n} mois, jusqu’au {day}. Ensuite, tu gardes tes propres plans et tes notes.",
+    "dates": "Les dates",
+    "zone": "À ton heure, celle de {city}.",
+    "price": "Prix total",
+    "noExtra": "Aucun frais ne s’ajoute à la fin.",
+    "schedule": "En trois fois",
+    "today": "Aujourd’hui",
+    "scheduleText": "Les deux paiements suivants se font tout seuls, avec la même carte. On te prévient trois jours avant.",
+    "cancel": "Si tu changes d’avis",
+    "cancelText": "Les règles d’annulation et de remboursement sont dans les conditions de vente.",
+    "terms": "J’ai lu et j’accepte les conditions de vente.",
+    "termsLink": "Lire les conditions de vente",
+    "charter": "J’ai lu et j’accepte la charte de la doula.",
+    "charterLink": "Lire la charte",
+    "missing": "Coche les deux cases pour continuer.",
+    "pay": "Payer {price}",
+    "opening": "On ouvre la page de paiement…",
+    "safe": "Le paiement se fait sur une page à part. Ton numéro de carte ne passe jamais par notre site.",
+    "until": "Tu peux répondre jusqu’au {when}, heure de {city}.",
+    "notPaid": "Le paiement ne s’est pas fait, et rien n’a été débité. Tu peux réessayer quand tu veux.",
+    "refused": {
+      "busy": "Un paiement est déjà en cours de vérification. Attends une minute, puis réessaie.",
+      "cohort-full": "La dernière place vient d’être prise. Rien n’a été débité.",
+      "unavailable": "Cette proposition ne peut plus être payée. Rien n’a été débité.",
+      "offer": "Cette offre n’est plus ouverte. Écris-nous : on en cherche une autre avec toi.",
+      "doula": "La doula n’est plus disponible. Écris-nous : on cherche une solution avec toi.",
+      "full": "Beaucoup de liens sont déjà partis. Regarde le dernier e-mail reçu, ou écris-nous.",
+      "expired": "Cette proposition vient d’expirer. Rien n’a été débité.",
+      "paid": "Cette proposition est déjà payée."
+    },
+    "states": {
+      "waiting": {
+        "title": "On attend la confirmation",
+        "text": "Ton paiement est en route. Cette page se met à jour toute seule.",
+        "long": "La confirmation prend plus de temps que d’habitude. Tu peux fermer cette page : un e-mail arrive dès que c’est fait. Ne paie pas une deuxième fois."
+      },
+      "paid": {
+        "title": "C’est confirmé",
+        "text": "Ton espace est ouvert, et ton reçu arrive par e-mail. Connecte-toi avec l’adresse de ton appel : tu recevras un lien, sans mot de passe.",
+        "action": "Me connecter"
+      },
+      "problem": {
+        "title": "Ton paiement est arrivé, mais il y a un souci",
+        "text": "Ton accès n’a pas pu s’ouvrir. Ce n’est pas ta faute, et on est prévenues. On t’écrit vite, en journée. Ne paie pas une deuxième fois."
+      },
+      "expired": {
+        "title": "Ta proposition a expiré",
+        "text": "Elle était valable sept jours. Tu peux en recevoir une nouvelle, au prix d’aujourd’hui, à l’adresse de ton appel.",
+        "action": "Recevoir un nouveau lien"
+      },
+      "renewed": {
+        "title": "Un nouveau lien est parti",
+        "text": "Regarde ta boîte e-mail, celle de ton appel. Le message arrive dans quelques minutes."
+      },
+      "cancelled": {
+        "title": "Cette proposition n’est plus valable",
+        "text": "Elle a été annulée ou remplacée. Regarde ton dernier e-mail, ou écris-nous."
+      },
+      "cohort-full": {
+        "title": "Le groupe est complet",
+        "text": "La dernière place vient d’être prise. Rien n’a été débité. Une place peut se libérer : ce lien marche encore. Tu peux aussi nous écrire."
+      },
+      "unavailable": {
+        "title": "Cette proposition n’est plus ouverte",
+        "text": "Les dates ou la doula ont changé. Rien n’a été débité. Écris-nous : on trouve une solution avec toi."
+      },
+      "lost": {
+        "title": "Ce lien ne marche pas",
+        "text": "Il est incomplet ou trop ancien. Ouvre le dernier e-mail reçu."
+      },
+      "too-many": {
+        "title": "Une petite pause",
+        "text": "Il y a eu beaucoup d’essais. Réessaie dans {n} min."
+      }
+    }
+  },
+  "testPay": {
+    "mark": "TEST : aucun argent ne bouge",
+    "title": "Paiement de test",
+    "loading": "On ouvre la page…",
+    "unknown": "Ce paiement n’existe pas. Reviens à ta proposition.",
+    "closed": "Ce paiement est déjà terminé, ou la page est restée ouverte trop longtemps.",
+    "back": "Revenir au site",
+    "label": "Référence sur le relevé : {label}",
+    "success": "Réussir le paiement",
+    "withBank": "Demander l’accord de la banque",
+    "refuse": "Faire refuser la carte",
+    "leave": "Abandonner et revenir",
+    "refused": "La carte est refusée. Rien n’a été débité. Tu peux réessayer.",
+    "notice": "Comment le site l’apprend",
+    "notices": {
+      "now": "Tout de suite",
+      "late": "En retard, après 20 secondes",
+      "twice": "Deux fois",
+      "lost": "Jamais : la vérification régulière rattrape"
+    },
+    "nextFails": "Refuser les prochains prélèvements",
+    "bank": "Ta banque demande ton accord",
+    "bankText": "Un vrai paiement s’arrêterait ici, dans l’application de la banque.",
+    "bankYes": "Donner mon accord",
+    "bankNo": "Refuser"
+  },
+  "purchases": {
+    "title": "Mes achats",
+    "none": "Tu n’as pas encore d’achat. Après ton appel, ta doula peut t’envoyer une proposition par e-mail.",
+    "until": "Ton accès est ouvert jusqu’au {day}.",
+    "ended": "Ton accès s’est terminé. Tes plans et tes notes restent à toi.",
+    "noAccess": "Cet achat n’a pas ouvert d’accès. On t’écrit à ce sujet.",
+    "suspended": "Ton programme est en pause, à cause d’un paiement en attente. Ton compte, tes notes et tes données restent ouverts. Tout revient dès le paiement.",
+    "sessions": "Tes prochaines séances",
+    "payment": "Paiements et reçus",
+    "late": "Un paiement n’est pas passé. Ça arrive. Tu peux le régler ici.",
+    "waiting": "Ton paiement est en route. Cette page se met à jour toute seule.",
+    "pay": "Payer {price}",
+    "newCard": "Tu peux utiliser une autre carte. Elle servira aussi pour les paiements suivants.",
+    "receipt": "reçu {number}",
+    "refunded": "{price} remboursés",
+    "auto": "Les prochains paiements se font tout seuls. On te prévient {n} jours avant.",
+    "payments": {
+      "PENDING": "Prévu",
+      "PAID": "Payé",
+      "FAILED": "En attente de paiement",
+      "CANCELLED": "Annulé, rien ne sera demandé"
+    },
+    "refused": {
+      "busy": "Un paiement est déjà en cours de vérification. Attends une minute, puis réessaie.",
+      "paid": "Ce paiement est déjà fait. Merci.",
+      "unavailable": "Ce paiement n’est plus demandé."
     }
   }
 }

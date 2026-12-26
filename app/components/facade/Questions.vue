@@ -1,12 +1,12 @@
 <script setup lang="ts">
 const { t, localeProperties } = useI18n()
-const questions = ([
+const { prices } = useSite()
+const price = computed(() => prices.value.group ? formatPrice(prices.value.group, localeProperties.value.language) : '')
+const questions = computed(() => ([
   ['price', 'faqPrice'], ['time', 'faqTime'], ['miss', 'faqMiss'], ['first', 'faqFirst'], ['partner', 'faqPartner'], ['midwife', 'faqMidwife'], ['privacy', null], ['refund', 'faqRefund'],
 ] as const)
   // Une question sans réponse n'est montrée qu'en développement
-  .filter(([, contenu]) => import.meta.dev || !contenu || getContent(contenu).value)
-const prix = getContent('priceGroup').value
-const price = prix ? formatPrice(prix, localeProperties.value.language) : ''
+  .filter(([cle, contenu]) => (import.meta.dev || !contenu || getContent(contenu).value) && (cle !== 'price' || price.value)))
 </script>
 
 <template>

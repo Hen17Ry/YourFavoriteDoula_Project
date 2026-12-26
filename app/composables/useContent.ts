@@ -6,8 +6,6 @@ export type ContentKey = keyof typeof contents
 export interface ContentTypes {
   doulaPortrait: { file: string, alt: string, width: number, height: number }
   doulaRole: { yes: string[], no: string[] }
-  priceGroup: { amount: number, currency: string }
-  priceSolo: { amount: number, currency: string }
   modules: { id: string, name: string, learn: string, take: string }[]
   callRetentionDays: number
   session: { name: string, text: string }[]

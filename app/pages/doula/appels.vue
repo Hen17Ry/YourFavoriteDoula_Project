@@ -21,8 +21,9 @@ const upcomingStatus = useStatusOf(open), pastStatus = useStatusOf(open)
 const now = ref(Date.now())
 const note = ref(''), noteError = ref('')
 watch(note, () => noteError.value = '')
-const cancelling = ref(false)
+const cancelling = ref(false), proposing = ref(false)
 watch(open, () => {
+  proposing.value = false
   note.value = ''
   cancelling.value = false
   now.value = Date.now()
@@ -51,6 +52,12 @@ async function mark(call: Call, status: 'COMPLETED' | 'NO_SHOW') {
   open.value = null
   await nextTick()
   pastStatus.value = t('doula.calls.marked')
+}
+async function proposed(message: 'sent' | 'stale') {
+  await refresh()
+  open.value = null
+  await nextTick()
+  pastStatus.value = t(`doula.proposal.${message}`)
 }
 </script>
 
@@ -88,6 +95,13 @@ async function mark(call: Call, status: 'COMPLETED' | 'NO_SHOW') {
               :class="call.status"
             >
               {{ t(`doula.calls.status.${call.status}`) }}
+            </p>
+            <p
+              v-if="list.proposals[call.id]"
+              class="tag"
+              :class="list.proposals[call.id]"
+            >
+              {{ t(`doula.proposal.states.${list.proposals[call.id]}`) }}
             </p>
             <p
               v-else-if="list.conflicts.includes(call.id)"
@@ -129,8 +143,28 @@ async function mark(call: Call, status: 'COMPLETED' | 'NO_SHOW') {
             target="_blank"
             rel="noopener noreferrer"
           >{{ t('doula.calls.join') }}</a>
+          <template v-if="call.status === 'COMPLETED' && (!list.proposals[call.id] || list.proposals[call.id] === 'expired')">
+            <DoulaProposal
+              v-if="proposing"
+              :call-id="call.id"
+              :first-name="call.firstName"
+              :timezone="list.timezone"
+              :self="list.firstName"
+              @done="proposed('sent')"
+              @stale="proposed('stale')"
+              @cancel="proposing = false"
+            />
+            <button
+              v-else
+              class="btn"
+              type="button"
+              @click="proposing = true"
+            >
+              {{ t(list.proposals[call.id] ? 'doula.proposal.again' : 'doula.proposal.action') }}
+            </button>
+          </template>
           <div
-            v-if="hasStarted(call)"
+            v-if="hasStarted(call) && !list.proposals[call.id] && !proposing"
             class="mark"
             role="group"
             :aria-label="t('doula.calls.how')"
@@ -152,7 +186,7 @@ async function mark(call: Call, status: 'COMPLETED' | 'NO_SHOW') {
               {{ t('doula.calls.absent') }}
             </button>
           </div>
-          <template v-else>
+          <template v-else-if="!hasStarted(call)">
             <button
               v-if="!cancelling"
               class="lien cancel"
@@ -211,7 +245,8 @@ h1 { font-size: 2rem; }
 .problem:empty { display: none; }
 .empty { padding: 1rem 0 1.5rem; }
 .tag { width: fit-content; margin-top: .25rem; padding: 0 .5rem; font-weight: 600; background: var(--rose-peche); }
-.tag.COMPLETED { background: var(--sauge); }
+.tag.COMPLETED, .tag.accepted { background: var(--sauge); }
+.tag.sent { background: var(--brume); }
 .tag.BOOKED { background: var(--beurre); }
 dl { margin: 1rem 0; }
 dt { font-weight: 600; }

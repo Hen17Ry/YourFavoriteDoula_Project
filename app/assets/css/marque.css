@@ -54,6 +54,7 @@
 .icon-doulas { --icon: url('@phosphor-icons/core/assets/regular/users.svg'); }
 .icon-cohorts { --icon: url('@phosphor-icons/core/assets/regular/users-three.svg'); }
 .icon-offers { --icon: url('@phosphor-icons/core/assets/regular/tag.svg'); }
+.icon-sales, .icon-purchases { --icon: url('@phosphor-icons/core/assets/regular/receipt.svg'); }
 .icon-settings { --icon: url('@phosphor-icons/core/assets/regular/gear-six.svg'); }
 .icon-journal { --icon: url('@phosphor-icons/core/assets/regular/clock-counter-clockwise.svg'); }
 .icon-more { --icon: url('@phosphor-icons/core/assets/regular/dots-three.svg'); }

@@ -5,6 +5,9 @@ const { t } = useI18n()
 const { account, refresh, open, removed } = useAccount()
 const { pending, problem, minutes, send } = useAuthRequest()
 const status = useStatus()
+/** Seulement pour prévenir : le serveur arrête tout, même si cette lecture échoue. */
+const { data: purchases } = useFetch('/api/mother/purchases', { lazy: true, server: false })
+const hasInstallments = computed(() => purchases.value?.purchases.some(({ payments }) => payments.some(({ status }) => status === 'PENDING' || status === 'FAILED')) ?? false)
 const word = ref('')
 const error = ref('')
 const input = useTemplateRef('input')
@@ -99,6 +102,12 @@ async function remove() {
       :value="t('account.data.deleteValue')"
       :action="t('account.data.deleteAction')"
     >
+      <template v-if="hasInstallments">
+        <h3>{{ t('account.data.installments') }}</h3>
+        <p class="notice">
+          {{ t('account.data.installmentsText') }}
+        </p>
+      </template>
       <h3>{{ t('account.data.erased') }}</h3>
       <p>{{ t('account.data.erasedText') }}</p>
       <h3>{{ t('account.data.kept') }}</h3>

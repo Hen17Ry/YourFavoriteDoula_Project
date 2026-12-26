@@ -1,4 +1,6 @@
 <script setup lang="ts">
+/** `wide` : deux colonnes sur un grand écran, pour une page à lire. */
+const { wide = false } = defineProps<{ wide?: boolean }>()
 const { t } = useI18n()
 </script>
 
@@ -6,7 +8,10 @@ const { t } = useI18n()
 <template>
   <div class="page">
     <main>
-      <div class="opening">
+      <div
+        class="opening"
+        :class="{ wide }"
+      >
         <span
           class="shutter"
           aria-hidden="true"
@@ -48,6 +53,8 @@ const { t } = useI18n()
 main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.25rem 0 2.5rem; }
 .opening { display: flex; width: 100%; max-width: 58rem; justify-content: center; border-bottom: 14px solid var(--craie); }
 .window { flex: 0 1 28rem; min-width: 0; background: linear-gradient(var(--aube), var(--craie) 55%); border: 12px solid var(--craie); border-bottom: 0; padding: 1.75rem 1.25rem 2rem; }
+.wide { max-width: 78rem; }
+.wide .window { flex-basis: 66rem; }
 .logo { display: block; width: auto; height: 4.5rem; margin-bottom: 1.25rem; }
 .shutter { flex: 1 1 .75rem; max-width: 12rem; background: var(--rose); }
 .alert { gap: .5rem; margin-top: 1rem; }

@@ -6,10 +6,14 @@ const { t } = useI18n()
 useSeoMeta({ title: () => `${t('admin.title')} · ${t('home.title')}`, robots: 'noindex' })
 const { data, error, refresh } = await useFetch('/api/admin/overview')
 const overview = useKept(data, error)
+const SALES = [{ key: 'todo', text: 'saleTodo', state: 'todo' }, { key: 'late', text: 'saleLate', state: 'late' }, { key: 'expiring', text: 'saleExpiring', state: 'sent' }] as const
+const check = useTemplateRef('check')
+// Confier une cliente demande une vérification récente
+provide(recentCheckKey, () => check.value!.ask())
 const done = ref('')
 const isCalm = computed(() => {
-  const { nobody, clients, cohorts, invitations, unready } = overview.value
-  return !nobody && !clients.length && !cohorts.length && !invitations.length && !unready.length
+  const { nobody, clients, cohorts, invitations, unready, sales } = overview.value
+  return !nobody && !clients.length && !cohorts.length && !invitations.length && !unready.length && !SALES.some(({ key }) => sales[key])
 })
 async function handedOver() {
   await refresh()
@@ -44,6 +48,18 @@ const NUMBERS = ['callsToday', 'callsWeek', 'clients', 'cohorts', 'places', 'dou
           to="/admin/doulas"
         >{{ t('admin.home.seeDoulas') }}</NuxtLink>
       </li>
+      <template
+        v-for="{ key, text, state } in SALES"
+        :key="key"
+      >
+        <li v-if="overview.sales[key]">
+          <p>{{ t(`admin.home.${text}`, { n: overview.sales[key] }, overview.sales[key]) }}</p>
+          <NuxtLink
+            class="lien"
+            :to="`/admin/ventes?etat=${state}`"
+          >{{ t('admin.home.seeSales') }}</NuxtLink>
+        </li>
+      </template>
       <li
         v-for="client in overview.clients"
         :key="client.id"
@@ -99,6 +115,7 @@ const NUMBERS = ['callsToday', 'callsWeek', 'clients', 'cohorts', 'places', 'dou
         <dd>{{ overview.numbers[number] }}</dd>
       </div>
     </dl>
+    <AccountIdentity ref="check" />
   </SpaceHome>
 </template>
 

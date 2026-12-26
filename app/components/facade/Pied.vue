@@ -65,10 +65,6 @@ const { contact } = useSite()
           class="courriel"
           :href="`mailto:${contact}`"
         >{{ contact }}</a>
-        <ContentMark
-          of="contactEmail"
-          tag="p"
-        />
       </div>
     </div>
   </footer>

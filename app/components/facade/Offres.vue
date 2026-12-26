@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { t, localeProperties } = useI18n()
-const offres = [{ cle: 'group', prix: 'priceGroup' }, { cle: 'solo', prix: 'priceSolo' }] as const
+const { prices } = useSite()
+const offres = ['group', 'solo'] as const
 </script>
 
 <template>
@@ -11,7 +12,7 @@ const offres = [{ cle: 'group', prix: 'priceGroup' }, { cle: 'solo', prix: 'pric
     <h2>{{ t('landing.offres.title') }}</h2>
     <div class="fil-linge">
       <article
-        v-for="{ cle, prix } in offres"
+        v-for="cle in offres"
         :key="cle"
         :class="cle"
       >
@@ -23,11 +24,14 @@ const offres = [{ cle: 'group', prix: 'priceGroup' }, { cle: 'solo', prix: 'pric
           aria-hidden="true"
         />
         <h3>{{ t(`landing.offres.${cle}.name`) }}</h3>
-        <p class="prix">
-          <strong v-if="getContent(prix).value">{{ formatPrice(getContent(prix).value!, localeProperties.language) }}</strong> {{ t(`landing.offres.${cle}.per`) }}
+        <p
+          v-if="prices[cle]"
+          class="prix"
+        >
+          <strong>{{ formatPrice(prices[cle], localeProperties.language) }}</strong> {{ t(`landing.offres.${cle}.per`) }}
         </p>
         <p v-if="getContent('installments').value">
-          {{ getContent('installments').value }}. <ContentMark :of="prix" />
+          {{ getContent('installments').value }}. <ContentMark of="installments" />
         </p>
         <ul class="contenu">
           <li
