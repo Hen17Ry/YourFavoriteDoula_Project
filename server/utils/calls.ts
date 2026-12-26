@@ -95,7 +95,7 @@ async function getOwnSlots(db: Prisma.TransactionClient, redis: Redis, { id, dou
 }
 
 /** Créneaux où cet appel peut aller, le sien non compris : ceux de sa doula, et ceux des autres seulement si elle n'en a plus. */
-export async function getMoveSlots(db: PrismaClient, redis: Redis, call: Placed, now = new Date()): Promise<OpenSlots & { other: boolean }> {
+export async function getCallMoveSlots(db: PrismaClient, redis: Redis, call: Placed, now = new Date()): Promise<OpenSlots & { other: boolean }> {
   const own = await getOwnSlots(db, redis, call, now)
   if (!own.length) return { ...await getOpenSlots(db, redis, now, call.doulaId), other: true }
   const { firstName } = await db.user.findUniqueOrThrow({ where: { id: call.doulaId }, select: { firstName: true } })

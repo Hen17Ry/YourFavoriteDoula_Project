@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
     if (result.status === 'known') throw createError({ statusCode: 409, statusMessage: 'Conflict', data: { code: 'known' } })
     const { doula, token } = result
     // Après « # » : le navigateur n'envoie jamais cette partie à un serveur
-    sendLater(event, doula.id, buildInvitationMail({ to: doula.email, firstName: doula.firstName, link: `${getEnv().APP_URL}/invitation#${token}` }))
+    sendLater(event, 'invitation', doula.id, buildInvitationMail({ to: doula.email, firstName: doula.firstName, link: `${getEnv().APP_URL}/invitation#${token}` }))
     logSecurity('doula_invited', { userId })
     return { id: doula.id }
   })

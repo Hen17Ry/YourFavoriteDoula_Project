@@ -1,7 +1,8 @@
 import type { CallNoticeKind, CallParty, DiscoveryCall, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { randomToken, sha256 } from './crypto'
 import { buildCallMail } from './call-mails'
-import type { Mail } from './mail'
+import type { SealedMail } from './mail'
+import { maySend, seal } from './may-send'
 import { logSecurity } from './security-log'
 
 const MINUTE = 60_000
@@ -98,7 +99,7 @@ export function isSurelyNotSent(error: unknown): boolean {
  * Envoie un message, une seule fois. La base est relue ici : une annulation arrivée entre-temps l'arrête.
  * Lève une erreur sans détail si un nouvel essai est utile.
  */
-export async function deliverNotice(db: PrismaClient, id: string, send: (mail: Mail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
+export async function deliverNotice(db: PrismaClient, id: string, send: (mail: SealedMail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
   const claimedAt = now
   const { count } = await db.callNotice.updateMany({ where: { id, ...isWaiting(now), sendAt: { lte: new Date(now.getTime() + 1000) } }, data: { claimedAt, tries: { increment: 1 } } })
   if (!count) return 'skipped'
@@ -113,7 +114,9 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: M
     // Revenu chez elle entre-temps, à la même heure
     ? isHers && call.status === 'BOOKED'
     : call.startsAt.getTime() !== notice.forStart.getTime() || (reader && !isHers) || (call.status !== 'BOOKED' && notice.kind !== 'CANCELLED'))
-  if (isStale || notice.cancelledAt) {
+  // Un appel pris sans compte peut être celui d'une mère : son adresse la retrouve
+  const permit = isStale || notice.cancelledAt ? null : await maySend(db, `call:${notice.kind}`, reader ? { userId: notice.doulaId, email: reader.email } : { userId: call.userId, email: call.email }, now)
+  if (!permit) {
     await db.callNotice.update({ where: { id }, data: { cancelledAt: notice.cancelledAt ?? now, note: null } })
     return 'skipped'
   }
@@ -122,7 +125,7 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: M
   const token = notice.party === 'GUEST' && notice.kind !== 'CANCELLED' ? randomToken() : undefined
   if (token) await db.callLink.create({ data: { tokenHash: sha256(token), callId: call.id } })
   try {
-    await send(buildCallMail({ ...notice, call, reader: reader ?? call.doula, token, siteUrl }))
+    await send(seal(buildCallMail({ ...notice, call, reader: reader ?? call.doula, token, siteUrl }), permit, siteUrl))
   }
   catch (error) {
     const code = (error as { code?: unknown } | null)?.code

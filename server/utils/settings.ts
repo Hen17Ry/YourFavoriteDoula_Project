@@ -4,16 +4,16 @@ import { countOldMessages } from './message-retention'
 import { getChanges, recordEvent } from './journal'
 
 type Db = PrismaClient | Prisma.TransactionClient
-const DEFAULTS = { minNoticeHours: 1, openDays: 90, callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: null, contactEmail: null, replyHours: 24, messageRetentionDays: null, messageRetentionReviewedBy: null, messageRetentionReviewedOn: null, messageRetentionEnabledAt: null }
+const DEFAULTS = { minNoticeHours: 1, openDays: 90, callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: null, contactEmail: null, replyHours: 24, absenceLimit: 2, messageRetentionDays: null, messageRetentionReviewedBy: null, messageRetentionReviewedOn: null, messageRetentionEnabledAt: null }
 const toDay = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null
 const fromDay = (day: string | null) => day ? new Date(`${day}T00:00:00Z`) : null
 
 export async function readSettings(db: Db) {
   const row = await db.setting.findUnique({ where: { id: 1 } }) ?? DEFAULTS
-  const { minNoticeHours, openDays, callRetentionDays, retentionReviewedBy, retentionEnabledAt, contactEmail, replyHours, messageRetentionDays, messageRetentionReviewedBy, messageRetentionEnabledAt } = row
+  const { minNoticeHours, openDays, callRetentionDays, retentionReviewedBy, retentionEnabledAt, contactEmail, replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionEnabledAt } = row
   return {
     minNoticeHours, openDays, callRetentionDays, retentionReviewedBy, retentionReviewedOn: toDay(row.retentionReviewedOn), retentionEnabledAt, contactEmail,
-    replyHours, messageRetentionDays, messageRetentionReviewedBy, messageRetentionReviewedOn: toDay(row.messageRetentionReviewedOn), messageRetentionEnabledAt,
+    replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionReviewedOn: toDay(row.messageRetentionReviewedOn), messageRetentionEnabledAt,
   }
 }
 export type Settings = Awaited<ReturnType<typeof readSettings>>
@@ -49,7 +49,7 @@ export async function saveCompanySettings(db: PrismaClient, actorId: string, pat
     const after = { ...before, ...patch, ...(isRetention ? { retentionEnabledAt: null } : {}), ...(isMessages ? { messageRetentionEnabledAt: null } : {}) }
     const data = { ...after, retentionReviewedOn: fromDay(after.retentionReviewedOn), messageRetentionReviewedOn: fromDay(after.messageRetentionReviewedOn) }
     await tx.setting.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data })
-    const numbers = ({ minNoticeHours, openDays, callRetentionDays, replyHours, messageRetentionDays }: Settings) => ({ minNoticeHours, openDays, callRetentionDays, replyHours, messageRetentionDays })
+    const numbers = ({ minNoticeHours, openDays, callRetentionDays, replyHours, absenceLimit, messageRetentionDays }: Settings) => ({ minNoticeHours, openDays, callRetentionDays, replyHours, absenceLimit, messageRetentionDays })
     const changes = getChanges(numbers(before), numbers(after))
     const fields = [
       ...before.contactEmail !== after.contactEmail ? ['contact' as const] : [],

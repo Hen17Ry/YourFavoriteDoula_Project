@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
     if (result.count >= MAX_NEW_CALLS && await useRedis().set(`call-cap:${doulaId}`, '1', 'EX', 86_400, 'NX')) {
       logSecurity('call_cap_reached', { count: result.count })
       const doula = await db.user.findUniqueOrThrow({ where: { id: doulaId }, select: { email: true, firstName: true } })
-      sendLater(event, doulaId, buildLimitMail({ to: doula.email, firstName: doula.firstName, siteUrl: getEnv().APP_URL, max: MAX_NEW_CALLS }))
+      sendLater(event, 'call-limit', doulaId, buildLimitMail({ to: doula.email, firstName: doula.firstName, siteUrl: getEnv().APP_URL, max: MAX_NEW_CALLS }))
     }
     return { id }
   })

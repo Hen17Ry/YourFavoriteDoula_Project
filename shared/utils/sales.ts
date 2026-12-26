@@ -16,7 +16,7 @@ export const GRACE_DAYS = 7
  * Versions des conditions de vente et de la charte. Si un texte de i18n/pages change, la version change aussi : c'est la
  * preuve de ce que la personne a accepté. tests/unit/sales.spec.ts le vérifie.
  */
-export const TERMS_VERSION = 'vente-1'
+export const TERMS_VERSION = 'vente-2'
 export const CHARTER_VERSION = 'charte-1'
 
 /** Partage exact, au centime : les premières échéances portent le reste. 149 € donne 49,67 + 49,67 + 49,66. */

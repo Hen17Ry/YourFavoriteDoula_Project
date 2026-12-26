@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
     wakeWorker(event)
     logSecurity('doula_disabled', { userId })
     const doula = await db.user.findUniqueOrThrow({ where: { id }, select: { email: true, firstName: true } })
-    sendLater(event, id, buildDisabledMail({ to: doula.email, firstName: doula.firstName }))
+    sendLater(event, 'access-ended', id, buildDisabledMail({ to: doula.email, firstName: doula.firstName }))
     return { ok: true }
   })
 })

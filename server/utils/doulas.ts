@@ -6,6 +6,7 @@ import { randomToken, sha256 } from './crypto'
 import { recordEvent } from './journal'
 import { cancelAllLogins } from './login-requests'
 import { closeAllSessions } from './sessions'
+import { listPaused } from './pause'
 
 type Db = PrismaClient | Prisma.TransactionClient
 /** Une invitation marche 48 heures, une seule fois. */
@@ -166,14 +167,15 @@ export async function resetDoulaFactor(db: PrismaClient, redis: Redis, actorId: 
 export async function listClients(db: PrismaClient, doulaId: string, now = new Date()) {
   const clients = await db.enrollment.findMany({
     where: { doulaId, ...currentEnrollment(now) }, orderBy: [{ user: { firstName: 'asc' } }, { id: 'asc' }],
-    select: { id: true, user: { select: { firstName: true } }, cohort: { select: { name: true } }, offer: { select: OFFER_NAME } },
+    select: { id: true, userId: true, user: { select: { firstName: true } }, cohort: { select: { name: true } }, offer: { select: OFFER_NAME } },
   })
   const cohorts = await db.cohort.findMany({
     where: { doulaId, ...currentCohort(now) }, orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     select: { id: true, name: true, capacity: true, startsAt: true, sessions: { where: { endsAt: { gt: now }, status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true } }, _count: { select: { enrollments: { where: currentEnrollment(now) } } } },
   })
+  const paused = await listPaused(db, clients.map(({ userId }) => userId))
   return {
-    clients: clients.map(({ id, user, cohort, offer }) => ({ id, firstName: user.firstName, cohort: cohort?.name ?? null, offer: offer.translations[0]?.name ?? '' })),
+    clients: clients.map(({ id, userId, user, cohort, offer }) => ({ id, isPaused: paused.has(userId), firstName: user.firstName, cohort: cohort?.name ?? null, offer: offer.translations[0]?.name ?? '' })),
     cohorts: cohorts.map(({ sessions, _count, ...cohort }) => ({ ...cohort, next: sessions[0]?.startsAt ?? null, enrolled: _count.enrollments })),
   }
 }
@@ -184,14 +186,14 @@ export async function readClient(db: PrismaClient, doulaId: string, id: string, 
   const row = await db.enrollment.findFirst({
     where: { id, doulaId, ...currentEnrollment(now) },
     select: {
-      startsAt: true, endsAt: true, offer: { select: OFFER_NAME }, cohort: { select: { id: true, name: true } },
+      userId: true, startsAt: true, endsAt: true, offer: { select: OFFER_NAME }, cohort: { select: { id: true, name: true } },
       user: { select: { firstName: true, timezone: true } },
       appointments: { where: { status: 'SCHEDULED', endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { id: true, startsAt: true } },
     },
   })
   if (!row) return null
-  const { user, offer, ...client } = row
-  return { ...client, ...user, offer: offer.translations[0]?.name ?? '', ...await getAppointmentBalance(db, id) }
+  const { userId, user, offer, ...client } = row
+  return { ...client, ...user, offer: offer.translations[0]?.name ?? '', pause: (await listPaused(db, [userId])).get(userId) ?? null, ...await getAppointmentBalance(db, id) }
 }
 
 /** Un groupe, ses séances et le prénom de ses clientes. */
@@ -201,10 +203,11 @@ export async function readCohort(db: PrismaClient, doulaId: string, id: string, 
     select: {
       name: true, capacity: true, startsAt: true,
       sessions: { orderBy: { startsAt: 'asc' }, select: { id: true, position: true, status: true, startsAt: true, endsAt: true, meetingUrl: true, dates: { select: { startsAt: true, until: true } } } },
-      enrollments: { where: currentEnrollment(now), orderBy: [{ user: { firstName: 'asc' } }, { id: 'asc' }], select: { id: true, user: { select: { firstName: true } } } },
+      enrollments: { where: currentEnrollment(now), orderBy: [{ user: { firstName: 'asc' } }, { id: 'asc' }], select: { id: true, userId: true, user: { select: { firstName: true } } } },
     },
   })
   if (!row) return null
   const { enrollments, ...cohort } = row
-  return { ...cohort, clients: enrollments.map(({ id, user }) => ({ id, firstName: user.firstName })) }
+  const paused = await listPaused(db, enrollments.map(({ userId }) => userId))
+  return { ...cohort, clients: enrollments.map(({ id, userId, user }) => ({ id, isPaused: paused.has(userId), firstName: user.firstName })) }
 }

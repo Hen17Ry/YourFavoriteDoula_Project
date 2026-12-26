@@ -26,12 +26,14 @@ export const PUBLIC_API = [
   // Faux prestataire : répond 404 ailleurs que sur cette machine
   'POST /api/test-payment/open',
   'POST /api/test-payment/act',
+  // Arrêt du message de la semaine : protégée par le jeton de l'e-mail
+  'POST /api/messages/unsubscribe',
   // Prix, adresse de contact et durée de conservation, écrites sur les pages publiques
   'GET /api/site',
 ]
 
-/** Appelées par un serveur, sans navigateur : une signature remplace le contrôle de l'origine. */
-export const SIGNED_API = ['POST /api/payments/notification']
+/** Appelées par un serveur, sans navigateur : une signature, ou le jeton de l'e-mail, remplace le contrôle de l'origine. */
+export const SIGNED_API = ['POST /api/payments/notification', 'POST /api/messages/unsubscribe']
 
 /** Ouvertes à une connexion arrêtée à la double authentification. */
 export const PARTIAL_API = [

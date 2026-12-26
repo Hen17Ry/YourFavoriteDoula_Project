@@ -1,7 +1,8 @@
-import type { PrismaClient } from '../../prisma/generated/client'
+import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { getSaleNumber, GRACE_DAYS, NOTICE_DAYS, REMINDER_DAYS } from '../../shared/utils/sales'
 import { applyPayment, refreshAttempt } from './checkout'
 import type { PaymentProvider } from './payments/provider'
+import { isPaused, NOT_PAUSED } from './pause'
 import { sendRefund } from './refunds'
 import { lockSale, recordSale } from './sale-journal'
 import { planSaleNotice } from './sale-notices'
@@ -27,19 +28,20 @@ async function each(rows: { id: string }[], work: (id: string) => Promise<unknow
 
 /**
  * Passage régulier du worker. Il rattrape une notification perdue, annonce et prélève les échéances, puis suit les
- * retards. Chaque geste est écrit une seule fois en base : relancer ce passage, ou en lancer deux, ne change rien.
+ * retards. Une mère en pause n'est ni prélevée, ni relancée, ni suspendue. Chaque geste est écrit une seule fois en base : relancer ce passage, ou en lancer deux, ne change rien.
  */
 export async function runSales(db: PrismaClient, provider: PaymentProvider, now = new Date()): Promise<void> {
   const LIMIT = 200
   // 1. Essais ouverts depuis plus de deux minutes : le prestataire dit où ils en sont
   const open = { status: 'OPEN', createdAt: { lt: new Date(now.getTime() - 2 * MINUTE) } } as const
   await each(await db.paymentAttempt.findMany({ where: { ...open, kind: 'CHECKOUT' }, take: LIMIT, orderBy: { updatedAt: 'asc' }, select: { id: true } }), id => refreshAttempt(db, provider, id, now))
+  // Un prélèvement déjà parti chez le prestataire est suivi jusqu'au bout, même en pause : l'argent a peut-être bougé
   await each(await db.paymentAttempt.findMany({ where: { ...open, kind: 'CHARGE' }, take: LIMIT, orderBy: { updatedAt: 'asc' }, select: { id: true } }), id => finishCharge(db, provider, id, now))
   // 2. Remboursements pas encore confirmés
   await each(await db.refund.findMany({ where: { status: 'PENDING' }, take: LIMIT, orderBy: { updatedAt: 'asc' }, select: { id: true } }), id => sendRefund(db, provider, id, now))
 
   // 3. Annonces, puis prélèvements. Une échéance en échec bloque les suivantes : pas deux débits d'un coup.
-  const next = { status: 'PENDING', installmentNumber: { gt: 1 }, order: { status: 'PARTIALLY_PAID', userId: { not: null }, payments: { none: { status: 'FAILED' } } } } as const
+  const next = { status: 'PENDING', installmentNumber: { gt: 1 }, order: { status: 'PARTIALLY_PAID', user: { is: NOT_PAUSED }, payments: { none: { status: 'FAILED' } } } } satisfies Prisma.PaymentWhereInput
   await each(await db.payment.findMany({ where: { ...next, dueAt: { lte: ago(now, -NOTICE_DAYS) }, notices: { none: { kind: 'INSTALLMENT_SOON' } } }, take: LIMIT, select: { id: true } }), id => db.$transaction(async (tx) => {
     const { orderId } = await tx.payment.findUniqueOrThrow({ where: { id }, select: { orderId: true } })
     await planSaleNotice(tx, { key: `soon:${id}`, kind: 'INSTALLMENT_SOON', orderId, paymentId: id }, now)
@@ -51,7 +53,7 @@ export async function runSales(db: PrismaClient, provider: PaymentProvider, now 
 
   // 4. Retards : deux rappels, puis la suspension, jamais avant que le second rappel soit parti
   const [first, second] = REMINDER_DAYS
-  const late = (days: number) => ({ status: 'FAILED', failedAt: { lte: ago(now, days) }, order: { userId: { not: null }, status: { not: 'CANCELLED' } } }) as const
+  const late = (days: number) => ({ status: 'FAILED', failedAt: { lte: ago(now, days) }, order: { user: { is: NOT_PAUSED }, status: { not: 'CANCELLED' } } }) satisfies Prisma.PaymentWhereInput
   const remind = async (days: number, kind: 'REMINDER_ONE' | 'REMINDER_TWO') => each(
     await db.payment.findMany({ where: { ...late(days), notices: { none: { kind } } }, take: LIMIT, select: { id: true } }),
     id => db.$transaction(async (tx) => {
@@ -74,6 +76,7 @@ async function charge(db: PrismaClient, provider: PaymentProvider, paymentId: st
     await lockSale(tx, { proposalId, orderId })
     const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, include: { order: { select: { userId: true, status: true, providerMethodId: true } } } })
     if (payment.status !== 'PENDING' || payment.order.status !== 'PARTIALLY_PAID' || !payment.order.userId || await tx.paymentAttempt.count({ where: { paymentId, status: 'OPEN' } })) return null
+    if (await isPaused(tx, payment.order.userId)) return null
     if (!payment.order.providerMethodId) {
       await tx.payment.update({ where: { id: paymentId }, data: { status: 'FAILED', failedAt: now } })
       await planSaleNotice(tx, { key: `failed:${paymentId}`, kind: 'INSTALLMENT_FAILED', orderId, paymentId }, now)
@@ -82,19 +85,22 @@ async function charge(db: PrismaClient, provider: PaymentProvider, paymentId: st
     }
     return (await tx.paymentAttempt.create({ data: { paymentId, kind: 'CHARGE', expiresAt: new Date(now.getTime() + DAY), createdAt: now }, select: { id: true } })).id
   })
-  if (attemptId) await finishCharge(db, provider, attemptId, now)
+  if (attemptId) await finishCharge(db, provider, attemptId, now, true)
 }
 
-async function finishCharge(db: PrismaClient, provider: PaymentProvider, attemptId: string, now: Date): Promise<void> {
-  const { providerId, payment } = await db.paymentAttempt.findUniqueOrThrow({ where: { id: attemptId }, include: { payment: { include: { order: { select: { id: true, providerMethodId: true } } } } } })
+async function finishCharge(db: PrismaClient, provider: PaymentProvider, attemptId: string, now: Date, isNew = false): Promise<void> {
+  const { providerId, payment } = await db.paymentAttempt.findUniqueOrThrow({ where: { id: attemptId }, include: { payment: { include: { order: { select: { id: true, userId: true, providerMethodId: true } } } } } })
   if (providerId) {
     const state = await provider.readPayment(providerId)
     if (state) await applyPayment(db, state, now)
     return
   }
   const { order, amountCents, currency } = payment
-  if (!order.providerMethodId) {
-    // Compte supprimé ou vente remboursée juste avant l'appel : la carte est oubliée, rien ne part
+  const isStopped = await isPaused(db, order.userId)
+  // Un essai coupé au milieu a peut-être débité : pendant la pause il attend la réponse du prestataire, sans rien redemander
+  if (isStopped && !isNew) return
+  if (!order.providerMethodId || isStopped) {
+    // Compte supprimé, vente remboursée ou parcours mis en pause juste avant l'appel : rien ne part
     await db.paymentAttempt.updateMany({ where: { id: attemptId, status: 'OPEN' }, data: { status: 'EXPIRED' } })
     return
   }
@@ -106,9 +112,10 @@ async function finishCharge(db: PrismaClient, provider: PaymentProvider, attempt
 /** Seul le programme se ferme : le compte, les données et les notes restent ouverts. */
 async function suspend(db: PrismaClient, paymentId: string, now: Date): Promise<void> {
   await db.$transaction(async (tx) => {
-    const { orderId, order: { proposalId } } = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, select: { orderId: true, order: { select: { proposalId: true } } } })
+    const { orderId, order: { proposalId, userId } } = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, select: { orderId: true, order: { select: { proposalId: true, userId: true } } } })
     await lockSale(tx, { proposalId, orderId })
     if (!await tx.payment.count({ where: { id: paymentId, status: 'FAILED' } })) return
+    if (await isPaused(tx, userId)) return
     const { count } = await tx.enrollment.updateMany({ where: { orderId, status: 'ACTIVE', endsAt: { gt: now } }, data: { status: 'SUSPENDED' } })
     if (!count) return
     await planSaleNotice(tx, { key: `suspended:${paymentId}`, kind: 'SUSPENDED', orderId, paymentId }, now)

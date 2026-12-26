@@ -13,6 +13,7 @@ const schema = z.union([
   z.strictObject({ moduleLeadDays: z.number().int().min(LEAD_DAYS.min).max(LEAD_DAYS.max) }),
   z.strictObject({ contactEmail: emailSchema.nullable() }),
   z.strictObject({ replyHours: z.number().int().min(1).max(240) }),
+  z.strictObject({ absenceLimit: z.number().int().min(1).max(10) }),
   z.strictObject({
     callRetentionDays: z.number().int().min(RETENTION[0]).max(RETENTION[1]),
     retentionReviewedBy: nameSchema.nullable(),

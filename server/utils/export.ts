@@ -14,7 +14,9 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     where: { id: userId },
     select: {
       email: true, firstName: true, locale: true, country: true, timezone: true, createdAt: true,
-      journey: { select: { dueDate: true, birthDate: true, pausedAt: true } },
+      journey: { select: { dueDate: true, birthDate: true, pausedAt: true, contactWanted: true } },
+      messagePreference: { select: { choice: true, weekday: true, moment: true, lastSentAt: true } },
+      pushSubscriptions: { orderBy: { createdAt: 'asc' }, select: { createdAt: true } },
       consents: { orderBy: { grantedAt: 'asc' }, select: { type: true, textVersion: true, grantedAt: true, withdrawnAt: true } },
       twoFactor: { select: { createdAt: true, recoveryCodes: { where: { usedAt: null }, select: { id: true } } } },
       orders: {
@@ -62,7 +64,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
       lecture: 'Les heures sont en temps universel (UTC). Les montants sont en centimes.',
     },
     informations: { prenom: user.firstName, email: user.email, langue: user.locale, pays: user.country, fuseauHoraire: user.timezone, compteCreeLe: user.createdAt },
-    dates: user.journey && { datePrevue: day(user.journey.dueDate), dateDeNaissance: day(user.journey.birthDate), pauseDepuis: user.journey.pausedAt },
+    dates: user.journey && { datePrevue: day(user.journey.dueDate), dateDeNaissance: day(user.journey.birthDate), pauseDepuis: user.journey.pausedAt, contactAccepteEnPause: user.journey.pausedAt ? user.journey.contactWanted : null },
     accords: user.consents.map(c => ({ sujet: c.type, versionDuTexte: c.textVersion, donneLe: c.grantedAt, retireLe: c.withdrawnAt })),
     securite: {
       doubleAuthentificationDepuis: user.twoFactor?.createdAt ?? null,
@@ -87,7 +89,9 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     notes: user.medicalNotes.map(n => ({ type: n.kind, texte: n.body, rendezVousLe: n.visitAt, faite: n.isDone, partageAvecLaDoula: n.sharedWithDoulaId !== null, creeLe: n.createdAt })),
     messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: openMessage(m), envoyeLe: m.createdAt, corrigeLe: m.editedAt, luLe: m.readAt })),
     anciensMessagesPartages: user.messageShares.map(s => ({ accepteLe: s.grantedAt, retireLe: s.withdrawnAt })),
-    messagesHebdomadaires: user.weeklyDeliveries.map(d => ({ periode: d.weeklyMessage.stage, semaine: d.weeklyMessage.week, canal: d.channel, statut: d.status, envoyeLe: d.sentAt })),
+    messageDeLaSemaine: user.messagePreference && { choix: user.messagePreference.choice, jour: user.messagePreference.weekday, moment: user.messagePreference.moment, dernierEnvoi: user.messagePreference.lastSentAt },
+    appareilsAvecNotifications: user.pushSubscriptions.map(p => ({ depuis: p.createdAt })),
+    messagesHebdomadaires: user.weeklyDeliveries.map(d => ({ periode: d.weeklyMessage?.stage ?? null, semaine: d.weeklyMessage?.week ?? null, canal: d.channel, statut: d.status, envoyeLe: d.sentAt })),
     appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, telephone: c.phone, moyen: c.channel, fuseauHoraire: c.timezone, reserveLe: c.createdAt, debut: c.startsAt, fin: c.endsAt, statut: c.status,
       propositions: c.proposals.map(p => ({ offre: p.offer.slug, envoyeeLe: p.createdAt, valableJusquAu: p.expiresAt, statut: p.status, prix: p.priceCents, devise: p.currency, nombreDePaiements: p.installmentCount })),
     })),

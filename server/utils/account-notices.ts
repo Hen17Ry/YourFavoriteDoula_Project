@@ -1,12 +1,13 @@
 import type { AccountNoticeKind, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { buildWaitingMail } from './agenda-mails'
 import { isRefused, isSurelyNotSent } from './call-notices'
-import type { Mail } from './mail'
-import { buildDoulaChangedMail, buildSaleAttentionMail, buildWorkGivenMail, buildWorkTakenMail } from './mail-templates'
+import type { Mail, SealedMail } from './mail'
+import { buildClientPausedMail, buildDoulaChangedMail, buildSaleAttentionMail, buildWorkGivenMail, buildWorkTakenMail } from './mail-templates'
+import { maySend, seal } from './may-send'
 import { hasUnread } from './message-notices'
 import { logSecurity } from './security-log'
 
-const STAFF_MAILS = { WORK_GIVEN: buildWorkGivenMail, WORK_TAKEN: buildWorkTakenMail, SALE_ATTENTION: buildSaleAttentionMail }
+const STAFF_MAILS = { WORK_GIVEN: buildWorkGivenMail, WORK_TAKEN: buildWorkTakenMail, SALE_ATTENTION: buildSaleAttentionMail, CLIENT_PAUSED: buildClientPausedMail }
 function build(kind: AccountNoticeKind, { email: to, firstName, role }: { email: string, firstName: string, role: string }, siteUrl: string): Mail {
   if (kind === 'MESSAGE_WAITING' || kind === 'HELP_ASKED') return buildWaitingMail(kind === 'HELP_ASKED' ? 'help' : 'message', { to, isDoula: role === 'DOULA', siteUrl })
   return kind === 'DOULA_CHANGED' ? buildDoulaChangedMail({ to, firstName, siteUrl }) : STAFF_MAILS[kind]({ to, firstName, siteUrl })
@@ -30,19 +31,21 @@ const isWaiting = (now: Date) => ({
 export const findDueAccountNotices = (db: PrismaClient, now: Date) => db.accountNotice.findMany({ where: { ...isWaiting(now), sendAt: { lte: now } }, orderBy: { createdAt: 'asc' }, take: 500, select: { id: true } })
 
 /** Envoie un message, une seule fois. Même règle que deliverNotice() : dans le doute, il ne repart pas. */
-export async function deliverAccountNotice(db: PrismaClient, id: string, send: (mail: Mail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
+export async function deliverAccountNotice(db: PrismaClient, id: string, send: (mail: SealedMail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
   const { count } = await db.accountNotice.updateMany({ where: { id, ...isWaiting(now), sendAt: { lte: now } }, data: { claimedAt: now, tries: { increment: 1 } } })
   if (!count) return 'skipped'
   const { kind, user } = await db.accountNotice.findUniqueOrThrow({
     where: { id },
     select: { kind: true, user: { select: { id: true, email: true, firstName: true, role: true, staffStatus: true } } },
   })
-  if (user.staffStatus === 'DISABLED' || (kind === 'MESSAGE_WAITING' && !await hasUnread(db, user.id, now))) {
+  const isStale = user.staffStatus === 'DISABLED' || (kind === 'MESSAGE_WAITING' && !await hasUnread(db, user.id, now))
+  const permit = isStale ? null : await maySend(db, `account:${kind}`, { userId: user.id, email: user.email }, now)
+  if (!permit) {
     await db.accountNotice.update({ where: { id }, data: { cancelledAt: now } })
     return 'skipped'
   }
   try {
-    await send(build(kind, user, siteUrl))
+    await send(seal(build(kind, user, siteUrl), permit, siteUrl))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

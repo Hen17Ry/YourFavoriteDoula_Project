@@ -1,6 +1,8 @@
 import { createTransport } from 'nodemailer'
 import type { Transporter } from 'nodemailer'
 import { getEnv } from './env'
+import { spendMailPermit } from './may-send'
+import type { Permit } from './may-send'
 
 export interface Mail {
   to: string
@@ -9,12 +11,17 @@ export interface Mail {
   html: string
   /** Fichier calendrier joint. */
   calendar?: string
+  headers?: Record<string, string>
 }
+
+/** Un e-mail que maySend() vient d'autoriser. Sans autorisation, sendMail() refuse. */
+export interface SealedMail extends Mail { permit: Permit }
 
 let transport: Transporter | undefined
 
 /** Seul point d'envoi : pour changer de fournisseur, changer MAIL_URL ou cette fonction. */
-export async function sendMail(mail: Mail): Promise<void> {
+export async function sendMail(mail: SealedMail): Promise<void> {
+  spendMailPermit(mail)
   const { MAIL_URL, MAIL_FROM } = getEnv()
   const { hostname, port, protocol, username, password } = new URL(MAIL_URL)
   const secure = protocol === 'smtps:'
@@ -29,10 +36,10 @@ export async function sendMail(mail: Mail): Promise<void> {
     greetingTimeout: 5000,
     socketTimeout: 10_000,
   })
-  const { calendar, ...message } = mail
+  const { to, subject, text, html, headers, calendar } = mail
   await transport.sendMail({
     from: MAIL_FROM,
-    ...message,
+    to, subject, text, html, headers,
     attachments: calendar ? [{ filename: 'appel.ics', content: calendar, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }] : undefined,
   })
 }

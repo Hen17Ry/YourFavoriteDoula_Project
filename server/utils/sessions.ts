@@ -39,6 +39,14 @@ export function getSessionDurations(role: UserRole, stage: SessionStage): { idle
 }
 
 const sessionKey = (token: string) => `session:${sha256(token)}`
+/** Désigne une session dans la base, sans permettre de l'ouvrir. */
+export const getSessionId = (token: string) => sha256(token)
+export async function isSessionOpen(redis: Redis, userId: string, sessionId: string): Promise<boolean> {
+  const value = await redis.get(`session:${sessionId}`)
+  if (!value) return false
+  const session = JSON.parse(value) as Session
+  return session.userId === userId && session.stage === 'full' && session.expiresAt > Date.now()
+}
 const userKey = (userId: string) => `user-sessions:${userId}`
 /** Pour désigner une session à l'écran. Ne permet pas de retrouver le cookie. */
 const publicId = (key: string) => sha256(key).slice(0, 16)

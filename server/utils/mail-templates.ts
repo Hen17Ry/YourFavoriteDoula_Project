@@ -5,13 +5,16 @@ import type { Mail } from './mail'
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
 
-export type Block = string | { title: string } | { link: string, button: string } | { code: string } | { note: string }
+export type Block = string | { title: string } | { link: string, button: string } | { code: string } | { note: string } | { small: string, link: string, label: string }
+
+const END = '</td></tr></table></td></tr></table></body></html>'
 
 /** Une seule mise en page, en texte et en HTML. Aucune image distante : rien ne dit que l'e-mail a été ouvert. */
-export function buildMail(to: string, subject: string, blocks: Block[]): Mail {
+export function buildMail(to: string, subject: string, blocks: Block[], preview?: string): Mail {
   const text = [...blocks.map((block) => {
     if (typeof block === 'string') return block
     if ('title' in block) return block.title
+    if ('small' in block) return `${block.small} ${block.link}`
     if ('link' in block) return block.link
     return 'code' in block ? spaced(block.code) : block.note
   }), fr.home.title].join('\n\n')
@@ -20,20 +23,28 @@ export function buildMail(to: string, subject: string, blocks: Block[]): Mail {
   const body = blocks.map((block) => {
     if (typeof block === 'string') return p(escapeHtml(block))
     if ('title' in block) return p(escapeHtml(block.title), 'font-size:24px;font-weight:bold')
+    if ('small' in block) return p(`${escapeHtml(block.small)} <a href="${escapeHtml(block.link)}" style="color:#3a2e4a">${escapeHtml(block.label)}</a>`, 'font-size:15px')
     if ('link' in block) return p(`<a href="${escapeHtml(block.link)}" style="display:inline-block;padding:16px 28px;background:#3a2e4a;color:#fffbf6;font-weight:bold;text-decoration:none">${escapeHtml(block.button)}</a>`)
     if ('code' in block) return p(spaced(block.code), 'font-size:34px;font-weight:bold;letter-spacing:4px')
     return p(escapeHtml(block.note), 'padding:12px 16px;background:#fbebbe;font-weight:bold')
   }).join('\n')
   const html = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:24px 12px;background:#f4b4c3;color:#3a2e4a;font:17px/1.5 Arial,Helvetica,sans-serif">
+<body style="margin:0;padding:24px 12px;background:#f4b4c3;color:#3a2e4a;font:17px/1.5 Arial,Helvetica,sans-serif">${preview ? `<div style="display:none;max-height:0;overflow:hidden">${escapeHtml(preview)}${'&#8199;&#847; '.repeat(80)}</div>` : ''}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fffbf6;border-bottom:12px solid #ec93ab"><tr><td style="padding:32px 24px 12px;color:#3a2e4a">
 ${p(fr.home.title, 'font-weight:bold')}
 ${body}
-</td></tr></table></td></tr></table></body></html>`
+${END}`
   return { to, subject, text, html }
 }
+
+/** Une dernière ligne, discrète, avec un lien. */
+export const addFooter = (mail: Mail, { text, link, label }: { text: string, link: string, label: string }): Mail => ({
+  ...mail,
+  text: `${mail.text}\n\n${text} ${link}`,
+  html: mail.html.slice(0, -END.length) + `<p style="margin:0 0 20px;padding-top:16px;border-top:1px solid #d9ccd9;font-size:15px">${escapeHtml(text)} <a href="${escapeHtml(link)}" style="color:#3a2e4a">${escapeHtml(label)}</a></p>\n${END}`,
+})
 
 /** Remplace {mot} par sa valeur. Une valeur n'est jamais relue : elle ne peut pas en appeler une autre. */
 export const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (all, key) => values[key] ?? all)
@@ -74,6 +85,12 @@ export function buildInvitationMail({ to, firstName, link }: { to: string, first
 export function buildDoulaChangedMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
   const t = mails.doulaChanged
   return buildMail(to, t.subject, [hello(firstName), t.text, t.same, t.messages, { link: `${siteUrl}/espace`, button: t.button }])
+}
+
+/** À une doula : une cliente a mis son parcours en pause. Ni qui, ni pourquoi : la suite se lit dans son espace. */
+export function buildClientPausedMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
+  const t = mails.clientPaused
+  return buildMail(to, t.subject, [hello(firstName), ...t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
 }
 
 /** À une doula : un groupe ou une cliente lui est confié. Le détail se lit dans son espace. */

@@ -34,6 +34,8 @@ export function saveJourney(db: PrismaClient, userId: string, dates: { dueDate: 
     if (!await activeConsent(tx, userId, 'HEALTH_DATA')) {
       if (!accepts) return false
       await grant(tx, userId, 'HEALTH_DATA')
+      // L'accord annonce un message par semaine. Un choix déjà fait, même « rien », reste le sien.
+      await tx.messagePreference.upsert({ where: { userId }, create: { userId }, update: {} })
     }
     const data = { dueDate: fromDay(dates.dueDate), birthDate: fromDay(dates.birthDate) }
     await tx.journey.upsert({ where: { userId }, create: { userId, ...data }, update: data })

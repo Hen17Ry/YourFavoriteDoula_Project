@@ -1,6 +1,6 @@
 import { createError } from 'h3'
 import { z } from 'zod'
-import { findBookingAccess, getAppointmentSlots, getMoveSlots } from '../../../utils/appointments'
+import { findBookingAccess, getAppointmentSlots, getAppointmentMoveSlots } from '../../../utils/appointments'
 import { enforceLimit, orUnavailable, requireRole } from '../../../utils/auth'
 import { readQuery } from '../../../utils/input'
 import { usePrisma } from '../../../utils/prisma'
@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     await enforceLimit(event, 'agendaSlotsByUser', userId)
     const db = usePrisma(), now = new Date()
     const access = id ? null : await findBookingAccess(db, userId, now)
-    const slots = id ? await getMoveSlots(db, useRedis(), { motherId: userId }, id, now) : access?.status === 'ACTIVE' ? await getAppointmentSlots(db, useRedis(), access, now) : []
+    const slots = id ? await getAppointmentMoveSlots(db, useRedis(), { motherId: userId }, id, now) : access?.status === 'ACTIVE' ? await getAppointmentSlots(db, useRedis(), access, now) : []
     if (!slots) throw createError({ statusCode: 404, statusMessage: 'Not Found' })
     return { slots: slots.map(slot => new Date(slot).toISOString()) }
   })

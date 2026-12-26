@@ -21,6 +21,8 @@ const envSchema = z.object({
   /** Chiffre les messages. Pour la changer : l'ancienne va dans MESSAGE_KEY_OLD, puis « pnpm messages:rekey ». */
   MESSAGE_KEY: key,
   MESSAGE_KEY_OLD: z.union([z.literal('').transform(() => undefined), key]).optional(),
+  /** Signe les notifications. Vide : elles ne sont pas proposées. La changer coupe tous les appareils inscrits. */
+  PUSH_KEY: z.union([z.literal('').transform(() => undefined), key]).optional(),
   /** Étape 6B : « stripe » s'ajoute ici. Vide : le paiement simulé sur cette machine, aucun ailleurs. */
   PAYMENT_PROVIDER: z.enum(['simulated', 'none']).optional(),
   /** Étape 13 : le vrai service de vidéos s'ajoute ici. Vide : les fichiers de cette machine, aucun ailleurs. */
@@ -30,6 +32,7 @@ const envSchema = z.object({
     .refine(ips => ips.every(ip => isIP(ip) > 0)),
 }).refine(env => env.AUTH_KEY !== env.TOTP_KEY, { path: ['TOTP_KEY'] })
   .refine(env => ![env.AUTH_KEY, env.TOTP_KEY].includes(env.MESSAGE_KEY), { path: ['MESSAGE_KEY'] })
+  .refine(env => !env.PUSH_KEY || ![env.AUTH_KEY, env.TOTP_KEY, env.MESSAGE_KEY].includes(env.PUSH_KEY), { path: ['PUSH_KEY'] })
   .refine(env => env.MESSAGE_KEY_OLD !== env.MESSAGE_KEY, { path: ['MESSAGE_KEY_OLD'] })
   // Le faux prestataire ne démarre jamais sur un vrai site : il donnerait des accès sans argent
   .refine(env => env.PAYMENT_PROVIDER !== 'simulated' || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })

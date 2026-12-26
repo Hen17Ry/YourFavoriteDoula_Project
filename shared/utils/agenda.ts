@@ -8,8 +8,6 @@ export const HOUR = 60 * MINUTE
 export const JOIN_BEFORE = 15 * MINUTE
 /** Jusque-là, la mère déplace ou annule seule. Ensuite, elle écrit à sa doula. */
 export const FREE_CHANGE = 24 * HOUR
-/** Règle « À VALIDER » : après ce nombre d'absences, la doula rouvre la réservation. */
-export const MAX_ABSENCES = 2
 
 interface Range { startsAt: Date | string, endsAt: Date | string }
 const toTime = (value: Date | string) => new Date(value).getTime()

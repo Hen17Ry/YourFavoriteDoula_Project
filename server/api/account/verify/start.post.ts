@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   return orUnavailable(async () => {
     await enforceLimit(event, 'identityMailByUser', userId)
     const code = await startIdentityCheck(useRedis(), token)
-    sendLater(event, userId, buildIdentityMail({ to: email, firstName, code }))
+    sendLater(event, 'identity', userId, buildIdentityMail({ to: email, firstName, code }))
     return { method: 'email' as const }
   })
 })

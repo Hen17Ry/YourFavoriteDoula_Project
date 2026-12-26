@@ -32,7 +32,7 @@ export async function listProposable(db: PrismaClient, now = new Date()) {
   return { offers: offers.map(({ translations, ...offer }) => ({ ...offer, name: translations[0]?.name ?? '' })), cohorts: rows.filter(({ places }) => places > 0) }
 }
 
-export type SendResult = 'sent' | 'unknown' | 'already' | 'not-done' | 'offer' | 'cohort-full' | 'doula' | 'address' | 'full'
+export type ProposalResult = 'sent' | 'unknown' | 'already' | 'not-done' | 'offer' | 'cohort-full' | 'doula' | 'address' | 'full'
 
 type Terms = Pick<Prisma.ProposalUncheckedCreateInput, 'priceCents' | 'currency' | 'includedAppointments' | 'accessMonths'>
 /** Offre et groupe encore ouverts, et doula encore là. Le prix est lu ici, dans la base. */
@@ -51,7 +51,7 @@ async function readTerms(tx: Prisma.TransactionClient, { offerId, cohortId, call
 }
 
 /** La doula envoie une proposition, après son propre appel « fait ». Elle ne choisit aucun prix. */
-export function sendProposal(db: PrismaClient, doulaId: string, { callId, offerId, cohortId, installments }: { callId: string, offerId: string, cohortId: string | null, installments: 1 | 3 }, now = new Date()): Promise<SendResult> {
+export function sendProposal(db: PrismaClient, doulaId: string, { callId, offerId, cohortId, installments }: { callId: string, offerId: string, cohortId: string | null, installments: 1 | 3 }, now = new Date()): Promise<ProposalResult> {
   return db.$transaction(async (tx) => {
     // Une demande à la fois par doula, pour le plafond, puis par appel
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${doulaId}, 7))`

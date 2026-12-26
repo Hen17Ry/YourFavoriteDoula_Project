@@ -2,7 +2,9 @@ import { orUnavailable, requireRole } from '../../utils/auth'
 import { findNext, readMotherAgenda } from '../../utils/agenda'
 import { findCare } from '../../utils/care'
 import { countUnread } from '../../utils/messages'
+import { getEnv } from '../../utils/env'
 import { usePrisma } from '../../utils/prisma'
+import { readWeekly } from '../../utils/weekly'
 
 /** Accueil de la mère : son accompagnement en cours. Les modules viennent de /api/program. */
 export default defineEventHandler(async (event) => {
@@ -13,6 +15,7 @@ export default defineEventHandler(async (event) => {
     // Lu dans l'accès, comme le programme : les deux moitiés de la page disent toujours la même chose
     const care = await findCare(db, userId, now)
     return {
+      weekly: await readWeekly(db, userId, getEnv().APP_URL, now),
       firstName, timezone, now,
       current: care ? { doula: care.doula.firstName, next: findNext(await readMotherAgenda(db, userId, now)), unread: await countUnread(db, userId, now) } : null,
       isLate: await db.payment.count({ where: { order: { userId }, status: 'FAILED' } }) > 0,

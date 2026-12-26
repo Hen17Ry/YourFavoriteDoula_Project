@@ -2,7 +2,8 @@ import type { Prisma, PrismaClient, SaleNoticeKind } from '../../prisma/generate
 import { planAccountNotices } from './account-notices'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import { randomToken, sha256 } from './crypto'
-import type { Mail } from './mail'
+import type { SealedMail } from './mail'
+import { maySend, seal } from './may-send'
 import { buildSaleMail } from './sale-mails'
 import { logSecurity } from './security-log'
 
@@ -33,15 +34,15 @@ const OFFER = { select: { translations: { where: { locale: 'FR' }, select: { nam
 const READER = { select: { email: true, firstName: true, timezone: true } } as const
 
 /** Envoie un message, une seule fois. Même règle que deliverNotice() : dans le doute, il ne repart pas. */
-export async function deliverSaleNotice(db: PrismaClient, id: string, send: (mail: Mail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
+export async function deliverSaleNotice(db: PrismaClient, id: string, send: (mail: SealedMail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
   const { count } = await db.saleNotice.updateMany({ where: { id, ...isWaiting(now) }, data: { claimedAt: now, tries: { increment: 1 } } })
   if (!count) return 'skipped'
   const { kind, amountCents, proposal, order, payment } = await db.saleNotice.findUniqueOrThrow({
     where: { id },
     select: {
       kind: true, amountCents: true,
-      proposal: { select: { id: true, status: true, expiresAt: true, call: READER, callDoula: { select: { firstName: true } } } },
-      order: { select: { id: true, currency: true, installmentCount: true, user: READER, offer: OFFER, enrollment: { select: { doula: { select: { firstName: true } } } } } },
+      proposal: { select: { id: true, status: true, expiresAt: true, call: { select: { userId: true, ...READER.select } }, callDoula: { select: { firstName: true } } } },
+      order: { select: { id: true, userId: true, currency: true, installmentCount: true, user: READER, offer: OFFER, enrollment: { select: { doula: { select: { firstName: true } } } } } },
       payment: { select: { id: true, amountCents: true, installmentNumber: true, dueAt: true, paidAt: true, status: true } },
     },
   })
@@ -51,7 +52,8 @@ export async function deliverSaleNotice(db: PrismaClient, id: string, send: (mai
   const isStale = (kind === 'PROPOSAL' && (proposal?.status !== 'SENT' || proposal.expiresAt <= now))
     // Payée, ou arrêtée, entre-temps
     || (isLate && payment?.status !== 'FAILED') || (kind === 'INSTALLMENT_SOON' && payment?.status !== 'PENDING')
-  if (!reader || isStale) {
+  const permit = !reader || isStale ? null : await maySend(db, `sale:${kind}`, { userId: order?.userId ?? proposal?.call?.userId, email: reader.email }, now)
+  if (!reader || !permit) {
     await db.saleNotice.update({ where: { id }, data: { cancelledAt: now } })
     return 'skipped'
   }
@@ -60,10 +62,10 @@ export async function deliverSaleNotice(db: PrismaClient, id: string, send: (mai
   const token = kind === 'PROPOSAL' ? randomToken() : undefined
   if (token) await db.proposalLink.create({ data: { tokenHash: sha256(token), proposalId: proposal!.id } })
   try {
-    await send(buildSaleMail({
+    await send(seal(buildSaleMail({
       kind, siteUrl, token, reader, proposal, amountCents, payment,
       order: order && { id: order.id, currency: order.currency, installmentCount: order.installmentCount, offer: order.offer.translations[0]?.name ?? '', doula: order.enrollment?.doula.firstName ?? null },
-    }))
+    }), permit, siteUrl))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

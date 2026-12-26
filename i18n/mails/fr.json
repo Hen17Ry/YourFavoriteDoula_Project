@@ -126,7 +126,7 @@
   },
   "doulaChanged": {
     "subject": "Un changement dans ton accompagnement",
-    "text": "Une nouvelle personne prend la suite et t’accompagne à partir d’aujourd’hui. Son prénom est dans ton espace. Elle a hâte de faire ta connaissance.",
+    "text": "Une nouvelle personne prend la suite et t’accompagne à partir d’aujourd’hui. Son prénom est dans ton espace.",
     "same": "Tes séances gardent les mêmes dates. Si un rendez-vous doit changer, un e-mail à part te le dit.",
     "messages": "Tes échanges passés restent privés : elle ne peut pas les lire sans ton accord. C’est toi qui choisis, dans tes messages.",
     "button": "Ouvrir mon espace"
@@ -182,12 +182,12 @@
     },
     "REMINDER_TWO": {
       "subject": "Ton paiement en attente",
-      "text": "Le paiement de {amount} est encore en attente. Sans lui, ton programme se met en pause demain.",
+      "text": "Le paiement de {amount} est encore en attente. Sans lui, ton programme sera suspendu demain.",
       "end": "Ton compte, tes notes et tes données restent ouverts, quoi qu’il arrive. Un souci ? Réponds à ce message."
     },
     "SUSPENDED": {
-      "subject": "Ton programme est en pause",
-      "text": "Le paiement de {amount} n’est pas arrivé, alors ton programme est en pause. Ton compte, tes notes et tes données restent ouverts.",
+      "subject": "Ton programme est suspendu",
+      "text": "Le paiement de {amount} n’est pas arrivé, alors ton programme est suspendu. Ton compte, tes notes et tes données restent ouverts.",
       "end": "Tout revient dès que le paiement est fait. Un souci ? Réponds à ce message."
     },
     "REFUNDED": {
@@ -249,5 +249,30 @@
       "button": "Ouvrir mon espace"
     },
     "urgent": "Ces messages ne sont pas un service d’urgence. Si c’est urgent, n’attends pas une réponse : appelle les urgences."
+  },
+  "pause": {
+    "footer": "Quelque chose a changé pour toi ? Tu peux tout arrêter, sans rien expliquer :",
+    "link": "Ma situation a changé"
+  },
+  "clientPaused": {
+    "subject": "Un changement dans ton espace",
+    "text": [
+      "Une personne que tu accompagnes a mis son parcours en pause. Elle n’a pas à dire pourquoi, et nous ne le savons pas non plus.",
+      "Son nom et son souhait d’être contactée, ou non, sont dans ton espace, avec quelques conseils."
+    ],
+    "button": "Voir mes clientes"
+  },
+  "weekly": {
+    "subject": "Ton message de la semaine",
+    "preview": "Quelques lignes pour toi.",
+    "button": "Ouvrir",
+    "passed": [
+      "La date que tu avais indiquée est passée. Les messages de la semaine s’arrêtent donc ici.",
+      "Si tu le souhaites, tu peux mettre à jour ta situation. Rien ne t’y oblige."
+    ],
+    "passedButton": "Ouvrir mon compte",
+    "passedEnd": "Nous ne t’écrirons pas une autre fois à ce sujet.",
+    "stop": "Tu ne veux plus de ces messages ?",
+    "stopLink": "Les arrêter"
   }
 }

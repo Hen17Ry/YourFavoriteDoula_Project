@@ -8,7 +8,7 @@ import { emailSchema, readInput } from '../../utils/input'
 import { buildLoginMail } from '../../utils/mail-templates'
 import type { NewLogin } from '../../utils/login-requests'
 import { attachLoginUser, cancelLogin, startLogin } from '../../utils/login-requests'
-import { sendMail } from '../../utils/mail'
+import { sendNow } from '../../utils/notify'
 import { usePrisma } from '../../utils/prisma'
 import { useRedis } from '../../utils/redis'
 import { logSecurity } from '../../utils/security-log'
@@ -30,7 +30,7 @@ async function deliver(event: H3Event, email: string, login: NewLogin): Promise<
     if (!await attachLoginUser(useRedis(), login.id, user.id)) return
     // Après « # » : le navigateur n'envoie jamais cette partie à un serveur.
     const link = `${getEnv().APP_URL}/connexion/lien#${login.token}`
-    await sendMail(buildLoginMail({ to: email, firstName: user.firstName, link, code: login.code }))
+    await sendNow('login', user.id, buildLoginMail({ to: email, firstName: user.firstName, link, code: login.code }))
     logSecurity('login_requested', { userId, ip })
   }
   catch (error) {

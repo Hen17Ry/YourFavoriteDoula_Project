@@ -12,6 +12,7 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/logo/favicon-16.png' },
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/logo/favicon-32.png' },
         { rel: 'apple-touch-icon', href: '/logo/icone-180.png' },
+        { rel: 'manifest', href: '/app.webmanifest' },
       ],
     },
   },

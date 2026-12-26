@@ -7,6 +7,7 @@ import { currentCare, findCare, lockCare } from './care'
 import { currentEnrollment } from './doulas'
 import { checkMessageKeys, openMessage, sealMessage } from './message-crypto'
 import { planMessageNotice } from './message-notices'
+import { listPaused } from './pause'
 
 type Db = PrismaClient | Prisma.TransactionClient
 export const MESSAGE_PAGE = 50
@@ -99,18 +100,18 @@ export async function readDoulaThread(db: PrismaClient, doulaId: string, enrollm
   const page = await listMessages(db, { motherId, doulaId: old ? { not: doulaId } : doulaId }, doulaId, before, now)
   const waiting = old ? null : (await listThreads(db, doulaId, now)).find(thread => thread.id === enrollmentId)
   return {
-    now, timezone, owner: doulaId, firstName, ...page, waitingSince: waiting?.waitingSince ?? null, isLate: waiting?.isLate ?? false, replyHours: await readReplyHours(db),
+    now, timezone, owner: doulaId, firstName, ...page, waitingSince: waiting?.waitingSince ?? null, isLate: waiting?.isLate ?? false, pause: (await listPaused(db, [motherId])).get(motherId) ?? null, replyHours: await readReplyHours(db),
     hasOld: shared && await db.message.count({ where: { motherId, doulaId: { not: doulaId } }, take: 1 }) > 0,
   }
 }
 
-export type SendResult = { status: 'done', message: ReturnType<typeof describe> } | { status: 'closed' }
+export type MessageResult = { status: 'done', message: ReturnType<typeof describe> } | { status: 'closed' }
 
 /**
  * Seule façon d'écrire. L'accompagnement est verrouillé : pendant un changement de doula, le message part avant, ou est refusé.
  * Le même envoi, répété par le réseau, rend le message déjà gardé.
  */
-export function sendMessage(db: PrismaClient, { motherId, doulaId }: Thread, senderId: string, { sendId, text }: { sendId: string, text: string }, now = new Date()): Promise<SendResult> {
+export function sendMessage(db: PrismaClient, { motherId, doulaId }: Thread, senderId: string, { sendId, text }: { sendId: string, text: string }, now = new Date()): Promise<MessageResult> {
   return db.$transaction(async (tx) => {
     if (!await lockCare(tx, doulaId, motherId, now)) return { status: 'closed' as const }
     if (!await tx.user.count({ where: { id: doulaId, staffStatus: 'ACTIVE' } })) return { status: 'closed' as const }

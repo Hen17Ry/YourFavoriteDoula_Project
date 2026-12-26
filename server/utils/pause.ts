@@ -1,0 +1,103 @@
+import type { Prisma, PrismaClient } from '../../prisma/generated/client'
+import { NOTICE_DAYS } from '../../shared/utils/sales'
+import { planAccountNotices } from './account-notices'
+import { findCare } from './care'
+import { SENDS } from './may-send'
+import type { SendType } from './may-send'
+import { lockSale } from './sale-journal'
+import { logSecurity } from './security-log'
+
+type Db = PrismaClient | Prisma.TransactionClient
+const DAY = 24 * 60 * 60_000
+/** Un serveur chargé fait attendre, il ne refuse pas une pause. */
+const PATIENT = { maxWait: 10_000, timeout: 15_000 }
+
+/** À mettre dans chaque requête qui cherche un prélèvement ou une relance. */
+export const NOT_PAUSED = { OR: [{ journey: { is: null } }, { journey: { is: { pausedAt: null } } }] } satisfies Prisma.UserWhereInput
+export const isPaused = async (db: Db, userId: string | null) => userId !== null && await db.journey.count({ where: { userId, pausedAt: { not: null } } }) > 0
+
+/** L'état de la mère, pour elle-même. */
+export async function readPause(db: Db, userId: string) {
+  const row = await db.journey.findUnique({ where: { userId }, select: { pausedAt: true, contactWanted: true } })
+  return row?.pausedAt ? { contact: row.contactWanted } : null
+}
+
+/** Parmi ces mères, celles en pause, et si leur doula peut leur écrire. Ni date, ni raison. */
+export async function listPaused(db: Db, userIds: string[]): Promise<Map<string, { contact: boolean }>> {
+  const rows = await db.journey.findMany({ where: { userId: { in: userIds }, pausedAt: { not: null } }, select: { userId: true, contactWanted: true } })
+  return new Map(rows.map(row => [row.userId, { contact: row.contactWanted }]))
+}
+
+/** Les mêmes types que la règle : un nouveau type d'envoi est rangé tout seul du bon côté. */
+const kindsOf = <K extends string>(family: string, isDropped: (rule: string) => boolean) =>
+  (Object.keys(SENDS) as SendType[]).filter(type => type.startsWith(`${family}:`) && isDropped(SENDS[type].pause)).map(type => type.slice(family.length + 1) as K)
+
+/** Annule ce qui attend et dont l'heure est venue. Une pause ou une reprise ne laisse aucun message en retard derrière elle. */
+async function dropWaiting(tx: Prisma.TransactionClient, userId: string, email: string, now: Date, contact: boolean): Promise<void> {
+  const isDropped = (rule: string) => rule === 'stop' || (rule === 'contact' && !contact)
+  const waiting = { sentAt: null, cancelledAt: null }, data = { cancelledAt: now }
+  await tx.accountNotice.updateMany({ where: { ...waiting, userId, kind: { in: kindsOf('account', isDropped) } }, data })
+  await tx.agendaNotice.updateMany({ where: { ...waiting, userId, appointmentId: { not: null }, kind: { in: kindsOf('appointment', isDropped) } }, data })
+  await tx.agendaNotice.updateMany({ where: { ...waiting, userId, sessionId: { not: null }, kind: { in: kindsOf('session', isDropped) } }, data })
+  await tx.saleNotice.updateMany({ where: { ...waiting, kind: { in: kindsOf('sale', isDropped) }, OR: [{ order: { userId } }, { proposal: { call: { OR: [{ userId }, { email }] } } }] }, data })
+  await tx.callNotice.updateMany({ where: { ...waiting, party: 'GUEST', sendAt: { lte: now }, kind: { in: kindsOf('call', isDropped) }, call: { OR: [{ userId }, { email }] } }, data: { ...data, note: null } })
+}
+
+const lockMother = async (tx: Prisma.TransactionClient, userId: string) => {
+  await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`
+  return tx.user.findFirstOrThrow({ where: { id: userId, role: 'MOTHER' }, select: { email: true, journey: true } })
+}
+
+/**
+ * Met tout en pause, tout de suite. Aucune raison n'est demandée, gardée ni transmise. Appelée une seconde fois, elle change
+ * seulement le choix d'être contactée. Rien n'est écrit dans le journal de sécurité, ni dans celui des ventes.
+ */
+export async function pauseJourney(db: PrismaClient, userId: string, contact: boolean, now = new Date()): Promise<void> {
+  // D'abord l'essentiel, le plus court possible : dès cette ligne écrite, maySend() refuse tout
+  const email = await db.$transaction(async (tx) => {
+    const { email, journey } = await lockMother(tx, userId)
+    const data = { pausedAt: journey?.pausedAt ?? now, contactWanted: contact }
+    await tx.journey.upsert({ where: { userId }, create: { userId, ...data }, update: data })
+    await tx.pushSubscription.deleteMany({ where: { userId } })
+    // Sa doula l'apprend une fois : ni qui, ni pourquoi, dans l'e-mail
+    const care = journey?.pausedAt ? null : await findCare(tx, userId, now)
+    if (care) await planAccountNotices(tx, 'CLIENT_PAUSED', [care.doulaId], null, now)
+    return email
+  }, PATIENT)
+  // Puis le ménage. S'il échoue, rien ne part quand même, et la reprise le refait : la pause, elle, est faite.
+  await db.$transaction(tx => dropWaiting(tx, userId, email, now, contact), PATIENT).catch(() => logSecurity('email_failed', { reason: 'cleanup' }))
+}
+
+/**
+ * Seulement par elle. Ses dates sont effacées : elle les redonne si elle veut. Rien de ce qui datait d'avant ne part, et
+ * les prélèvements reprennent plus tard, chacun annoncé à nouveau. Règle « À VALIDER par un juriste ».
+ */
+export function resumeJourney(db: PrismaClient, userId: string, now = new Date()): Promise<void> {
+  return db.$transaction(async (tx) => {
+    const { email, journey } = await lockMother(tx, userId)
+    if (!journey?.pausedAt) return
+    await dropWaiting(tx, userId, email, now, journey.contactWanted)
+    await restartPayments(tx, userId, now.getTime() - journey.pausedAt.getTime(), now)
+    await tx.weeklyMessageDelivery.deleteMany({ where: { userId } })
+    await tx.journey.update({ where: { userId }, data: { pausedAt: null, contactWanted: true, resumedAt: now, dueDate: null, birthDate: null } })
+  }, PATIENT)
+}
+
+/** Chaque échéance recule de la durée de la pause, et la prochaine laisse toujours le temps d'une nouvelle annonce. */
+async function restartPayments(tx: Prisma.TransactionClient, userId: string, length: number, now: Date): Promise<void> {
+  for (const { id: orderId, proposalId } of await tx.order.findMany({ where: { userId, status: 'PARTIALLY_PAID' }, orderBy: { id: 'asc' }, select: { id: true, proposalId: true } })) {
+    await lockSale(tx, { proposalId, orderId })
+    const pending = await tx.payment.findMany({ where: { orderId, status: 'PENDING' }, orderBy: { installmentNumber: 'asc' }, select: { id: true, dueAt: true } })
+    const earliest = now.getTime() + (NOTICE_DAYS + 4) * DAY
+    const shift = Math.max(length, pending.length ? earliest - pending[0]!.dueAt.getTime() : 0)
+    for (const { id, dueAt } of pending) await tx.payment.update({ where: { id }, data: { dueAt: new Date(dueAt.getTime() + shift) } })
+    // L'annonce d'avant la pause ne vaut plus : il en faut une autre avant tout prélèvement
+    await tx.saleNotice.deleteMany({ where: { orderId, kind: 'INSTALLMENT_SOON', payment: { status: 'PENDING' } } })
+    // Un retard d'avant la pause repart de zéro : à nouveau tous les jours et tous les rappels avant une suspension
+    await tx.payment.updateMany({ where: { orderId, status: 'FAILED' }, data: { failedAt: now } })
+    await tx.saleNotice.deleteMany({ where: { orderId, kind: { in: ['REMINDER_ONE', 'REMINDER_TWO'] }, payment: { status: 'FAILED' } } })
+    // Un prélèvement resté sans réponse ne repart pas tout seul. S'il avait abouti, la notification du prestataire le marque
+    // payé, même maintenant. Étape 6B : demander d'abord au prestataire, par sa référence.
+    await tx.paymentAttempt.updateMany({ where: { payment: { orderId }, kind: 'CHARGE', status: 'OPEN', providerId: null }, data: { status: 'EXPIRED' } })
+  }
+}

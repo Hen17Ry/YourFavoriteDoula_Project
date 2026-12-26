@@ -1,8 +1,10 @@
 import { readJourney, readMarketing } from '../../utils/account'
 import { orUnavailable, RECENT_LOGIN, requireUser } from '../../utils/auth'
 import { usePrisma } from '../../utils/prisma'
+import { usePushSigner } from '../../utils/push'
 import { useRedis } from '../../utils/redis'
 import { listSessions } from '../../utils/sessions'
+import { readWeeklyChoice } from '../../utils/weekly'
 
 /** « Mon compte ». La doula ne reçoit que ses informations et sa sécurité. */
 export default defineEventHandler(async (event) => {
@@ -22,7 +24,7 @@ export default defineEventHandler(async (event) => {
       recentUntil: new Date(loginAt + RECENT_LOGIN).toISOString(),
       twoFactor: { enabled: Boolean(twoFactor), required: !isMother, recoveryCodes: twoFactor?._count.recoveryCodes ?? 0 },
       sessions: await listSessions(useRedis(), userId, token),
-      mother: isMother ? { journey: await readJourney(db, userId), marketing: await readMarketing(db, userId) } : null,
+      mother: isMother ? { journey: await readJourney(db, userId), marketing: await readMarketing(db, userId), weekly: await readWeeklyChoice(db, userId), pushKey: usePushSigner()?.publicKey ?? null } : null,
     }
   })
 })

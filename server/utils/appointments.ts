@@ -1,6 +1,6 @@
 import type { Redis } from 'ioredis'
 import type { AppointmentStatus, Prisma, PrismaClient } from '../../prisma/generated/client'
-import { APPOINTMENT_MINUTES, canChange, MAX_ABSENCES } from '../../shared/utils/agenda'
+import { APPOINTMENT_MINUTES, canChange } from '../../shared/utils/agenda'
 import { planAgendaNotices } from './agenda-notices'
 import { lockAgendas, readDecoys, takenOnOverlap } from './calls'
 import { currentEnrollment, isBookable } from './doulas'
@@ -40,12 +40,15 @@ export async function findBookingAccess(db: Db, motherId: string, now: Date): Pr
   return rows.find(({ status }) => status === 'ACTIVE') ?? rows[0] ?? null
 }
 
+/** Règle décidée le 26 décembre 2026 : deux absences, réglable dans « Réglages ». */
+export const readAbsenceLimit = async (db: Db) => (await db.setting.findUnique({ where: { id: 1 }, select: { absenceLimit: true } }))?.absenceLimit ?? 2
+
 export const countAbsences = (db: Db, { id, bookingReopenedAt }: Pick<Access, 'id' | 'bookingReopenedAt'>) =>
   db.appointment.count({ where: { enrollmentId: id, status: 'NO_SHOW', startsAt: { gt: bookingReopenedAt ?? new Date(0) } } })
 
 export async function getBookingState(db: Db, access: Access): Promise<BookingState> {
   if (access.status !== 'ACTIVE') return 'suspended'
-  if (await countAbsences(db, access) >= MAX_ABSENCES) return 'absences'
+  if (await countAbsences(db, access) >= await readAbsenceLimit(db)) return 'absences'
   return (await getAppointmentBalance(db, access.id)).bookable > 0 ? 'open' : 'none'
 }
 
@@ -107,7 +110,7 @@ async function withUpcoming(db: PrismaClient, actor: Actor, id: string, now: Dat
 }
 
 /** Heures où ce rendez-vous peut aller, la sienne non comprise. Null : il n'existe pas pour cette personne. */
-export async function getMoveSlots(db: PrismaClient, redis: Redis, actor: Actor, id: string, now = new Date()): Promise<number[] | null> {
+export async function getAppointmentMoveSlots(db: PrismaClient, redis: Redis, actor: Actor, id: string, now = new Date()): Promise<number[] | null> {
   const row = await db.appointment.findFirst({ where: { id, status: 'SCHEDULED', startsAt: { gt: now }, ...owned(actor, now) }, ...WITH_ACCESS })
   return row && (await getAppointmentSlots(db, redis, row.enrollment, now, id)).filter(slot => slot !== row.startsAt.getTime())
 }
@@ -230,7 +233,7 @@ export async function markAppointment(db: PrismaClient, doulaId: string, id: str
   return typeof result === 'object' ? 'taken' : result
 }
 
-/** Après deux absences : la doula rouvre la réservation, une fois qu'elles en ont parlé. */
+/** Après trop d'absences : la doula rouvre la réservation, une fois qu'elles en ont parlé. */
 export async function reopenBooking(db: PrismaClient, doulaId: string, enrollmentId: string, now = new Date()): Promise<boolean> {
   return (await db.enrollment.updateMany({ where: { id: enrollmentId, doulaId, ...currentEnrollment(now) }, data: { bookingReopenedAt: now } })).count === 1
 }

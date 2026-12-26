@@ -22,6 +22,8 @@ export function buildCsp(options: { nonce?: string, dev?: boolean } = {}): strin
     'script-src': nonce ? `'self' ${allowed}` : '\'none\'',
     // Vite insère les styles sans nonce, en développement seulement.
     'style-src': dev ? '\'self\' \'unsafe-inline\'' : `'self' ${allowed}`.trim(),
+    // Le service worker, /sw.js, et lui seul : aucun script ne peut en créer un autre à partir d'un texte.
+    'worker-src': '\'self\'',
     // Attributs style="" de Vue. Une balise <style> sans nonce reste bloquée.
     'style-src-attr': '\'unsafe-inline\'',
   }

@@ -6,15 +6,17 @@ import { deliverAgendaNotice, findDueAgendaNotices, planReminders } from '../ser
 import { deliverNotice, findDueNotices } from '../server/utils/call-notices'
 import { CALL_QUEUE } from '../server/utils/call-queue'
 import { deliverSaleNotice, findDueSaleNotices } from '../server/utils/sale-notices'
-import type { Mail } from '../server/utils/mail'
+import { deliverWeekly, findDueWeekly } from '../server/utils/weekly'
+import type { WeeklySenders } from '../server/utils/weekly'
+import type { SealedMail } from '../server/utils/mail'
 
-export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: Mail) => Promise<void>, everyMs?: number, before?: () => Promise<void> }
+export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: SealedMail) => Promise<void>, push?: WeeklySenders['push'], everyMs?: number, before?: () => Promise<void> }
 
 /**
- * Envoie les messages des appels, des séances, des rendez-vous et des ventes. PostgreSQL dit quoi envoyer et quand ; Redis ne fait que réveiller au bon
+ * Envoie les messages des appels, des séances, des rendez-vous, des ventes et de la semaine. PostgreSQL dit quoi envoyer et quand ; Redis ne fait que réveiller au bon
  * moment. Si Redis est vidé ou si ce processus s'arrête, la relecture de la base recrée tout.
  */
-export async function startMailer({ db, redisUrl, siteUrl, send, everyMs = 60_000, before }: MailerOptions) {
+export async function startMailer({ db, redisUrl, siteUrl, send, push = async () => false, everyMs = 60_000, before }: MailerOptions) {
   let reported = false
   const connect = () => {
     const redis = new Redis(redisUrl, { maxRetriesPerRequest: null, retryStrategy: attempt => Math.min(attempt * 200, 5000) })
@@ -55,7 +57,12 @@ export async function startMailer({ db, redisUrl, siteUrl, send, everyMs = 60_00
     for (const { id } of agenda) {
       await queue.add('agenda', { id }, { jobId: `agenda-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true })
     }
-    return notices.length + letters.length + sales.length + agenda.length
+    // L'identifiant est celui de la mère : la semaine est réservée dans la base au moment d'envoyer
+    const weekly = await findDueWeekly(db, now)
+    for (const id of weekly) {
+      await queue.add('weekly', { id }, { jobId: `weekly-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true })
+    }
+    return weekly.length + notices.length + letters.length + sales.length + agenda.length
   }
 
   const worker = new Worker<{ id: string }>(CALL_QUEUE, async (job) => {
@@ -64,6 +71,7 @@ export async function startMailer({ db, redisUrl, siteUrl, send, everyMs = 60_00
       else if (job.name === 'letter') await deliverAccountNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'sale') await deliverSaleNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'agenda') await deliverAgendaNotice(db, job.data.id, send, siteUrl)
+      else if (job.name === 'weekly') await deliverWeekly(db, job.data.id, { mail: send, push }, siteUrl)
       else await sweep()
     }
     catch {

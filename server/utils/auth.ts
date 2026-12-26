@@ -10,7 +10,7 @@ import type { LIMITS } from './rate-limit'
 import { useRedis } from './redis'
 import { getLogPath } from './safe-error'
 import { logSecurity } from './security-log'
-import { closeSession, createSession, getDevice, readSession } from './sessions'
+import { closeSession, createSession, getSessionId, getDevice, readSession } from './sessions'
 import { getNextPath } from '../../shared/utils/paths'
 import type { Role, Stage } from '../../shared/utils/paths'
 
@@ -23,6 +23,8 @@ export interface Auth {
   loginAt: number
   expiresAt: number
   hasFactor: boolean
+  /** Une mère a mis son parcours en pause : son espace devient très calme. */
+  isPaused: boolean
   token: string
 }
 
@@ -71,14 +73,14 @@ async function readAuth(event: H3Event): Promise<Auth | null> {
   // La base décide : compte supprimé ou désactivé, rôle changé ou double authentification retirée coupent l'accès aussitôt.
   const user = await usePrisma().user.findUnique({
     where: { id: session.userId },
-    select: { role: true, staffStatus: true, firstName: true, email: true, twoFactor: { select: { userId: true } } },
+    select: { role: true, staffStatus: true, firstName: true, email: true, twoFactor: { select: { userId: true } }, journey: { select: { pausedAt: true } } },
   })
   const missingFactor = user?.role !== 'MOTHER' && session.stage === 'full' && !user?.twoFactor
   if (!user || !canEnter(user) || user.role !== session.role || missingFactor) {
     await closeSession(useRedis(), token)
     return null
   }
-  return { userId: session.userId, firstName: user.firstName, email: user.email, role: user.role, stage: session.stage, loginAt: session.loginAt, expiresAt: session.expiresAt, hasFactor: Boolean(user.twoFactor), token }
+  return { userId: session.userId, firstName: user.firstName, email: user.email, role: user.role, stage: session.stage, loginAt: session.loginAt, expiresAt: session.expiresAt, hasFactor: Boolean(user.twoFactor), isPaused: Boolean(user.journey?.pausedAt), token }
 }
 
 /** Session de la requête, lue une seule fois. */
@@ -155,7 +157,10 @@ export async function openSession(event: H3Event, userId: string, method: 'link'
 /** Nouvel identifiant à chaque changement de droits. L'ancien ne marche plus. */
 export async function writeSession(event: H3Event, session: { userId: string, role: Role, stage: Stage, expiresAt?: number, loginAt?: number }): Promise<string> {
   const device = getDevice(getRequestHeader(event, 'user-agent'))
-  const { token, maxAge } = await createSession(useRedis(), { ...session, device }, readToken(event, SESSION_COOKIE))
+  const previous = readToken(event, SESSION_COOKIE)
+  const { token, maxAge } = await createSession(useRedis(), { ...session, device }, previous)
+  // Le même appareil, avec un nouvel identifiant : ses notifications le suivent
+  if (previous) await usePrisma().pushSubscription.updateMany({ where: { userId: session.userId, sessionId: getSessionId(previous) }, data: { sessionId: getSessionId(token) } })
   setCookie(event, SESSION_COOKIE, token, cookieOptions(maxAge))
   return token
 }

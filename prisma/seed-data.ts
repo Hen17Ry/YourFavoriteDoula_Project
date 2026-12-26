@@ -3,6 +3,7 @@ import { getAccessEnd } from '../server/utils/enrollments'
 import { sealMessage } from '../server/utils/message-crypto'
 import type { PrismaClient, UserRole } from './generated/client'
 import { SAMPLE, TO_VALIDATE } from './seed-modules'
+import { seedWeekly } from './seed-weekly'
 
 const DAY = 24 * 60 * 60 * 1000
 const MINUTE = 60 * 1000
@@ -164,6 +165,8 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
   }
   // Bases créées avant l'étape 7 : seulement les modules restés vides, jamais un texte écrit depuis
   await db.moduleTranslation.updateMany({ where: { summary: TO_VALIDATE, body: TO_VALIDATE, publishedAt: null }, data: SAMPLE })
+
+  await seedWeekly(db)
 
   for (const [index, user] of [claire, julie].entries()) {
     await db.enrollment.upsert({

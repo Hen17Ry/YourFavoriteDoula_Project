@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { getSaleNumber, NOTICE_DAYS } from '../../shared/utils/sales'
 import type { SaleState } from '../../shared/utils/sales'
+import { listPaused } from './pause'
 import { getRefundable } from './refunds'
 import { lockSale, recordSale } from './sale-journal'
 
@@ -28,7 +29,7 @@ const LINE = {
   id: true, status: true, expiresAt: true, createdAt: true, priceCents: true, currency: true, installmentCount: true,
   call: NAME, offer: OFFER, callDoula: NAME, cohort: { select: { id: true, name: true, doula: NAME } },
   orders: { orderBy: { createdAt: 'desc' }, select: {
-    id: true, status: true, attention: true, createdAt: true, user: NAME, doula: NAME, enrollment: { select: { id: true, status: true, doula: NAME } },
+    id: true, status: true, attention: true, createdAt: true, userId: true, user: NAME, doula: NAME, enrollment: { select: { id: true, status: true, doula: NAME } },
     payments: { orderBy: { installmentNumber: 'asc' }, select: { id: true, installmentNumber: true, amountCents: true, currency: true, status: true, dueAt: true, paidAt: true, refunds: { orderBy: { createdAt: 'asc' }, select: { id: true, amountCents: true, status: true, reason: true, createdAt: true } } } },
   } },
 } satisfies Prisma.ProposalSelect
@@ -37,7 +38,10 @@ type Line = Prisma.ProposalGetPayload<{ select: typeof LINE }>
 /** Une proposition reprise après son expiration garde ses anciens essais : on montre celui qui a été payé, sinon le dernier. */
 const pickOrder = ({ orders }: Line) => orders.find(({ payments }) => payments.some(({ status }) => status === 'PAID')) ?? orders[0]
 
-function describe(line: Line, now: Date) {
+const isPausedSale = (line: Line, paused: Map<string, unknown>) => line.orders.some(({ userId }) => userId !== null && paused.has(userId))
+const findPaused = (db: PrismaClient, lines: Line[]) => listPaused(db, lines.flatMap(({ orders }) => orders.flatMap(({ userId }) => userId ?? [])))
+
+function describe(line: Line, paused: Map<string, unknown>, now: Date) {
   const order = pickOrder(line)
   const payments = order?.payments ?? []
   const received = payments.filter(({ status }) => status === 'PAID').reduce((sum, { amountCents }) => sum + amountCents, 0)
@@ -48,6 +52,8 @@ function describe(line: Line, now: Date) {
       ? 'late'
       : received ? 'paid' : line.status === 'CANCELLED' ? 'cancelled' : line.expiresAt > now ? 'sent' : 'expired'
   return {
+    /** Compte en pause : ne pas relancer. Jamais dans l'export comptable. */
+    isPaused: isPausedSale(line, paused),
     id: line.id, state, attention: order?.attention ?? null, number: order ? getSaleNumber(order.id) : null,
     // Compte supprimé : plus aucun prénom
     client: order?.user?.firstName ?? line.call?.firstName ?? null,
@@ -62,7 +68,8 @@ function describe(line: Line, now: Date) {
 export async function listSales(db: PrismaClient, { state, page }: { state: SaleState | 'todo' | null, page: number }, now = new Date()) {
   const where: Prisma.ProposalWhereInput = state === 'todo' ? { orders: { some: { attention: { not: null } } } } : state ? WHERE[state](now) : {}
   const rows = await db.proposal.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: page * SALES_PAGE, take: SALES_PAGE + 1, select: LINE })
-  return { sales: rows.slice(0, SALES_PAGE).map(row => describe(row, now)), hasMore: rows.length > SALES_PAGE }
+  const paused = await findPaused(db, rows)
+  return { sales: rows.slice(0, SALES_PAGE).map(row => describe(row, paused, now)), hasMore: rows.length > SALES_PAGE }
 }
 
 /** Une vente, avec son historique. Ni e-mail, ni téléphone, ni date de grossesse. */
@@ -76,7 +83,7 @@ export async function readSale(db: PrismaClient, id: string, now = new Date()) {
   const events = await db.saleEvent.findMany({ where: { OR: [{ proposalId: id }, { orderId: { in: line.orders.map(row => row.id) } }] }, orderBy: [{ at: 'desc' }, { id: 'desc' }], take: 200 })
   const actors = new Map((await db.user.findMany({ where: { id: { in: events.flatMap(({ actorId }) => actorId ?? []) } }, select: { id: true, firstName: true } })).map(row => [row.id, row.firstName]))
   return {
-    ...describe(line, now),
+    ...describe(line, await findPaused(db, [line]), now),
     includedAppointments: line.includedAppointments, accessMonths: line.accessMonths,
     orderId: order?.id ?? null, hasAccount: Boolean(order?.user),
     access: order?.enrollment?.status ?? null,

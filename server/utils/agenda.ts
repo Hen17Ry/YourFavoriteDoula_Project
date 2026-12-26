@@ -1,8 +1,9 @@
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
-import { canChange, isJoinable, MAX_ABSENCES } from '../../shared/utils/agenda'
-import { countAbsences, findBookingAccess, getAppointmentBalance, getBookingState } from './appointments'
+import { canChange, isJoinable } from '../../shared/utils/agenda'
+import { countAbsences, findBookingAccess, getAppointmentBalance, getBookingState, readAbsenceLimit } from './appointments'
 import { findCare } from './care'
 import { currentCohort, currentEnrollment } from './doulas'
+import { isPaused } from './pause'
 
 const DAY = 24 * 60 * 60_000
 
@@ -22,8 +23,9 @@ export async function readMotherAgenda(db: PrismaClient, motherId: string, now =
     where: { userId: motherId, cohortId: { not: null }, ...currentEnrollment(now) },
     select: { status: true, doula: { select: { firstName: true } }, cohort: { select: { sessions: { select: { id: true, position: true, startsAt: true, endsAt: true, status: true, moves: true, meetingUrl: true } } } } },
   })
-  const themes = await readThemes(db)
-  const sessions = groups.flatMap(({ status, doula, cohort }) => cohort!.sessions.map(({ meetingUrl, ...session }) => ({
+  // Pendant une pause, les séances et leurs thèmes ne s'affichent plus. Sa place, elle, est gardée.
+  const themes = await readThemes(db), paused = await isPaused(db, motherId)
+  const sessions = (paused ? [] : groups).flatMap(({ status, doula, cohort }) => cohort!.sessions.map(({ meetingUrl, ...session }) => ({
     ...session, theme: themes.get(session.position) ?? null, doula: doula.firstName, isSuspended: status !== 'ACTIVE',
     joinUrl: status === 'ACTIVE' && session.status === 'SCHEDULED' && isJoinable(session, now.getTime()) ? meetingUrl : null,
   }))).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
@@ -37,7 +39,7 @@ export async function readMotherAgenda(db: PrismaClient, motherId: string, now =
     now, timezone, sessions,
     hasCare: await findCare(db, motherId, now) !== null,
     booking: access && {
-      state: await getBookingState(db, access), ...await getAppointmentBalance(db, access.id), included: access.includedAppointments, endsAt: access.endsAt,
+      state: await getBookingState(db, access), limit: await readAbsenceLimit(db), ...await getAppointmentBalance(db, access.id), included: access.includedAppointments, endsAt: access.endsAt,
       doula: (await db.user.findUniqueOrThrow({ where: { id: access.doulaId }, select: { firstName: true } })).firstName,
     },
     appointments: rows.map(({ enrollment: { doula }, ...row }) => ({
@@ -71,11 +73,11 @@ export async function readDoulaAgenda(db: PrismaClient, doulaId: string, now = n
     select: { id: true, position: true, startsAt: true, endsAt: true, status: true, meetingUrl: true, cohort: { select: { id: true, name: true } } },
   })
   const absent = await db.enrollment.findMany({ where: { ...mine, appointments: { some: { status: 'NO_SHOW' } } }, select: { bookingReopenedAt: true, ...CLIENT.select } })
-  const blocked = []
-  for (const row of absent) if (await countAbsences(db, row) >= MAX_ABSENCES) blocked.push({ id: row.id, firstName: row.user.firstName })
+  const blocked = [], limit = await readAbsenceLimit(db)
+  for (const row of absent) if (await countAbsences(db, row) >= limit) blocked.push({ id: row.id, firstName: row.user.firstName })
   const themes = await readThemes(db)
   return {
-    now, timezone, meetingUrl: calendar?.meetingUrl ?? null, blocked,
+    now, timezone, absenceLimit: limit, meetingUrl: calendar?.meetingUrl ?? null, blocked,
     upcoming: rows.filter(({ status, endsAt }) => status === 'SCHEDULED' && endsAt > now),
     /** Terminés, mais pas encore notés : ils occupent toujours un des rendez-vous achetés. */
     toMark: rows.filter(({ status, endsAt }) => status === 'SCHEDULED' && endsAt <= now),

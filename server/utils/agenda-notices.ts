@@ -2,7 +2,8 @@ import type { AgendaNoticeKind, Prisma, PrismaClient } from '../../prisma/genera
 import { buildAgendaMail } from './agenda-mails'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import { currentEnrollment } from './doulas'
-import type { Mail } from './mail'
+import type { SealedMail } from './mail'
+import { maySend, seal } from './may-send'
 import { logSecurity } from './security-log'
 
 const MINUTE = 60_000
@@ -13,6 +14,10 @@ const REMINDERS: AgendaNoticeKind[] = ['DAY_BEFORE', 'HOUR_BEFORE']
 
 /** Une doula arrêtée ne tient plus ces heures : pas de rappel avant qu'elles soient confiées. */
 const ACTIVE = { is: { staffStatus: 'ACTIVE' as const } }
+
+const PAUSE = { select: { pausedAt: true, resumedAt: true } } as const
+/** Un rappel dont le moment est passé pendant une pause ne part pas à la reprise. */
+const getResumed = (journey: { resumedAt: Date | null } | null | undefined) => journey?.resumedAt?.getTime() ?? 0
 
 type Subject = { appointmentId: string } | { sessionId: string }
 type Change = Subject & { kind: 'BOOKED' | 'MOVED' | 'CANCELLED', userIds: string[], forStart: Date }
@@ -34,13 +39,16 @@ export async function planReminders(db: PrismaClient, now: Date): Promise<void> 
   const soon = { status: 'SCHEDULED' as const, startsAt: { gt: now, lte: new Date(now.getTime() + DAY) } }
   const sessions = await db.cohortSession.findMany({
     where: { ...soon, cohort: { doula: ACTIVE } },
-    select: { id: true, startsAt: true, datedAt: true, cohort: { select: { doulaId: true, enrollments: { where: { status: 'ACTIVE', endsAt: { gt: now } }, select: { userId: true, startsAt: true } } } } },
+    select: { id: true, startsAt: true, datedAt: true, cohort: { select: { doulaId: true, enrollments: { where: { status: 'ACTIVE', endsAt: { gt: now } }, select: { userId: true, startsAt: true, user: { select: { journey: PAUSE } } } } } } },
   })
-  const appointments = await db.appointment.findMany({ where: { ...soon, enrollment: { ...currentEnrollment(now), doula: ACTIVE } }, select: { id: true, startsAt: true, datedAt: true, enrollment: { select: { userId: true, doulaId: true } } } })
+  const appointments = await db.appointment.findMany({ where: { ...soon, enrollment: { ...currentEnrollment(now), doula: ACTIVE } }, select: { id: true, startsAt: true, datedAt: true, enrollment: { select: { userId: true, doulaId: true, user: { select: { journey: PAUSE } } } } } })
   const items = [
-    ...sessions.flatMap(({ id, startsAt, datedAt, cohort }) => [{ userId: cohort.doulaId, startsAt: datedAt }, ...cohort.enrollments]
-      .map(person => ({ subject: { sessionId: id }, forStart: startsAt, userId: person.userId, since: Math.max(datedAt.getTime(), person.startsAt.getTime()) }))),
-    ...appointments.flatMap(({ id, startsAt, datedAt, enrollment }) => [enrollment.userId, enrollment.doulaId].map(userId => ({ subject: { appointmentId: id }, forStart: startsAt, userId, since: datedAt.getTime() }))),
+    ...sessions.flatMap(({ id, startsAt, datedAt, cohort }) => [{ userId: cohort.doulaId, startsAt: datedAt, user: null }, ...cohort.enrollments.filter(({ user }) => !user.journey?.pausedAt)]
+      .map(person => ({ subject: { sessionId: id }, forStart: startsAt, userId: person.userId, since: Math.max(datedAt.getTime(), person.startsAt.getTime(), getResumed(person.user?.journey)) }))),
+    ...appointments.flatMap(({ id, startsAt, datedAt, enrollment }) => [
+      ...enrollment.user.journey?.pausedAt ? [] : [{ userId: enrollment.userId, since: Math.max(datedAt.getTime(), getResumed(enrollment.user.journey)) }],
+      { userId: enrollment.doulaId, since: datedAt.getTime() },
+    ].map(person => ({ subject: { appointmentId: id }, forStart: startsAt, ...person }))),
   ]
   const data = items.flatMap(({ subject, forStart, userId, since }): Prisma.AgendaNoticeCreateManyInput[] => {
     const start = forStart.getTime(), time = now.getTime()
@@ -79,16 +87,18 @@ async function isStillTrue(db: PrismaClient, { kind, userId, user, appointment, 
 }
 
 /** Envoie un message, une seule fois. Lève une erreur sans détail si un nouvel essai est utile. */
-export async function deliverAgendaNotice(db: PrismaClient, id: string, send: (mail: Mail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
+export async function deliverAgendaNotice(db: PrismaClient, id: string, send: (mail: SealedMail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
   const { count } = await db.agendaNotice.updateMany({ where: { id, ...isWaiting(now) }, data: { claimedAt: now, tries: { increment: 1 } } })
   if (!count) return 'skipped'
   const row = await db.agendaNotice.findUniqueOrThrow({ where: { id }, ...READ })
-  if (row.cancelledAt || !await isStillTrue(db, row, now)) {
+  const isTrue = !row.cancelledAt && await isStillTrue(db, row, now)
+  const permit = isTrue ? await maySend(db, `${row.session ? 'session' : 'appointment'}:${row.kind}`, { userId: row.userId, email: row.user.email }, now) : null
+  if (!permit) {
     await db.agendaNotice.update({ where: { id }, data: { cancelledAt: row.cancelledAt ?? now } })
     return 'skipped'
   }
   try {
-    await send(buildAgendaMail({ kind: row.kind, to: row.user.email, zone: row.user.timezone, startsAt: row.forStart, isGroup: row.session !== null, isDoula: row.user.role === 'DOULA', siteUrl }))
+    await send(seal(buildAgendaMail({ kind: row.kind, to: row.user.email, zone: row.user.timezone, startsAt: row.forStart, isGroup: row.session !== null, isDoula: row.user.role === 'DOULA', siteUrl }), permit, siteUrl))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

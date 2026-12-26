@@ -68,6 +68,8 @@ model User {
   agendaNotices       AgendaNotice[]
   sentMessages        Message[]               @relation("Sender")
   weeklyDeliveries    WeeklyMessageDelivery[]
+  messagePreference   MessagePreference?
+  pushSubscriptions   PushSubscription[]
   plans               Plan[]
   medicalNotes        MedicalNote[]
   discoveryCalls      DiscoveryCall[]         @relation("CallGuest")
@@ -116,6 +118,8 @@ enum AccountNoticeKind {
   MESSAGE_WAITING
   /// Une doula demande de l'aide à l'administrateur.
   HELP_ASKED
+  /// À une doula : une cliente a mis son parcours en pause. Ni nom, ni raison.
+  CLIENT_PAUSED
 
   @@map("account_notice_kind")
 }
@@ -174,6 +178,8 @@ model Setting {
   retentionEnabledAt         DateTime? @map("retention_enabled_at") @db.Timestamptz(3)
   /// Délai de réponse affiché aux mères, en heures ouvrées. « À VALIDER ».
   replyHours                 Int       @default(24) @map("reply_hours")
+  /// Après ce nombre d'absences, la doula rouvre la réservation. Décidé : deux.
+  absenceLimit               Int       @default(2) @map("absence_limit")
   /// Conservation des messages : mêmes règles que les appels. Rien n'est effacé sans relecture, puis activation.
   messageRetentionDays       Int?      @map("message_retention_days")
   messageRetentionReviewedBy String?   @map("message_retention_reviewed_by")
@@ -243,13 +249,17 @@ model Consent {
 
 /// Un seul parcours par mère. Ne jamais ajouter de champ pour la raison de la pause.
 model Journey {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  userId    String    @unique @map("user_id") @db.Uuid
-  dueDate   DateTime? @map("due_date") @db.Date
-  birthDate DateTime? @map("birth_date") @db.Date
-  pausedAt  DateTime? @map("paused_at") @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @unique @map("user_id") @db.Uuid
+  dueDate       DateTime? @map("due_date") @db.Date
+  birthDate     DateTime? @map("birth_date") @db.Date
+  pausedAt      DateTime? @map("paused_at") @db.Timestamptz(3)
+  /// Pendant une pause : sa doula peut-elle lui écrire ?
+  contactWanted Boolean   @default(true) @map("contact_wanted")
+  /// Rien de ce qui datait d'avant ne part après.
+  resumedAt     DateTime? @map("resumed_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1203,8 +1213,12 @@ model WeeklyMessageTranslation {
   id              String    @id @default(uuid(7)) @db.Uuid
   weeklyMessageId String    @map("weekly_message_id") @db.Uuid
   locale          Locale
-  subject         String
+  /// L'idée de la semaine. L'objet de l'e-mail, lui, est toujours le même.
+  title           String
   body            String
+  action          String    @default("")
+  /// Une page du site, par exemple /espace/programme.
+  link            String?
   isHealthContent Boolean   @default(true) @map("is_health_content")
   reviewerName    String?   @map("reviewer_name")
   reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
@@ -1216,6 +1230,55 @@ model WeeklyMessageTranslation {
 
   @@unique([weeklyMessageId, locale])
   @@map("weekly_message_translations")
+}
+
+enum MessageChoice {
+  EMAIL
+  WEB_PUSH
+  NONE
+
+  @@map("message_choice")
+}
+
+enum DayMoment {
+  MORNING
+  NOON
+  EVENING
+
+  @@map("day_moment")
+}
+
+/// Message de la semaine : comment, quel jour et à quel moment. Aucune ligne : rien ne part.
+model MessagePreference {
+  userId     String        @id @map("user_id") @db.Uuid
+  choice     MessageChoice @default(EMAIL)
+  /// 1 : lundi, 7 : dimanche, dans son fuseau.
+  weekday    Int           @default(2)
+  moment     DayMoment     @default(MORNING)
+  /// Lundi de la dernière semaine servie, puis l'heure du dernier envoi : jamais deux messages la même semaine.
+  lastWeekOf DateTime?     @map("last_week_of") @db.Date
+  lastSentAt DateTime?     @map("last_sent_at") @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([weekday, moment])
+  @@map("message_preferences")
+}
+
+/// Un appareil qui accepte les notifications. Elle vit aussi longtemps que la session de cet appareil.
+model PushSubscription {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  endpoint  String   @unique
+  sessionId String   @map("session_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("push_subscriptions")
 }
 
 enum DeliveryChannel {
@@ -1237,15 +1300,18 @@ enum DeliveryStatus {
 model WeeklyMessageDelivery {
   id              String          @id @default(uuid(7)) @db.Uuid
   userId          String          @map("user_id") @db.Uuid
-  weeklyMessageId String          @map("weekly_message_id") @db.Uuid
+  /// Vide : l'invitation à mettre à jour sa situation. Un index unique partiel en garde une seule.
+  weeklyMessageId String?         @map("weekly_message_id") @db.Uuid
+  /// Empreinte du lien d'arrêt écrit dans cet e-mail.
+  tokenHash       String?         @unique @map("token_hash")
   channel         DeliveryChannel
   status          DeliveryStatus  @default(PENDING)
   sentAt          DateTime?       @map("sent_at") @db.Timestamptz(3)
   createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  weeklyMessage WeeklyMessage @relation(fields: [weeklyMessageId], references: [id], onDelete: Restrict)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weeklyMessage WeeklyMessage? @relation(fields: [weeklyMessageId], references: [id], onDelete: Restrict)
 
   @@unique([userId, weeklyMessageId])
   @@index([status])

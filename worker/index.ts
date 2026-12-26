@@ -5,6 +5,8 @@ import { sendMail } from '../server/utils/mail'
 import { checkMessageKeys, MessageKeyError } from '../server/utils/message-crypto'
 import { purgeMessages } from '../server/utils/message-retention'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
+import { sendPush, usePushSigner } from '../server/utils/push'
+import { closeRedis, useRedis } from '../server/utils/redis'
 import { getActiveMessageRetention, getActiveRetention, readSettings } from '../server/utils/settings'
 import { describeUncaught } from '../server/utils/uncaught'
 import { runSales } from '../server/utils/installments'
@@ -36,7 +38,7 @@ const { REDIS_URL, APP_URL } = readEnv()
 const payments = hasPayments() ? usePayments() : null
 
 const db = usePrisma()
-const mailer = await startMailer({ db, redisUrl: REDIS_URL, siteUrl: APP_URL, send: sendMail, before: async () => {
+const mailer = await startMailer({ db, redisUrl: REDIS_URL, siteUrl: APP_URL, send: sendMail, push: (userId, permit) => sendPush(userId, permit, { db, redis: useRedis(), signer: usePushSigner() }), before: async () => {
   if (payments) await runSales(db, payments)
 } })
 
@@ -69,6 +71,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     clearInterval(timer)
     await mailer.close()
     await closePrisma()
+    await closeRedis()
     say('arrêté')
     process.exit(0)
   })

@@ -6,8 +6,8 @@ import { enforceLimit, getIpMark, orUnavailable, requireRecentLogin } from '../.
 import { getEnv } from '../../../utils/env'
 import { startEmailChange } from '../../../utils/identity'
 import { emailSchema, readInput } from '../../../utils/input'
-import { sendMail } from '../../../utils/mail'
 import { buildEmailChangeMail } from '../../../utils/mail-templates'
+import { sendNow } from '../../../utils/notify'
 import { usePrisma } from '../../../utils/prisma'
 import { useRedis } from '../../../utils/redis'
 import { logSecurity } from '../../../utils/security-log'
@@ -20,7 +20,7 @@ async function deliver(event: H3Event, userId: string, email: string, token: str
     await sleep(randomInt(100, 1000))
     logSecurity('email_change_requested', { userId, ip: getIpMark(event) })
     if (await usePrisma().user.findUnique({ where: { email }, select: { id: true } })) return
-    await sendMail(buildEmailChangeMail({ to: email, link: `${getEnv().APP_URL}/nouvelle-adresse#${token}` }))
+    await sendNow('email-change', userId, buildEmailChangeMail({ to: email, link: `${getEnv().APP_URL}/nouvelle-adresse#${token}` }))
   }
   catch {
     logSecurity('email_failed', { userId, reason: 'email_change' })
