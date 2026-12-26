@@ -38,6 +38,10 @@ export const LIMITS = {
   /** Invitations essayées par une adresse IP, et envoyées par un administrateur. */
   invitationByIp: { free: 20, wait: MINUTE, max: HOUR, window: HOUR },
   inviteByUser: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
+  /** Lien personnel d'une proposition : liens essayés par une adresse IP, puis paiements ouverts pour une même vente. */
+  saleLinkByIp: { free: 240, wait: MINUTE, max: HOUR, window: HOUR },
+  saleStarts: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
+  badNotificationByIp: { free: 20, wait: MINUTE, max: HOUR, window: HOUR },
   callMoves: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },
 } satisfies Record<string, Limit>
 

@@ -5,7 +5,7 @@ const day = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) 
 
 /**
  * Toutes les données d'une mère, dans un objet lisible. Chaque champ est choisi : ni secret, ni identifiant
- * technique ou Stripe, ni nom d'une autre personne. Une nouvelle table qui la concerne s'ajoute ici et dans
+ * technique ou de paiement, ni nom d'une autre personne. Une nouvelle table qui la concerne s'ajoute ici et dans
  * deleteAccount() : tests/unit/personal-data.spec.ts le rappelle.
  */
 export async function buildExport(db: PrismaClient, userId: string, sessions: OpenSession[]) {
@@ -20,7 +20,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
         orderBy: { createdAt: 'asc' },
         select: {
           createdAt: true, totalCents: true, currency: true, installmentCount: true, status: true,
-          termsVersion: true, termsAcceptedAt: true, billingCountry: true, offer: { select: { slug: true } },
+          termsVersion: true, charterVersion: true, termsAcceptedAt: true, billingCountry: true, offer: { select: { slug: true } },
           payments: {
             orderBy: { installmentNumber: 'asc' },
             select: {
@@ -47,7 +47,10 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
   const calls = await db.discoveryCall.findMany({
     where: { OR: [{ userId }, { email: user.email, userId: null }] },
     orderBy: { startsAt: 'asc' },
-    select: { firstName: true, email: true, phone: true, channel: true, timezone: true, createdAt: true, startsAt: true, endsAt: true, status: true },
+    select: {
+      firstName: true, email: true, phone: true, channel: true, timezone: true, createdAt: true, startsAt: true, endsAt: true, status: true,
+      proposals: { orderBy: { createdAt: 'asc' }, select: { createdAt: true, expiresAt: true, status: true, priceCents: true, currency: true, installmentCount: true, offer: { select: { slug: true } } } },
+    },
   })
 
   return {
@@ -66,7 +69,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     },
     commandes: user.orders.map(({ offer, payments, ...o }) => ({
       offre: offer.slug, creeLe: o.createdAt, total: o.totalCents, devise: o.currency, nombreDePaiements: o.installmentCount, statut: o.status,
-      versionDesConditions: o.termsVersion, conditionsAccepteesLe: o.termsAcceptedAt, paysDeFacturation: o.billingCountry,
+      versionDesConditions: o.termsVersion, versionDeLaCharte: o.charterVersion, conditionsAccepteesLe: o.termsAcceptedAt, paysDeFacturation: o.billingCountry,
       paiements: payments.map(p => ({
         numero: p.installmentNumber, montant: p.amountCents, devise: p.currency, statut: p.status, prevuLe: p.dueAt, payeLe: p.paidAt,
         remboursements: p.refunds.map(r => ({ montant: r.amountCents, devise: r.currency, statut: r.status, creeLe: r.createdAt })),
@@ -81,6 +84,8 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     notes: user.medicalNotes.map(n => ({ type: n.kind, texte: n.body, rendezVousLe: n.visitAt, faite: n.isDone, partageAvecLaDoula: n.sharedWithDoulaId !== null, creeLe: n.createdAt })),
     messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: m.body, envoyeLe: m.createdAt, luLe: m.readAt })),
     messagesHebdomadaires: user.weeklyDeliveries.map(d => ({ periode: d.weeklyMessage.stage, semaine: d.weeklyMessage.week, canal: d.channel, statut: d.status, envoyeLe: d.sentAt })),
-    appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, telephone: c.phone, moyen: c.channel, fuseauHoraire: c.timezone, reserveLe: c.createdAt, debut: c.startsAt, fin: c.endsAt, statut: c.status })),
+    appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, telephone: c.phone, moyen: c.channel, fuseauHoraire: c.timezone, reserveLe: c.createdAt, debut: c.startsAt, fin: c.endsAt, statut: c.status,
+      propositions: c.proposals.map(p => ({ offre: p.offer.slug, envoyeeLe: p.createdAt, valableJusquAu: p.expiresAt, statut: p.status, prix: p.priceCents, devise: p.currency, nombreDePaiements: p.installmentCount })),
+    })),
   }
 }

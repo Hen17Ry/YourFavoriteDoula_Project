@@ -81,6 +81,18 @@ export function buildWorkGivenMail({ to, firstName, siteUrl }: { to: string, fir
   return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
 }
 
+/** À une doula : un groupe ou une cliente ne lui est plus confié. */
+export function buildWorkTakenMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
+  const t = fr.mail.workTaken
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
+}
+
+/** À un administrateur : une vente demande une décision. Sans détail : le message ne nomme personne. */
+export function buildSaleAttentionMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
+  const t = fr.mail.saleAttention
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/admin/ventes?etat=todo`, button: t.button }])
+}
+
 /** À une doula dont l'accès vient de s'arrêter. */
 export function buildDisabledMail({ to, firstName }: { to: string, firstName: string }): Mail {
   const t = fr.mail.accessEnded

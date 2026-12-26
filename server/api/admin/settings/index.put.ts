@@ -16,7 +16,7 @@ const schema = z.union([
   }).refine(({ retentionReviewedBy, retentionReviewedOn }) => (retentionReviewedBy === null) === (retentionReviewedOn === null)),
 ])
 
-/** Un groupe de réglages à la fois. Une durée de conservation n'agit qu'avec le nom et la date du juriste qui l'a relue. */
+/** Un groupe de réglages à la fois. Enregistrer une durée n'efface rien : l'activation est à part, dans retention.post.ts. */
 export default defineEventHandler(async (event) => {
   const { userId } = await requireRecentLogin(event, 'ADMIN')
   const patch = await readInput(event, schema)

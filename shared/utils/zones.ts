@@ -42,6 +42,9 @@ export const formatTime = (time: number, zone: string) => formatMinute(getLocalM
 /** « mardi 12 janvier » */
 export const formatDay = (time: number, zone: string, language = 'fr-FR') =>
   new Intl.DateTimeFormat(language, { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long' }).format(time)
+/** « 12 janvier 2027 » : une date lointaine a besoin de son année. */
+export const formatDate = (time: number, zone: string, language = 'fr-FR') =>
+  new Intl.DateTimeFormat(language, { timeZone: zone, day: 'numeric', month: 'long', year: 'numeric' }).format(time)
 /** « mardi 12 janvier à 14 h 30 » */
 export const formatMoment = (time: number, zone: string) => `${formatDay(time, zone)} à ${formatTime(time, zone)}`
 /** « America/Porto_Velho » devient « Porto Velho ». */

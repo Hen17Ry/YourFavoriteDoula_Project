@@ -78,8 +78,8 @@ export async function disableDoula(db: PrismaClient, redis: Redis, actorId: stri
         await planNotices(tx, call, 'CANCELLED', ['GUEST'], now)
       }
     }
-    for (const { id, to } of cohorts) if (to) await handOverCohort(tx, id, to, now)
-    for (const { id, to } of clients) if (to) await handOverClient(tx, id, to, now)
+    for (const { id, to } of cohorts) if (to) await handOverCohort(tx, actorId, id, to, now)
+    for (const { id, to } of clients) if (to) await handOverClient(tx, actorId, id, to, now)
     await recordEvent(tx, { actorId, action: 'doula_disabled', targetId: doulaId, details: {
       calls: calls.filter(({ to }) => to).length, cancelled: calls.filter(({ to }) => !to).length,
       cohorts: cohorts.filter(({ to }) => to).length, clients: clients.filter(({ to }) => to).length,
@@ -117,7 +117,7 @@ export async function reassignClient(db: PrismaClient, actorId: string, enrollme
   const result = await takenOnOverlap(db.$transaction(async (tx) => {
     await lockAgendas(tx, found.doulaId, doulaId)
     if (!await tx.enrollment.count({ where: { id: enrollmentId, doulaId: found.doulaId } }) || !await tx.user.count({ where: { ...BOOKABLE, id: doulaId } })) return 'taken' as const
-    await handOverClient(tx, enrollmentId, doulaId, now)
+    await handOverClient(tx, actorId, enrollmentId, doulaId, now)
     await recordEvent(tx, { actorId, action: 'client_reassigned', targetId: found.doulaId, details: { doulaId, clients: 1 } })
     return 'done' as const
   }))

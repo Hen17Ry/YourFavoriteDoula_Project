@@ -3,14 +3,36 @@ import type { Prisma, PrismaClient, UserRole } from '../../prisma/generated/clie
 import { recordEvent } from './journal'
 import { cancelAllLogins } from './login-requests'
 import { clearLimit, LIMITS } from './rate-limit'
+import { stopInstallments } from './refunds'
+import { lockSale, recordSale } from './sale-journal'
+import { alertAdmins } from './sale-notices'
 import { closeAllSessions } from './sessions'
 
 /**
- * Étape 6A : un paiement en trois fois en cours se règle ici, avant toute suppression. Lever une erreur annule
- * tout ; arrêter l'abonnement Stripe se fait aussi ici. La règle n'est pas encore décidée : voir la question 5
- * de docs/points-juridiques.md. Aucun paiement n'existe avant l'étape 6A.
+ * Avant toute suppression : plus aucun prélèvement ne part, la carte est oubliée et l'administrateur est prévenu s'il
+ * restait des échéances. Règle « À VALIDER par un juriste » : question 5 de docs/points-juridiques.md.
  */
-async function settlePendingInstallments(_tx: Prisma.TransactionClient, _userId: string): Promise<void> {}
+async function settlePendingInstallments(tx: Prisma.TransactionClient, { userId, email, now }: { userId: string, email: string, now: Date }): Promise<void> {
+  const mine = { OR: [{ userId }, { proposal: { call: { OR: [{ userId }, { email }] } } }] } satisfies Prisma.OrderWhereInput
+  // Toujours dans le même ordre : deux opérations ne s'attendent pas l'une l'autre
+  for (const { id: orderId, proposalId } of await tx.order.findMany({ where: mine, orderBy: { id: 'asc' }, select: { id: true, proposalId: true } })) {
+    await lockSale(tx, { proposalId, orderId })
+    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } })
+    const stopped = await stopInstallments(tx, orderId, { proposalId, actor: 'MOTHER' }, now)
+    if (order.status === 'PENDING') await tx.order.update({ where: { id: orderId }, data: { status: 'CANCELLED' } })
+    else if (stopped && order.status === 'PARTIALLY_PAID') {
+      await tx.order.update({ where: { id: orderId }, data: { attention: 'ACCOUNT_DELETED' } })
+      await recordSale(tx, { proposalId, orderId, actor: 'SYSTEM', action: 'attention' }, now)
+      await alertAdmins(tx, now)
+    }
+    // Le groupe révélerait la période de grossesse
+    await tx.order.update({ where: { id: orderId }, data: { cohortId: null } })
+    if (proposalId) await tx.proposal.update({ where: { id: proposalId }, data: { cohortId: null, status: order.status === 'PENDING' ? 'CANCELLED' : undefined } })
+    await tx.saleNotice.updateMany({ where: { OR: [{ orderId }, { proposalId }], sentAt: null, cancelledAt: null }, data: { cancelledAt: now } })
+  }
+  // Une proposition sans aucune commande n'a pas de valeur comptable
+  await tx.proposal.deleteMany({ where: { orders: { none: {} }, call: { OR: [{ userId }, { email }] } } })
+}
 
 /**
  * Supprime un compte avec ses données personnelles et de santé, et coupe ses sessions.
@@ -20,8 +42,8 @@ async function settlePendingInstallments(_tx: Prisma.TransactionClient, _userId:
  */
 export async function deleteAccount(db: PrismaClient, redis: Redis, userId: string) {
   const { email, freed } = await db.$transaction(async (tx) => {
-    await settlePendingInstallments(tx, userId)
     const { email } = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
+    await settlePendingInstallments(tx, { userId, email, now: new Date() })
 
     const freed = await tx.discoveryCall.findMany({
       where: { OR: [{ email }, { userId }], status: 'BOOKED', startsAt: { gt: new Date() } },
@@ -29,8 +51,6 @@ export async function deleteAccount(db: PrismaClient, redis: Redis, userId: stri
     })
     // Un appel pris sans compte n'est relié à la personne que par son e-mail.
     await tx.discoveryCall.deleteMany({ where: { email } })
-    // Le groupe révélerait la période de grossesse.
-    await tx.order.updateMany({ where: { userId }, data: { cohortId: null } })
     // Le reste suit par les règles de suppression du schéma.
     await tx.user.delete({ where: { id: userId } })
     return { email, freed }

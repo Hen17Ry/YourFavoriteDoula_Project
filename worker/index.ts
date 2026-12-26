@@ -5,9 +5,11 @@ import { sendMail } from '../server/utils/mail'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
 import { getActiveRetention, readSettings } from '../server/utils/settings'
 import { describeUncaught } from '../server/utils/uncaught'
+import { runSales } from '../server/utils/installments'
+import { hasPayments, usePayments } from '../server/utils/payments'
 import { startMailer } from './mailer'
 
-/** Processus séparé du site : pnpm worker. Envoie les e-mails des appels et leurs rappels, et efface les anciens appels. */
+/** Processus séparé du site : pnpm worker. Envoie les e-mails et les rappels, suit les échéances des ventes, et efface les anciens appels. */
 for (const name of ['uncaughtException', 'unhandledRejection'] as const) {
   process.on(name, (error) => {
     console.error(describeUncaught('worker', error))
@@ -28,16 +30,20 @@ function readEnv() {
   }
 }
 const { REDIS_URL, APP_URL } = readEnv()
+// Vérifie aussi que le paiement simulé ne tourne pas sur un vrai site
+const payments = hasPayments() ? usePayments() : null
 
 const db = usePrisma()
-const mailer = await startMailer({ db, redisUrl: REDIS_URL, siteUrl: APP_URL, send: sendMail })
+const mailer = await startMailer({ db, redisUrl: REDIS_URL, siteUrl: APP_URL, send: sendMail, before: async () => {
+  if (payments) await runSales(db, payments)
+} })
 
 // Relue à chaque passage : une durée changée ou retirée dans les réglages compte dès le suivant
 let known: number | null | undefined
 async function purge(): Promise<void> {
   try {
     const retention = getActiveRetention(await readSettings(db))
-    if (retention !== known) say(retention ? `suppression automatique des appels de plus de ${retention} jours` : 'suppression automatique désactivée : durée pas encore validée par un juriste')
+    if (retention !== known) say(retention ? `suppression automatique des appels de plus de ${retention} jours` : 'suppression automatique désactivée : pas encore activée dans les réglages')
     known = retention
     await purgeCalls(db, retention)
   }

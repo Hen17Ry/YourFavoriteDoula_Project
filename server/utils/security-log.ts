@@ -5,6 +5,7 @@ export type SecurityEvent
     | 'email_change_requested' | 'email_changed' | 'session_closed' | 'data_exported' | 'account_deleted'
     | 'limit_reached' | 'email_failed' | 'logout' | 'logout_all' | 'access_denied' | 'origin_refused'
     | 'doula_invited' | 'invitation_cancelled' | 'invitation_accepted' | 'invitation_failed' | 'doula_disabled' | 'settings_changed'
+    | 'payment_notification_refused' | 'payment_attention' | 'payment_check_failed' | 'refund_requested' | 'sales_exported'
     | 'admin_created' | 'admin_disabled'
     | 'call_booked' | 'call_moved' | 'call_cancelled' | 'call_reassigned' | 'call_trap' | 'call_cap_reached' | 'call_mail_failed' | 'calls_purged'
 

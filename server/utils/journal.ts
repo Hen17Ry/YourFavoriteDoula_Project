@@ -4,7 +4,7 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 export const ADMIN_ACTIONS = [
   'doula_invited', 'invitation_cancelled', 'doula_joined', 'doula_ready', 'doula_link_changed', 'doula_disabled', 'two_factor_reset',
   'call_reassigned', 'call_cancelled', 'client_reassigned', 'cohort_created', 'cohort_updated', 'cohort_deleted',
-  'offer_updated', 'settings_updated', 'admin_created', 'admin_disabled',
+  'offer_updated', 'settings_updated', 'retention_enabled', 'retention_disabled', 'admin_created', 'admin_disabled',
 ] as const
 export type AdminAction = typeof ADMIN_ACTIONS[number]
 

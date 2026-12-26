@@ -17,9 +17,21 @@ export const PUBLIC_API = [
   'POST /api/calls/cancel',
   // Protégée par le jeton de l'invitation, valable une seule fois
   'POST /api/invitations/accept',
-  // Adresse de contact et durée de conservation, écrites sur les pages publiques
+  // Protégées par le jeton du lien personnel : requireProposalLink()
+  'POST /api/sales/open',
+  'POST /api/sales/start',
+  'POST /api/sales/renew',
+  // Protégée par la signature du prestataire de paiement
+  'POST /api/payments/notification',
+  // Faux prestataire : répond 404 ailleurs que sur cette machine
+  'POST /api/test-payment/open',
+  'POST /api/test-payment/act',
+  // Prix, adresse de contact et durée de conservation, écrites sur les pages publiques
   'GET /api/site',
 ]
+
+/** Appelées par un serveur, sans navigateur : une signature remplace le contrôle de l'origine. */
+export const SIGNED_API = ['POST /api/payments/notification']
 
 /** Ouvertes à une connexion arrêtée à la double authentification. */
 export const PARTIAL_API = [

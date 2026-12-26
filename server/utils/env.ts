@@ -2,6 +2,8 @@ import { isIP } from 'node:net'
 import { z } from 'zod'
 
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost']
+/** Ce site tourne sur cette machine : seul endroit où le paiement simulé peut exister. */
+export const isLocalSite = (appUrl: string) => LOCAL_HOSTS.includes(new URL(appUrl).hostname)
 /** Clé de 32 octets, écrite en base64. */
 const key = z.base64().refine(value => Buffer.from(value, 'base64').length === 32)
 
@@ -16,10 +18,15 @@ const envSchema = z.object({
   MAIL_FROM: z.string().min(3),
   AUTH_KEY: key,
   TOTP_KEY: key,
+  /** Étape 6B : « stripe » s'ajoute ici. Vide : le paiement simulé sur cette machine, aucun ailleurs. */
+  PAYMENT_PROVIDER: z.enum(['simulated', 'none']).optional(),
   TRUSTED_PROXIES: z.string().default('')
     .transform(value => value.split(',').map(ip => ip.trim()).filter(Boolean))
     .refine(ips => ips.every(ip => isIP(ip) > 0)),
 }).refine(env => env.AUTH_KEY !== env.TOTP_KEY, { path: ['TOTP_KEY'] })
+  // Le faux prestataire ne démarre jamais sur un vrai site : il donnerait des accès sans argent
+  .refine(env => env.PAYMENT_PROVIDER !== 'simulated' || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
+  .transform(env => ({ ...env, PAYMENT_PROVIDER: env.PAYMENT_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'simulated' as const : 'none' as const) }))
 
 export type Env = z.infer<typeof envSchema>
 

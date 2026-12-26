@@ -1,9 +1,10 @@
 import type { AccountNoticeKind, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import type { Mail } from './mail'
-import { buildDoulaChangedMail, buildWorkGivenMail } from './mail-templates'
+import { buildDoulaChangedMail, buildSaleAttentionMail, buildWorkGivenMail, buildWorkTakenMail } from './mail-templates'
 import { logSecurity } from './security-log'
 
+const STAFF_MAILS = { WORK_GIVEN: buildWorkGivenMail, WORK_TAKEN: buildWorkTakenMail, SALE_ATTENTION: buildSaleAttentionMail }
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 const STALE = 5 * MINUTE
@@ -35,7 +36,7 @@ export async function deliverAccountNotice(db: PrismaClient, id: string, send: (
     return 'skipped'
   }
   try {
-    await send(kind === 'WORK_GIVEN' ? buildWorkGivenMail({ to: user.email, firstName: user.firstName, siteUrl }) : buildDoulaChangedMail({ to: user.email, firstName: user.firstName, doula: doula!.firstName }))
+    await send(kind !== 'DOULA_CHANGED' ? STAFF_MAILS[kind]({ to: user.email, firstName: user.firstName, siteUrl }) : buildDoulaChangedMail({ to: user.email, firstName: user.firstName, doula: doula!.firstName }))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

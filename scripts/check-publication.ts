@@ -1,7 +1,11 @@
+import 'dotenv/config'
+import { closePrisma, usePrisma } from '../server/utils/prisma'
 import { getPublicationIssues } from './publication'
+import { getDatabaseIssues } from './publication-database'
 
 /** « pnpm check:publication » : échoue tant qu'un contenu manque, est fictif ou n'est pas relu. */
-const issues = getPublicationIssues()
+const issues = [...getPublicationIssues(), ...await getDatabaseIssues(usePrisma())]
+await closePrisma()
 const titles = { missing: 'Manquants', fictional: 'Provisoires ou fictifs', unreviewed: 'Non relus' }
 
 for (const [kind, title] of Object.entries(titles)) {

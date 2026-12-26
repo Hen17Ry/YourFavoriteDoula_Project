@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { addDays, fromLocal, getLocalDay } from '../../shared/utils/zones'
 import { listOrphans } from './departure'
+import { countSales } from './sales'
 import { currentCohort, currentEnrollment, listBookableDoulas, listDoulas } from './doulas'
 
 /** Fuseau de l'administrateur : toutes les heures de son espace s'y lisent. */
@@ -18,6 +19,7 @@ export async function readOverview(db: PrismaClient, userId: string, now = new D
   const pick = ({ id, firstName }: { id: string, firstName: string }) => ({ id, firstName })
   return {
     timezone,
+    sales: await countSales(db, now),
     ...await listOrphans(db, now),
     invitations: doulas.filter(doula => doula.status === 'INVITED' && doula.invitationExpired).map(pick),
     unready: doulas.flatMap(({ missing, ...doula }) => missing ? [{ ...pick(doula), missing }] : []),
