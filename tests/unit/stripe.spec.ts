@@ -26,7 +26,7 @@ describe('page de paiement', () => {
     const { body, key } = calls[0]!
     expect(key).toBe(`page-${asked.reference}`)
     expect(body).toEqual({
-      'locale': 'fr', 'allowed_payment_method_types[0]': 'card', 'wallet_options[link][display]': 'never', 'mode': 'payment', 'submit_type': 'pay', 'client_reference_id': asked.reference, 'metadata[reference]': asked.reference,
+      'adaptive_pricing[enabled]': 'false', 'locale': 'fr', 'allowed_payment_method_types[0]': 'card', 'wallet_options[link][display]': 'never', 'mode': 'payment', 'submit_type': 'pay', 'client_reference_id': asked.reference, 'metadata[reference]': asked.reference,
       'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': '14900', 'line_items[0][price_data][product_data][name]': 'YFD-0123ABCD',
       'payment_intent_data[description]': 'YFD-0123ABCD', 'payment_intent_data[metadata][reference]': asked.reference, 'customer_creation': 'if_required', 'customer_email': 'nina@example.com',
       'success_url': asked.returnUrl, 'cancel_url': asked.cancelUrl, 'expires_at': String(Math.floor(asked.expiresAt.getTime() / 1000)),

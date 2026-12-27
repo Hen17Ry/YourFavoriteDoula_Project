@@ -51,6 +51,10 @@ const DISPUTE_STATUS: Record<string, DisputeState['status']> = {
   won: 'WON', lost: 'LOST',
 }
 
+export function disputeOf({ id, payment_intent, status, amount, currency, evidence_details: { due_by: due } }: Stripe.Dispute): DisputeState {
+  return { id, paymentRef: idOf(payment_intent), status: DISPUTE_STATUS[status] ?? 'UNDER_REVIEW', amountCents: amount, currency: currency.toUpperCase(), dueAt: due ? new Date(due * 1000) : null }
+}
+
 function chargeState(intent: Stripe.PaymentIntent): PaymentState {
   const status = intent.status === 'succeeded' ? 'paid' : intent.status === 'processing' ? 'open' : 'failed'
   return {
@@ -103,6 +107,8 @@ export function createStripe({ secretKey, webhookSecret, isLive, httpClient }: S
     name: 'stripe',
     signatureHeader: 'stripe-signature',
     createPayment: ({ reference, amountCents, currency, label, email, saveMethod, methodRef, returnUrl, cancelUrl, expiresAt }) => open({
+      // Sans cette ligne, Stripe convertit le prix dans la monnaie du pays : elle ne verrait plus le montant de sa proposition
+      adaptive_pricing: { enabled: false },
       mode: 'payment', submit_type: 'pay', client_reference_id: reference, metadata: { reference },
       line_items: [{ quantity: 1, price_data: { currency: currency.toLowerCase(), unit_amount: amountCents, product_data: { name: label } } }],
       payment_intent_data: { description: label, metadata: { reference }, ...saveMethod && { setup_future_usage: 'off_session' } },
@@ -202,12 +208,7 @@ export function createStripe({ secretKey, webhookSecret, isLive, httpClient }: S
 
     async readDispute(id) {
       const dispute = sameMode(await find(stripe.disputes.retrieve(id)))
-      if (!dispute) return null
-      const due = dispute.evidence_details.due_by
-      return {
-        id, paymentRef: idOf(dispute.payment_intent), status: DISPUTE_STATUS[dispute.status] ?? 'UNDER_REVIEW',
-        amountCents: dispute.amount, currency: dispute.currency.toUpperCase(), dueAt: due ? new Date(due * 1000) : null,
-      }
+      return dispute && disputeOf(dispute)
     },
 
     async listNotifications(since) {

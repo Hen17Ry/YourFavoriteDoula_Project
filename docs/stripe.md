@@ -19,7 +19,8 @@ Un seul fichier appelle Stripe : `server/utils/payments/stripe.ts`. Un test le v
 
 L'e-mail, le montant, la devise, un numéro de vente (`YFD-…`) et un numéro d'essai. Jamais un prénom, une date de terme, une offre,
 un groupe ni un mot sur une grossesse. La mère donne sa carte, et parfois son nom et son pays, directement à Stripe.
-Link, qui garde la carte pour d'autres sites, est désactivé.
+Link, qui garde la carte pour d'autres sites, est désactivé. La conversion automatique de devise aussi (`adaptive_pricing`) : sans cela,
+Stripe affiche le prix dans la monnaie du pays de la mère, et non les euros de sa proposition.
 
 ### En trois fois
 
@@ -86,8 +87,22 @@ Pour revenir au paiement simulé : enlever `PAYMENT_PROVIDER=stripe`.
 
 ### Clé restreinte
 
-Si le bac à sable le permet, créer une clé restreinte avec ces droits seulement : Checkout Sessions, PaymentIntents, SetupIntents,
+Le bac à sable sans compte donne déjà une clé restreinte. Elle n'a **pas** le droit de lire les contestations.
+Pour un compte, créer une clé restreinte avec ces droits seulement : Checkout Sessions, PaymentIntents, SetupIntents,
 Customers, PaymentMethods et Refunds en écriture ; Disputes et Events en lecture.
+
+## Ce qui a été vérifié dans le vrai bac à sable
+
+Le 27 décembre 2026, avec `pnpm stripe:test --events` et un parcours complet sur le site local :
+
+- 149 € et 490 € en euros ; carte refusée, carte expirée, validation de la banque ;
+- première échéance, échéance suivante débitée une seule fois, échéance refusée, échéance à confirmer ;
+- carte changée, carte effacée ; remboursement partiel, total et trop grand ;
+- événements signés, reçus et traités ; proposition, paiement, accès ouvert, remboursement, accès fermé.
+
+**Pas vérifié :** la relecture d'une contestation par notre code (droit absent de la clé) ; une contestation gagnée ou perdue ; un remboursement
+refusé par la banque des jours plus tard ; les débits à 30 et 60 jours en temps réel ; un webhook reçu sans `stripe listen`. Ces cas
+sont testés avec un faux Stripe en mémoire, sauf le dernier.
 
 ## Cartes de test
 
@@ -111,6 +126,7 @@ Date dans le futur, code à trois chiffres au choix. **Jamais une vraie carte.**
 | « Paiement en cours de confirmation » ne finit pas | `stripe listen` ou `pnpm worker` est arrêté. Le worker rattrape en deux à trois minutes |
 | La notification répond 400 | `STRIPE_WEBHOOK_SECRET` ne correspond pas, ou l'heure de la machine est fausse |
 | Le journal montre `payment_check_failed` | Stripe ne répond pas, ou la clé est refusée. Le worker réessaie chaque minute |
+| `payment_check_failed` revient chaque minute après une contestation | La clé n'a pas le droit « Disputes, lecture ». **En réel, ce droit est obligatoire :** sans lui, aucune alerte ne part |
 | Le journal montre `payment_event_missed` | Des événements ne sont pas arrivés et viennent d'être retrouvés. Souvent : vérifier l'adresse du webhook |
 | Le journal montre `payment_event_unknown` | Un remboursement ou une contestation d'un paiement que ce site ne connaît pas |
 
@@ -125,7 +141,7 @@ Date dans le futur, code à trois chiffres au choix. **Jamais une vraie carte.**
       ([points-juridiques.md](points-juridiques.md)).
 - [ ] Règle d'accès pendant et après une contestation décidée.
 - [ ] Double authentification active sur le compte Stripe, et peu de personnes y ont accès.
-- [ ] Clé réelle restreinte, écrite sur le serveur seulement.
+- [ ] Clé réelle restreinte, écrite sur le serveur seulement, avec le droit « Disputes, lecture ». Essayer une contestation en bac à sable avec ce droit.
 - [ ] Webhook de production vers `https://…/api/payments/notification`, version de l'API ci-dessus, événements du tableau seulement.
 - [ ] `PAYMENT_PROVIDER=stripe` et `REAL_PAYMENTS=oui` sur le serveur.
 - [ ] Un petit achat réel, puis son remboursement complet. La vente se débloque quand ce remboursement a réussi.

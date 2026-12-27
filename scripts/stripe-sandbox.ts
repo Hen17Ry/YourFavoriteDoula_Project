@@ -1,9 +1,9 @@
 import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
 import { chromium } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Frame, Page } from '@playwright/test'
 import Stripe from 'stripe'
-import { API_VERSION, createStripe } from '../server/utils/payments/stripe'
+import { API_VERSION, createStripe, disputeOf } from '../server/utils/payments/stripe'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
 
 /**
@@ -34,14 +34,28 @@ async function until(work: () => Promise<boolean>, seconds = 45): Promise<boolea
   return false
 }
 
+/** Le cadre de la page qui contient cet élément. Stripe met ses champs dans un cadre à part. */
+async function frameWith(page: Page, selector: string, seconds = 30): Promise<Frame> {
+  let found: Frame | undefined
+  await until(async () => {
+    for (const frame of page.frames()) if (await frame.locator(selector).first().isVisible().catch(() => false)) found = frame
+    return Boolean(found)
+  }, seconds)
+  if (!found) throw new Error('Élément absent de la page de Stripe')
+  return found
+}
+
 /** Remplit la page hébergée par Stripe, comme une cliente. */
-async function fill(page: Page, card: string): Promise<void> {
-  await page.locator('#cardNumber').fill(card)
-  await page.locator('#cardExpiry').fill('12 / 34')
-  await page.locator('#cardCvc').fill('123')
-  const name = page.locator('#billingName')
-  if (await name.isVisible()) await name.fill('Carte de test')
-  await page.getByTestId('hosted-payment-submit-button').click()
+async function fill(page: Page, card: string): Promise<Frame> {
+  const frame = await frameWith(page, '#payment-numberInput')
+  for (const [id, value] of [['number', card], ['expiry', '1234'], ['cvc', '123'], ['name', 'Carte de test']] as const) {
+    const input = frame.locator(`#payment-${id}Input`)
+    await input.click()
+    await input.fill('')
+    await input.pressSequentially(value, { delay: 20 })
+  }
+  await frame.getByTestId('payment-form-submit-button').click()
+  return frame
 }
 
 async function main(): Promise<void> {
@@ -65,10 +79,14 @@ async function main(): Promise<void> {
     const once = ask(14900), { providerId, url } = await provider.createPayment(once)
     await check('la même demande rend la même page', async () => (await provider.createPayment(once)).providerId === providerId)
     await page.goto(url)
+    await check('la page montre 149,00 €, et aucune autre monnaie', async () => {
+      await page.getByText(/149,00\s€/).first().waitFor({ timeout: 30_000 })
+      return !/FCFA|CHF|\$/.test(await page.locator('body').innerText())
+    })
     for (const [name, card] of [['carte refusée', CARDS.refused], ['carte expirée', CARDS.expired]] as const) {
       await check(`${name} : rien n'est payé, la page reste ouverte`, async () => {
-        await fill(page, card)
-        await page.locator('[role="alert"], .FieldError').first().waitFor({ timeout: 30_000 })
+        const frame = await fill(page, card)
+        await frame.getByText(name === 'carte refusée' ? /refusée/i : /expir/i).filter({ visible: true }).first().waitFor({ timeout: 30_000 })
         return (await provider.readPayment(providerId))?.status === 'open'
       })
     }
@@ -83,17 +101,14 @@ async function main(): Promise<void> {
       const made = await provider.createPayment(ask(49000))
       await page.goto(made.url)
       await fill(page, CARDS.bank)
+      const bank = await frameWith(page, '#test-source-authorize-3ds')
+      // La fenêtre de la banque s'affiche avant d'être prête : le premier clic peut se perdre
       await until(async () => {
-        for (const frame of page.frames()) {
-          const button = frame.locator('#test-source-authorize-3ds')
-          if (await button.isVisible().catch(() => false)) {
-            await button.click()
-            return true
-          }
-        }
+        if (page.url().startsWith(SITE)) return true
+        await bank.locator('#test-source-authorize-3ds').click({ timeout: 1000 }).catch(() => {})
         return false
       })
-      await page.waitForURL(`${SITE}/**`, { timeout: 45_000 })
+      await page.waitForURL(`${SITE}/**`, { timeout: 15_000 })
       return isPaid(made.providerId)
     })
 
@@ -140,13 +155,21 @@ async function main(): Promise<void> {
     await check('le reste est remboursé', async () => (await refund(3967)).status === 'succeeded')
 
     // Contestation
-    await check('contestation : état et date limite lus', async () => {
-      const { paymentRef } = await charge(await keep('pm_card_createDispute'))
-      let found: string | undefined
-      await until(async () => Boolean(found = (await stripe.disputes.list({ payment_intent: paymentRef!, limit: 1 })).data[0]?.id))
-      const state = found ? await provider.readDispute(found) : null
-      return state?.status === 'NEEDS_RESPONSE' && state.dueAt !== null && state.paymentRef === paymentRef
+    // Une clé de bac à sable sans compte n'a pas le droit de lire une contestation : l'événement signé en montre le contenu
+    const { paymentRef } = await charge(await keep('pm_card_createDispute'))
+    let dispute: Stripe.Dispute | undefined
+    await check('contestation : annoncée, avec son état, son montant et sa date limite', async () => {
+      await until(async () => {
+        const list = await stripe.events.list({ type: 'charge.dispute.created', limit: 20 })
+        dispute = list.data.map(({ data }) => data.object as Stripe.Dispute).find(({ payment_intent }) => payment_intent === paymentRef)
+        return Boolean(dispute)
+      })
+      const state = dispute && disputeOf(dispute)
+      return state?.status === 'NEEDS_RESPONSE' && state.amountCents === 4967 && state.dueAt !== null
     })
+    const right = dispute && await stripe.disputes.retrieve(dispute.id).then(() => true, () => false)
+    if (right) await check('contestation : relue chez Stripe', async () => (await provider.readDispute(dispute!.id))?.paymentRef === paymentRef)
+    else console.log('NON VÉRIFIÉ  lecture directe d\'une contestation : la clé n\'a pas le droit « Disputes, lecture »')
     await check('carte oubliée : effacée chez Stripe, et plus aucun débit possible', async () => {
       const card = await keep('pm_card_visa')
       await provider.forgetCard(card)
@@ -160,9 +183,10 @@ async function main(): Promise<void> {
       return events.length >= 5
     })
     if (process.argv.includes('--events')) {
+      // Ces remboursements ne viennent d'aucune vente du site : reçus, ils attendent un jour avant d'être classés
       await check(`événements : reçus par « stripe listen », signés et traités (${events.length})`, () => until(async () =>
-        await usePrisma().providerEvent.count({ where: { id: { in: events }, doneAt: { not: null } } }) > 0
-        && await usePrisma().providerEvent.count({ where: { id: { in: events } } }) === events.length))
+        await usePrisma().providerEvent.count({ where: { id: { in: events } } }) === events.length
+        && await usePrisma().providerEvent.count({ where: { id: { in: events }, doneAt: null, subject: right ? undefined : { not: { startsWith: 'dispute:' } }, NOT: { subject: { startsWith: 'refund:' } } } }) === 0, 90))
     }
     else console.log('NON VÉRIFIÉ  réception des événements : relancer avec --events, « pnpm local » et « stripe listen » ouverts')
   }
