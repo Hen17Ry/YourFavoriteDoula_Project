@@ -2,7 +2,7 @@ import type { AccountNoticeKind, Prisma, PrismaClient } from '../../prisma/gener
 import { buildWaitingMail } from './agenda-mails'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import type { Mail, SealedMail } from './mail'
-import { buildClientPausedMail, buildDoulaChangedMail, buildSaleAttentionMail, buildWorkGivenMail, buildWorkTakenMail } from './mail-templates'
+import { buildClientPausedMail, buildDoulaChangedMail, buildReviewMail, buildSaleAttentionMail, buildWorkGivenMail, buildWorkTakenMail } from './mail-templates'
 import { maySend, seal } from './may-send'
 import { hasUnread } from './message-notices'
 import { logSecurity } from './security-log'
@@ -10,6 +10,7 @@ import { logSecurity } from './security-log'
 const STAFF_MAILS = { WORK_GIVEN: buildWorkGivenMail, WORK_TAKEN: buildWorkTakenMail, SALE_ATTENTION: buildSaleAttentionMail, CLIENT_PAUSED: buildClientPausedMail }
 function build(kind: AccountNoticeKind, { email: to, firstName, role }: { email: string, firstName: string, role: string }, siteUrl: string): Mail {
   if (kind === 'MESSAGE_WAITING' || kind === 'HELP_ASKED') return buildWaitingMail(kind === 'HELP_ASKED' ? 'help' : 'message', { to, isDoula: role === 'DOULA', siteUrl })
+  if (kind === 'REVIEW_ASKED' || kind === 'REVIEW_DONE' || kind === 'REVIEW_OLD' || kind === 'REVIEWER_ADDED') return buildReviewMail(kind, { to, firstName, role, siteUrl })
   return kind === 'DOULA_CHANGED' ? buildDoulaChangedMail({ to, firstName, siteUrl }) : STAFF_MAILS[kind]({ to, firstName, siteUrl })
 }
 const MINUTE = 60_000

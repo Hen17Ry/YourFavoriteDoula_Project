@@ -22,8 +22,16 @@ export interface MediaAccess {
   expiresAt: Date
 }
 
+/**
+ * Où l'administration envoie un fichier. `parts` : par morceaux, à notre serveur. `tus` : tout droit chez le fournisseur, avec
+ * une autorisation signée qui expire (Bunny Stream, étape 13). L'écran sait faire les deux : seul ce choix change.
+ */
+export type UploadTarget = { protocol: 'parts' } | { protocol: 'tus', url: string, headers: Record<string, string> }
+
 export interface MediaProvider {
   readonly name: string
+  /** Prépare un envoi. Null : ce service ne reçoit pas de fichier. */
+  startUpload(file: { kind: MediaKind, assetId: string, size: number }): Promise<UploadTarget | null>
   /** Null : ce média n'existe pas chez le fournisseur. */
   getSources(request: MediaRequest, now?: Date): Promise<MediaAccess | null>
 }

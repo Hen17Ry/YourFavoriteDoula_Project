@@ -1,6 +1,6 @@
 import { createError } from 'h3'
 import { z } from 'zod'
-import { orUnavailable, requireUser } from '../../utils/auth'
+import { orUnavailable, requireRole } from '../../utils/auth'
 import { readQuery } from '../../utils/input'
 import { useMedia } from '../../utils/media'
 import { usePrisma } from '../../utils/prisma'
@@ -11,7 +11,7 @@ const schema = z.strictObject({ slug: slugSchema })
 
 /** Un module. Fermé, la réponse dit seulement pourquoi et quand : rien de son contenu ne part. */
 export default defineEventHandler(async (event) => {
-  const auth = await requireUser(event)
+  const auth = await requireRole(event, 'MOTHER', 'DOULA', 'ADMIN')
   const { slug } = readQuery(event, schema)
   return orUnavailable(async () => {
     const opened = await openModule(usePrisma(), auth, slug, programOptions())

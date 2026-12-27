@@ -2,6 +2,7 @@ import { createError } from 'h3'
 import { z } from 'zod'
 import { enforceLimit, orUnavailable, requireRecentLogin } from '../../../utils/auth'
 import { wakeWorker } from '../../../utils/call-queue'
+import { forgetLibrary } from '../../../utils/contents/published'
 import { disableDoula } from '../../../utils/departure'
 import { readInput } from '../../../utils/input'
 import { buildDisabledMail } from '../../../utils/mail-templates'
@@ -27,6 +28,8 @@ export default defineEventHandler(async (event) => {
     const result = await disableDoula(db, useRedis(), userId, id, departure)
     if (result === 'unknown') throw createError({ statusCode: 404, statusMessage: 'Not Found' })
     if (result !== 'done') throw createError({ statusCode: 409, statusMessage: 'Conflict', data: { code: result } })
+    // Son profil et sa photo quittent le site aussitôt
+    forgetLibrary()
     wakeWorker(event)
     logSecurity('doula_disabled', { userId })
     const doula = await db.user.findUniqueOrThrow({ where: { id }, select: { email: true, firstName: true } })

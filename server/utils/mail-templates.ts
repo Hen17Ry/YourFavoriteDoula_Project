@@ -5,12 +5,12 @@ import type { Mail } from './mail'
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
 
-export type Block = string | { title: string } | { link: string, button: string } | { code: string } | { note: string } | { small: string, link: string, label: string }
+export type MailBlock = string | { title: string } | { link: string, button: string } | { code: string } | { note: string } | { small: string, link: string, label: string }
 
 const END = '</td></tr></table></td></tr></table></body></html>'
 
 /** Une seule mise en page, en texte et en HTML. Aucune image distante : rien ne dit que l'e-mail a été ouvert. */
-export function buildMail(to: string, subject: string, blocks: Block[], preview?: string): Mail {
+export function buildMail(to: string, subject: string, blocks: MailBlock[], preview?: string): Mail {
   const text = [...blocks.map((block) => {
     if (typeof block === 'string') return block
     if ('title' in block) return block.title
@@ -85,6 +85,16 @@ export function buildInvitationMail({ to, firstName, link }: { to: string, first
 export function buildDoulaChangedMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
   const t = mails.doulaChanged
   return buildMail(to, t.subject, [hello(firstName), t.text, t.same, t.messages, { link: `${siteUrl}/espace`, button: t.button }])
+}
+
+/** Relecture des contenus. Le texte n'est jamais nommé : le détail se lit dans l'espace, après la connexion. */
+export function buildReviewMail(kind: 'REVIEW_ASKED' | 'REVIEW_DONE' | 'REVIEW_OLD' | 'REVIEWER_ADDED', { to, firstName, role, siteUrl }: { to: string, firstName: string, role: string, siteUrl: string }): Mail {
+  const t = mails.review[kind], path = kind === 'REVIEWER_ADDED' ? '/admin/relecteurs' : { REVIEWER: '/relecture', DOULA: '/doula/profil' }[role] ?? '/admin/publication'
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}${path}`, button: t.button }])
+}
+export function buildReviewerInvitationMail({ to, firstName, link }: { to: string, firstName: string, link: string }): Mail {
+  const t = mails.reviewerInvitation
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link, button: t.button }, t.steps, t.expires, { note: t.secret }, t.ignore])
 }
 
 /** À une doula : une cliente a mis son parcours en pause. Ni qui, ni pourquoi : la suite se lit dans son espace. */

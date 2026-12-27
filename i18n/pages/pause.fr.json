@@ -38,7 +38,12 @@
     "resume": "Reprendre",
     "resumeText": "Quand tu voudras, et seulement si tu veux.",
     "resumeOpen": "Je veux reprendre",
-    "resumeWhat": "Ton programme et les rappels reviennent. Les messages d’avant ne seront pas envoyés. Tes dates seront effacées, et tu pourras en donner d’autres si tu le souhaites.",
+    "resumedTitle": "Ton parcours a repris",
+    "resumedEnd": "Ta pause ne te prend rien. Ton accès va maintenant jusqu’au {date}.",
+    "resumedPlain": "Tu retrouves ton espace.",
+    "resumedDates": "Tu peux redonner une date, si tu le souhaites.",
+    "resumedNext": "Voir mes dates",
+    "resumeWhat": "Ton programme et les rappels reviennent. Le temps de ta pause s’ajoute à la fin de ton accès. Les messages d’avant ne seront pas envoyés. Tes dates seront effacées, et tu pourras en donner d’autres si tu le souhaites.",
     "resumePayments": "Les prélèvements reprennent aussi, dans une semaine au plus tôt. Un e-mail t’annonce toujours le prochain avant.",
     "resumeSubmit": "Reprendre maintenant",
     "resumeBack": "Rester en pause"

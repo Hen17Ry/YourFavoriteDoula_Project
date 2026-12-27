@@ -3,7 +3,7 @@ import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
 import { buildMail, fill } from './mail-templates'
-import type { Block } from './mail-templates'
+import type { MailBlock } from './mail-templates'
 
 export interface AgendaMail { kind: AgendaNoticeKind, to: string, zone: string, startsAt: Date, isGroup: boolean, isDoula: boolean, siteUrl: string }
 
@@ -11,7 +11,7 @@ export interface AgendaMail { kind: AgendaNoticeKind, to: string, zone: string, 
 export function buildAgendaMail({ kind, to, zone, startsAt, isGroup, isDoula, siteUrl }: AgendaMail): Mail {
   const t = mails.agenda
   const at = { when: formatMoment(startsAt.getTime(), zone), time: formatTime(startsAt.getTime(), zone), city: getZoneCity(zone) }
-  const blocks: Block[] = [{ title: t.hello }, fill(isGroup ? t.group[kind as keyof typeof t.group] : t.solo[kind], at), fill(t.zone, at)]
+  const blocks: MailBlock[] = [{ title: t.hello }, fill(isGroup ? t.group[kind as keyof typeof t.group] : t.solo[kind], at), fill(t.zone, at)]
   if (kind !== 'CANCELLED') blocks.push(t.join)
   blocks.push({ link: `${siteUrl}${isDoula ? '/doula/rendez-vous' : '/espace/rendez-vous'}`, button: t.button })
   return buildMail(to, fill(t.subject[kind], at), blocks)

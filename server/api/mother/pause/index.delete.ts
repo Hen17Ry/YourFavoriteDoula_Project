@@ -7,7 +7,6 @@ export default defineEventHandler(async (event) => {
   const { userId } = await requireRole(event, 'MOTHER')
   return orUnavailable(async () => {
     await enforceLimit(event, 'writeByUser', userId)
-    await resumeJourney(usePrisma(), userId)
-    return { ok: true }
+    return resumeJourney(usePrisma(), userId)
   })
 })

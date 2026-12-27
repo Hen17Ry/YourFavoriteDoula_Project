@@ -4,7 +4,7 @@ export type SecurityEvent
     | 'two_factor_disabled' | 'recovery_code_used' | 'identity_confirmed' | 'identity_failed'
     | 'email_change_requested' | 'email_changed' | 'session_closed' | 'data_exported' | 'account_deleted'
     | 'limit_reached' | 'email_failed' | 'logout' | 'logout_all' | 'access_denied' | 'origin_refused'
-    | 'doula_invited' | 'invitation_cancelled' | 'invitation_accepted' | 'invitation_failed' | 'doula_disabled' | 'settings_changed'
+    | 'doula_invited' | 'invitation_cancelled' | 'invitation_accepted' | 'invitation_failed' | 'doula_disabled' | 'reviewer_invited' | 'reviewer_disabled' | 'content_published' | 'content_unpublished' | 'content_reviewed' | 'settings_changed'
     | 'payment_notification_refused' | 'payment_attention' | 'payment_check_failed' | 'refund_requested' | 'sales_exported'
     | 'admin_created' | 'admin_disabled'
     | 'call_booked' | 'call_moved' | 'call_cancelled' | 'call_reassigned' | 'call_trap' | 'call_cap_reached' | 'call_mail_failed' | 'calls_purged'

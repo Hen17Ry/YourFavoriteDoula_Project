@@ -1,5 +1,9 @@
+import { PART_SIZE } from '../../shared/utils/content-fields'
+
 /** 100 Ko : largement assez pour un formulaire ou un message. */
 export const MAX_BODY_BYTES = 100 * 1024
+/** Un morceau de fichier, sur cette route exacte et nulle part ailleurs. */
+export const PART_ROUTE = 'PUT /api/files/part'
 
 /**
  * Renvoie le code d'erreur à répondre, ou null si la taille est acceptée.
@@ -8,7 +12,7 @@ export const MAX_BODY_BYTES = 100 * 1024
 export function checkBodySize(headers: {
   contentLength?: string
   transferEncoding?: string
-}): 411 | 413 | null {
+}, route = ''): 411 | 413 | null {
   if (headers.transferEncoding) return 411
-  return Number(headers.contentLength ?? 0) > MAX_BODY_BYTES ? 413 : null
+  return Number(headers.contentLength ?? 0) > (route === PART_ROUTE ? PART_SIZE : MAX_BODY_BYTES) ? 413 : null
 }

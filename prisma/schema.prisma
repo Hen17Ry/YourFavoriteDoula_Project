@@ -15,6 +15,8 @@ enum UserRole {
   MOTHER
   DOULA
   ADMIN
+  /// Relit les contenus de son domaine, et rien d'autre.
+  REVIEWER
 
   @@map("user_role")
 }
@@ -84,6 +86,9 @@ model User {
   twoFactor           TwoFactor?
   calendar            DoulaCalendar?
   invitation          DoulaInvitation?
+  reviewer            Reviewer?
+  profile             DoulaProfile?
+  ownContents         Content[]
   accountNotices      AccountNotice[]         @relation("NoticeReader")
   aboutNotices        AccountNotice[]         @relation("NoticeDoula")
   sentProposals       Proposal[]
@@ -120,6 +125,14 @@ enum AccountNoticeKind {
   HELP_ASKED
   /// À une doula : une cliente a mis son parcours en pause. Ni nom, ni raison.
   CLIENT_PAUSED
+  /// Relecteurs du domaine : un texte attend.
+  REVIEW_ASKED
+  /// Équipe : un texte est approuvé, ou des corrections sont demandées.
+  REVIEW_DONE
+  /// Relecture de santé de plus d'un an.
+  REVIEW_OLD
+  /// Administrateurs : une personne de plus peut approuver des textes.
+  REVIEWER_ADDED
 
   @@map("account_notice_kind")
 }
@@ -258,6 +271,8 @@ model Journey {
   contactWanted Boolean   @default(true) @map("contact_wanted")
   /// Rien de ce qui datait d'avant ne part après.
   resumedAt     DateTime? @map("resumed_at") @db.Timestamptz(3)
+  /// L'accès aux achats a déjà été prolongé jusqu'à ce moment. Vide : depuis le début de la pause, rien encore.
+  extendedAt    DateTime? @map("extended_at") @db.Timestamptz(3)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -981,6 +996,8 @@ model ModuleTranslation {
   videoSeconds    Int?      @map("video_seconds")
   audioSeconds    Int?      @map("audio_seconds")
   isHealthContent Boolean   @default(true) @map("is_health_content")
+  /// D'où viennent les informations : { name, url }[].
+  sources         Json      @default("[]") @db.JsonB
   reviewerName    String?   @map("reviewer_name")
   reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
   publishedAt     DateTime? @map("published_at") @db.Timestamptz(3)
@@ -1372,34 +1389,229 @@ model MedicalNote {
 
 // ---------------------------------------------------------------- Site public
 
-/// Regroupe les langues d'un même article. Aucun champ modifiable, donc pas de updatedAt.
-model Article {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+/// Contenus du site : un brouillon, des versions figées, une version en ligne.
+enum ContentKind {
+  MODULE
+  WEEKLY
+  ARTICLE
+  /// Informations du site : entreprise, questions fréquentes, séances, délais.
+  SITE
+  LEGAL
+  /// Signes d'alerte.
+  ALERT
+  /// Lieux d'écoute.
+  LISTENING
+  /// Profil public d'une doula.
+  PROFILE
+  /// Texte qui reste dans le code : il se relit, il ne se modifie pas ici.
+  FIXED
 
-  translations ArticleTranslation[]
-
-  @@map("articles")
+  @@map("content_kind")
 }
 
-model ArticleTranslation {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  articleId       String    @map("article_id") @db.Uuid
-  locale          Locale
-  slug            String
-  title           String
-  excerpt         String
-  body            String
-  isHealthContent Boolean   @default(true) @map("is_health_content")
-  reviewerName    String?   @map("reviewer_name")
-  reviewedAt      DateTime? @map("reviewed_at") @db.Timestamptz(3)
-  publishedAt     DateTime? @map("published_at") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+/// Qui approuve avant la publication.
+enum ReviewDomain {
+  HEALTH
+  LEGAL
+  /// L'administrateur vérifie : profils des doulas.
+  TEAM
 
-  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  @@map("review_domain")
+}
 
-  @@unique([articleId, locale])
-  @@unique([locale, slug])
-  @@map("article_translations")
+enum ContentState {
+  DRAFT
+  TO_REVIEW
+  CHANGES
+  APPROVED
+
+  @@map("content_state")
+}
+
+enum ReviewDecision {
+  CHANGES
+  APPROVED
+
+  @@map("review_decision")
+}
+
+model Content {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  kind          ContentKind
+  /// « module:nourrir-bebe », « weekly:PREGNANCY-28 », « legal:charte ». Ne change jamais.
+  key           String       @unique
+  domain        ReviewDomain
+  position      Int          @default(0)
+  /// Profil : la doula. Elle seule l'écrit.
+  ownerId       String?      @map("owner_id") @db.Uuid
+  /// Article : adresse de la page. Ne change plus après la première publication.
+  slug          String?      @unique
+  state         ContentState @default(DRAFT)
+  /// Un texte par champ : shared/utils/content-fields.ts.
+  draft         Json         @default("{}") @db.JsonB
+  /// Augmente à chaque enregistrement : la seconde personne est prévenue, rien n'est écrasé.
+  revision      Int          @default(0)
+  savedBy       String?      @map("saved_by") @db.Uuid
+  savedAt       DateTime     @default(now()) @map("saved_at") @db.Timestamptz(3)
+  /// Tous ceux qui ont écrit ce contenu, depuis le début. Aucun d'eux ne peut l'approuver.
+  authorIds     String[]     @map("author_ids") @db.Uuid
+  /// Version envoyée en relecture, puis approuvée.
+  submittedId   String?      @unique @map("submitted_id") @db.Uuid
+  /// Version en ligne. La base refuse une version de santé ou de droit qui n'est pas approuvée.
+  publishedId   String?      @unique @map("published_id") @db.Uuid
+  publishedAt   DateTime?    @map("published_at") @db.Timestamptz(3)
+  firstOnlineAt DateTime?    @map("first_online_at") @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  owner     User?            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  submitted ContentVersion?  @relation("Submitted", fields: [submittedId], references: [id], onDelete: SetNull)
+  published ContentVersion?  @relation("Published", fields: [publishedId], references: [id], onDelete: SetNull)
+  versions  ContentVersion[] @relation("Versions")
+
+  @@index([ownerId])
+  @@map("contents")
+}
+
+/// Une version ne se modifie jamais : la base le refuse.
+model ContentVersion {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  contentId String   @map("content_id") @db.Uuid
+  number    Int
+  body      Json     @db.JsonB
+  /// Empreinte du texte : deux versions identiques ont la même.
+  hash      String
+  authorIds String[] @map("author_ids") @db.Uuid
+  savedBy   String?  @map("saved_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  content     Content          @relation("Versions", fields: [contentId], references: [id], onDelete: Cascade)
+  submittedAs Content?         @relation("Submitted")
+  publishedAs Content?         @relation("Published")
+  reviews     ContentReview[]
+  comments    ContentComment[]
+
+  @@unique([contentId, number])
+  @@map("content_versions")
+}
+
+/// Le compte, la date et la version exacte. Ne se modifie jamais.
+model ContentReview {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  versionId     String         @map("version_id") @db.Uuid
+  /// Le compte peut disparaître, la trace reste.
+  reviewerId    String         @map("reviewer_id") @db.Uuid
+  decision      ReviewDecision
+  note          String         @default("")
+  /// Nom et qualité au moment de la décision.
+  reviewerName  String         @map("reviewer_name")
+  reviewerTitle String         @map("reviewer_title")
+  at            DateTime       @default(now()) @db.Timestamptz(3)
+
+  version ContentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId])
+  @@index([reviewerId])
+  @@map("content_reviews")
+}
+
+model ContentComment {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  versionId  String    @map("version_id") @db.Uuid
+  field      String
+  /// Le passage choisi dans le texte.
+  quote      String    @default("")
+  text       String
+  authorId   String    @map("author_id") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+
+  version ContentVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId])
+  @@map("content_comments")
+}
+
+model Reviewer {
+  userId     String         @id @map("user_id") @db.Uuid
+  domains    ReviewDomain[]
+  /// Nom et qualité, écrits par la personne elle-même.
+  publicName String         @default("") @map("public_name")
+  title      String         @default("")
+  /// Accord pour montrer son nom sur le site. Retirable.
+  showNameAt DateTime?      @map("show_name_at") @db.Timestamptz(3)
+  /// Première arrivée. Ses approbations comptent après un jour : voir server/utils/contents/review.ts.
+  joinedAt   DateTime?      @map("joined_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("reviewers")
+}
+
+/// Ce que le texte d'un profil ne dit pas : l'accord de la doula et la vérification de l'administrateur.
+model DoulaProfile {
+  doulaId        String    @id @map("doula_id") @db.Uuid
+  /// Accord pour l'usage de sa photo. Retiré : la photo disparaît tout de suite.
+  photoAgreedAt  DateTime? @map("photo_agreed_at") @db.Timestamptz(3)
+  /// Justificatif de formation vu, pour le texte dont l'empreinte est gardée ici.
+  trainingSeenAt DateTime? @map("training_seen_at") @db.Timestamptz(3)
+  trainingSeenBy String?   @map("training_seen_by") @db.Uuid
+  trainingHash   String?   @map("training_hash")
+
+  doula User @relation(fields: [doulaId], references: [id], onDelete: Cascade)
+
+  @@map("doula_profiles")
+}
+
+enum FileKind {
+  IMAGE
+  VIDEO
+  AUDIO
+  SHEET
+
+  @@map("file_kind")
+}
+
+enum FileState {
+  UPLOADING
+  READY
+
+  @@map("file_state")
+}
+
+/// Fichier envoyé depuis l'administration. Son nom sur le disque est au hasard, hors du dossier public.
+model ContentFile {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  contentId  String    @map("content_id") @db.Uuid
+  kind       FileKind
+  state      FileState @default(UPLOADING)
+  /// Numéro chez le fournisseur de médias. Jamais une adresse.
+  assetId    String    @map("asset_id")
+  /// Nom d'origine, montré à l'équipe seulement.
+  label      String
+  size       Int
+  received   Int       @default(0)
+  type       String    @default("")
+  width      Int?
+  height     Int?
+  uploadedBy String    @map("uploaded_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([contentId])
+  @@index([assetId])
+  @@map("content_files")
+}
+
+/// Avis d'une cliente, recopié avec son accord écrit. Jamais inventé.
+model Testimonial {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  /// Prénom ou initiale.
+  author      String
+  text        String
+  /// Date de l'accord écrit.
+  agreedOn    DateTime  @map("agreed_on") @db.Date
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("testimonials")
 }

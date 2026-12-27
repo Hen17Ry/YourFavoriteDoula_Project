@@ -38,3 +38,7 @@ docs/*.pdf
 
 # Sauvegardes de la base de développement
 sauvegardes
+
+# Fichiers envoyés depuis l’administration, à sauvegarder avec la base
+fichiers
+fichiers-*

@@ -3,7 +3,10 @@ import { purgeCalls } from '../server/utils/call-retention'
 import { getEnv } from '../server/utils/env'
 import { sendMail } from '../server/utils/mail'
 import { checkMessageKeys, MessageKeyError } from '../server/utils/message-crypto'
+import { remindOldReviews } from '../server/utils/contents/reminders'
+import { eraseAbandoned } from '../server/utils/files/uploads'
 import { purgeMessages } from '../server/utils/message-retention'
+import { extendPausedAccess } from '../server/utils/pause'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
 import { sendPush, usePushSigner } from '../server/utils/push'
 import { closeRedis, useRedis } from '../server/utils/redis'
@@ -52,6 +55,9 @@ async function purge(): Promise<void> {
     known = retention
     await purgeCalls(db, retention)
     await purgeMessages(db, getActiveMessageRetention(settings))
+    await extendPausedAccess(db)
+    await remindOldReviews(db)
+    await eraseAbandoned(db)
   }
   catch (error) {
     console.error(describeUncaught('worker', error))

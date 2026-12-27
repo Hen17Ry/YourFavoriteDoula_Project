@@ -22,7 +22,7 @@ export const listBookableDoulas = (db: Db) => db.user.findMany({ where: BOOKABLE
 export const isBookable = async (db: Db, id: string) => await db.user.count({ where: { ...BOOKABLE, id } }) === 1
 
 /** Un seul lien à la fois : le précédent ne marche plus. Renvoie le jeton, dont seule l'empreinte est gardée. */
-async function writeInvitation(tx: Prisma.TransactionClient, doulaId: string, now: Date): Promise<string> {
+export async function writeInvitation(tx: Prisma.TransactionClient, doulaId: string, now: Date): Promise<string> {
   const token = randomToken()
   const data = { tokenHash: sha256(token), expiresAt: new Date(now.getTime() + INVITATION_TTL), createdAt: now }
   await tx.doulaInvitation.upsert({ where: { doulaId }, create: { doulaId, ...data }, update: data })
@@ -84,8 +84,13 @@ export function acceptInvitation(db: PrismaClient, token: string, now = new Date
     const { count } = await tx.doulaInvitation.deleteMany({ where: { tokenHash, expiresAt: { gt: now } } })
     if (!invitation || !count) return null
     const { doulaId } = invitation
-    const joined = await tx.user.updateMany({ where: { id: doulaId, role: 'DOULA', staffStatus: 'INVITED' }, data: { staffStatus: 'ACTIVE' } })
+    const joined = await tx.user.updateMany({ where: { id: doulaId, role: { in: ['DOULA', 'REVIEWER'] }, staffStatus: 'INVITED' }, data: { staffStatus: 'ACTIVE' } })
     if (!joined.count) return null
+    // Un relecteur n'a ni horaires, ni appels
+    if ((await tx.reviewer.updateMany({ where: { userId: doulaId }, data: { joinedAt: now } })).count) {
+      await recordEvent(tx, { actorId: doulaId, action: 'reviewer_joined', targetId: doulaId })
+      return doulaId
+    }
     // De retour après une absence : ses horaires sont à confirmer avant tout nouvel appel
     await tx.doulaCalendar.updateMany({ where: { doulaId }, data: { readyAt: null } })
     await recordEvent(tx, { actorId: doulaId, action: 'doula_joined', targetId: doulaId })

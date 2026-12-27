@@ -3,7 +3,7 @@ import type { SaleNoticeKind } from '../../prisma/generated/client'
 import { getSaleNumber } from '../../shared/utils/sales'
 import { formatMoment, formatDay, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
-import type { Block } from './mail-templates'
+import type { MailBlock } from './mail-templates'
 import { buildMail, fill, hello } from './mail-templates'
 
 export const formatMoney = (cents: number, currency: string) =>
@@ -33,13 +33,13 @@ export function buildSaleMail({ kind, siteUrl, token, reader, proposal, order, p
     day: payment ? formatDay(payment.dueAt.getTime(), zone) : '',
   }
   const space = { link: `${siteUrl}/espace/achats`, button: mails.sale.space }
-  const receipt: Block[] = order && payment
+  const receipt: MailBlock[] = order && payment
     ? [fill(order.installmentCount > 1 ? mails.sale.receiptPart : mails.sale.receipt, {
         ...values, number: `${getSaleNumber(order.id)}-${payment.installmentNumber}`, n: String(payment.installmentNumber), count: String(order.installmentCount),
         paid: formatDay((payment.paidAt ?? payment.dueAt).getTime(), zone),
       })]
     : []
-  const blocks: Record<SaleNoticeKind, Block[]> = {
+  const blocks: Record<SaleNoticeKind, MailBlock[]> = {
     PROPOSAL: [{ link: `${siteUrl}/proposition#${token}`, button: mails.sale.PROPOSAL.button }, { note: mails.sale.PROPOSAL.secret }],
     WELCOME: [...receipt, { link: `${siteUrl}/connexion?retour=/espace/achats`, button: mails.sale.WELCOME.button }, mails.sale.WELCOME.how],
     RECEIPT: [...receipt, space],

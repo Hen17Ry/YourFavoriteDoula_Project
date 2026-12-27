@@ -1,7 +1,7 @@
-export type Role = 'MOTHER' | 'DOULA' | 'ADMIN'
+export type Role = 'MOTHER' | 'DOULA' | 'ADMIN' | 'REVIEWER'
 export type Stage = 'setup' | 'verify' | 'full'
 
-const HOMES = { MOTHER: '/espace', DOULA: '/doula', ADMIN: '/admin' } as const
+const HOMES = { MOTHER: '/espace', DOULA: '/doula', ADMIN: '/admin', REVIEWER: '/relecture' } as const
 export const getHomePath = (role: Role) => HOMES[role]
 
 /**

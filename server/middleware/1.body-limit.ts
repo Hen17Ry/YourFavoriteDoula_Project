@@ -4,7 +4,7 @@ export default defineEventHandler((event) => {
   const statusCode = checkBodySize({
     contentLength: getRequestHeader(event, 'content-length'),
     transferEncoding: getRequestHeader(event, 'transfer-encoding'),
-  })
+  }, `${event.method} ${event.path.split('?')[0]}`)
   if (!statusCode) return
 
   // Le corps n'est pas lu : la connexion doit être fermée.

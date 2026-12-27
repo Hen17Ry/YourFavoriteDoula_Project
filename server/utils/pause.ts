@@ -57,6 +57,8 @@ export async function pauseJourney(db: PrismaClient, userId: string, contact: bo
   const email = await db.$transaction(async (tx) => {
     const { email, journey } = await lockMother(tx, userId)
     const data = { pausedAt: journey?.pausedAt ?? now, contactWanted: contact }
+    // Une nouvelle pause se compte depuis son début
+    if (!journey?.pausedAt) Object.assign(data, { extendedAt: null })
     await tx.journey.upsert({ where: { userId }, create: { userId, ...data }, update: data })
     await tx.pushSubscription.deleteMany({ where: { userId } })
     // Sa doula l'apprend une fois : ni qui, ni pourquoi, dans l'e-mail
@@ -72,15 +74,44 @@ export async function pauseJourney(db: PrismaClient, userId: string, contact: bo
  * Seulement par elle. Ses dates sont effacées : elle les redonne si elle veut. Rien de ce qui datait d'avant ne part, et
  * les prélèvements reprennent plus tard, chacun annoncé à nouveau. Règle « À VALIDER par un juriste ».
  */
-export function resumeJourney(db: PrismaClient, userId: string, now = new Date()): Promise<void> {
+export function resumeJourney(db: PrismaClient, userId: string, now = new Date()): Promise<{ accessEnds: Date | null }> {
   return db.$transaction(async (tx) => {
     const { email, journey } = await lockMother(tx, userId)
-    if (!journey?.pausedAt) return
+    if (!journey?.pausedAt) return { accessEnds: null }
+    await extendAccess(tx, userId, journey, now)
     await dropWaiting(tx, userId, email, now, journey.contactWanted)
     await restartPayments(tx, userId, now.getTime() - journey.pausedAt.getTime(), now)
     await tx.weeklyMessageDelivery.deleteMany({ where: { userId } })
     await tx.journey.update({ where: { userId }, data: { pausedAt: null, contactWanted: true, resumedAt: now, dueDate: null, birthDate: null } })
+    return { accessEnds: (await findCare(tx, userId, now))?.endsAt ?? null }
   }, PATIENT)
+}
+
+/**
+ * La pause ne prend rien à ce qu'elle a acheté : chaque accès encore ouvert au début de la pause recule de sa durée exacte. Un
+ * accès acheté pendant la pause ne gagne que le temps depuis l'achat. Le temps déjà ajouté est noté : deux passages, deux
+ * morceaux, une seule durée.
+ */
+async function extendAccess(tx: Prisma.TransactionClient, userId: string, { pausedAt, extendedAt }: { pausedAt: Date | null, extendedAt: Date | null }, now: Date): Promise<void> {
+  const from = extendedAt ?? pausedAt
+  if (!from || from >= now) return
+  for (const { id, endsAt, createdAt } of await tx.enrollment.findMany({ where: { userId, status: { not: 'ENDED' }, endsAt: { gt: from } }, select: { id: true, endsAt: true, createdAt: true } })) {
+    const length = now.getTime() - Math.max(from.getTime(), createdAt.getTime())
+    if (length > 0) await tx.enrollment.update({ where: { id }, data: { endsAt: new Date(endsAt.getTime() + length) } })
+  }
+  await tx.journey.update({ where: { userId }, data: { extendedAt: now } })
+}
+
+/** Pendant une longue pause, l'accès avance avec elle : il ne finit pas avant la reprise, et sa doula reste sa doula. */
+export async function extendPausedAccess(db: PrismaClient, now = new Date()): Promise<void> {
+  const DAYS_BEFORE = 2 * DAY
+  const rows = await db.journey.findMany({ where: { pausedAt: { not: null }, user: { enrollments: { some: { status: { not: 'ENDED' }, endsAt: { lt: new Date(now.getTime() + DAYS_BEFORE) } } } } }, select: { userId: true } })
+  for (const { userId } of rows) {
+    await db.$transaction(async (tx) => {
+      const { journey } = await lockMother(tx, userId)
+      if (journey?.pausedAt) await extendAccess(tx, userId, journey, now)
+    }, PATIENT)
+  }
 }
 
 /** Chaque échéance recule de la durée de la pause, et la prochaine laisse toujours le temps d'une nouvelle annonce. */

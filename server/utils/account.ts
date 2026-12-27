@@ -28,14 +28,16 @@ export async function readJourney(db: PrismaClient, userId: string) {
 }
 
 /** Renvoie false, sans rien enregistrer, s'il manque l'accord pour les données de santé. */
-export function saveJourney(db: PrismaClient, userId: string, dates: { dueDate: string | null, birthDate: string | null }, accepts: boolean): Promise<boolean> {
+export function saveJourney(db: PrismaClient, userId: string, dates: { dueDate: string | null, birthDate: string | null }, accepts: boolean, wantsWeekly = true): Promise<boolean> {
   return db.$transaction(async (tx) => {
     await lockUser(tx, userId)
     if (!await activeConsent(tx, userId, 'HEALTH_DATA')) {
       if (!accepts) return false
       await grant(tx, userId, 'HEALTH_DATA')
-      // L'accord annonce un message par semaine. Un choix déjà fait, même « rien », reste le sien.
-      await tx.messagePreference.upsert({ where: { userId }, create: { userId }, update: {} })
+      // Son choix, fait juste sous l'accord. « Oui » garde le jour, l'heure et la notification déjà choisis.
+      const known = await tx.messagePreference.findUnique({ where: { userId }, select: { choice: true } })
+      if (!known) await tx.messagePreference.create({ data: { userId, choice: wantsWeekly ? 'EMAIL' : 'NONE' } })
+      else if ((known.choice !== 'NONE') !== wantsWeekly) await tx.messagePreference.update({ where: { userId }, data: { choice: wantsWeekly ? 'EMAIL' : 'NONE' } })
     }
     const data = { dueDate: fromDay(dates.dueDate), birthDate: fromDay(dates.birthDate) }
     await tx.journey.upsert({ where: { userId }, create: { userId, ...data }, update: data })

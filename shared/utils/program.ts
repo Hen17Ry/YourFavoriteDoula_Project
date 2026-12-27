@@ -17,7 +17,7 @@ export const FORMATS = ['video', 'audio', 'text'] as const
 export type Format = typeof FORMATS[number]
 
 /** Un texte sans aucun balisage : des paragraphes et des listes. L'écran les pose lui-même, échappés. */
-export type TextBlock = { kind: 'text', text: string } | { kind: 'list', items: string[] }
+export type TextBlock = { kind: 'text', text: string } | { kind: 'list', items: string[] } | { kind: 'box', text: string } | { kind: 'link', text: string, href: string }
 export interface TextPart { title: string | null, minutes: number, blocks: TextBlock[] }
 
 /** Où en est la mère. Jamais un pourcentage ni un retard. */

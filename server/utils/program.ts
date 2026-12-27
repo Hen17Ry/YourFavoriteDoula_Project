@@ -1,3 +1,4 @@
+import { isSafeHref } from '../../shared/utils/blocks'
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { MODULE_SLUGS } from '../../shared/utils/program'
 import type { Format, LockReason, ModuleSlug, ProgramState, RoomState } from '../../shared/utils/program'
@@ -149,6 +150,9 @@ export async function openModule(db: PrismaClient, reader: Reader, slug: string,
 export const getReference = (userId: string) => userId.replaceAll('-', '').slice(-8).toUpperCase().replace(/(.{4})/, '$1\u00A0')
 
 /** Le contenu d'un module ouvert, déjà découpé en texte simple. Aucune adresse de média : elles se demandent à part. */
+/** Écrites par la publication. Relues ici : une adresse qui n'est pas en https ne sort pas. */
+const listSources = (value: unknown) => (Array.isArray(value) ? value as { name?: unknown, url?: unknown }[] : []).flatMap(({ name, url }) => typeof name === 'string' && typeof url === 'string' && url.startsWith('https://') && isSafeHref(url) ? [{ name, url }] : [])
+
 export async function readModule(db: PrismaClient, reader: Reader, opened: Extract<OpenedModule, { status: 'open' }>, hasMedia: boolean) {
   const { content, slug, position, isDraft, zone } = opened
   const own = reader.role === 'MOTHER' ? await db.moduleProgress.findUnique({ where: { userId_moduleId: { userId: reader.userId, moduleId: opened.id } }, select: PROGRESS }) : null
@@ -159,6 +163,7 @@ export async function readModule(db: PrismaClient, reader: Reader, opened: Extra
     video: hasMedia && content.videoAssetId ? { seconds: content.videoSeconds, hasCaptions: cleanCaptions(content.captions) !== null } : null,
     audio: hasMedia && content.audioAssetId ? { seconds: content.audioSeconds } : null,
     hasSheet: hasMedia && content.sheetAssetId !== null,
+    sources: listSources(content.sources),
     review: !isDraft && content.reviewerName && content.reviewedAt ? { by: content.reviewerName, on: content.reviewedAt } : null,
     reference: getReference(reader.userId),
     progress: {

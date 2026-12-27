@@ -1,0 +1,27 @@
+{
+  "price": {
+    "q": "{price}, c’est beaucoup pour moi en ce moment."
+  },
+  "time": {
+    "q": "Et si les horaires ne me vont pas ?"
+  },
+  "miss": {
+    "q": "Et si je rate une séance ?"
+  },
+  "first": {
+    "q": "J’ai déjà un enfant. C’est aussi pour moi ?"
+  },
+  "partner": {
+    "q": "Mon ou ma partenaire peut venir ?"
+  },
+  "midwife": {
+    "q": "Quelle différence avec une sage-femme ?"
+  },
+  "privacy": {
+    "q": "Qui peut lire ce que j’écris ?",
+    "a": "Seule ta doula lit tes messages. Tes plans et tes notes restent à toi. Tu peux les partager avec elle si tu veux. Les autres mères ne les voient pas."
+  },
+  "refund": {
+    "q": "Et si je change d’avis ?"
+  }
+}

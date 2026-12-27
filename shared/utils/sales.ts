@@ -12,13 +12,6 @@ export const NOTICE_DAYS = 3
 export const REMINDER_DAYS = [3, 6] as const
 export const GRACE_DAYS = 7
 
-/**
- * Versions des conditions de vente et de la charte. Si un texte de i18n/pages change, la version change aussi : c'est la
- * preuve de ce que la personne a accepté. tests/unit/sales.spec.ts le vérifie.
- */
-export const TERMS_VERSION = 'vente-2'
-export const CHARTER_VERSION = 'charte-1'
-
 /** Partage exact, au centime : les premières échéances portent le reste. 149 € donne 49,67 + 49,67 + 49,66. */
 export function splitAmount(totalCents: number, count: number): number[] {
   const base = Math.floor(totalCents / count)

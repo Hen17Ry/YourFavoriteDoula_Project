@@ -27,6 +27,8 @@ const envSchema = z.object({
   PAYMENT_PROVIDER: z.enum(['simulated', 'none']).optional(),
   /** Étape 13 : le vrai service de vidéos s'ajoute ici. Vide : les fichiers de cette machine, aucun ailleurs. */
   MEDIA_PROVIDER: z.enum(['local', 'none']).optional(),
+  /** Fichiers envoyés depuis l'administration, et copie des numéros d'urgence. Hors du dossier public, compris dans la sauvegarde. */
+  FILES_DIR: z.string().min(1).default('fichiers').refine(value => !/(?:^|\/)(?:public|\.output)(?:\/|$)/.test(value)),
   TRUSTED_PROXIES: z.string().default('')
     .transform(value => value.split(',').map(ip => ip.trim()).filter(Boolean))
     .refine(ips => ips.every(ip => isIP(ip) > 0)),

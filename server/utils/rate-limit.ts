@@ -29,6 +29,10 @@ export const LIMITS = {
   deleteByUser: { free: 5, wait: MINUTE, max: HOUR, window: HOUR },
   /** Enregistrements ordinaires : informations, dates, accords, appareils. */
   writeByUser: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Brouillons enregistrés tout seuls pendant l'écriture, puis fichiers et morceaux de fichiers envoyés. */
+  draftsByUser: { free: 1200, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
+  filesByUser: { free: 120, wait: MINUTE, max: HOUR, window: HOUR },
+  partsByUser: { free: 4000, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   /** Programme : positions gardées toutes les quinze secondes, et adresses de médias demandées. */
   progressByUser: { free: 1200, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   mediaByUser: { free: 300, wait: MINUTE, max: 10 * MINUTE, window: HOUR },

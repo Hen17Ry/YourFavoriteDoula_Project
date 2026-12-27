@@ -1,3 +1,4 @@
+import { prepareContents } from '../server/utils/contents/start'
 import { CONSENT_VERSIONS } from '../shared/utils/consents'
 import { getAccessEnd } from '../server/utils/enrollments'
 import { sealMessage } from '../server/utils/message-crypto'
@@ -221,4 +222,6 @@ export async function seedDatabase(db: PrismaClient, now = new Date()): Promise<
     const createdAt = new Date(now.getTime() - hours * 60 * MINUTE)
     await db.message.create({ data: { ...place, senderId: isMother ? mother.id : doula.id, sendId: seedId(40 + index), createdAt, readAt: index < 2 ? createdAt : null, ...sealMessage(text, place) } })
   }
+  // En dernier : les modules écrits ci-dessus deviennent des contenus à relire
+  await prepareContents(db)
 }

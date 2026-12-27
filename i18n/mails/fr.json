@@ -254,6 +254,21 @@
     "footer": "Quelque chose a changé pour toi ? Tu peux tout arrêter, sans rien expliquer :",
     "link": "Ma situation a changé"
   },
+  "review": {
+    "REVIEW_ASKED": { "subject": "Un texte à relire", "text": "Un texte attend une relecture sur YourFavoriteDoula. Il est dans ton espace, avec la version en ligne pour comparer.", "button": "Ouvrir mon espace" },
+    "REVIEW_DONE": { "subject": "Une relecture est terminée", "text": "Un texte vient d’être relu. La réponse, et les remarques s’il y en a, sont dans ton espace.", "button": "Voir la réponse" },
+    "REVIEW_OLD": { "subject": "Des textes à relire à nouveau", "text": "La relecture d’un ou plusieurs textes de santé a plus d’un an. Ils restent en ligne, et il est temps de vérifier qu’ils sont toujours justes.", "button": "Voir les textes" },
+    "REVIEWER_ADDED": { "subject": "Une nouvelle personne peut relire des textes", "text": "Un compte administrateur vient d’inviter une personne qui pourra approuver des textes du site. Ce n’était pas prévu ? Coupe son accès, puis ferme toutes les sessions des administrateurs.", "button": "Voir qui relit" }
+  },
+  "reviewerInvitation": {
+    "subject": "Ton invitation à relire des textes",
+    "text": "Tu es invitée ou invité à relire des textes de YourFavoriteDoula avant leur publication. Tu verras seulement les textes de ton domaine, jamais une cliente.",
+    "button": "Créer mon accès",
+    "steps": "Tu protégeras ton accès avec une application de codes. Compte environ cinq minutes.",
+    "expires": "Le lien marche une seule fois, pendant 48 heures.",
+    "secret": "Ce lien est personnel. Ne le donne à personne.",
+    "ignore": "Tu n’attendais pas cette invitation ? Tu peux oublier ce message."
+  },
   "clientPaused": {
     "subject": "Un changement dans ton espace",
     "text": [

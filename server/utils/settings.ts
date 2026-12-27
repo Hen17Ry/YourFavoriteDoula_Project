@@ -8,6 +8,9 @@ const DEFAULTS = { minNoticeHours: 1, openDays: 90, callRetentionDays: null, ret
 const toDay = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null
 const fromDay = (day: string | null) => day ? new Date(`${day}T00:00:00Z`) : null
 
+/** Durées proposées tant que personne n'en a choisi. Rien n'est effacé sans la relecture d'un juriste. */
+export const PROPOSED_DAYS = { calls: 365, messages: null } as const
+
 export async function readSettings(db: Db) {
   const row = await db.setting.findUnique({ where: { id: 1 } }) ?? DEFAULTS
   const { minNoticeHours, openDays, callRetentionDays, retentionReviewedBy, retentionEnabledAt, contactEmail, replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionEnabledAt } = row
@@ -20,7 +23,7 @@ export type Settings = Awaited<ReturnType<typeof readSettings>>
 
 /**
  * Durée appliquée par la suppression automatique. Null, donc rien n'est effacé, sans ces deux conditions : un juriste a
- * validé la durée, et un administrateur a ensuite confirmé l'activation. La durée de i18n/contenus/fr.json n'est qu'une proposition.
+ * validé la durée, et un administrateur a ensuite confirmé l'activation. PROPOSED_DAYS n'est qu'une proposition.
  */
 export function getActiveRetention(settings: Settings, now = new Date()): number | null {
   return settings.retentionEnabledAt ? getReviewedRetention(settings, now) : null

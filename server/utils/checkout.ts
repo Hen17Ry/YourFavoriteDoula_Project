@@ -1,5 +1,5 @@
 import type { OrderAttention, Prisma, PrismaClient } from '../../prisma/generated/client'
-import { CHARTER_VERSION, getSaleNumber, getSchedule, HOLD_MINUTES, TERMS_VERSION } from '../../shared/utils/sales'
+import { getSaleNumber, getSchedule, HOLD_MINUTES } from '../../shared/utils/sales'
 import { planAccountNotices } from './account-notices'
 import { isBookable } from './doulas'
 import { getAccessEnd } from './enrollments'
@@ -51,7 +51,7 @@ export async function refreshAttempt(db: PrismaClient, provider: PaymentProvider
 const findOpenAttempt = (db: PrismaClient, where: Prisma.PaymentWhereInput) => db.paymentAttempt.findFirst({ where: { status: 'OPEN', kind: 'CHECKOUT', payment: where }, select: { id: true, expiresAt: true } })
 
 /** La mère accepte les conditions et paie sa proposition. Tout vient de la base : la page n'envoie ni prix, ni offre. */
-export async function startProposal(db: PrismaClient, provider: PaymentProvider, proposalId: string, siteUrl: string, now = new Date()): Promise<StartResult> {
+export async function startProposal(db: PrismaClient, provider: PaymentProvider, proposalId: string, versions: { terms: string, charter: string }, siteUrl: string, now = new Date()): Promise<StartResult> {
   const old = await findOpenAttempt(db, { order: { proposalId } })
   if (old && old.expiresAt <= now) await refreshAttempt(db, provider, old.id, now)
   const result = await db.$transaction(async (tx): Promise<Attempt | StartResult> => {
@@ -75,7 +75,7 @@ export async function startProposal(db: PrismaClient, provider: PaymentProvider,
     else if (!await isBookable(tx, doulaId)) return { status: 'unavailable' }
 
     const { offerId, cohortId, callDoulaId, priceCents, currency, installmentCount, includedAppointments, accessMonths } = proposal
-    const accepted = { termsVersion: TERMS_VERSION, charterVersion: CHARTER_VERSION, termsAcceptedAt: now }
+    const accepted = { termsVersion: versions.terms, charterVersion: versions.charter, termsAcceptedAt: now }
     const { id: orderId } = known ?? await tx.order.create({ data: {
       ...accepted, proposalId, offerId, cohortId, callDoulaId, doulaId, totalCents: priceCents, currency, installmentCount, includedAppointments, accessMonths,
       createdAt: now,

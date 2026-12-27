@@ -1,6 +1,6 @@
 import type { Prisma, SaleActor } from '../../prisma/generated/client'
 
-/** Opérations gardées dans le journal des ventes. Leur texte est dans i18n/locales/fr.json, « admin.sales.events ». */
+/** Opérations gardées dans le journal des ventes. Leur texte est dans i18n/pages/equipe.fr.json, « admin.sales.events ». */
 export const SALE_ACTIONS = [
   'proposal_sent', 'proposal_resent', 'proposal_renewed', 'proposal_cancelled', 'payment_started', 'payment_received', 'payment_failed', 'payment_expired',
   'access_opened', 'access_suspended', 'access_resumed', 'access_ended', 'refund_requested', 'refund_done', 'refund_failed',

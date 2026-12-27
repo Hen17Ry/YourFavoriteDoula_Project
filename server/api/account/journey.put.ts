@@ -17,14 +17,16 @@ const schema = z.strictObject({
   birthDate: dateBetween(730, 1),
   /** Version du texte affiché à côté de la case cochée. */
   consent: z.literal(CONSENT_VERSIONS.HEALTH_DATA).optional(),
-})
+  /** Le message de la semaine : choisi au même endroit, donc obligatoire avec l'accord. */
+  weekly: z.boolean().optional(),
+}).refine(({ consent, weekly }) => (consent === undefined) === (weekly === undefined))
 
 export default defineEventHandler(async (event) => {
   const { userId } = await requireRole(event, 'MOTHER')
-  const { consent, ...dates } = await readInput(event, schema)
+  const { consent, weekly, ...dates } = await readInput(event, schema)
   return orUnavailable(async () => {
     await enforceLimit(event, 'writeByUser', userId)
-    if (await saveJourney(usePrisma(), userId, dates, Boolean(consent))) return { ok: true }
+    if (await saveJourney(usePrisma(), userId, dates, Boolean(consent), weekly)) return { ok: true }
     throw createError({ statusCode: 403, statusMessage: 'Forbidden', data: { code: 'consent' } })
   })
 })

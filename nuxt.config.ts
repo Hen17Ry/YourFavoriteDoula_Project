@@ -1,5 +1,5 @@
 import tailwindcss from '@tailwindcss/vite'
-import { getPublicationIssues } from './scripts/publication'
+import { getCodeIssues } from './scripts/publication'
 
 export default defineNuxtConfig({
   // Maquettes visibles seulement avec « pnpm dev » : absentes de la version de production.
@@ -29,7 +29,7 @@ export default defineNuxtConfig({
   nitro: {
     // Une copie compressée de chaque fichier est préparée au build et servie à la place de l'original.
     compressPublicAssets: { gzip: true, brotli: true },
-    replace: { __PUBLISHABLE__: String(getPublicationIssues().length === 0) },
+    replace: { __CODE_ISSUES__: JSON.stringify(getCodeIssues()) },
   },
   vite: {
     // Même séparation pour le cache de Vite.
@@ -52,6 +52,8 @@ export default defineNuxtConfig({
         file.dynamicImports = file.dynamicImports?.filter(name => !name.includes('facade3d'))
         // Même raison pour un composant « Lazy » : le navigateur le demande quand la page l'affiche.
         file.dynamicImports = file.dynamicImports?.filter(name => !name.includes('components/'))
+        // Les textes de l'administration et des doulas : jamais dans le téléphone d'une mère. Voir access.global.ts.
+        file.dynamicImports = file.dynamicImports?.filter(name => !name.includes('equipe.fr.json'))
         // Les textes sont toujours nécessaires : annoncés avec les scripts de la page, au lieu d'un « prefetch »,
         // que la CSP refuse dans Firefox.
         const textes = file.dynamicImports?.filter(name => name.includes('i18n.config')) ?? []

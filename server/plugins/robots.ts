@@ -1,4 +1,5 @@
 import { getEnv } from '../utils/env'
+import { isPublishable } from '../utils/publishable'
 import { getRobotsTag } from '../utils/robots'
 
 declare module 'h3' {
@@ -11,7 +12,7 @@ declare module 'h3' {
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {
     event.context.siteUrl = getEnv().APP_URL
-    const tag = getRobotsTag(event.path, __PUBLISHABLE__)
+    const tag = getRobotsTag(event.path, isPublishable())
     if (tag) setResponseHeader(event, 'X-Robots-Tag', tag)
   })
 })

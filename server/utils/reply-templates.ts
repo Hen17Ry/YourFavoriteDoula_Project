@@ -1,15 +1,15 @@
-import contents from '../../i18n/contenus/fr.json' with { type: 'json' }
 import type { PrismaClient } from '../../prisma/generated/client'
 import { TEMPLATE_MAX } from '../../shared/utils/messages'
+import { readTeamTexts } from './contents/published'
 
 const LINE = { id: true, kind: true, title: true, body: true } as const
 
 /** Les réponses types de la doula. La première fois, elle reçoit celles de départ, qu'elle peut modifier. */
 export async function listTemplates(db: PrismaClient, doulaId: string) {
-  const { urgent, others } = contents.replyTemplates.value
+  const texts = await readTeamTexts(db)
   // L'index unique de la base laisse une seule réponse « urgence » : deux premières visites en même temps n'en créent qu'une
-  const { count } = await db.replyTemplate.createMany({ data: [{ doulaId, kind: 'URGENT', title: urgent.title, body: urgent.body }], skipDuplicates: true })
-  if (count) await db.replyTemplate.createMany({ data: others.map(item => ({ doulaId, title: item.title, body: item.body })) })
+  const { count } = texts ? await db.replyTemplate.createMany({ data: [{ doulaId, kind: 'URGENT', title: texts.urgentTitle, body: texts.urgentBody }], skipDuplicates: true }) : { count: 0 }
+  if (texts && count) await db.replyTemplate.createMany({ data: texts.templates.map(item => ({ doulaId, title: item.title, body: item.body })) })
   return db.replyTemplate.findMany({ where: { doulaId }, orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }], select: LINE })
 }
 

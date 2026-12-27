@@ -1,7 +1,7 @@
 import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import type { Mail } from './mail'
 import { buildMail, hello } from './mail-templates'
-import type { Block } from './mail-templates'
+import type { MailBlock } from './mail-templates'
 import type { WeeklyContent } from './weekly-rules'
 
 /**
@@ -11,7 +11,7 @@ import type { WeeklyContent } from './weekly-rules'
  */
 export function buildWeeklyMail({ to, firstName, content, token, siteUrl }: { to: string, firstName: string, content: WeeklyContent | null, token: string, siteUrl: string }): Mail {
   const t = mails.weekly
-  const blocks: Block[] = content
+  const blocks: MailBlock[] = content
     ? [hello(firstName), { title: content.title }, ...content.body.split(/\n+/), ...content.action ? [{ note: content.action }] : [], ...content.link ? [{ link: `${siteUrl}${content.link}`, button: t.button }] : []]
     : [hello(firstName), ...t.passed, { link: `${siteUrl}/espace/compte`, button: t.passedButton }, t.passedEnd]
   blocks.push({ small: t.stop, link: `${siteUrl}/arret-messages#${token}`, label: t.stopLink })

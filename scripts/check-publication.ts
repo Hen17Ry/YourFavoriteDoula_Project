@@ -1,18 +1,24 @@
 import 'dotenv/config'
+import texts from '../i18n/pages/contenus.fr.json'
+import { readPublication } from '../server/utils/contents/tasks'
+import type { Who } from '../server/utils/contents/tasks'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
-import { getPublicationIssues } from './publication'
-import { getDatabaseIssues } from './publication-database'
+import { getCodeIssues } from './publication'
 
-/** « pnpm check:publication » : échoue tant qu'un contenu manque, est fictif ou n'est pas relu. */
-const issues = [...getPublicationIssues(), ...await getDatabaseIssues(usePrisma())]
-await closePrisma()
-const titles = { missing: 'Manquants', fictional: 'Provisoires ou fictifs', unreviewed: 'Non relus' }
-
-for (const [kind, title] of Object.entries(titles)) {
-  const list = issues.filter(issue => issue.kind === kind)
-  if (list.length) console.log(`\n${title} (${list.length})\n${list.map(({ label, detail }) => `  - ${label} : ${detail}`).join('\n')}`)
+/** « pnpm check:publication » : la page « Avant de publier » de l'administration, dans le terminal. Échoue tant qu'il reste quelque chose. */
+async function main(): Promise<void> {
+  const { tasks, progress, isReady } = await readPublication(usePrisma(), getCodeIssues())
+  console.log(`Modules en ligne : ${progress.modules.done} sur ${progress.modules.total}. Messages de la semaine en ligne : ${progress.weekly.done} sur ${progress.weekly.total}.`)
+  for (const who of Object.keys(texts.tasks.who) as Who[]) {
+    const list = tasks.filter(task => task.who === who)
+    if (list.length) console.log(`\n${texts.tasks.who[who]} (${list.filter(({ blocks }) => blocks).length})\n${list.map(({ name, detail, blocks }) => `  - ${name} : ${detail}${blocks ? '' : ' (n\'empêche pas la publication)'}`).join('\n')}`)
+  }
+  console.log(isReady ? '\nPublication possible.' : `\nPublication refusée : ${tasks.filter(({ blocks }) => blocks).length} points à régler. Le site reste en « noindex ».`)
+  process.exitCode = isReady ? 0 : 1
 }
-console.log(issues.length
-  ? `\nPublication refusée : ${issues.length} contenus à régler. Le site reste en « noindex ». Voir docs/contenus-a-fournir.md.`
-  : '\nPublication possible : tous les contenus sont fournis et relus.')
-process.exitCode = issues.length ? 1 : 0
+main()
+  .catch(() => {
+    console.error('Publication refusée : la base ne répond pas.')
+    process.exitCode = 1
+  })
+  .finally(closePrisma)

@@ -5,7 +5,7 @@ import { buildCalendar } from '../../shared/utils/calls'
 import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
 import { buildMail, fill, hello } from './mail-templates'
-import type { Block } from './mail-templates'
+import type { MailBlock } from './mail-templates'
 
 interface Doula { email: string, firstName: string, timezone: string, calendar: { meetingUrl: string | null } | null }
 
@@ -35,7 +35,7 @@ function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
   if (kind === 'HANDED_OVER') throw new Error('Message pour une doula seulement')
   const at = { ...moment(call.startsAt, call.timezone), doula: call.doula.firstName }
   const url = call.doula.calendar?.meetingUrl ?? undefined
-  const blocks: Block[] = [hello(call.firstName), fill(t.text[kind], at)]
+  const blocks: MailBlock[] = [hello(call.firstName), fill(t.text[kind], at)]
   if (kind === 'CANCELLED') {
     if (note) blocks.push(fill(t.note, at), { note })
     blocks.push(t.removeEvent, { link: `${siteUrl}/reserver`, button: t.again })
@@ -60,7 +60,7 @@ function buildDoulaMail({ kind, call, reader, forStart, siteUrl }: CallMail): Ma
   const at = moment(forStart, reader.timezone)
   const theirs = moment(forStart, call.timezone)
   const isGone = kind === 'CANCELLED' || kind === 'HANDED_OVER'
-  const blocks: Block[] = [hello(reader.firstName), fill(t.text[kind as keyof typeof t.text], { ...at, name: call.firstName })]
+  const blocks: MailBlock[] = [hello(reader.firstName), fill(t.text[kind as keyof typeof t.text], { ...at, name: call.firstName })]
   if (!isGone) blocks.push(call.channel === 'PHONE' ? t.phone : t.video)
   if (!isGone && call.timezone !== reader.timezone) blocks.push(fill(t.theirs, theirs))
   blocks.push({ link: `${siteUrl}/doula/appels`, button: t.button })

@@ -30,6 +30,14 @@ export const PUBLIC_API = [
   'POST /api/messages/unsubscribe',
   // Prix, adresse de contact et durée de conservation, écrites sur les pages publiques
   'GET /api/site',
+  // Contenus publiés : les mêmes mots que les pages publiques
+  'GET /api/content/landing',
+  'GET /api/content/legal',
+  'GET /api/content/alert',
+  'GET /api/content/listening',
+  'GET /api/content/articles',
+  'GET /api/content/article',
+  'GET /api/content/doulas',
 ]
 
 /** Appelées par un serveur, sans navigateur : une signature, ou le jeton de l'e-mail, remplace le contrôle de l'origine. */
