@@ -36,7 +36,7 @@ test('mobile : la page d\'accueil reste sous 450 Ko avant la 3D', async ({ brows
   await context.close()
 })
 
-test('mobile, 4G lente et processeur ralenti : LCP sous 2,5 s, CLS sous 0,1', async ({ browser }) => {
+test('mobile, 4G lente et processeur ralenti : LCP sous 2,5 s, CLS sous 0,1', { tag: '@lourd' }, async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
   const page = await context.newPage()
   const session = await context.newCDPSession(page)
