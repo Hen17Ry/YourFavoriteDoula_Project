@@ -22,11 +22,16 @@ async function askCode(page: Page, email: string) {
   await title(page, t.code.title)
 }
 
-test('une mère se connecte avec le code, au clavier, puis se déconnecte', async ({ page, context }) => {
+/** Un code refusé (400) et une session absente (401) sont attendus. Toute autre erreur compte. */
+function watchErrors(page: Page): string[] {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => message.type() === 'error' && !/40[01]/.test(message.text()) && errors.push(message.text()))
-  const user = await createUser()
+  return errors
+}
+
+test('une mère se connecte avec le code, au clavier', async ({ page }) => {
+  const errors = watchErrors(page), user = await createUser()
 
   await page.goto('/espace', { waitUntil: 'networkidle' })
   await expect(page).toHaveURL('/connexion?retour=/espace')
@@ -66,6 +71,18 @@ test('une mère se connecte avec le code, au clavier, puis se déconnecte', asyn
   await expect(page).toHaveURL('/espace')
   await title(page, 'Bonjour Test')
   await check(page, '10-espace-mere')
+  expect(errors).toEqual([])
+})
+
+test('connectée : rien de personnel n\'est lisible par un script, et se déconnecter ferme tout', async ({ page, context }) => {
+  const errors = watchErrors(page), user = await createUser()
+  await askCode(page, user.email)
+  const mail = (await readMail(user.email))!
+  await page.getByLabel(t.code.label).fill(mail.code)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL('/espace')
+  await title(page, 'Bonjour Test')
+  await page.waitForLoadState('networkidle')
 
   const session = (await context.cookies()).find(cookie => cookie.name === '__Host-session')!
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax', path: '/' })
@@ -184,8 +201,8 @@ test('une doula active son application et garde ses codes', async ({ page }) => 
   expect((await other.send('POST', '/api/mfa/verify', { recoveryCode: codes[0]! })).status).toBe(200)
 })
 
-test('une doula revient avec un code de secours, puis avec son application', async ({ page, context }) => {
-  const { user, secret, recoveryCodes: codes } = await loginDoula()
+test('une doula revient avec un code de secours', async ({ page }) => {
+  const { user, recoveryCodes: codes } = await loginDoula()
   await forgetPace(user.email)
   await new Client().start(user.email)
   await page.goto((await readMail(user.email))!.link, { waitUntil: 'networkidle' })
@@ -202,10 +219,10 @@ test('une doula revient avec un code de secours, puis avec son application', asy
   await page.getByLabel(t.verify.recoveryLabel).fill(codes[0]!)
   await button(page, t.verify.submit).click()
   await expect(page).toHaveURL('/doula')
+})
 
-  // La page finit de charger avec sa session : sinon elle renvoie elle-même à la connexion, pendant que le test y va aussi
-  await page.waitForLoadState('networkidle')
-  await context.clearCookies()
+test('une doula revient avec son application', async ({ page }) => {
+  const { user, secret } = await loginDoula()
   await forgetLastTotp(user.id)
   await forgetPace(user.email)
   await askCode(page, user.email)

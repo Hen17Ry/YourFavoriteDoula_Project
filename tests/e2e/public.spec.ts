@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { findViolations } from './screen'
 import { expect, test } from './test'
 import fr from '../texts'
 import { PUBLIC_PAGES } from '../../shared/utils/public-pages'
@@ -26,8 +26,7 @@ for (const path of PUBLIC_PAGES) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
     // Une marque de développement ne sort jamais en production
     await expect(page.locator('main')).not.toContainText(path === '/' || path === '/reserver' ? /À (VALIDER|COMPLÉTER)/ : /lorem/i)
-    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-    expect(violations.map(violation => `${violation.id} : ${violation.nodes[0]?.html}`)).toEqual([])
+    expect(await findViolations(page)).toEqual([])
     expect(errors).toEqual([])
   })
 }
