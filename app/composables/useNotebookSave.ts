@@ -77,7 +77,11 @@ export function useNotebookSave(save: (key: string) => Promise<'done' | 'held'>)
   }
 
   const warn = (event: BeforeUnloadEvent) => !isClean() && event.preventDefault()
-  const online = () => waiting.size && void run()
+  /** Le réseau revient parfois pendant qu'un envoi échoue : on attend sa fin, puis on repart aussitôt. */
+  async function online() {
+    await running
+    if (waiting.size) void run()
+  }
   const hide = () => document.visibilityState === 'hidden' && waiting.size && void run()
   onMounted(() => {
     window.addEventListener('beforeunload', warn)

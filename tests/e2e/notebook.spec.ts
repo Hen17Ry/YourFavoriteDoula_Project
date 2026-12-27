@@ -197,6 +197,7 @@ test('sans réseau, puis deux onglets : l\'écran dit la vérité et rien n\'est
   await check(page, '13-sans-reseau')
   // Elle peut continuer : tout partira ensemble
   await button(page, text.plan.next).click()
+  await expect(page.locator('main h1')).toHaveText(birth[1]!.prompt)
   await field.fill('La suite')
   await context.setOffline(false)
   await saved(page)
@@ -219,6 +220,26 @@ test('sans réseau, puis deux onglets : l\'écran dit la vérité et rien n\'est
   await expect(block).toHaveCount(0)
   await page.reload({ waitUntil: 'networkidle' })
   await expect(field).toHaveValue('Depuis le premier onglet')
+})
+
+test('le réseau revient pendant qu\'un envoi échoue : il repart aussitôt', async ({ page, context }) => {
+  const { client } = await claire()
+  await enter(page, client, '/espace/carnet/naissance')
+  await button(page, text.plan.begin).click()
+  let fail = () => {}, sent = 0
+  const broken = new Promise<void>(resolve => fail = resolve)
+  await page.route('**/api/mother/notebook/answer', async (route) => {
+    if (sent++) return route.continue()
+    await broken
+    await route.abort()
+  })
+  await page.getByLabel(text.plan.ownOnly).fill('Écrit au mauvais moment')
+  await expect.poll(() => sent).toBe(1)
+  await context.setOffline(true)
+  await context.setOffline(false)
+  fail()
+  await saved(page)
+  expect(sent).toBe(2)
 })
 
 test('pause : aucun rappel ni invitation, ses textes restent, derrière un geste', async ({ page }) => {
