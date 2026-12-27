@@ -19,7 +19,7 @@
   "consent": { "title": "Avant de commencer", "action": "Commencer mon carnet", "check": "Coche la case pour commencer." },
   "erase": { "title": "Effacer mon carnet", "text": "Tes deux plans, tes rendez-vous médicaux et tes partages sont effacés tout de suite et pour toujours. Ton accord est retiré.", "open": "Effacer tout mon carnet", "confirm": "Oui, tout effacer", "done": "Ton carnet est effacé." },
   "cancel": "Annuler",
-  "draft": "Texte non relu, visible seulement sur cette machine. À VALIDER.",
+  "draft": "Ce texte attend sa relecture. Il s’affiche seulement sur cette machine.",
   "sources": "Sources",
   "problem": "Rien n’a changé : le site ne répond pas. Vérifie ta connexion, puis réessaie.",
   "tooMany": "Beaucoup de changements d’un coup. Attends une minute, puis réessaie.",
