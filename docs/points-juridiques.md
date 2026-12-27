@@ -127,6 +127,15 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Fichiers :** position GPS et autres données cachées retirées des images à la réception.
 - Aucune donnée d'une mère. Rien ne s'ajoute donc à son export ni à la suppression de son compte. Aucun écran ne supprime un compte de l'équipe : à décider ci-dessous.
 
+## Données ajoutées par « Mon carnet » (étape 11)
+
+- **Plans et rendez-vous médicaux :** chiffrés. Ce sont des données de santé. Ils peuvent aussi nommer des proches, avec un numéro : ces personnes n'ont rien accepté et ne sont pas prévenues.
+- **En clair :** type de plan, date du rendez-vous, rappel choisi, à qui et quand un élément a été partagé.
+- **Accord `carnet-1` :** demandé avant la première réponse. Le retirer efface tout le carnet.
+- **Conservation, À VALIDER :** aujourd'hui, jusqu'à ce que la mère efface, retire son accord ou supprime son compte. L'accès au programme peut se terminer avant. Aucune suppression automatique.
+- **Sauvegardes :** un texte effacé reste chiffré dans les anciennes sauvegardes, le temps qu'elles durent.
+- Tout est dans l'export et disparaît avec le compte.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
@@ -170,3 +179,7 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 38. L'accord pour garder la carte et les deux débits suivants (texte dans `sale.card`) est-il suffisant ?
 39. Pendant une contestation, l'accès reste ouvert. Perdue, l'administrateur peut le fermer. Est-ce permis, et faut-il l'écrire dans les conditions de vente ?
 40. Quelles preuves peut-on envoyer à une banque sans révéler une donnée de santé ?
+41. L'accord « Mon carnet » est-il suffisant pour ces données de santé ? Peut-on tout effacer quand il est retiré ?
+42. Combien de temps garder un carnet après la fin de l'accompagnement ?
+43. La mère note le prénom et le numéro d'un proche. Faut-il l'informer d'une obligation envers cette personne ?
+44. Le partage avec la doula demande-t-il un accord écrit plus complet que le bouton daté d'aujourd'hui ?

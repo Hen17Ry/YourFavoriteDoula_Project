@@ -283,3 +283,12 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 - **Doulas :** aucune, son bureau vide ; une seule, un grand portrait et ses mots ; plusieurs, une fenêtre chacune sur le même palier. Sur téléphone, portrait à gauche et mots à droite.
 - **Articles :** le plus récent en grand, les autres par deux. Le lien vers les signes d'alerte reste avant le texte. L'appel découverte tient en une phrase, à la fin.
 - Jamais de photo d'une personne inventée, même dans une maquette : un aplat, ou le bureau.
+
+## Mon carnet
+
+- Un cahier, pas un dossier médical. Une question par écran, un titre qui est la question, aucune barre de progression.
+- **Deux familles :** les plans ont un rebord rose ; les rendez-vous médicaux sont bleu brume, pour ne pas les prendre pour ceux de la doula.
+- « Je ne sais pas encore » et « À demander à mon équipe » sont des réponses, à la même place à chaque question.
+- L'état de l'enregistrement est toujours visible et toujours vrai : « Enregistré » s'affiche après la réponse du serveur, jamais avant.
+- **La feuille :** texte à 11 points, prune sur blanc, titres soulignés de rose. Rien n'est coupé ni rapetissé. Une réponse longue passe d'une page à l'autre entre deux lignes.
+- Sur l'accueil, une phrase au plus. Rien pendant la pause.

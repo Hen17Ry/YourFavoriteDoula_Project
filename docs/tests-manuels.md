@@ -71,6 +71,8 @@ Suivre d'abord « Lancer en local » dans [stripe.md](stripe.md). **Seulement le
 - [ ] `/espace/achats`, cette mère : « Changer de carte ». **Attendu :** rien n'est débité, un message le confirme.
 - [ ] `/admin/ventes`, administrateur : tout rembourser. **Attendu :** l'accès se ferme après la confirmation, l'e-mail arrive.
 - [ ] Payer avec la carte qui conteste, puis ouvrir la vente. **Attendu :** la date limite est claire, on sait où répondre.
+- [ ] **La contestation jusqu'à l'alerte :** `pnpm local` et l'écoute de Stripe lancés, avec le droit « Disputes, lecture ». Payer avec la carte qui conteste. **Attendu :** l'e-mail d'alerte arrive, l'accès reste ouvert, aucune autre échéance ne part. Perdue : l'administrateur peut fermer l'accès, avec un code.
+- [ ] **L'achat au clavier sur WebKit (Safari) :** du lien de l'e-mail au retour, sans souris. **Attendu :** on voit toujours où l'on est, page de Stripe comprise.
 
 ## Programme (7)
 
@@ -114,7 +116,7 @@ Demande une adresse en https, sauf sur l'ordinateur lui-même.
 - [ ] iPhone, Safari : la phrase d'aide s'affiche une fois, puis plus jamais. L'ajouter à l'écran d'accueil. **Attendu :** la bonne icône, une ouverture plein écran.
 - [ ] iPhone, depuis cette icône : choisir « Par notification ». **Attendu :** la demande arrive après « Enregistrer », jamais avant.
 - [ ] Android et ordinateur : « Installer » dans « Mon compte ». **Attendu :** l'application s'ouvre dans sa fenêtre.
-- [ ] Notification reçue, écran verrouillé. **Attendu :** « Un message t'attend », sans prénom ni contenu.
+- [ ] Notification reçue, écran verrouillé. **Attendu :** « Vous avez un rappel dans YourFavoriteDoula », rien d'autre.
 - [ ] Mode avion, puis ouvrir l'application. **Attendu :** les numéros d'urgence du pays, rien de privé.
 - [ ] Se déconnecter, puis attendre le message suivant. **Attendu :** aucune notification sur cet appareil.
 
@@ -134,3 +136,17 @@ Le mode d'emploi complet : [guide-administrateur.md](guide-administrateur.md).
 - [ ] Vidéo d'un vrai téléphone, dans un module. **Attendu :** elle se lit dans l'aperçu.
 - [ ] `/espace/compte?ouvrir=dates`, `camille@example.com`. **Attendu :** recevoir par e-mail et ne rien recevoir se voient autant l'un que l'autre.
 - [ ] `/espace`, `julie@example.com` : reprendre. **Attendu :** la nouvelle date de fin est claire.
+
+## Mon carnet (11)
+
+- [ ] `/espace/carnet`, Claire : remplir un plan de naissance d'une main, sur téléphone. **Attendu :** moins de 15 minutes, aucune question ne met mal à l'aise, tout peut se passer.
+- [ ] Relire les questions en imaginant une césarienne prévue, puis un biberon choisi. **Attendu :** aucun choix ne semble meilleur.
+- [ ] « Voir la feuille à imprimer » : imprimer en A4, puis en Letter. **Attendu :** lisible à bout de bras, rien de coupé. Montrer la feuille à une sage-femme.
+- [ ] La même chose depuis un iPhone et un Android, « Enregistrer en PDF ». **Attendu :** le nom du fichier ne dit rien.
+- [ ] Mode avion en écrivant, puis retour du réseau. **Attendu :** l'écran dit la vérité à chaque moment.
+- [ ] `/espace/carnet/rendez-vous` : ajouter une question en marchant. **Attendu :** moins de 10 secondes. On ne confond pas avec les rendez-vous de la doula.
+- [ ] Choisir un rappel, par e-mail puis par notification. **Attendu :** un seul, à l'heure, sans rien révéler.
+- [ ] Télécharger le fichier calendrier et l'ouvrir sur iPhone et Android. **Attendu :** la bonne heure, le titre « Rendez-vous ».
+- [ ] Partager un plan, ouvrir `/doula/clientes` avec Awa, puis arrêter. **Attendu :** Awa ne voit plus rien dès qu'elle recharge.
+- [ ] VoiceOver ou TalkBack : répondre à deux questions, déplacer une question d'un rendez-vous. **Attendu :** chaque changement est annoncé.
+- [ ] En pause, `/espace`. **Attendu :** aucune mention du carnet sur l'accueil. Il se retrouve dans « Compte ».

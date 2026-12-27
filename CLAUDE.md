@@ -206,6 +206,15 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Service worker (`offline-page.ts`) : il ne garde que `/numeros`. Ne jamais y ajouter une page privée.
 - Relire chaque phrase en imaginant qu'elle est lue par une femme qui vient de perdre son bébé.
 
+### Mon carnet
+
+- Plans et rendez-vous médicaux : seulement `notebook.ts` et `visits.ts`. `sealNote()` et `openNote()` : seulement `notebook-store.ts` et la rotation. Pas d'écriture sans l'accord `NOTEBOOK`.
+- La doula lit par `readSharedNotebook()`, un élément partagé à la fois. L'administration ne nomme jamais ces tables.
+- Chaque réponse garde la question et la version qu'elle a vues. Une version dépassée répond 409 : ne jamais écraser.
+- Questions et idées : contenus de santé `site:plan-naissance`, `site:plan-apres`, `site:rendez-vous-medicaux`. Jamais en dur.
+- Rappel : `visit-reminders.ts`, texte neutre fixe. Notifications : un seul texte pour toutes.
+- Feuille : jamais de PDF sur le serveur, titre de page neutre. `shared/utils/notebook.ts` et `pages.ts` arrivent dans les pages : pas de Zod.
+
 ### Limite connue
 
 - Un seul parcours par mère : une seconde grossesse n'est pas encore gérée.
@@ -213,7 +222,6 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 ### À faire dans les étapes suivantes
 
 - **Argent réel :** liste « Passer en réel » de `docs/stripe.md`. Faire valider `settlePendingInstallments()` et l'accès pendant une contestation.
-- **Étape 11 :** plans et notes à chiffrer comme les messages, selon l'avis du juriste. Un partage vise une doula précise et ne suit pas.
 - **Étape 13 :** Bunny Stream est retenu (`docs/comparaison-video.md`). Sauvegardes chiffrées, clé gardée ailleurs.
 
 ## Règles permanentes

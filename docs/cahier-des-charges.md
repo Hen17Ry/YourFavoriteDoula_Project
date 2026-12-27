@@ -80,7 +80,7 @@ La version 1.0 permet de vendre et de suivre un programme complet. La version 1.
 
 | Réf. | Fonction | Ce qu’elle apporte | Validé quand | Version |
 | --- | --- | --- | --- | --- |
-| N1 | Plan de naissance et plan d’après-naissance | Elle fait ses choix au calme et les transmet à la maternité et à ses proches | Le plan se remplit en 15 minutes et s’exporte en PDF d’une à deux pages | 1.0 |
+| N1 | Plan de naissance et plan d’après-naissance | Elle fait ses choix au calme et les transmet à la maternité et à ses proches | Le plan se remplit en 15 minutes et s’enregistre en PDF, une à deux pages pour un plan ordinaire. Trop long, elle est prévenue et choisit | 1.0 |
 | N2 | Préparer mes rendez-vous | Elle n’oublie plus ses questions devant le soignant | Elle ajoute une question en moins de 10 secondes et retrouve ses notes | 1.0 |
 | N3 | Cercle de soutien | Repas, courses, linge ou garde : l’aide arrive sans qu’elle relance | Un proche prend une tâche en moins d’une minute, sans compte | 1.1 |
 | N4 | À 3 h du matin | Une réponse fiable, en mode sombre, lisible d’une main ou en audio | La réponse s’affiche en deux gestes, avec les cas où consulter | 1.1 |
@@ -228,7 +228,7 @@ Pas de microservices ni de Kubernetes : un seul projet Nuxt, découpé en module
 | `modules`, `progress` | Contenus et avancement | Les clientes de l’offre |
 | `appointments` | Rendez-vous et solde | La mère, la doula |
 | `messages` | Questions et réponses | La mère, la doula |
-| `plans`, `notes` | Plans et questions pour le soignant | La mère ; la doula si elle partage |
+| `plans`, `medical_visits`, `notebook_shares` | Plans, rendez-vous médicaux et partages. Textes chiffrés | La mère ; sa doula actuelle, pour chaque élément partagé. Jamais l’administrateur |
 | `circles`, `tasks` | Proches invités et tâches | La mère et son cercle |
 | `checkins` | Réponses au point bien-être | La mère ; la doula si elle partage |
 | `answers` | Réponses, relecteur, date de relecture | Les clientes |

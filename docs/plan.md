@@ -18,7 +18,7 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 | 9 | « Ma situation a changé », message de la semaine, application installable et notifications | E8, E9 | Faite |
 | **10** | Contenus, relecture, articles, profils publics des doulas et avis | E1, E5, E11 | **Faite, à valider** |
 | 10B | Rémunération des doulas | E11 | À faire |
-| 11 | Plans et rendez-vous médicaux | N1, N2 | À faire |
+| **11** | Mon carnet : plan de naissance, plan pour l'après, rendez-vous médicaux, partage avec la doula, impression | N1, N2 | **Faite, à valider** |
 | 12 | Tests complets et sécurité | | À faire |
 | 13 | Déploiement et vrai service vidéo, Bunny Stream : version 1.0 | | À faire |
 | 14 | Version 1.1 : cercle, 3 h du matin, bien-être, cadeaux, anglais | N3 à N6 | À faire |
@@ -37,6 +37,8 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 - **10, à valider :** l'administrateur écrit tout sauf les profils ; une doula n'écrit que le sien. Les approbations d'une personne arrivée depuis moins d'un jour attendent.
 - **13 :** signer aussi les deux en-têtes de désinscription avec DKIM, et ne pas garder les adresses complètes dans le journal de Caddy. Essayer notifications et installation sur de vrais appareils.
 - **8, à valider :** procédure « Demander de l'aide », durée de conservation des messages.
-- **11 : un plan ou une note partagés visent une doula précise** (`shared_with_doula_id`) et ne suivent pas la cliente chez la suivante, comme les messages.
+- **11, décidé :** un partage vise un seul élément et une seule doula. Il s'arrête dès que la doula change.
+- **11, à valider :** les questions des deux plans et les idées de questions par un soignant ; l'accord « Mon carnet » et la durée de conservation par un juriste.
+- **11 :** toutes les notifications disent maintenant « Vous avez un rappel dans YourFavoriteDoula », message de la semaine compris : le téléphone ne révèle pas laquelle est arrivée.
 - **13 :** Bunny Stream, retenu dans [comparaison-video.md](comparaison-video.md). L'envoi direct (« tus ») s'ajoute dans `server/utils/media/` et `useUpload()`. Mettre `FILES_DIR` dans la sauvegarde. Le fournisseur local refuse de démarrer sur un vrai site.
 - **12 :** les leurres de la réservation, à réexaminer ([securite.md](securite.md)).

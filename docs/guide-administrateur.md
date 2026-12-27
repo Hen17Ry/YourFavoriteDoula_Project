@@ -90,6 +90,16 @@ Chaque année, le site rappelle au relecteur de relire les textes de santé.
 
 « Contenus », « Articles », écris un titre, puis « Commencer ». L'accueil montre des articles à partir de trois en ligne. Un article jamais publié peut s'effacer.
 
+### Les questions de « Mon carnet »
+
+« Contenus », puis « Informations du site » : plan de naissance, plan pour l'après, rendez-vous médicaux.
+
+- Chaque question a un thème, une aide, des choix, et un titre court pour la feuille imprimée.
+- **Changer une question ne change pas les réponses déjà données.** Chaque mère garde la question qu'elle a lue.
+- Aucun choix ne doit sembler meilleur : péridurale ou non, voie basse ou césarienne, sein ou biberon.
+- Une source marquée « page à ouvrir » n'a pas pu être lue pendant l'écriture. Le soignant l'ouvre avant d'approuver, ou l'enlève.
+- Tu ne vois jamais ce qu'une mère écrit, même si elle te demande de l'aide.
+
 ## 7. Les profils des doulas
 
 Chaque doula écrit le sien, dans « Mon profil ». Tu le vérifies.
@@ -105,6 +115,15 @@ Elle peut retirer l'accord pour sa photo quand elle veut. Son profil disparaît 
 ## 8. Les avis
 
 « Contenus », puis « Avis ». Seulement un vrai avis, mot pour mot, avec un accord écrit que tu gardes dans tes dossiers. Sans avis en ligne, la section n'existe pas.
+
+## 9. Une contestation perdue
+
+Une cliente a contesté un paiement et la banque lui a donné raison. Tu reçois un e-mail.
+
+1. « Ventes », puis la vente marquée « À traiter ».
+2. Son accès reste ouvert tant que tu ne décides rien.
+3. « Fermer » demande un nouveau code. Ses rendez-vous à venir sont annulés. Rien n'est effacé.
+4. Si tu gardes l'accès ouvert, choisis « Classer ».
 
 ## Ce qui ne se change pas ici
 

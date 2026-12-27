@@ -9,6 +9,7 @@ lit la même liste. Ce fichier dit seulement où va chaque chose. Le mode d'empl
 | --- | --- | --- |
 | Les six modules : objectif, texte, vidéo, audio, sous-titres, fiche, action, sources | « Contenus », « Modules ». Préparer avec [modules/modele.md](modules/modele.md) | Soignant |
 | Les 27 messages de la semaine | « Contenus », « Messages de la semaine ». Préparer avec [messages/modele.md](messages/modele.md) | Soignant |
+| Questions des deux plans, idées de questions pour un rendez-vous médical | « Contenus », « Informations du site ». Brouillons écrits, trois sources encore à ouvrir | Soignant |
 | Articles | « Contenus », « Articles » | Soignant |
 | Questions fréquentes, programme, déroulement d'une séance, rôle de la doula, textes de l'équipe | « Contenus », « Informations du site » | Soignant |
 | Entreprise, paiement et remboursement | « Contenus », « Informations du site » | Juriste |
