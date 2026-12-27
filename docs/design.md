@@ -271,3 +271,15 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 - Une idée, trois phrases, une action, un lien. Objet et aperçu toujours les mêmes.
 - L'aide pour iPhone s'affiche une fois. Rien ne propose les notifications en dehors de « Mon compte ».
+
+## Contenus et relecture
+
+- **L'éditeur :** une feuille craie à gauche, « La suite » à droite. Sur téléphone, « La suite » passe dessous. Une seule action principale : la prochaine étape du texte.
+- Sous chaque nom de champ : où le texte apparaîtra, puis un exemple. L'exemple n'est jamais dans le champ : il disparaîtrait dès le premier mot.
+- **États :** beurre pour un brouillon, brume en relecture, abricot pour une correction, sauge pour approuvé et en ligne. Le mot est toujours écrit : la couleur ne suffit pas.
+- Un conseil d'écriture porte un trait rose clair, jamais le beurre ni le mot « erreur ».
+- Une version comparée : barré et rose pour l'ancien, souligné et sauge pour le nouveau. Lisible sans la couleur.
+- « Avant de publier » : une petite fenêtre par texte, allumée quand il est en ligne. Aucun pourcentage.
+- **Doulas :** aucune, son bureau vide ; une seule, un grand portrait et ses mots ; plusieurs, une fenêtre chacune sur le même palier. Sur téléphone, portrait à gauche et mots à droite.
+- **Articles :** le plus récent en grand, les autres par deux. Le lien vers les signes d'alerte reste avant le texte. L'appel découverte tient en une phrase, à la fin.
+- Jamais de photo d'une personne inventée, même dans une maquette : un aplat, ou le bureau.

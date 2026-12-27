@@ -1,6 +1,6 @@
 # Semaines à écrire
 
-27 messages, avec le [modèle](modele.md). `pnpm check:publication` donne la liste de ce qui manque. L'écran pour les écrire arrive à l'étape 10.
+27 messages, avec le [modèle](modele.md). `pnpm check:publication` donne la liste de ce qui manque. Ils s'écrivent dans l'administration, « Contenus », « Messages de la semaine ».
 
 ## À trancher par un soignant
 

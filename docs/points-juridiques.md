@@ -105,8 +105,16 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Pause :** une date de début, une date de reprise, et si la mère accepte d'être contactée. Jamais de raison. Le seul fait d'être en pause peut laisser deviner une perte.
 - **Message de la semaine :** canal, jour, moment, et la liste des messages reçus, donc l'étape de la grossesse. Effacés à la reprise et à la suppression du compte.
 - **Notifications :** une adresse donnée par Apple, Google, Mozilla ou Microsoft, liée à l'appareil. Ces entreprises savent qu'une notification part, pas ce qu'elle dit.
-- **Accord sur les dates :** le texte dit maintenant qu'un message part chaque semaine (version `sante-2`). Un accord donné avant n'est pas redemandé.
+- **Accord sur les dates :** le texte dit maintenant qu'un message part chaque semaine (version `sante-2`), et propose de ne rien recevoir au même endroit (version `sante-3`, étape 10). Un accord donné avant n'est pas redemandé.
 - Tout est dans l'export et disparaît avec le compte.
+
+## Données ajoutées par les contenus et les relecteurs (étape 10)
+
+- **Relecteur :** prénom, e-mail, nom complet, qualité, accord pour les montrer. Le nom et la qualité restent avec chaque approbation, même après son départ : ils prouvent la relecture.
+- **Doula :** portrait, présentation, parcours, formation, langues, et la date de son accord pour la photo. Un accord retiré enlève le profil du site ; le texte reste dans son brouillon.
+- **Avis :** prénom ou initiale, texte exact, date de l'accord écrit. L'accord lui-même se garde en dehors du site. « Effacer » supprime l'avis pour toujours.
+- **Fichiers :** position GPS et autres données cachées retirées des images à la réception.
+- Aucune donnée d'une mère. Rien ne s'ajoute donc à son export ni à la suppression de son compte. Aucun écran ne supprime un compte de l'équipe : à décider ci-dessous.
 
 ## Questions à poser
 
@@ -143,6 +151,7 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 30. La mère peut-elle refuser une nouvelle doula, et que devient alors son achat ?
 31. Pendant une pause, rien n'est prélevé ni relancé ; à la reprise, chaque échéance recule de la durée de la pause, sept jours au moins, avec une nouvelle annonce. Est-ce valable ? Faut-il l'écrire dans les conditions de vente ?
 32. Une pause très longue : jusqu'à quand attendre les échéances restantes ? L'administrateur peut-il y renoncer ?
-33. La date de fin d'accès ne bouge pas pendant une pause. Faut-il la prolonger ?
+33. Décidé à l'étape 10 : une pause prolonge la fin d'accès de sa durée exacte, et plusieurs pauses s'additionnent. Cette règle doit-elle figurer dans les conditions de vente ?
 34. Le fait d'être en pause est-il une donnée de santé ? La doula et l'administrateur peuvent-ils le voir sans autre accord ?
 35. Faut-il redemander leur accord aux mères qui ont accepté l'ancien texte ?
+36. Un relecteur ou une doula qui part : combien de temps garder son nom avec ses approbations, son profil et ses anciennes photos ?

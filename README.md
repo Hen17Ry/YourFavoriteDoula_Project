@@ -146,6 +146,7 @@ pnpm lint
 pnpm typecheck
 pnpm test        # Vitest
 pnpm test:e2e    # Playwright : construit l'application
+pnpm contents:prepare  # site neuf : six modules, 27 semaines et textes de départ, en brouillon ; ne touche à rien d'existant
 pnpm check:publication  # contenus manquants, fictifs ou non relus : échoue tant qu'il en reste
 pnpm audit:deps  # failles connues des dépendances
 pnpm messages:rekey  # après un changement de MESSAGE_KEY : chiffre à nouveau les messages
@@ -163,9 +164,10 @@ mêmes bases : ne lancez pas les deux en même temps. Sans base : `pnpm test --p
 
 ## Contenus et publication
 
-La liste de ce qui manque, avec le format attendu : [docs/contenus-a-fournir.md](docs/contenus-a-fournir.md). En développement, ces
-contenus sont signalés en jaune. Tant que `pnpm check:publication` échoue, tout le site répond « noindex ». Après un changement,
-relancez `pnpm build`.
+Tout s'écrit, se relit et se publie dans l'administration : [docs/guide-administrateur.md](docs/guide-administrateur.md). La page « Avant de publier » et
+`pnpm check:publication` lisent la même liste. Tant qu'il y manque quelque chose, tout le site répond « noindex ». Rien à reconstruire après une publication.
+
+Les fichiers envoyés vont dans `fichiers/` (`FILES_DIR`), ignoré par Git. **Ce dossier se sauvegarde avec la base :** l'un sans l'autre ne sert à rien.
 
 ## Tests e2e et Safari
 
@@ -207,6 +209,8 @@ mkdir -p sauvegardes
 docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > sauvegardes/avant.dump
 docker compose exec -T postgres pg_restore -l < sauvegardes/avant.dump   # doit lister les tables
 ```
+
+Avec les fichiers envoyés : `tar czf sauvegardes/fichiers.tgz fichiers`.
 
 ## Arrêt
 

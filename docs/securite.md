@@ -57,58 +57,72 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 
 « Le sien » : seulement ses propres données. Celle d'une autre répond comme si elle n'existait pas.
 
-| Action | Sans compte | Mère | Doula | Administrateur |
-| --- | --- | --- | --- | --- |
-| Voir les heures libres et réserver un appel | oui | oui | oui | oui |
-| Ouvrir, déplacer ou annuler un appel avec son lien personnel | oui | oui | oui | oui |
-| Accepter une invitation avec son lien personnel | oui | oui | oui | oui |
-| Se connecter, lire les prix et l'adresse de contact, savoir si le site marche | oui | oui | oui | oui |
-| Ouvrir, payer ou redemander une proposition avec son lien personnel | oui | oui | oui | oui |
-| Annoncer un paiement, avec la signature du prestataire | oui | oui | oui | oui |
-| Arrêter le message de la semaine, avec le lien de l'e-mail | oui | oui | oui | oui |
-| Page de paiement « TEST », sur cette machine seulement | oui | oui | oui | oui |
-| Se déconnecter | non | le sien | le sien | le sien |
-| Voir et changer ses informations, son adresse et ses appareils | non | le sien | le sien | le sien |
-| Retirer sa double authentification | non | le sien | non | non |
-| Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non |
-| Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non |
-| Choisir comment et quand recevoir le message de la semaine | non | le sien | non | non |
-| Ses achats, ses reçus et ses échéances | non | le sien | non | non |
-| Lire les modules : la mère, ceux que son achat ouvre ; l'équipe, tous | non | le sien | le sien | le sien |
-| Garder sa place dans un module, le marquer terminé ou le rouvrir | non | le sien | non | non |
-| Ses séances et ses rendez-vous, avec le lien visio à partir de 15 minutes avant | non | le sien | non | non |
-| Lire ses échanges, écrire à sa doula actuelle, corriger un message non lu | non | le sien | non | non |
-| Laisser sa doula actuelle lire les anciens échanges, ou retirer cet accord | non | le sien | non | non |
-| Exporter ou supprimer son compte | non | le sien | non | non |
-| Voir, annuler et noter ses appels | non | non | le sien | non |
-| Proposer une offre après son propre appel, sans fixer de prix | non | non | le sien | non |
-| Régler ses horaires et son lien visio | non | non | le sien | non |
-| Voir ses clientes et ses groupes | non | non | le sien | non |
-| Voir, déplacer, annuler et noter les rendez-vous de ses clientes actuelles | non | non | le sien | non |
-| Déplacer ou annuler une séance de ses groupes | non | non | le sien | non |
-| Lire et écrire à ses clientes actuelles | non | non | le sien | non |
-| Ses réponses types | non | non | le sien | non |
-| Demander de l'aide à l'administrateur, sans rien transmettre | non | non | le sien | non |
-| Voir combien de mères ont commencé ou fini chaque module, par cinq | non | non | non | oui |
-| Accueil et journal de l'administration | non | non | non | oui |
-| Voir l'équipe, inviter une doula, annuler une invitation | non | non | non | oui |
-| Réinitialiser la double authentification d'une doula, arrêter son accès | non | non | non | oui |
-| Voir tous les appels, les confier ou les annuler | non | non | non | oui |
-| Confier une cliente et ses rendez-vous à une autre doula | non | non | non | oui |
-| Créer, modifier et effacer les groupes | non | non | non | oui |
-| Voir toutes les ventes, les exporter, renvoyer ou annuler une proposition | non | non | non | oui |
-| Rembourser, régler une vente à traiter | non | non | non | oui |
-| Déplacer ou annuler une séance de groupe | non | non | non | oui |
-| Noter qu'une doula inquiète a été jointe | non | non | non | oui |
-| Annuler les rendez-vous à venir d'un accès suspendu | non | non | non | oui |
-| Activer ou arrêter l'effacement des anciens appels, et des anciens messages | non | non | non | oui |
-| Changer les offres et les réglages | non | non | non | oui |
-| Le texte des messages | non | le sien | ceux de ses clientes actuelles ; ceux d'une doula d'avant, seulement si la mère l'accepte | non, jamais ; seulement combien attendent et depuis quand |
-| Plans, notes et dates de grossesse | non | le sien | non, avant l'étape 11 | non, jamais |
-| Ce qu'une mère a regardé, écouté, lu ou terminé | non | le sien | non, jamais | non, seulement des totaux |
-| Savoir qu'un parcours est en pause | non | le sien | celui de ses clientes actuelles, et si elle peut leur écrire | « ne pas relancer » sur la vente |
-| La raison d'une pause | non | jamais demandée | jamais demandée | jamais demandée |
-| Se connecter à la place de quelqu'un | non | non | non | non |
+| Action | Sans compte | Mère | Doula | Administrateur | Relecteur |
+| --- | --- | --- | --- | --- | --- |
+| Voir les heures libres et réserver un appel | oui | oui | oui | oui | oui |
+| Ouvrir, déplacer ou annuler un appel avec son lien personnel | oui | oui | oui | oui | oui |
+| Accepter une invitation avec son lien personnel | oui | oui | oui | oui | oui |
+| Se connecter, lire les prix et l'adresse de contact, savoir si le site marche | oui | oui | oui | oui | oui |
+| Ouvrir, payer ou redemander une proposition avec son lien personnel | oui | oui | oui | oui | oui |
+| Annoncer un paiement, avec la signature du prestataire | oui | oui | oui | oui | oui |
+| Arrêter le message de la semaine, avec le lien de l'e-mail | oui | oui | oui | oui | oui |
+| Page de paiement « TEST », sur cette machine seulement | oui | oui | oui | oui | oui |
+| Se déconnecter | non | le sien | le sien | le sien | le sien |
+| Voir et changer ses informations, son adresse et ses appareils | non | le sien | le sien | le sien | le sien |
+| Retirer sa double authentification | non | le sien | non | non | non |
+| Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non | non |
+| Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non | non |
+| Choisir comment et quand recevoir le message de la semaine | non | le sien | non | non | non |
+| Ses achats, ses reçus et ses échéances | non | le sien | non | non | non |
+| Lire les modules : la mère, ceux que son achat ouvre ; l'équipe, tous | non | le sien | le sien | le sien | non |
+| Garder sa place dans un module, le marquer terminé ou le rouvrir | non | le sien | non | non | non |
+| Ses séances et ses rendez-vous, avec le lien visio à partir de 15 minutes avant | non | le sien | non | non | non |
+| Lire ses échanges, écrire à sa doula actuelle, corriger un message non lu | non | le sien | non | non | non |
+| Laisser sa doula actuelle lire les anciens échanges, ou retirer cet accord | non | le sien | non | non | non |
+| Exporter ou supprimer son compte | non | le sien | non | non | non |
+| Voir, annuler et noter ses appels | non | non | le sien | non | non |
+| Proposer une offre après son propre appel, sans fixer de prix | non | non | le sien | non | non |
+| Régler ses horaires et son lien visio | non | non | le sien | non | non |
+| Voir ses clientes et ses groupes | non | non | le sien | non | non |
+| Voir, déplacer, annuler et noter les rendez-vous de ses clientes actuelles | non | non | le sien | non | non |
+| Déplacer ou annuler une séance de ses groupes | non | non | le sien | non | non |
+| Lire et écrire à ses clientes actuelles | non | non | le sien | non | non |
+| Ses réponses types | non | non | le sien | non | non |
+| Demander de l'aide à l'administrateur, sans rien transmettre | non | non | le sien | non | non |
+| Voir combien de mères ont commencé ou fini chaque module, par cinq | non | non | non | oui | non |
+| Accueil et journal de l'administration | non | non | non | oui | non |
+| Voir l'équipe, inviter une doula, annuler une invitation | non | non | non | oui | non |
+| Réinitialiser la double authentification d'une doula, arrêter son accès | non | non | non | oui | non |
+| Voir tous les appels, les confier ou les annuler | non | non | non | oui | non |
+| Confier une cliente et ses rendez-vous à une autre doula | non | non | non | oui | non |
+| Créer, modifier et effacer les groupes | non | non | non | oui | non |
+| Voir toutes les ventes, les exporter, renvoyer ou annuler une proposition | non | non | non | oui | non |
+| Rembourser, régler une vente à traiter | non | non | non | oui | non |
+| Déplacer ou annuler une séance de groupe | non | non | non | oui | non |
+| Noter qu'une doula inquiète a été jointe | non | non | non | oui | non |
+| Annuler les rendez-vous à venir d'un accès suspendu | non | non | non | oui | non |
+| Activer ou arrêter l'effacement des anciens appels, et des anciens messages | non | non | non | oui | non |
+| Changer les offres et les réglages | non | non | non | oui | non |
+| Lire ce qui est publié : accueil, pages légales, numéros, articles, doulas | oui | oui | oui | oui | oui |
+| Lire et écrire un brouillon, l'envoyer en relecture, son historique : l'administrateur, tout sauf les profils ; la doula, le sien | non | non | le sien | oui | non |
+| Envoyer une image, une vidéo, un audio ou une fiche pour ce contenu | non | non | le sien | oui | non |
+| Voir un brouillon ou un fichier avant sa publication : le relecteur, dans son domaine | non | non | le sien | oui | oui |
+| La marche à suivre quand elle est inquiète | non | non | oui | non | non |
+| Son profil public et l'accord pour sa photo | non | non | le sien | non | non |
+| « Avant de publier » et la liste des contenus | non | non | non | oui | non |
+| Publier une version approuvée, retirer un contenu, redemander une relecture | non | non | non | oui | non |
+| Vérifier le profil d'une doula et son justificatif de formation | non | non | non | oui | non |
+| Créer un article, effacer un article jamais publié | non | non | non | oui | non |
+| Inviter un relecteur, arrêter son accès | non | non | non | oui | non |
+| Saisir, publier et retirer un avis, avec l'accord écrit noté | non | non | non | oui | non |
+| Lire les textes de son domaine à relire, les commenter, demander une correction ou approuver | non | non | non | non | oui |
+| Son nom, sa qualité et l'accord pour les montrer | non | non | non | non | le sien |
+| Le texte des messages | non | le sien | ceux de ses clientes actuelles ; ceux d'une doula d'avant, seulement si la mère l'accepte | non, jamais ; seulement combien attendent et depuis quand | non, jamais |
+| Plans, notes et dates de grossesse | non | le sien | non, avant l'étape 11 | non, jamais | non, jamais |
+| Ce qu'une mère a regardé, écouté, lu ou terminé | non | le sien | non, jamais | non, seulement des totaux | non, jamais |
+| Savoir qu'un parcours est en pause | non | le sien | celui de ses clientes actuelles, et si elle peut leur écrire | « ne pas relancer » sur la vente | non, jamais |
+| La raison d'une pause | non | jamais demandée | jamais demandée | jamais demandée | non, jamais |
+| Se connecter à la place de quelqu'un | non | non | non | non | non, jamais |
 
 ### Tableau des envois automatiques
 
@@ -141,6 +155,10 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Vente à traiter, à l'administrateur (`account:SALE_ATTENTION`) | part | non |
 | Demande d'aide, à l'administrateur (`account:HELP_ASKED`) | part | non |
 | Une cliente est en pause, à sa doula (`account:CLIENT_PAUSED`) | part | non |
+| Un texte à relire, aux relecteurs (`account:REVIEW_ASKED`) | part | non |
+| Une relecture terminée, à l'équipe (`account:REVIEW_DONE`) | part | non |
+| Relecture de plus d'un an, aux relecteurs et aux administrateurs (`account:REVIEW_OLD`) | part | non |
+| Nouvelle personne invitée à relire, aux administrateurs (`account:REVIEWER_ADDED`) | part | non |
 | Proposition (`sale:PROPOSAL`) | ne part pas | oui |
 | Paiement confirmé, espace ouvert (`sale:WELCOME`) | part | oui |
 | Reçu (`sale:RECEIPT`) | part | oui |
@@ -294,11 +312,35 @@ Fiche : Server Side Request Forgery Prevention.
 ### Envoi de fichiers
 Fiche : File Upload.
 
-- Aucun envoi n'est prévu en version 1.0. Tout corps de plus de 100 Ko est refusé.
-- Si un envoi devient nécessaire : liste d'extensions, contenu vérifié, nom généré par le serveur,
-  taille limitée.
-- Le stockage se fait hors du site et **sur un autre domaine**. Notre CSP autorise les scripts venant du
-  site : un fichier envoyé ne doit jamais y être servi.
+Code : `server/utils/files/`, `server/api/files/`.
+
+- **Qui envoie :** l'administrateur pour un contenu, une doula pour son profil. Ni mère, ni relecteur. Partout ailleurs, un corps de plus de 100 Ko est refusé.
+- **Vrai type :** lu dans les premiers octets, jamais dans le nom ni dans l'en-tête. JPEG, PNG, WebP, MP4, WebM, MP3, M4A et PDF. Ni SVG, ni HTML, ni GIF. Un fichier refusé est effacé.
+- **Images :** recréées à partir de leurs points, en WebP. Position GPS, appareil, date et tout ajout caché disparaissent avec l'original. Une image géante est refusée avant d'être ouverte.
+- **Vidéos :** le lieu écrit par un téléphone est remplacé par des zéros. **PDF :** scripts, formulaires, fichiers cachés et programmes à lancer sont cherchés aussi dans les parties
+  compressées et sous un nom déguisé. Ce n'est pas un antivirus.
+- **Stockage :** dossier `FILES_DIR`, hors de `public/`, refusé au démarrage s'il y est. Noms de 128 bits tirés au hasard. À mettre dans la sauvegarde avec la base.
+- **Écart avec la règle de l'étape 3A** (« un autre domaine ») : les images approuvées sont servies par le site, sous `/medias/`. Seul du WebP recréé par le serveur y sort, avec un type
+  fixe et `nosniff` : aucun octet choisi par la personne qui envoie. Les vidéos et les PDF passent par des routes privées. Les vidéos quitteront le site à l'étape 13, avec Bunny.
+- **Avant publication :** un fichier se lit seulement par `/api/files/preview`, avec les droits du texte qui le porte. Son adresse publique répond 404, même devinée.
+- **Coupure :** morceaux numérotés ; un trou ou un octet de trop est refusé. Un envoi abandonné s'efface après un jour.
+
+### Contenus et relecture
+Fiches : Authorization, Cross Site Scripting Prevention, Logging. Code : `server/utils/contents/`, `server/utils/reviewers.ts`.
+
+- **La règle tient dans la base :** un déclencheur refuse de publier un texte de santé ou juridique sans l'approbation de **cette version exacte**, par un relecteur du domaine qui n'en a rien écrit.
+  Écrire l'approbation à la main dans la base avec un autre rôle ne suffit pas. Une version et une relecture ne se modifient jamais.
+- **Une virgule :** l'approbation porte sur une version figée. Le moindre changement refait un brouillon ; l'ancienne version reste en ligne.
+- **Auteurs :** toute personne qui a touché au texte reste sur la liste, même après un changement de rôle. Aucune ne peut l'approuver.
+- **Relecteur :** il voit les textes envoyés de son domaine, rien d'autre. Double authentification obligatoire. Il ne modifie rien.
+- **Compte d'administrateur volé :** le voleur pourrait inviter un complice relecteur. Tous les administrateurs reçoivent alors un e-mail, et rien ne se publie sur la parole d'une personne arrivée
+  depuis moins d'un jour. Inviter, publier, retirer et cocher « justificatif vu » demandent une vérification récente et vont dans le journal.
+- **Texte :** des blocs, jamais du HTML. Caractères invisibles retirés à l'enregistrement, liens limités à https, e-mail, téléphone et pages du site, vérifiés à l'enregistrement **et** à
+  l'affichage. Une balise s'affiche comme du texte.
+- **Numéros d'urgence :** vides, mal formés ou différents du lien d'appel, ils ne partent même pas en relecture. Ils ne se retirent pas. Base en panne : la dernière version approuvée, en
+  mémoire, puis sur le disque, puis celle du code, marquée « pas encore relue ».
+- **Profil d'une doula :** elle l'écrit, l'administrateur le vérifie. Titre médical refusé sans justificatif. Accord de photo retiré ou accès arrêté : profil et image disparaissent aussitôt.
+- **Deux personnes sur un texte :** un numéro de révision empêche d'écraser. Les deux textes restent dans l'historique.
 
 ### En-têtes et CSP
 Fiches : HTTP Headers, Content Security Policy. Code : `server/utils/security-headers.ts`.
@@ -559,7 +601,7 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | Exigences | Sujet | État |
 | --- | --- | --- |
 | V1.2.1, V1.2.2, V3.2.2 | Textes et adresses échappés | Testé sur les pages publiques. Aucune ne montre encore un texte écrit par une cliente |
-| V1.3.1 | Nettoyage du HTML des articles, s'il y en a | À faire avec les articles (étape 10) |
+| V1.3.1 | Nettoyage du HTML des articles | Sans objet : aucun HTML n'est accepté, un article est fait de blocs de texte (étape 10) |
 | V2.1.1, V2.2.1, V2.2.2 | Validation écrite et faite par le serveur | Sans objet à l'étape 4. Testé à l'étape 5 |
 | V2.4.1 | Protection contre les robots | Testé à l'étape 5, avec la réservation |
 | V3.7.2 | Redirections vers des adresses connues seulement | Testé pour la connexion ; les pages publiques ne redirigent pas |
@@ -678,6 +720,18 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V14.3.2, V14.3.3 | Rien de privé gardé par le navigateur | Testé hors connexion, dans trois moteurs |
 | V16.2.5 | Pause absente des journaux | Testé : aucune ligne écrite |
 
+### Contenus, relecture et fichiers (10)
+
+| Exigences | Sujet | État |
+| --- | --- | --- |
+| V8.2.1, V8.2.2, V8.3.1 | Relecteur limité à son domaine ; brouillons et fichiers fermés | Testé : `contents.api.spec.ts`, `tests/db/contents.spec.ts` |
+| V2.3.1, V2.3.5 | Aucune publication sans l'approbation de la version exacte, par une autre personne | Testé, y compris en écrivant directement dans la base |
+| V1.2.1, V1.3.1 | Texte et liens nettoyés à l'enregistrement et à l'affichage | Testé : `tests/unit/contents.spec.ts`, et une page publique avec des balises |
+| V5.2.1, V5.2.2, V5.2.6 | Taille, vrai type et nombre de points des fichiers | Testé |
+| V5.3.1, V5.3.2 | Noms tirés au hasard, hors du dossier public | Testé |
+| V5.4.3 | Recherche de virus | Non faite. Les images sont recréées, les PDF inspectés |
+| V16.2.1 | Publier, retirer, inviter : dans le journal | Testé |
+
 ### Mise en ligne
 
 | Exigences | Sujet | État |
@@ -788,6 +842,12 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Une page déjà ouverte sur un autre appareil garde son ancien contenu jusqu'au prochain changement de page.
 - **Pas encore essayé :** un vrai iPhone, un vrai Android, une vraie notification, une vraie messagerie qui utilise l'en-tête de désinscription.
 
+- **Contenus (10) :** l'approbation prouve qu'un compte de relecteur a cliqué, pas que la personne est vraiment soignante ou juriste : l'administrateur le vérifie avant d'inviter.
+- Un administrateur malhonnête et patient peut inviter un faux relecteur et attendre un jour. S'il est seul administrateur, personne d'autre n'est prévenu. Deux administrateurs valent mieux qu'un.
+- Les articles, les avis et les profils n'ont pas de limite de fréquence propre : la limite par compte suffit pour une petite équipe.
+- Un avis demande la date de l'accord écrit. Le site ne peut pas vérifier que cet accord existe.
+- L'inspection d'un PDF cherche ce qui est connu. Elle ne remplace pas un antivirus.
+
 ### À réexaminer à l'étape 12
 
 - Les leurres de la réservation : peut-on cacher qu'une adresse a déjà un appel, sans qu'un robot puisse fermer l'agenda ? Piste : ne garder
@@ -801,10 +861,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
   changent pas pour autant.
 - Les tests e2e passent par Caddy en https, avec un certificat de test gardé en mémoire et accepté par Playwright pour cette
   seule adresse. Les vrais certificats et le réglage TLS du serveur restent à vérifier.
-- `pnpm check:publication` vérifie qu'un nom et une date de relecture sont écrits. Il ne peut pas savoir si la relecture a eu lieu.
-- Les notes internes de `i18n/contenus/fr.json` (« À COMPLÉTER ») sont lisibles dans le JavaScript public. Ne jamais y écrire de secret
-  ni d'information privée.
-- L'état « noindex » est fixé au build : après un contenu ajouté, il faut reconstruire le site.
+- `pnpm check:publication` et « Avant de publier » lisent la même base. L'état « noindex » est relu à chaque visite : il tombe seul quand plus rien ne manque.
 - La vraie erreur 500 a été vérifiée à la main, le 23 décembre 2026, sur une copie avec une route
   piégée. Les tests automatiques couvrent la fonction, pas ce trajet complet.
 - Une erreur qui échappe à toute requête arrête le programme, avec une ligne qui donne son type et son emplacement, jamais son message
@@ -814,7 +871,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 ## 5. Attaques essayées
 
 Les 25 et 26 décembre 2026, sur la version de production construite en local. Les essais sont rejoués par
-`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`, `sales.api.spec.ts`, `program.api.spec.ts`, `follow.api.spec.ts`, `pause.api.spec.ts`) et `pnpm test`
+`pnpm test:e2e` (`attacks.api.spec.ts`, `auth.api.spec.ts`, `account.api.spec.ts`, `booking.api.spec.ts`, `rights.api.spec.ts`, `outage.api.spec.ts`, `sales.api.spec.ts`, `program.api.spec.ts`, `follow.api.spec.ts`, `pause.api.spec.ts`, `contents.api.spec.ts`) et `pnpm test`
 (`tests/db/`). C'est la relecture de la personne qui a écrit le code, pas un audit extérieur.
 
 | Attaque | Résultat | Correction |
@@ -946,6 +1003,18 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Outil qui visite les liens de l'e-mail | Rien ne s'arrête | Aucune |
 | Adresse de notification vers `127.0.0.1`, un autre port, un domaine ressemblant | 400 | Aucune |
 | Chercher une page privée dans la mémoire du service worker, connexion coupée | Seulement la page des numéros | Aucune |
+| **Contenus (10) : le compte d'un administrateur est volé** | | |
+| Écrire un script, une balise, `javascript:` ou un lien `http` dans un article | 400, ou affiché comme du texte ; rien ne s'exécute | Aucune |
+| Publier un texte de santé en brouillon, envoyé, ou corrigé d'une virgule après l'approbation | Refusé par le site, puis par la base | Aucune |
+| L'approuver soi-même, ou écrire l'état « approuvé » dans la requête | 403, puis 400 | Aucune |
+| Inviter un complice comme relecteur, puis publier sur son approbation | Refusé pendant un jour ; chaque administrateur reçoit un e-mail | Le délai laisse le temps d'agir, il n'empêche pas tout |
+| Même complice, sur un texte écrit dans le code | **Trouvé en relisant :** son approbation comptait tout de suite dans « Avant de publier » | Elle attend un jour aussi |
+| Renvoyer un profil de doula pendant que l'administrateur le lit | **Trouvé en relisant :** le texte jamais lu partait en ligne | La mise en ligne porte la version exacte qu'il a sous les yeux. Testé |
+| Publier, retirer, inviter, sans code récent | Refusé, un code est demandé | Aucune |
+| Envoyer un SVG nommé `photo.jpg`, un fichier trop gros, un PDF avec script | Refusé d'après les octets, pas d'après le nom | Aucune |
+| Deviner l'adresse de l'image d'un brouillon, ou la garder après le retrait | 404. Une copie peut rester une heure dans un navigateur | Aucune |
+| Relecteur : lire un brouillon, l'autre domaine, une cliente, un appel, une vente | 404 ou 403 | Aucune |
+| Retirer ou vider un numéro d'urgence | Refusé, la dernière version approuvée reste | Aucune |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

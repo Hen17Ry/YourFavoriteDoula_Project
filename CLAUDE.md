@@ -28,11 +28,12 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm worker` : e-mails, rappels, paiements à vérifier et prélèvements, processus séparé du site ; `pnpm local` : site et worker ensemble
 - `pnpm messages:rekey` : après un changement de `MESSAGE_KEY`, chiffre à nouveau les messages (`docs/securite.md`)
-- `pnpm test` : `mailer`, `pause-payments` et `several-doulas` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
+- `pnpm test` : `contents`, `mailer`, `pause-payments` et `several-doulas` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
 - `pnpm calls:simulate` : combien d'anciens appels seraient effacés, sans rien effacer
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications. La suite e2e complète, **WebKit compris**, passe à
   chaque étape. Un test marqué `@lourd` passe seul, après les autres : pour un test qui demande tout le processeur, jamais un délai plus long
-- `pnpm check:publication` : contenus manquants, fictifs ou non relus. Obligatoire avant tout déploiement
+- `pnpm contents:prepare` : site neuf, contenus de départ en brouillon ; ne touche à rien d'existant
+- `pnpm check:publication` : même liste que `/admin/publication` (`listTasks()`). Obligatoire avant tout déploiement
 - `pnpm audit:deps` : failles connues des dépendances ; `pnpm test:design` : captures et contrôles des
   maquettes, avec `pnpm dev` lancé à côté
 - `pnpm db:migrate` : appliquer les migrations ; `pnpm db:seed` : données de test fictives
@@ -46,15 +47,15 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `app/` : écrans (pages, composants) ; `app/assets/css/marque.css` : couleurs, boutons et champs, seule
   source pour le site et les maquettes ; `public/logo/` : logo et favicons
   - `app/facade3d/` : récit en 3D ; `app/components/facade/` : sections de la page d'accueil
-- `scripts/` : commandes ; `scripts/publication.ts` décide aussi du « noindex », au build
+- `scripts/` : commandes ; `server/utils/publishable.ts` décide du « noindex », à chaque visite
 - `server/api/` : routes API ; `server/plugins/` : démarrage ; `server/utils/` : code partagé
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
   - `openModule()` : seul endroit qui ouvre un module ; `server/utils/media/` : seul endroit qui connaît un service vidéo
   - `maySend()` décide de chaque envoi, `sendMail()` et `sendPush()` refusent sans son autorisation ; `logSecurity()` : seul journal de sécurité
 - `worker/` : processus des envois. Il importe `server/utils/`, donc rien de propre à Nuxt dans les fichiers qu'il utilise
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
-- `i18n/locales/` : textes de l'interface, livrés avec le code par `i18n/i18n.config.ts`, jamais par une requête à part ; `i18n/contenus/fr.json` : tout ce qui est à fournir ou à relire ;
-  `i18n/mails/fr.json` : textes des e-mails, lus par le serveur seulement ; `i18n/pages/` : signes d'alerte et pages légales
+- `i18n/locales/` : textes de l'interface, sauf ceux de l'administration et des doulas (`i18n/pages/equipe.fr.json`, chargés par `access.global.ts` pour elles seules, clés `admin.` et `doula.`). Livrés avec le code par `i18n/i18n.config.ts`, jamais par une requête à part ; `i18n/pages/` : textes d'une seule page ou de l'éditeur ;
+  `i18n/mails/fr.json` : textes des e-mails, lus par le serveur seulement. Contenus du site : dans la base ; `prisma/depart/` garde seulement les textes de départ
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
   par `_test` ; `tests/e2e/` : Playwright, en https derrière Caddy (`https://localhost:3443`)
   - Un test de navigateur importe `test` de `tests/e2e/test.ts` : chacun y a sa propre adresse IP, vue par Caddy
@@ -63,7 +64,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
     `references/logo/` : logo d'origine
 - `docs/tests-manuels.md` : ce que la cliente essaie elle-même à l'étape 12. **À compléter à chaque étape.**
 - `docs/` : cahier des charges, `messages/` (messages de la semaine à écrire), `sources-lieux-ecoute.md`, `plan.md` (numéro et contenu des étapes, fait foi), `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
-  `points-juridiques.md`, `contenus-a-fournir.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
+  `points-juridiques.md`, `contenus-a-fournir.md`, `guide-administrateur.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
 ## Sécurité
@@ -107,7 +108,14 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 ## Contenus
 
 - Prix et adresse de contact : dans la base (« Offres », « Réglages »), plus dans `fr.json`.
-- Rien d'inventé : un contenu inconnu reste `null` dans `i18n/contenus/fr.json`. Ne jamais remplir `reviewedBy` ni `reviewedOn` soi-même.
+- Rien d'inventé : un contenu inconnu reste vide. Ne jamais approuver un contenu soi-même, ni écrire une relecture dans la base.
+- Contenus : seulement `server/utils/contents/`. Écrire : `saveDraft()`. Envoyer : `submitContent()`. Relire : `decideReview()`. Publier : `publishContent()`. Pages publiques : `readLibrary()`, gardée en
+  mémoire ; `forgetLibrary()` après tout changement visible.
+- Une approbation vaut pour une version exacte. La base refuse de publier un texte de santé ou juridique sans elle : ne jamais contourner ce déclencheur. Une version et une relecture ne se modifient pas.
+- Champs d'un contenu : `shared/utils/content-fields.ts`, seule liste pour l'éditeur, le contrôle et l'affichage. Blocs et liens : `shared/utils/blocks.ts` (`isSafeHref()`). Sans Zod : ils arrivent dans les pages.
+- Fichiers : `server/utils/files/`. Vrai type lu dans les octets, images recréées, noms au hasard, dossier `FILES_DIR` à sauvegarder avec la base. Jamais de SVG ni de HTML.
+- Relecteur (`REVIEWER`) : textes envoyés de son domaine, rien d'autre. `readReviewer()` et `readable()`.
+- Doula publique : `readDoulas()`. Accord de photo retiré ou accès arrêté : elle disparaît sans rien publier.
 - `/signes-alerte` : chaque signe et chaque numéro porte sa source officielle, recopiée dans `docs/sources-signes-alerte.md`. Aucun
   JavaScript nécessaire : y aller par un `<a>` simple. Chaque nouvel écran doit garder un lien vers cette page.
 - Poids : 450 Ko sur mobile avant la 3D, 3 Mo de 3D. Ne pas relever ces limites sans accord.
@@ -143,7 +151,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 ### Rôles et doulas
 
 - Il y a plusieurs doulas. Toute donnée liée à une doula porte son `doula_id`, et toute requête de doula filtre dessus.
-- Un compte, un rôle : `MOTHER`, `DOULA` ou `ADMIN`. `requireRole(event, 'DOULA')` ne laisse pas entrer un administrateur.
+- Un compte, un rôle : `MOTHER`, `DOULA`, `ADMIN` ou `REVIEWER`. `requireRole(event, 'DOULA')` ne laisse pas entrer un administrateur.
 - L'administrateur ne lit ni messages, ni plans, ni notes, ni dates, ni accords : son code ne nomme même pas ces tables.
 - Nouvelle route : l'ajouter à `tests/rights.ts` et au tableau de `docs/securite.md`. Un test compare les deux.
 - « Réservable » : seulement `BOOKABLE` et `listBookableDoulas()`. Confier ou couper : `reassignCall()`, `reassignClient()`, `disableDoula()`.
@@ -158,7 +166,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Verrous toujours dans cet ordre : proposition, commande, groupe (`lockSale()`, `lockCohort()`). Places : `countTaken()`.
 - Toute opération d'argent écrit `recordSale()` dans la même transaction. `sale_events` ne se modifie pas.
 - `orders.call_doula_id` : doula de l'appel. `orders.doula_id` : doula qui accompagne. À garder pour la rémunération (10B).
-- Texte des conditions de vente ou de la charte modifié : changer aussi `TERMS_VERSION` ou `CHARTER_VERSION`.
+- Conditions de vente et charte : leur version (`vente-3`, `charte-2`) vient du contenu publié, `readTermsVersions()`. Un texte changé pendant un paiement répond 409 `terms-changed`.
 - `shared/utils/sales.ts` arrive dans les pages : pas de Zod, que la CSP bloque.
 
 ### Programme

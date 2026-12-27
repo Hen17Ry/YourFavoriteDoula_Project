@@ -105,3 +105,20 @@ Demande une adresse en https, sauf sur l'ordinateur lui-même.
 - [ ] Notification reçue, écran verrouillé. **Attendu :** « Un message t'attend », sans prénom ni contenu.
 - [ ] Mode avion, puis ouvrir l'application. **Attendu :** les numéros d'urgence du pays, rien de privé.
 - [ ] Se déconnecter, puis attendre le message suivant. **Attendu :** aucune notification sur cet appareil.
+
+## Contenus et relecture (10)
+
+Le mode d'emploi complet : [guide-administrateur.md](guide-administrateur.md).
+
+- [ ] `/admin/publication`, administrateur. **Attendu :** tu sais quoi faire, et qui doit le faire, sans aide.
+- [ ] `/admin/contenus`, administrateur : écrire un vrai message de la semaine, puis ouvrir l'aperçu. **Attendu :** facile, sans développeur. L'aperçu suit chaque enregistrement.
+- [ ] Même texte : couper le wifi en écrivant, puis le remettre. **Attendu :** rien n'est perdu.
+- [ ] Même texte, ouvert par deux administrateurs. **Attendu :** le second est prévenu et choisit.
+- [ ] `/admin/relecteurs`, administrateur : inviter une adresse de test, puis suivre l'e-mail. **Attendu :** cette personne ne voit que les textes de son domaine.
+- [ ] `/relecture`, cette personne : commenter un passage, demander une correction. **Attendu :** l'administrateur voit la remarque au bon endroit.
+- [ ] Approuver, attendre un jour, mettre en ligne, puis changer une virgule. **Attendu :** l'ancienne version reste sur le site.
+- [ ] `/doula/profil`, Awa : ajouter une photo de ton téléphone, prise dehors. **Attendu :** l'envoi montre sa progression. Le portrait est net.
+- [ ] `/doula/profil`, Awa : retirer l'accord pour la photo. **Attendu :** elle disparaît de l'accueil aussitôt.
+- [ ] Vidéo d'un vrai téléphone, dans un module. **Attendu :** elle se lit dans l'aperçu.
+- [ ] `/espace/compte?ouvrir=dates`, `camille@example.com`. **Attendu :** recevoir par e-mail et ne rien recevoir se voient autant l'un que l'autre.
+- [ ] `/espace`, `julie@example.com` : reprendre. **Attendu :** la nouvelle date de fin est claire.

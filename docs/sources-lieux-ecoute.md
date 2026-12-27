@@ -1,7 +1,6 @@
 # Sources des lieux d'écoute
 
-Pages lues le 26 décembre 2026. **À VALIDER par un soignant :** l'écran le dit, et `pnpm check:publication` refuse la publication tant qu'un nom et une date
-manquent (`listeningPlaces`, dans `i18n/contenus/fr.json`). Les textes sont dans `i18n/pages/ecoute.fr.json`. Les lignes générales reprennent
+Pages lues le 26 décembre 2026. **À VALIDER par un soignant :** l'écran le dit, et `pnpm check:publication` refuse la publication tant qu'une personne soignante ne l'a pas approuvé dans l'administration. Les textes sont dans « Contenus », dans l'administration. Les lignes générales reprennent
 [sources-signes-alerte.md](sources-signes-alerte.md).
 
 Ces lignes s'affichent dans l'espace d'une mère en pause. **Personne ne sait pourquoi elle est en pause.** Le groupe « Après une perte » est donc fermé : c'est elle qui l'ouvre.
