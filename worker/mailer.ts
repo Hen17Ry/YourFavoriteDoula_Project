@@ -8,6 +8,7 @@ import { CALL_QUEUE } from '../server/utils/call-queue'
 import { deliverSaleNotice, findDueSaleNotices } from '../server/utils/sale-notices'
 import { deliverWeekly, findDueWeekly } from '../server/utils/weekly'
 import type { WeeklySenders } from '../server/utils/weekly'
+import { deliverReminder, findDueReminders } from '../server/utils/visit-reminders'
 import type { SealedMail } from '../server/utils/mail'
 
 export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: SealedMail) => Promise<void>, push?: WeeklySenders['push'], everyMs?: number, before?: () => Promise<void>, payment?: (id: string) => Promise<unknown> }
@@ -62,7 +63,11 @@ export async function startMailer({ db, redisUrl, siteUrl, send, push = async ()
     for (const id of weekly) {
       await queue.add('weekly', { id }, { jobId: `weekly-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true })
     }
-    return weekly.length + notices.length + letters.length + sales.length + agenda.length
+    const reminders = await findDueReminders(db, now)
+    for (const { id } of reminders) {
+      await queue.add('reminder', { id }, { jobId: `reminder-${id}`, attempts: 4, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: true })
+    }
+    return reminders.length + weekly.length + notices.length + letters.length + sales.length + agenda.length
   }
 
   const worker = new Worker<{ id: string }>(CALL_QUEUE, async (job) => {
@@ -72,6 +77,7 @@ export async function startMailer({ db, redisUrl, siteUrl, send, push = async ()
       else if (job.name === 'sale') await deliverSaleNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'agenda') await deliverAgendaNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'weekly') await deliverWeekly(db, job.data.id, { mail: send, push }, siteUrl)
+      else if (job.name === 'reminder') await deliverReminder(db, job.data.id, { mail: send, push }, siteUrl)
       else if (job.name === 'payment') {
         await payment?.(job.data.id)
         // Le reçu part dans la foulée

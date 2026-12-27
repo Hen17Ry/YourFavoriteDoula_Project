@@ -37,6 +37,8 @@ async function dropWaiting(tx: Prisma.TransactionClient, userId: string, email: 
   const isDropped = (rule: string) => rule === 'stop' || (rule === 'contact' && !contact)
   const waiting = { sentAt: null, cancelledAt: null }, data = { cancelledAt: now }
   await tx.accountNotice.updateMany({ where: { ...waiting, userId, kind: { in: kindsOf('account', isDropped) } }, data })
+  // Les rappels qu'elle avait demandés s'éteignent. Elle rallume ceux qu'elle veut, un par un, après la reprise
+  await tx.medicalVisit.updateMany({ where: { userId, reminder: { not: null }, remindClaimedAt: null }, data: { reminder: null, reminderHours: null, remindAt: null, reminderStopped: true } })
   await tx.agendaNotice.updateMany({ where: { ...waiting, userId, appointmentId: { not: null }, kind: { in: kindsOf('appointment', isDropped) } }, data })
   await tx.agendaNotice.updateMany({ where: { ...waiting, userId, sessionId: { not: null }, kind: { in: kindsOf('session', isDropped) } }, data })
   await tx.saleNotice.updateMany({ where: { ...waiting, kind: { in: kindsOf('sale', isDropped) }, OR: [{ order: { userId } }, { proposal: { call: { OR: [{ userId }, { email }] } } }] }, data })

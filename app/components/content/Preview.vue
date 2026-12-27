@@ -94,6 +94,16 @@ const resize = (width: number) => window.resizeTo(Math.min(width, screen.availWi
           />
         </div>
       </SpaceShell>
+      <SpaceShell
+        v-else-if="preview.plan || preview.visits"
+        home="/espace"
+        night
+      >
+        <NotebookPreview
+          :plan="preview.plan"
+          :visits="preview.visits"
+        />
+      </SpaceShell>
       <PublicPage
         v-else-if="preview.article"
         :title="preview.article.title"

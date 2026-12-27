@@ -3,6 +3,7 @@ import pauseTexts from '../../../i18n/pages/pause.fr.json' with { type: 'json' }
 import charter from '../../../prisma/depart/charte.json' with { type: 'json' }
 import terms from '../../../prisma/depart/conditions-de-vente.json' with { type: 'json' }
 import privacy from '../../../prisma/depart/confidentialite.json' with { type: 'json' }
+import notebook from '../../../prisma/depart/carnet.json' with { type: 'json' }
 import questions from '../../../prisma/depart/questions.json' with { type: 'json' }
 import given from '../../../prisma/depart/contenus.json' with { type: 'json' }
 import notice from '../../../prisma/depart/mentions-legales.json' with { type: 'json' }
@@ -52,6 +53,7 @@ const SITE: Record<string, Body> = {
   'site:seance': { steps: given.session.value, length: given.sessionLength.value ?? '' },
   'site:programme': { modules: given.modules.value },
   'site:role': { yes: role.yes, no: role.no, answerDelay: given.answerDelay.value, later: given.later.value },
+  'site:plan-naissance': notebook.naissance, 'site:plan-apres': notebook.apres, 'site:rendez-vous-medicaux': notebook.rendezVous,
   'site:equipe': { urgentTitle: templates.urgent.title, urgentBody: templates.urgent.body, templates: templates.others, helpProcedure: given.helpProcedure.value, pauseHelp: given.pauseHelp.value },
 }
 export function getStartBody(kind: ContentKind, key: string): Body {

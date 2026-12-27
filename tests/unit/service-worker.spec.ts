@@ -68,7 +68,8 @@ describe('service worker', () => {
   it('la notification ne dit rien, même si le message reçu contenait un texte', async () => {
     const { fire, shown } = start()
     await fire('push', { data: { text: () => 'Bonjour Nina, semaine 30' } })
-    expect(JSON.stringify(shown)).toContain('Un message t’attend')
-    expect(JSON.stringify(shown)).not.toMatch(/Nina|30|bébé|grossesse|doula/i)
+    expect(JSON.stringify(shown)).toContain('Vous avez un rappel dans YourFavoriteDoula')
+    // Le nom du site contient « Doula » : cette phrase exacte est la seule permise, et rien d'autre ne s'y ajoute
+    expect(JSON.stringify(shown).replace('Vous avez un rappel dans YourFavoriteDoula', '')).not.toMatch(/Nina|30|bébé|grossesse|doula/i)
   })
 })

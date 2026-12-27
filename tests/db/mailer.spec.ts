@@ -7,7 +7,7 @@ import type { Mail } from '../../server/utils/mail'
 import { pauseJourney } from '../../server/utils/pause'
 import { startMailer } from '../../worker/mailer'
 import { getTestRedisUrl } from './database'
-import { createCallDoula, createOffer, createUser, db, disconnect } from './factories'
+import { createCallDoula, createOffer, createUser, createVisit, db, disconnect } from './factories'
 
 afterAll(disconnect)
 
@@ -64,6 +64,18 @@ describe('processus d\'envoi', () => {
     expect(sent.filter(to => to === mother.email)).toHaveLength(1)
     expect(seen.length).toBeGreaterThan(0)
     expect(seen.join()).not.toMatch(/@|example|Test|visio|sealed/)
+  })
+
+  it('rappel d\'un rendez-vous médical : un seul e-mail, et Redis n\'a que son numéro', async () => {
+    const mother = await createUser(), visit = await createVisit(mother.id, 'Lieu secret', new Date(Date.now() + DAY))
+    await db.medicalVisit.update({ where: { id: visit.id }, data: { reminder: 'EMAIL', reminderHours: 24, remindAt: new Date(Date.now() - 1000) } })
+    const [one, two] = await Promise.all([start(mother.email, 300), start(mother.email, 300)])
+    await until(() => count(mother.email) === 1)
+    const dump = JSON.stringify(await Promise.all((await queueRedis.keys('*')).map(async key => await queueRedis.type(key) === 'hash' ? queueRedis.hgetall(key) : key)))
+    await sleep(700)
+    await Promise.all([one.close(), two.close()])
+    expect(count(mother.email)).toBe(1)
+    expect(dump).not.toMatch(/secret|@|sealed/i)
   })
 
   /** Un appel dans une heure et quelques secondes : son rappel doit partir dans `delay` ms. */

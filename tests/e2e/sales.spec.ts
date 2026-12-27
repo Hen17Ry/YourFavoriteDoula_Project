@@ -340,7 +340,7 @@ test('en trois fois : confirmer pour la banque, changer de carte, puis une conte
   await expect(page.getByText(a.closeWarning)).toBeVisible()
   await check(page, '26-fermer-apres-contestation')
   await forgetLastTotp(admin.user.id)
-  await page.getByLabel(fr.auth.verify.label).fill(totpNow(admin.secret))
+  await page.getByLabel(fr.auth.code.label).fill(totpNow(admin.secret))
   await button(page, a.closeSubmit).press('Enter')
   await expect(page.getByText(a.done.close)).toBeVisible()
   expect(await db.enrollment.findFirstOrThrow({ where: { orderId: order.id } })).toMatchObject({ status: 'ENDED' })

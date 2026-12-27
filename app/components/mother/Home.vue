@@ -26,6 +26,11 @@ const module = computed(() => {
   const link = state === 'none' ? { to: '/reserver', action: t('program.now.call') } : state === 'suspended' ? { to: '/espace/achats', action: t('mother.see') } : { to: '', action: '' }
   return { slug, title: t(`program.now.${state}Title`), text, ...link }
 })
+/** Son carnet : une seule idée à la fois, choisie par le serveur. */
+const notebookPath = computed(() => {
+  const { kind, id } = home.value.notebook ?? {}
+  return kind === 'visit' ? `/espace/carnet/rendez-vous/${id}` : kind === 'birth' ? '/espace/carnet/naissance' : kind === 'after' ? '/espace/carnet/apres' : '/espace/carnet'
+})
 /** Une seule action principale : le moment qui approche, sinon le module. */
 const now = computed(() => {
   if (!isSoon.value) return { ...module.value, joinUrl: null }
@@ -101,6 +106,17 @@ const now = computed(() => {
               to="/espace/rendez-vous"
             >{{ t('mother.seeAgenda') }}</NuxtLink>
           </AgendaMoment>
+        </section>
+        <section
+          v-if="home.notebook"
+          class="line"
+        >
+          <h2>{{ t('mother.notebook.title') }}</h2>
+          <p>{{ t(`mother.notebook.${home.notebook.kind}`, { when: home.notebook.startsAt ? formatMoment(Date.parse(home.notebook.startsAt), home.notebook.timezone!) : '' }) }}</p>
+          <NuxtLink
+            class="lien"
+            :to="notebookPath"
+          >{{ t(`mother.notebook.${home.notebook.kind}Link`) }}</NuxtLink>
         </section>
         <MotherWeekly
           v-if="home.weekly"

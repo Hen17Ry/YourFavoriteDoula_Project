@@ -3,7 +3,7 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { getEnv } from './env'
 
 /**
- * Seul endroit qui chiffre et ouvre un message. AES-256-GCM, avec une clé à part de la base : une sauvegarde volée ne se lit
+ * Seul endroit qui chiffre et ouvre un message, un plan ou un rendez-vous médical. AES-256-GCM, avec une clé à part de la base : une sauvegarde volée ne se lit
  * pas. Ce que cela protège, et ne protège pas : docs/securite.md.
  */
 interface Key { id: string, bytes: Buffer }
@@ -34,19 +34,19 @@ export interface Sealed { sealed: string, keyId: string }
 export interface Place { id: string, motherId: string, doulaId: string }
 const bind = ({ id, motherId, doulaId }: Place) => Buffer.from(`message\0${id}\0${motherId}\0${doulaId}`)
 
-export function sealMessage(text: string, place: Place, keys = useMessageKeys()): Sealed {
+function sealText(text: string, place: Buffer, keys: MessageKeys): Sealed {
   const iv = randomBytes(12)
-  const cipher = createCipheriv('aes-256-gcm', keys.current.bytes, iv).setAAD(bind(place))
+  const cipher = createCipheriv('aes-256-gcm', keys.current.bytes, iv).setAAD(place)
   const data = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()])
   return { sealed: `v1.${[iv, cipher.getAuthTag(), data].map(part => part.toString('base64url')).join('.')}`, keyId: keys.current.id }
 }
 
-export function openMessage({ sealed, keyId, ...place }: Sealed & Place, keys = useMessageKeys()): string {
+function openText({ sealed, keyId }: Sealed, place: Buffer, keys: MessageKeys): string {
   const key = keys.all.find(({ id }) => id === keyId)
   const [version, iv, tag, data] = sealed.split('.')
   if (!key || version !== 'v1' || !iv || !tag || !data) throw new MessageKeyError()
   try {
-    const decipher = createDecipheriv('aes-256-gcm', key.bytes, Buffer.from(iv, 'base64url'), { authTagLength: 16 }).setAAD(bind(place)).setAuthTag(Buffer.from(tag, 'base64url'))
+    const decipher = createDecipheriv('aes-256-gcm', key.bytes, Buffer.from(iv, 'base64url'), { authTagLength: 16 }).setAAD(place).setAuthTag(Buffer.from(tag, 'base64url'))
     return Buffer.concat([decipher.update(Buffer.from(data, 'base64url')), decipher.final()]).toString('utf8')
   }
   catch {
@@ -55,14 +55,24 @@ export function openMessage({ sealed, keyId, ...place }: Sealed & Place, keys = 
   }
 }
 
+export const sealMessage = (text: string, place: Place, keys = useMessageKeys()): Sealed => sealText(text, bind(place), keys)
+export const openMessage = ({ sealed, keyId, ...place }: Sealed & Place, keys = useMessageKeys()): string => openText({ sealed, keyId }, bind(place), keys)
+
+/** « Mon carnet » : un plan ou un rendez-vous médical, lié à sa ligne, à sa table et à sa mère. */
+export interface NotePlace { table: 'plan' | 'visit', id: string, userId: string }
+const bindNote = ({ table, id, userId }: NotePlace) => Buffer.from(`${table}\0${id}\0${userId}`)
+export const sealNote = (body: object, place: NotePlace, keys = useMessageKeys()): Sealed => sealText(JSON.stringify(body), bindNote(place), keys)
+export const openNote = <T extends object>({ sealed, keyId, ...place }: Sealed & NotePlace, keys = useMessageKeys()): T => JSON.parse(openText({ sealed, keyId }, bindNote(place), keys)) as T
+
 type Db = PrismaClient | Prisma.TransactionClient
-/** Avant chaque écriture : une mauvaise clé ajouterait des messages illisibles avec la bonne. */
+/** Avant chaque écriture : une mauvaise clé ajouterait des textes illisibles avec la bonne. */
 export async function checkMessageKeys(db: Db, keys = useMessageKeys()): Promise<void> {
-  if (await db.message.findFirst({ where: { keyId: { notIn: keys.all.map(({ id }) => id) } }, select: { id: true } })) throw new MessageKeyError()
+  const unknown = { where: { keyId: { notIn: keys.all.map(({ id }) => id) } }, select: { id: true } }
+  if (await db.message.findFirst(unknown) ?? await db.plan.findFirst(unknown) ?? await db.medicalVisit.findFirst(unknown)) throw new MessageKeyError()
 }
 
 /**
- * Chiffre à nouveau, par petits lots, ce qui est encore sous l'ancienne clé. Peut s'arrêter et reprendre : chaque message
+ * Chiffre à nouveau, par petits lots, ce qui est encore sous l'ancienne clé. Peut s'arrêter et reprendre : chaque texte
  * garde le numéro de sa clé. Rien n'est écrit si une seule clé manque.
  */
 export async function rekeyMessages(db: PrismaClient, keys = useMessageKeys(), batch = 200): Promise<number> {
@@ -70,11 +80,21 @@ export async function rekeyMessages(db: PrismaClient, keys = useMessageKeys(), b
   let total = 0
   for (;;) {
     const rows = await db.message.findMany({ where: { keyId: { not: keys.current.id } }, take: batch, select: { id: true, motherId: true, doulaId: true, sealed: true, keyId: true } })
-    if (!rows.length) return total
+    if (!rows.length) break
     for (const row of rows) {
       const next = sealMessage(openMessage(row, keys), row, keys)
       // Corrigé entre-temps par la mère : la ligne a changé, le prochain passage s'en occupe
       total += (await db.message.updateMany({ where: { id: row.id, sealed: row.sealed }, data: next })).count
     }
   }
+  const old = { where: { keyId: { not: keys.current.id } }, take: batch, select: { id: true, userId: true, sealed: true, keyId: true, updatedAt: true } }
+  const renew = (table: NotePlace['table'], { id, userId, sealed, keyId }: { id: string, userId: string } & Sealed) => sealNote(openNote({ table, id, userId, sealed, keyId }, keys), { table, id, userId }, keys)
+  // `updatedAt` reste celui de la mère : changer la clé n'est pas une correction
+  for (let rows; (rows = await db.plan.findMany(old)).length;) {
+    for (const row of rows) total += (await db.plan.updateMany({ where: { id: row.id, sealed: row.sealed }, data: { ...renew('plan', row), updatedAt: row.updatedAt } })).count
+  }
+  for (let rows; (rows = await db.medicalVisit.findMany(old)).length;) {
+    for (const row of rows) total += (await db.medicalVisit.updateMany({ where: { id: row.id, sealed: row.sealed }, data: { ...renew('visit', row), updatedAt: row.updatedAt } })).count
+  }
+  return total
 }

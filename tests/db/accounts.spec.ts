@@ -22,7 +22,8 @@ async function countPersonalData(userId: string, email: string, enrollmentId: st
     progress: await db.moduleProgress.count({ where }),
     deliveries: await db.weeklyMessageDelivery.count({ where }),
     plans: await db.plan.count({ where }),
-    notes: await db.medicalNote.count({ where }),
+    visits: await db.medicalVisit.count({ where }),
+    shares: await db.notebookShare.count({ where: { motherId: userId } }),
     messages: await db.message.count({ where: { motherId: userId } }),
     calls: await db.discoveryCall.count({ where: { email } }),
   }

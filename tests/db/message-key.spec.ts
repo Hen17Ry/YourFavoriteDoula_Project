@@ -2,20 +2,31 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { PrismaClient } from '../../prisma/generated/client'
-import { checkMessageKeys, makeKeys, MessageKeyError, openMessage, rekeyMessages, sealMessage } from '../../server/utils/message-crypto'
+import { checkMessageKeys, makeKeys, MessageKeyError, openMessage, openNote, rekeyMessages, sealMessage, sealNote } from '../../server/utils/message-crypto'
 import { getTestDatabaseUrl } from './database'
 
-/** Une copie vide de la table, à part : changer la clé de tous les messages gênerait les autres tests, qui tournent en même temps. */
+/** Une copie vide des trois tables, à part : changer la clé de tous les textes gênerait les autres tests, qui tournent en même temps. */
 const url = getTestDatabaseUrl(process.env)
 const main = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) })
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }, { schema: 'key_test' }) })
 beforeAll(async () => {
   await main.$executeRaw`CREATE SCHEMA IF NOT EXISTS key_test`
   await main.$executeRaw`CREATE TABLE IF NOT EXISTS key_test.messages (LIKE public.messages INCLUDING ALL)`
+  await main.$executeRaw`CREATE TABLE IF NOT EXISTS key_test.plans (LIKE public.plans INCLUDING ALL)`
+  await main.$executeRaw`CREATE TABLE IF NOT EXISTS key_test.medical_visits (LIKE public.medical_visits INCLUDING ALL)`
+  // Prisma cherche ses listes de valeurs dans le même schéma
+  await main.$executeRaw`CREATE TYPE key_test.plan_type AS ENUM ('BIRTH', 'POSTPARTUM')`
+  await main.$executeRaw`CREATE TYPE key_test.visit_reminder AS ENUM ('EMAIL', 'WEB_PUSH')`
+  await main.$executeRaw`ALTER TABLE key_test.plans ALTER COLUMN type TYPE key_test.plan_type USING type::text::key_test.plan_type`
 })
-beforeEach(() => db.message.deleteMany())
+beforeEach(async () => {
+  await db.message.deleteMany()
+  await db.plan.deleteMany()
+  await db.medicalVisit.deleteMany()
+})
 afterAll(async () => {
-  await main.$executeRaw`DROP TABLE key_test.messages`
+  await main.$executeRaw`DROP TABLE key_test.messages, key_test.plans, key_test.medical_visits`
+  await main.$executeRaw`DROP TYPE key_test.plan_type, key_test.visit_reminder`
   await main.$executeRaw`DROP SCHEMA key_test`
   await Promise.all([main.$disconnect(), db.$disconnect()])
 })
@@ -63,4 +74,19 @@ it('fausse clé : rien n\'est écrit ni changé, et la bonne clé remise lit tou
   expect(await db.message.findMany({ orderBy: { id: 'asc' } })).toEqual(rows)
   await checkMessageKeys(db, makeKeys(first))
   expect(await read(first)).toHaveLength(3)
+})
+
+it('plans et rendez-vous médicaux suivent la même clé, sans changer leur date', async () => {
+  const userId = randomUUID(), [plan, visit] = [randomUUID(), randomUUID()], updatedAt = new Date('2027-01-05T10:00:00Z')
+  await db.plan.create({ data: { id: plan, userId, type: 'BIRTH', updatedAt, ...sealNote({ a: 'plan' }, { table: 'plan', id: plan, userId }, makeKeys(first)) } })
+  await db.medicalVisit.create({ data: { id: visit, userId, timezone: 'Europe/Paris', revision: randomUUID(), updatedAt, ...sealNote({ a: 'visite' }, { table: 'visit', id: visit, userId }, makeKeys(first)) } })
+  await expect(checkMessageKeys(db, makeKeys(wrong))).rejects.toThrow(MessageKeyError)
+  expect(await rekeyMessages(db, makeKeys(second, first), 1)).toBe(2)
+  const p = await db.plan.findUniqueOrThrow({ where: { id: plan } }), v = await db.medicalVisit.findUniqueOrThrow({ where: { id: visit } })
+  expect([openNote({ table: 'plan', ...p }, makeKeys(second)), openNote({ table: 'visit', ...v }, makeKeys(second))]).toEqual([{ a: 'plan' }, { a: 'visite' }])
+  expect([p.updatedAt, v.updatedAt]).toEqual([updatedAt, updatedAt])
+  // Un texte déplacé vers une autre ligne, une autre mère ou l'autre table ne s'ouvre pas
+  for (const place of [{ table: 'plan' as const, id: visit, userId }, { table: 'plan' as const, id: plan, userId: randomUUID() }, { table: 'visit' as const, id: plan, userId }]) {
+    expect(() => openNote({ ...place, sealed: p.sealed, keyId: p.keyId }, makeKeys(second))).toThrow(MessageKeyError)
+  }
 })

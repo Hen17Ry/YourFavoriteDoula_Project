@@ -3,7 +3,8 @@ import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { getBodySchema } from '../../server/utils/contents/clean'
+import start from '../../prisma/depart/carnet.json'
+import { findProblems, getBodySchema } from '../../server/utils/contents/clean'
 import { dropVideoPlace, isSafePdf, readType } from '../../server/utils/files/check'
 import { parseModuleText } from '../../server/utils/module-text'
 import { isSafeHref, writeBlocks } from '../../shared/utils/blocks'
@@ -146,5 +147,22 @@ describe('fichiers', () => {
     const mb = (kind: keyof typeof FILE_RULES) => FILE_RULES[kind].max / 1024 / 1024
     expect(mb('IMAGE')).toBeLessThan(mb('AUDIO'))
     expect(mb('AUDIO')).toBeLessThan(mb('VIDEO'))
+  })
+})
+
+describe('questions des plans', () => {
+  const key = 'site:plan-naissance', schema = getBodySchema('SITE', key), problems = (prompts: unknown) => findProblems('SITE', key, schema.parse({ ...start.naissance, prompts }))
+  const [first, ...rest] = start.naissance.prompts
+
+  it('le brouillon de départ est complet ; un numéro est donné à une question neuve', () => {
+    expect(problems(start.naissance.prompts)).toEqual([])
+    const [added, other] = schema.parse({ ...start.naissance, prompts: [{ ...first, id: '' }, { ...first, id: '' }] }).prompts as { id: string }[]
+    expect(added!.id).toMatch(/^[\da-f]{8}$/)
+    expect(other!.id).not.toBe(added!.id)
+  })
+  it('deux questions au même numéro, ou un choix sans propositions : refusé', () => {
+    expect(problems([first, { ...first, prompt: 'Une autre question' }, ...rest])).toEqual(['prompts'])
+    expect(problems([{ ...first, format: 'one', choices: 'Une seule' }])).toEqual(['prompts'])
+    expect(problems([{ ...first, format: 'many', choices: 'Une\nDeux' }])).toEqual([])
   })
 })

@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../../prisma/generated/client'
 import { Redis } from 'ioredis'
-import { sealMessage } from '../../server/utils/message-crypto'
+import { sealMessage, sealNote } from '../../server/utils/message-crypto'
 import { SAMPLE } from '../../prisma/seed-modules'
 import { MODULE_SLUGS } from '../../shared/utils/program'
+import type { Answer, VisitBody } from '../../shared/utils/notebook'
 import type { ModuleSlug } from '../../shared/utils/program'
 import { getTestDatabaseUrl, getTestRedisUrl } from './database'
 
@@ -82,6 +83,16 @@ export const createWeeklyMessage = (week: number) =>
 /** Un message comme le site l'écrit : chiffré, lié à sa place. */
 export const createMessage = ({ text = 'Test', id = randomUUID(), ...row }: { motherId: string, doulaId: string, senderId: string, text?: string, id?: string, createdAt?: Date, readAt?: Date }) =>
   db.message.create({ data: { id, ...row, sendId: randomUUID(), ...sealMessage(text, { id, motherId: row.motherId, doulaId: row.doulaId }) } })
+
+/** Un plan et un rendez-vous médical comme le site les écrit : chiffrés, liés à leur mère. */
+export async function createPlan(userId: string, text = 'Test', type: 'BIRTH' | 'POSTPARTUM' = 'BIRTH') {
+  const id = randomUUID(), answer: Answer = { promptId: 'presence', number: 1, theme: 'Thème', prompt: 'Une question ?', short: 'Court', format: 'text', rev: randomUUID(), at: at(0).toISOString(), state: 'answered', picks: [], text, people: [] }
+  return db.plan.create({ data: { id, userId, type, ...sealNote({ answers: { presence: answer } }, { table: 'plan', id, userId }) } })
+}
+export async function createVisit(userId: string, text = 'Test', startsAt: Date | null = null) {
+  const id = randomUUID(), body: VisitBody = { kind: text, place: text, questions: [{ id: randomUUID(), text, state: 'todo', answer: text }], notes: text, tasks: [{ id: randomUUID(), text, done: false }] }
+  return db.medicalVisit.create({ data: { id, userId, startsAt, timezone: 'Europe/Paris', revision: randomUUID(), ...sealNote(body, { table: 'visit', id, userId }) } })
+}
 
 /** Une doula à Paris qui reçoit tous les jours de 9 h à 12 h. */
 export async function createCallDoula(settings: { maxPerDay?: number, breakMinutes?: number } = {}) {

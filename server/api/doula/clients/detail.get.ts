@@ -1,4 +1,5 @@
 import { requireOwned, requireRole } from '../../../utils/auth'
+import { countShared } from '../../../utils/notebook'
 import { readClient } from '../../../utils/doulas'
 import { idSchema, readQuery } from '../../../utils/input'
 import { usePrisma } from '../../../utils/prisma'
@@ -11,6 +12,6 @@ export default defineEventHandler(async (event) => {
     const row = await readClient(usePrisma(), doulaId, id)
     if (!row) return null
     const { timezone } = await usePrisma().user.findUniqueOrThrow({ where: { id: doulaId }, select: { timezone: true } })
-    return { ...row, zone: timezone }
+    return { ...row, zone: timezone, shared: await countShared(usePrisma(), doulaId, id) }
   })
 })

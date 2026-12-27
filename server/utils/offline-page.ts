@@ -39,7 +39,7 @@ export function buildServiceWorker(numbers: AlertPage): string {
   const body = `
 const PAGE = '/numeros'
 const ZONES = ${JSON.stringify(ZONES)}
-const NOTICE = ${JSON.stringify({ title: 'Un message t’attend', body: 'Il est dans ton espace.' })}
+const NOTICE = ${JSON.stringify({ title: 'Vous avez un rappel dans YourFavoriteDoula' })}
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -74,7 +74,7 @@ self.addEventListener('fetch', (event) => {
 
 // Le contenu reçu, s'il y en avait un, n'est jamais lu.
 self.addEventListener('push', (event) => {
-  event.waitUntil(self.registration.showNotification(NOTICE.title, { body: NOTICE.body, tag: 'semaine', lang: 'fr' }))
+  event.waitUntil(self.registration.showNotification(NOTICE.title, { tag: 'rappel', lang: 'fr' }))
 })
 
 self.addEventListener('notificationclick', (event) => {

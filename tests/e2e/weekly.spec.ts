@@ -138,7 +138,7 @@ test('sans connexion : les numéros, et rien de privé dans la mémoire du navig
   const page = await context.newPage()
   await page.goto('/espace', { waitUntil: 'networkidle' })
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state), { timeout: 20_000 }).toBe('activated')
-  for (const path of ['/espace/messages', '/espace/compte', '/espace']) await page.goto(path, { waitUntil: 'networkidle' })
+  for (const path of ['/espace/messages', '/espace/carnet', '/espace/carnet/naissance', '/espace/compte', '/espace']) await page.goto(path, { waitUntil: 'networkidle' })
   const kept = () => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async name => (await (await caches.open(name)).keys()).map(({ url }) => new URL(url).pathname)))).flat())
   expect(await kept()).toEqual(['/numeros'])
 

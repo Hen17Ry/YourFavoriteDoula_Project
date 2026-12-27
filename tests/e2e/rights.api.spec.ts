@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
-import { createMessage, createUser, db, redis } from '../db/factories'
+import { createMessage, createPlan, createVisit, createUser, db, redis } from '../db/factories'
 import { disableDoula } from '../../server/utils/departure'
 import { PEOPLE, RIGHTS } from '../rights'
 import { age, Client, dropMails, forgetLastTotp, loginDoula, loginMother, loginReviewer, readMail, totpNow, unknownEmail } from './client'
@@ -58,8 +58,9 @@ async function createIntimateMother(doulaId: string) {
   await db.consent.create({ data: { userId: mother.id, type: 'HEALTH_DATA', textVersion: 'SECRET-ACCORD', grantedAt: new Date() } })
   await db.journey.create({ data: { userId: mother.id, dueDate: new Date('2027-04-23') } })
   await createMessage({ motherId: mother.id, doulaId, senderId: mother.id, text: 'SECRET-MESSAGE' })
-  await db.plan.create({ data: { userId: mother.id, type: 'BIRTH', content: { text: 'SECRET-PLAN' }, sharedWithDoulaId: doulaId } })
-  await db.medicalNote.create({ data: { userId: mother.id, kind: 'NOTE', body: 'SECRET-NOTE', sharedWithDoulaId: doulaId } })
+  const plan = await createPlan(mother.id, 'SECRET-PLAN'), visit = await createVisit(mother.id, 'SECRET-NOTE')
+  const share = { motherId: mother.id, doulaId, enrollmentId: enrollment.id, grantedAt: new Date() }
+  await db.notebookShare.createMany({ data: [{ ...share, planId: plan.id }, { ...share, visitId: visit.id }] })
   return { mother, enrollment }
 }
 const SECRETS = /SECRET-|2027-04-23|23 avril|dueDate|birthDate/
@@ -79,7 +80,7 @@ plain('l\'administrateur ne lit ni messages, ni plans, ni notes, ni dates, par a
     expect(JSON.stringify(data), path).not.toContain(mother.email)
   }
   // Demander le compte, la cliente ou l'espace d'une mère ne mène nulle part
-  for (const path of ['/api/mother/overview', `/api/doula/clients/detail${query(enrollment.id)}`, '/api/doula/clients']) expect((await client.send('GET', path)).status, path).toBe(403)
+  for (const path of ['/api/mother/overview', `/api/doula/clients/detail${query(enrollment.id)}`, `/api/doula/clients/notebook${query(enrollment.id)}`, '/api/mother/notebook', '/api/doula/clients']) expect((await client.send('GET', path)).status, path).toBe(403)
   for (const id of [mother.id, enrollment.id]) {
     expect((await client.send('GET', `/api/admin/doulas/detail${query(id)}`)).status).toBe(404)
     expect((await client.send('GET', `/admin/doulas/${id}`)).status).toBe(404)
@@ -105,8 +106,8 @@ plain('doula A devant l\'appel, le groupe et la cliente de la doula B', async ()
 
   // La même réponse que pour un identifiant inventé, au mot près
   const invented = randomUUID()
-  for (const [path, id] of [['clients', enrollment.id], ['cohorts', cohort.id]] as const) {
-    const [theirs, nothing] = [await a.client.send('GET', `/api/doula/${path}/detail?id=${id}`), await a.client.send('GET', `/api/doula/${path}/detail?id=${invented}`)]
+  for (const [path, id] of [['clients/detail', enrollment.id], ['clients/notebook', enrollment.id], ['cohorts/detail', cohort.id]] as const) {
+    const [theirs, nothing] = [await a.client.send('GET', `/api/doula/${path}?id=${id}`), await a.client.send('GET', `/api/doula/${path}?id=${invented}`)]
     expect(theirs.status, path).toBe(404)
     expect(JSON.stringify(theirs.data).replaceAll(id, invented), path).toBe(JSON.stringify(nothing.data))
   }

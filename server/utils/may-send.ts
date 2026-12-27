@@ -7,7 +7,7 @@ import { checkWeekly } from './weekly-rules'
 export type SendType
   = | 'login' | 'identity' | 'email-change' | 'security-notice' | 'invitation' | 'access-ended' | 'call-limit' | 'hour-freed'
     | `call:${CallNoticeKind}` | `account:${AccountNoticeKind}` | `sale:${SaleNoticeKind}`
-    | `appointment:${AgendaNoticeKind}` | `session:${AgendaNoticeKind}` | 'weekly'
+    | `appointment:${AgendaNoticeKind}` | `session:${AgendaNoticeKind}` | 'weekly' | 'visit-reminder'
 
 interface SendRule {
   /** Pendant la pause d'une mère. `contact` : seulement si elle accepte que sa doula lui écrive. */
@@ -37,7 +37,7 @@ export const SENDS: Record<SendType, SendRule> = {
   'sale:INSTALLMENT_SOON': stop, 'sale:INSTALLMENT_FAILED': stop, 'sale:INSTALLMENT_CONFIRM': stop, 'sale:REMINDER_ONE': stop, 'sale:REMINDER_TWO': stop, 'sale:SUSPENDED': stop,
   'appointment:BOOKED': fact, 'appointment:MOVED': fact, 'appointment:CANCELLED': fact, 'appointment:DAY_BEFORE': stop, 'appointment:HOUR_BEFORE': stop,
   'session:BOOKED': stop, 'session:MOVED': stop, 'session:CANCELLED': stop, 'session:DAY_BEFORE': stop, 'session:HOUR_BEFORE': stop,
-  'weekly': stop,
+  'weekly': stop, 'visit-reminder': stop,
 }
 export const isStopped = (type: SendType) => SENDS[type].pause === 'stop'
 

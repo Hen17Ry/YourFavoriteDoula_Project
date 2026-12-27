@@ -42,6 +42,8 @@ export const LIMITS = {
   /** Heures libres lues, puis rendez-vous réservés, déplacés ou annulés. */
   agendaSlotsByUser: { free: 240, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   agendaByUser: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
+  /** « Mon carnet » : chaque réponse s'enregistre toute seule, puis partages, reports et suppressions. */
+  notebookByUser: { free: 1200, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   helpByUser: { free: 5, wait: 5 * MINUTE, max: HOUR, window: HOUR },
   /** Réserver un appel : par adresse IP, puis par e-mail. Un essai compte même si le créneau est pris. */
   callByIp: { free: 10, wait: 10 * MINUTE, max: HOUR, window: HOUR },

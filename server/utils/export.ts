@@ -1,5 +1,6 @@
 import type { PrismaClient } from '../../prisma/generated/client'
 import { openMessage } from './message-crypto'
+import { listPlans, listVisits } from './notebook-store'
 import type { OpenSession } from './sessions'
 
 const day = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) ?? null
@@ -41,13 +42,15 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
         },
       },
       moduleProgress: { orderBy: { createdAt: 'asc' }, select: { videoPositionSeconds: true, audioPositionSeconds: true, textPart: true, videoPositionAt: true, audioPositionAt: true, textPartAt: true, completedAt: true, module: { select: { slug: true } } } },
-      plans: { orderBy: { createdAt: 'asc' }, select: { type: true, content: true, sharedWithDoulaId: true, updatedAt: true } },
-      medicalNotes: { orderBy: { createdAt: 'asc' }, select: { kind: true, body: true, visitAt: true, isDone: true, sharedWithDoulaId: true, createdAt: true } },
+      notebookShares: { orderBy: { grantedAt: 'asc' }, select: { planId: true, visitId: true, grantedAt: true, withdrawnAt: true } },
       conversation: { orderBy: { createdAt: 'asc' }, select: { id: true, motherId: true, doulaId: true, sealed: true, keyId: true, createdAt: true, editedAt: true, readAt: true, senderId: true } },
       messageShares: { orderBy: { grantedAt: 'asc' }, select: { grantedAt: true, withdrawnAt: true } },
       weeklyDeliveries: { orderBy: { createdAt: 'asc' }, select: { channel: true, status: true, sentAt: true, weeklyMessage: { select: { stage: true, week: true } } } },
     },
   })
+  const plans = await listPlans(db, userId), visits = await listVisits(db, userId)
+  const sharesOf = (id: string) => user.notebookShares.filter(({ planId, visitId }) => id === (planId ?? visitId)).map(s => ({ accepteLe: s.grantedAt, retireLe: s.withdrawnAt }))
+  const STATES = { answered: 'répondu', unsure: 'je ne sais pas encore', ask: 'à demander à mon équipe' }, QUESTIONS = { todo: 'pas encore posée', asked: 'posée', moved: 'reportée' }
   const calls = await db.discoveryCall.findMany({
     where: { OR: [{ userId }, { email: user.email, userId: null }] },
     orderBy: { startsAt: 'asc' },
@@ -85,8 +88,15 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
       rendezVous: e.appointments.map(a => ({ debut: a.startsAt, fin: a.endsAt, statut: a.status })),
     })),
     programme: user.moduleProgress.map(m => ({ module: m.module.slug, positionVideoSecondes: m.videoPositionSeconds, videoLe: m.videoPositionAt, positionAudioSecondes: m.audioPositionSeconds, audioLe: m.audioPositionAt, partieDuTexte: m.textPartAt ? m.textPart + 1 : null, texteLe: m.textPartAt, termineLe: m.completedAt })),
-    plans: user.plans.map(p => ({ type: p.type, contenu: p.content, partageAvecLaDoula: p.sharedWithDoulaId !== null, modifieLe: p.updatedAt })),
-    notes: user.medicalNotes.map(n => ({ type: n.kind, texte: n.body, rendezVousLe: n.visitAt, faite: n.isDone, partageAvecLaDoula: n.sharedWithDoulaId !== null, creeLe: n.createdAt })),
+    plans: plans.map(p => ({
+      plan: p.type === 'BIRTH' ? 'plan de naissance' : 'plan pour l\'après', modifieLe: p.updatedAt, partages: sharesOf(p.id),
+      reponses: Object.values(p.answers).map(a => ({ theme: a.theme, question: a.prompt, versionDesQuestions: a.number, etat: STATES[a.state], choix: a.picks, texte: a.text, personnes: a.people.map(({ name, phone, role }) => ({ prenom: name, numero: phone, pour: role })), ecritLe: a.at })),
+    })),
+    rendezVousMedicaux: visits.map(({ body, ...v }) => ({
+      type: body.kind, lieu: body.place, le: v.startsAt, fuseauHoraire: v.timezone, creeLe: v.createdAt, modifieLe: v.updatedAt, partages: sharesOf(v.id),
+      questions: body.questions.map(({ text, state, answer }) => ({ question: text, etat: QUESTIONS[state], reponse: answer })), notes: body.notes, aFaire: body.tasks.map(({ text, done }) => ({ tache: text, faite: done })),
+      rappel: v.reminder && { moyen: v.reminder, heuresAvant: v.reminderHours, prevuLe: v.remindAt, envoyeLe: v.remindedAt },
+    })),
     messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: openMessage(m), envoyeLe: m.createdAt, corrigeLe: m.editedAt, luLe: m.readAt })),
     anciensMessagesPartages: user.messageShares.map(s => ({ accepteLe: s.grantedAt, retireLe: s.withdrawnAt })),
     messageDeLaSemaine: user.messagePreference && { choix: user.messagePreference.choice, jour: user.messagePreference.weekday, moment: user.messagePreference.moment, dernierEnvoi: user.messagePreference.lastSentAt },

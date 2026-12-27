@@ -33,7 +33,7 @@ async function focus(index: number) {
   row?.querySelector<HTMLElement>('input, textarea, select')?.focus()
 }
 function add() {
-  items.value.push(field.type === 'lines' ? '' : Object.fromEntries(field.columns!.map(({ name, type }) => [name, EMPTY[type] ?? ''])))
+  items.value.push(field.type === 'lines' ? '' : Object.fromEntries(field.columns!.map(({ name, type, auto }) => [name, auto ? crypto.randomUUID().slice(0, 8) : EMPTY[type] ?? ''])))
   return focus(items.value.length - 1)
 }
 function move(index: number, step: -1 | 1) {

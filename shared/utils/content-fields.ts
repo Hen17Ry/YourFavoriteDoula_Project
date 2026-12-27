@@ -19,6 +19,8 @@ export interface Field {
   words?: [number, number]
   options?: readonly string[]
   columns?: readonly Field[]
+  /** Écrit tout seul pour une nouvelle ligne, puis ne change plus : les réponses des mères y sont attachées. */
+  auto?: true
   /** Le nombre de lignes ne change pas : le reste du site en dépend. */
   fixed?: true
 }
@@ -39,6 +41,14 @@ const NUMBER = [line('number', 24), { name: 'tel', type: 'tel' }, line('text', 2
 const SOURCE = line('source', 120)
 const NAMED_SOURCES: Field = { ...SOURCES, columns: [line('id', 24), ...SOURCES.columns!] }
 
+/** Les questions d'un plan. Une question corrigée garde son numéro : les réponses déjà données restent liées au texte d'avant. */
+const PLAN: Field[] = [
+  text('opening', 400, [15, 60]), text('sheetNote', 200, [5, 30]),
+  { name: 'prompts', type: 'rows', max: 40, columns: [
+    line('id', 24, { fixed: true, auto: true }), line('theme', 60), line('prompt', 160), text('help', 240, undefined, { optional: true }),
+    { name: 'format', type: 'choice', options: ['one', 'many', 'text', 'people'] }, text('choices', 800, undefined, { optional: true }), line('short', 40),
+  ] }, SOURCES,
+]
 const LEGAL: Field[] = [line('title', 80), text('description', 200, [10, 30]), text('lead', 300, [5, 25]), blocks('body')]
 
 const BY_KEY: Record<string, Field[]> = {
@@ -48,6 +58,9 @@ const BY_KEY: Record<string, Field[]> = {
   'site:seance': [{ name: 'steps', type: 'rows', max: 8, columns: [line('name', 60), text('text', 200, [5, 20])] }, line('length', 80)],
   'site:programme': [{ name: 'modules', type: 'rows', max: 6, fixed: true, columns: [line('id', 24, { fixed: true }), line('name', 60), text('learn', 200, [6, 20]), text('take', 200, [5, 20])] }],
   'site:role': [{ name: 'yes', type: 'lines', max: 10 }, { name: 'no', type: 'lines', max: 10 }, line('answerDelay', 60), line('later', 120)],
+  'site:plan-naissance': PLAN,
+  'site:plan-apres': PLAN,
+  'site:rendez-vous-medicaux': [text('opening', 400, [10, 50]), { name: 'visitKinds', type: 'lines', max: 12 }, { name: 'examples', type: 'lines', max: 12 }, SOURCES],
   'site:equipe': [line('urgentTitle', 80), text('urgentBody', 1000), { name: 'templates', type: 'rows', max: 20, columns: [line('title', 80), text('body', 1000)] }, { name: 'helpProcedure', type: 'lines', max: 12 }, text('pauseHelp', 900)],
 }
 const BY_KIND: Record<ContentKind, Field[]> = {
@@ -96,6 +109,9 @@ export const SINGLE_CONTENTS = [
   { key: 'site:seance', kind: 'SITE', domain: 'HEALTH' },
   { key: 'site:role', kind: 'SITE', domain: 'HEALTH' },
   { key: 'site:equipe', kind: 'SITE', domain: 'HEALTH' },
+  { key: 'site:plan-naissance', kind: 'SITE', domain: 'HEALTH' },
+  { key: 'site:plan-apres', kind: 'SITE', domain: 'HEALTH' },
+  { key: 'site:rendez-vous-medicaux', kind: 'SITE', domain: 'HEALTH' },
   { key: 'site:entreprise', kind: 'SITE', domain: 'LEGAL' },
   { key: 'site:paiement', kind: 'SITE', domain: 'LEGAL' },
   { key: 'legal:mentions', kind: 'LEGAL', domain: 'LEGAL' },

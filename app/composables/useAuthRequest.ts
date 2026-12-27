@@ -3,7 +3,7 @@ import type { FetchError } from 'ofetch'
 
 export type AuthProblem = 'same' | 'consent' | 'invalid' | 'wrong' | 'expired' | 'blocked' | 'too-many' | 'login' | 'taken' | 'full' | 'unavailable' | AgendaProblem | AdminProblem | ContentProblem
 /** Refus d'un rendez-vous ou d'un message : chaque écran a ses propres textes. */
-export type AgendaProblem = 'late' | 'suspended' | 'absences'
+export type AgendaProblem = 'late' | 'suspended' | 'absences' | 'closed' | 'paused' | 'date'
 /** Refus propres à l'administration et au choix d'une doula : leurs textes sont dans « admin.problem ». */
 export type AdminProblem = 'other' | 'known' | 'changed' | 'order' | 'past' | 'offer' | 'doula' | 'capacity' | 'enrolled' | SaleProblem
 /** Refus d'une vente : chaque écran a ses propres textes. */
@@ -13,7 +13,7 @@ export type ContentProblem = 'not-approved' | 'incomplete' | 'draft' | 'new-revi
 /** Ce que le serveur ajoute à un refus : une autre doula libre, ou le numéro de la séance en conflit. */
 export interface ProblemDetails { doula?: { id: string, firstName: string }, session?: number }
 type AuthError = FetchError<{ data?: { code?: AuthProblem | 'recent-login', retryAfter?: number } & ProblemDetails }>
-const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full', 'other', 'known', 'changed', 'order', 'past', 'offer', 'doula', 'capacity', 'enrolled', 'busy', 'cohort-full', 'unavailable', 'paid', 'too-high', 'not-done', 'address', 'already', 'late', 'suspended', 'absences', 'not-approved', 'incomplete', 'draft', 'new-reviewer', 'medical', 'photo', 'needed', 'author', 'name', 'reason']
+const KNOWN: AuthProblem[] = ['same', 'consent', 'invalid', 'wrong', 'expired', 'blocked', 'too-many', 'login', 'taken', 'full', 'other', 'known', 'changed', 'order', 'past', 'offer', 'doula', 'capacity', 'enrolled', 'busy', 'cohort-full', 'unavailable', 'paid', 'too-high', 'not-done', 'address', 'already', 'late', 'suspended', 'absences', 'closed', 'paused', 'date', 'not-approved', 'incomplete', 'draft', 'new-reviewer', 'medical', 'photo', 'needed', 'author', 'name', 'reason']
 
 /** Fournie par « Mon compte » : redemande une preuve d'identité. Renvoie false si la personne renonce. */
 export const recentCheckKey: InjectionKey<() => Promise<boolean>> = Symbol('vérification récente')

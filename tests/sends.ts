@@ -14,6 +14,7 @@ export const WORDS: Record<SendType, string> = {
   'sale:INSTALLMENT_SOON': 'Prélèvement annoncé', 'sale:INSTALLMENT_FAILED': 'Prélèvement refusé', 'sale:INSTALLMENT_CONFIRM': 'Prélèvement à confirmer par la mère', 'sale:REMINDER_ONE': 'Premier rappel de paiement', 'sale:REMINDER_TWO': 'Second rappel de paiement', 'sale:SUSPENDED': 'Programme suspendu',
   'appointment:BOOKED': 'Rendez-vous réservé', 'appointment:MOVED': 'Rendez-vous déplacé', 'appointment:CANCELLED': 'Rendez-vous annulé', 'appointment:DAY_BEFORE': 'Rappel de rendez-vous, la veille', 'appointment:HOUR_BEFORE': 'Rappel de rendez-vous, une heure avant',
   'session:BOOKED': 'Séance de groupe ajoutée', 'session:MOVED': 'Séance de groupe déplacée', 'session:CANCELLED': 'Séance de groupe annulée', 'session:DAY_BEFORE': 'Rappel de séance, la veille', 'session:HOUR_BEFORE': 'Rappel de séance, une heure avant',
+  'visit-reminder': 'Rappel qu\'elle a demandé, par e-mail ou notification, sans dire de quoi',
   'weekly': 'Message de la semaine, par e-mail ou notification, et invitation après la date prévue',
 }
 const EFFECT = { keep: 'part', stop: 'ne part pas', contact: 'part seulement si elle accepte d\'être contactée' }

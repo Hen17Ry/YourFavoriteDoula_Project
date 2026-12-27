@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { at, createCohort, createEnrollment, createMessage, createOrder, createWeeklyMessage, db } from './factories'
+import { at, createCohort, createEnrollment, createMessage, createOrder, createPlan, createVisit, createWeeklyMessage, db } from './factories'
 
 /** Une mère avec au moins une ligne dans chaque table qui la concerne. */
 export async function createFullAccount() {
@@ -25,8 +25,9 @@ export async function createFullAccount() {
   await db.journey.create({ data: { userId, dueDate: at(0) } })
   await db.moduleProgress.create({ data: { userId, moduleId: courseModule.id } })
   await db.weeklyMessageDelivery.create({ data: { userId, weeklyMessageId: weeklyMessage.id, channel: 'EMAIL' } })
-  await db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })
-  await db.medicalNote.create({ data: { userId, kind: 'NOTE', body: 'Test' } })
+  const plan = await createPlan(userId), visit = await createVisit(userId)
+  const share = { motherId: userId, doulaId: doula.id, enrollmentId: enrollment.id, grantedAt: at(0) }
+  await db.notebookShare.createMany({ data: [{ ...share, planId: plan.id }, { ...share, visitId: visit.id }] })
   await createMessage({ motherId: userId, doulaId: doula.id, senderId: userId, text: 'Question' })
   await createMessage({ motherId: userId, doulaId: doula.id, senderId: doula.id, text: 'Réponse' })
   await db.conversation.create({ data: { motherId: userId, doulaId: doula.id, settledAt: at(0) } })

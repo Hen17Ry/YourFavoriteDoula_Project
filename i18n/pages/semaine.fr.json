@@ -9,7 +9,7 @@
   "email": "Par e-mail",
   "push": "Par notification, sur cet appareil",
   "nothing": "Rien",
-  "pushText": "La notification dit seulement « Un message t’attend ». Si elle ne passe pas, le message arrive par e-mail.",
+  "pushText": "La notification dit seulement « Vous avez un rappel dans YourFavoriteDoula ». Si elle ne passe pas, le message arrive par e-mail.",
   "pushIphone": "Sur iPhone et iPad, il faut d’abord ajouter le site à l’écran d’accueil : l’explication est plus bas.",
   "pushNo": "Ce navigateur ne permet pas les notifications. L’e-mail reste.",
   "pushRefused": "L’appareil n’a pas donné son accord. Rien n’a changé. Tu peux l’autoriser dans ses réglages, ou garder l’e-mail.",

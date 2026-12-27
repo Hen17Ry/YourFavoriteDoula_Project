@@ -1,0 +1,281 @@
+{
+  "naissance": {
+    "opening": "Écris ce que tu aimerais, à ton rythme. Ce sont des souhaits : une naissance ne se prévoit pas, et tu peux changer d’avis à tout moment. Parles-en avec la personne qui suit ta grossesse, avant la naissance.",
+    "sheetNote": "Ce sont mes souhaits. Je sais qu’ils peuvent changer, selon ma santé, celle de mon bébé et ce que nous déciderons ensemble.",
+    "prompts": [
+      {
+        "id": "presence",
+        "theme": "Les personnes présentes",
+        "prompt": "Qui aimerais-tu avoir près de toi ?",
+        "help": "Un prénom suffit. Tu peux aussi préférer être seule.",
+        "format": "text",
+        "choices": "",
+        "short": "Près de moi"
+      },
+      {
+        "id": "presence-autre",
+        "theme": "Les personnes présentes",
+        "prompt": "Et si cette personne ne peut pas être là ?",
+        "help": "",
+        "format": "text",
+        "choices": "",
+        "short": "Si elle n’est pas là"
+      },
+      {
+        "id": "ambiance",
+        "theme": "L’ambiance",
+        "prompt": "Qu’est-ce qui t’aiderait à te sentir bien dans la pièce ?",
+        "help": "Tout n’est pas possible partout. Ton équipe te dira ce qui l’est.",
+        "format": "many",
+        "choices": "Une lumière douce\nPeu de bruit\nMa musique\nLe moins de passage possible\nMes propres affaires",
+        "short": "Dans la pièce"
+      },
+      {
+        "id": "parole",
+        "theme": "La façon de me parler",
+        "prompt": "Comment aimerais-tu qu’on te parle ?",
+        "help": "",
+        "format": "many",
+        "choices": "M’expliquer chaque geste avant de le faire\nMe laisser un moment pour réfléchir, quand c’est possible\nMe dire l’essentiel, sans les détails\nParler aussi à la personne qui m’accompagne",
+        "short": "Me parler"
+      },
+      {
+        "id": "savoir",
+        "theme": "Mes besoins et mes craintes",
+        "prompt": "Y a-t-il quelque chose que l’équipe devrait savoir ?",
+        "help": "Une peur, un souvenir difficile, un besoin lié à ton corps, à ta langue ou à tes croyances. Tu n’as pas à tout expliquer.",
+        "format": "text",
+        "choices": "",
+        "short": "À savoir"
+      },
+      {
+        "id": "douleur",
+        "theme": "La douleur",
+        "prompt": "Pour la douleur, où en es-tu aujourd’hui ?",
+        "help": "Aucune réponse n’est meilleure qu’une autre. Tu pourras changer d’avis pendant l’accouchement.",
+        "format": "one",
+        "choices": "Je souhaite une péridurale\nJe préférerais ne pas avoir de péridurale\nJe voudrais décider le moment venu",
+        "short": "Douleur"
+      },
+      {
+        "id": "soulager",
+        "theme": "La douleur",
+        "prompt": "Qu’aimerais-tu pouvoir essayer ?",
+        "help": "Demande ce que ton lieu de naissance propose.",
+        "format": "many",
+        "choices": "Bouger\nLa douche ou le bain\nUn massage\nLa respiration\nDe la chaleur",
+        "short": "À essayer"
+      },
+      {
+        "id": "positions",
+        "theme": "Les positions",
+        "prompt": "Dans quelles positions penses-tu te sentir bien ?",
+        "help": "",
+        "format": "many",
+        "choices": "Debout, ou en marchant\nAssise, ou sur un ballon\nÀ genoux, ou à quatre pattes\nAllongée sur le côté\nAllongée sur le dos\nChanger selon le moment",
+        "short": "Positions"
+      },
+      {
+        "id": "accueil",
+        "theme": "L’accueil du bébé",
+        "prompt": "Juste après la naissance, qu’est-ce qui compte pour toi ?",
+        "help": "Cela vaut pour toutes les naissances.",
+        "format": "many",
+        "choices": "Avoir mon bébé contre moi\nQue la personne qui m’accompagne le prenne contre elle\nUn moment calme, rien qu’à nous\nMe reposer d’abord",
+        "short": "Juste après"
+      },
+      {
+        "id": "repas",
+        "theme": "L’alimentation du bébé",
+        "prompt": "Comment penses-tu nourrir ton bébé ?",
+        "help": "Tu peux changer d’avis, avant ou après la naissance.",
+        "format": "one",
+        "choices": "Au sein\nAu biberon\nLes deux\nJe déciderai plus tard",
+        "short": "Nourrir mon bébé"
+      },
+      {
+        "id": "declenchement",
+        "theme": "Si les choses changent",
+        "prompt": "Si on te propose de déclencher l’accouchement, qu’est-ce qui t’aiderait ?",
+        "help": "",
+        "format": "many",
+        "choices": "Comprendre pourquoi\nSavoir comment ça se passe\nAvoir quelqu’un avec moi",
+        "short": "Déclenchement"
+      },
+      {
+        "id": "cesarienne",
+        "theme": "Si les choses changent",
+        "prompt": "Si ton bébé naît par césarienne, qu’est-ce qui compte pour toi ?",
+        "help": "",
+        "format": "many",
+        "choices": "Avoir quelqu’un avec moi\nQu’on me raconte ce qui se passe\nVoir mon bébé dès que possible\nDu calme autour de moi",
+        "short": "Césarienne"
+      },
+      {
+        "id": "separation",
+        "theme": "Si les choses changent",
+        "prompt": "Si ton bébé doit être soigné dans un autre service, qu’est-ce qui compte pour toi ?",
+        "help": "",
+        "format": "many",
+        "choices": "Que quelqu’un que j’aime reste avec lui\nQue quelqu’un reste avec moi\nAvoir souvent des nouvelles\nLe rejoindre dès que possible",
+        "short": "Si nous sommes séparés"
+      }
+    ],
+    "sources": [
+      {
+        "name": "INSPQ (Québec), « Plan de naissance », mise à jour du 10 octobre 2024",
+        "url": "https://www.inspq.qc.ca/information-perinatale/fiches/preparation-accouchement/pratiques/plan-naissance"
+      },
+      {
+        "name": "INSPQ (Québec), « Birth plan », mise à jour du 17 février 2026",
+        "url": "https://www.inspq.qc.ca/en/tiny-tot/pregnancy/preparing-birth/birth-plan"
+      },
+      {
+        "name": "À VALIDER, page à ouvrir : Haute Autorité de Santé (France), « Préparation à la naissance et à la parentalité »",
+        "url": "https://www.has-sante.fr/jcms/c_272500/fr/preparation-a-la-naissance-et-a-la-parentalite"
+      }
+    ]
+  },
+  "apres": {
+    "opening": "Pour les premières semaines, une aide précise vaut mieux qu’un « dis-moi si tu as besoin ». Écris ce que tu sais déjà. Le reste peut attendre.",
+    "sheetNote": "À garder sous la main, ou à donner à quelqu’un de confiance.",
+    "prompts": [
+      {
+        "id": "aide",
+        "theme": "Qui peut aider",
+        "prompt": "Qui peut t’aider, et pour quoi ?",
+        "help": "Famille, amies, voisins. Un prénom suffit. Personne n’est prévenu.",
+        "format": "people",
+        "choices": "",
+        "short": "Qui peut aider"
+      },
+      {
+        "id": "repas",
+        "theme": "Les repas",
+        "prompt": "Pour les repas, qu’est-ce qui te simplifierait la vie ?",
+        "help": "",
+        "format": "many",
+        "choices": "Cuisiner et congeler avant la naissance\nDemander un plat à mes proches\nMe faire livrer\nManger très simplement",
+        "short": "Repas"
+      },
+      {
+        "id": "nuits",
+        "theme": "Les nuits et le repos",
+        "prompt": "La nuit, comment aimerais-tu t’organiser ?",
+        "help": "Qui se lève, qui dort, à quel moment. Cela changera sûrement.",
+        "format": "text",
+        "choices": "",
+        "short": "La nuit"
+      },
+      {
+        "id": "repos",
+        "theme": "Les nuits et le repos",
+        "prompt": "Dans la journée, qui peut prendre le relais pour que tu te reposes ?",
+        "help": "",
+        "format": "text",
+        "choices": "",
+        "short": "Me reposer"
+      },
+      {
+        "id": "visites",
+        "theme": "Les visites",
+        "prompt": "Pour les visites, qu’est-ce qui te conviendrait ?",
+        "help": "",
+        "format": "many",
+        "choices": "Pas de visite les premiers jours\nDes visites courtes\nQu’on me prévienne avant\nQu’on vienne avec un coup de main\nBeaucoup de monde, ça me fait du bien",
+        "short": "Visites"
+      },
+      {
+        "id": "aines",
+        "theme": "Les aînés",
+        "prompt": "Si tu as déjà des enfants, qui peut s’occuper d’eux, et quand ?",
+        "help": "L’école, les repas, un moment rien que pour eux.",
+        "format": "text",
+        "choices": "",
+        "short": "Les aînés"
+      },
+      {
+        "id": "maison",
+        "theme": "La maison",
+        "prompt": "Quelles tâches peux-tu confier ?",
+        "help": "",
+        "format": "many",
+        "choices": "Les courses\nLa lessive\nLe ménage\nLa vaisselle\nLes animaux\nLes papiers",
+        "short": "À confier"
+      },
+      {
+        "id": "nourrir",
+        "theme": "Nourrir mon bébé",
+        "prompt": "Pour nourrir ton bébé, qu’aimerais-tu prévoir ?",
+        "help": "Le matériel, qui peut donner un biberon, à quel soignant poser tes questions.",
+        "format": "text",
+        "choices": "",
+        "short": "Nourrir mon bébé"
+      },
+      {
+        "id": "bien",
+        "theme": "Ce qui me fait du bien",
+        "prompt": "Qu’est-ce qui te fait du bien, même dix minutes ?",
+        "help": "",
+        "format": "text",
+        "choices": "",
+        "short": "Ce qui me fait du bien"
+      },
+      {
+        "id": "proches",
+        "theme": "Avec mes proches",
+        "prompt": "Qu’aimerais-tu que tes proches sachent ?",
+        "help": "",
+        "format": "many",
+        "choices": "Demande-moi comment je vais\nDemande avant de me donner un conseil\nLaisse-moi dormir\nFais sans attendre que je demande\nReste un peu avec moi",
+        "short": "Pour m’aider"
+      },
+      {
+        "id": "appeler",
+        "theme": "Les personnes à appeler",
+        "prompt": "Qui peux-tu appeler quand tu en as besoin ?",
+        "help": "Une personne qui t’écoute, le soignant qui te suit. Le numéro est facultatif.",
+        "format": "people",
+        "choices": "",
+        "short": "À appeler"
+      }
+    ],
+    "sources": [
+      {
+        "name": "INSPQ (Québec), « Preparing for the baby’s arrival », mise à jour du 17 février 2026",
+        "url": "https://www.inspq.qc.ca/en/tiny-tot/pregnancy/preparing-birth/preparing-baby-arrival"
+      },
+      {
+        "name": "Agence de la santé publique du Canada, « Your guide to postpartum health and caring for your baby », mai 2023",
+        "url": "https://www.canada.ca/en/public-health/services/child-infant-health/postpartum-health-guide.html"
+      }
+    ]
+  },
+  "rendezVous": {
+    "opening": "Note tes questions quand elles te viennent. Le jour du rendez-vous, tu les auras sous les yeux.",
+    "visitKinds": [
+      "Consultation de suivi",
+      "Échographie",
+      "Prise de sang",
+      "Sage-femme",
+      "Anesthésiste",
+      "Rendez-vous pour mon bébé"
+    ],
+    "examples": [
+      "À quoi sert cet examen ?",
+      "Quelles sont les autres possibilités ?",
+      "Qu’est-ce qui est prévu ensuite ?",
+      "Qui puis-je appeler si j’ai une question d’ici là ?"
+    ],
+    "sources": [
+      {
+        "name": "À VALIDER, page à ouvrir : Haute Autorité de Santé (France), « Parler avec son médecin »",
+        "url": "https://www.has-sante.fr/jcms/c_1695997/fr/parler-avec-son-medecin"
+      },
+      {
+        "name": "À VALIDER, page à ouvrir : INSPQ (Québec), « Suivi de grossesse »",
+        "url": "https://www.inspq.qc.ca/mieux-vivre/grossesse/le-suivi-de-la-grossesse/suivi-de-grossesse"
+      }
+    ]
+  }
+}

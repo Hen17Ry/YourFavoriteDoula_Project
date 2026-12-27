@@ -46,6 +46,11 @@ provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, 
       class="lien"
       to="/espace/achats"
     >{{ t('mother.purchases') }}</NuxtLink>
+    <NuxtLink
+      v-if="account.mother"
+      class="lien carnet"
+      to="/espace/carnet"
+    >{{ t('mother.notebook.title') }}</NuxtLink>
     <div
       class="front"
       :class="{ busy: open }"
@@ -65,6 +70,7 @@ provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, 
 
 <style scoped>
 h1 { font-size: 2rem; }
+.carnet { margin-left: 1.75rem; }
 /* Une façade : quatre fenêtres sur téléphone les unes sous les autres, deux par étage sur ordinateur. */
 .front { display: grid; gap: 1.5rem; margin: 1.25rem -1.25rem 0; padding: 1.5rem 1.25rem 2rem; background: var(--rose-peche); }
 @media (min-width: 48rem) { h1 { font-size: 2.75rem; } .front { margin-inline: 0; padding: 2rem; gap: 2rem; } }

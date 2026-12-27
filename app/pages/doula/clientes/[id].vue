@@ -56,6 +56,11 @@ useSeoMeta({ title: () => `${client.value.firstName} · ${t('home.title')}`, rob
       :to="`/doula/messages/${id}`"
     >{{ t('doula.agenda.write') }}</NuxtLink>
     <NuxtLink
+      v-if="client.shared"
+      class="lien"
+      :to="`/doula/carnet/${id}`"
+    >{{ t('doula.clients.shared') }}</NuxtLink>
+    <NuxtLink
       class="lien"
       to="/doula/clientes"
     >{{ t('doula.clients.back') }}</NuxtLink>
@@ -64,7 +69,7 @@ useSeoMeta({ title: () => `${client.value.firstName} · ${t('home.title')}`, rob
 
 <style scoped>
 dl { margin: 1.5rem 0 1rem; }
-.btn + .lien { display: flex; width: fit-content; margin-top: 1rem; }
+:is(.btn, .lien) + .lien { display: flex; width: fit-content; margin-top: 1rem; }
 dl > div { padding: .75rem 0; border-top: 2px solid var(--rose-clair); }
 dt { font-weight: 600; }
 dd { margin: 0; }

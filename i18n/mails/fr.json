@@ -251,6 +251,10 @@
     "join": "Le lien de la visio apparaît dans ton espace, 15 minutes avant.",
     "button": "Voir mes rendez-vous"
   },
+  "reminder": {
+    "text": "Vous avez un rappel dans YourFavoriteDoula",
+    "button": "Ouvrir mon espace"
+  },
   "waiting": {
     "message": {
       "subject": "Un message t’attend",

@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { AUTO_NAMES, dropMarks, isSafeHref, listBlockTexts, writeBlocks } from '../../../shared/utils/blocks'
 import type { Block } from '../../../shared/utils/blocks'
@@ -29,7 +29,7 @@ export const getEmpty = (field: Field) => EMPTY[field.type]
 function getSchema(field: Field): z.ZodType {
   const { type, max = 200, options } = field
   switch (type) {
-    case 'line': return lineOf(max)
+    case 'line': return field.auto ? lineOf(max).transform(value => value || randomUUID().slice(0, 8)) : lineOf(max)
     case 'text': return textOf(max)
     case 'blocks': return z.array(blockSchema).max(max)
     case 'lines': return options ? z.array(z.enum(options)).max(max).transform(items => options.filter(item => items.includes(item))) : z.array(lineOf(600)).max(max)
@@ -95,6 +95,9 @@ export function findProblems(kind: ContentKind, key: string, body: Body): string
     if (field.type === 'rows' && (value as Body[]).some(row => field.columns!.some(column => !column.optional && isEmptyValue(column, row[column.name] ?? EMPTY[column.type])))) problems.add(field.name)
     if (field.type === 'day' && !isPastDate(value)) problems.add(field.name)
   }
+  // Un choix sans propositions, ou deux questions avec le même numéro : les réponses se mélangeraient
+  const prompts = body.prompts as { id: string, format: string, choices: string }[] | undefined ?? []
+  if (new Set(prompts.map(({ id }) => id)).size < prompts.length || prompts.some(({ format, choices }) => ['one', 'many'].includes(format) && choices.split('\n').filter(Boolean).length < 2)) problems.add('prompts')
   if (NUMBER_KINDS.includes(kind)) {
     const rows = body.numbers as { country: string, use: string, number: string, tel: string }[] ?? []
     // Le numéro montré et le numéro composé sont le même, avec ou sans l'indicatif du pays

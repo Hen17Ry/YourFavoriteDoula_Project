@@ -80,11 +80,14 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Ses séances et ses rendez-vous, avec le lien visio à partir de 15 minutes avant | non | le sien | non | non | non |
 | Lire ses échanges, écrire à sa doula actuelle, corriger un message non lu | non | le sien | non | non | non |
 | Laisser sa doula actuelle lire les anciens échanges, ou retirer cet accord | non | le sien | non | non | non |
+| Son carnet : plans, rendez-vous médicaux, rappels, feuille à imprimer | non | le sien | non | non | non |
+| Partager un plan ou un rendez-vous avec sa doula actuelle, ou arrêter | non | le sien | non | non | non |
 | Exporter ou supprimer son compte | non | le sien | non | non | non |
 | Voir, annuler et noter ses appels | non | non | le sien | non | non |
 | Proposer une offre après son propre appel, sans fixer de prix | non | non | le sien | non | non |
 | Régler ses horaires et son lien visio | non | non | le sien | non | non |
 | Voir ses clientes et ses groupes | non | non | le sien | non | non |
+| Lire, sans rien changer, ce qu'une cliente actuelle lui partage de son carnet | non | non | le sien | non | non |
 | Voir, déplacer, annuler et noter les rendez-vous de ses clientes actuelles | non | non | le sien | non | non |
 | Déplacer ou annuler une séance de ses groupes | non | non | le sien | non | non |
 | Lire et écrire à ses clientes actuelles | non | non | le sien | non | non |
@@ -120,7 +123,8 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Lire les textes de son domaine à relire, les commenter, demander une correction ou approuver | non | non | non | non | oui |
 | Son nom, sa qualité et l'accord pour les montrer | non | non | non | non | le sien |
 | Le texte des messages | non | le sien | ceux de ses clientes actuelles ; ceux d'une doula d'avant, seulement si la mère l'accepte | non, jamais ; seulement combien attendent et depuis quand | non, jamais |
-| Plans, notes et dates de grossesse | non | le sien | non, avant l'étape 11 | non, jamais | non, jamais |
+| Plans et rendez-vous médicaux | non | le sien | seulement chaque élément que sa cliente actuelle lui partage, tant qu'elle le partage | non, jamais, même pour aider | non, jamais |
+| Dates de grossesse | non | le sien | non | non, jamais | non, jamais |
 | Ce qu'une mère a regardé, écouté, lu ou terminé | non | le sien | non, jamais | non, seulement des totaux | non, jamais |
 | Savoir qu'un parcours est en pause | non | le sien | celui de ses clientes actuelles, et si elle peut leur écrire | « ne pas relancer » sur la vente | non, jamais |
 | La raison d'une pause | non | jamais demandée | jamais demandée | jamais demandée | non, jamais |
@@ -184,6 +188,7 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Rappel de séance, la veille (`session:DAY_BEFORE`) | ne part pas | oui |
 | Rappel de séance, une heure avant (`session:HOUR_BEFORE`) | ne part pas | oui |
 | Message de la semaine, par e-mail ou notification, et invitation après la date prévue (`weekly`) | ne part pas | oui |
+| Rappel qu'elle a demandé, par e-mail ou notification, sans dire de quoi (`visit-reminder`) | ne part pas | oui |
 <!-- /envois -->
 
 ### Connexion
@@ -284,7 +289,7 @@ Fiches : Cryptographic Storage, Transport Layer Security, Key Management.
 - TLS 1.2 au minimum, 1.3 de préférence, géré par Caddy. HTTP redirigé vers HTTPS.
 - `node:crypto` seulement. Jamais d'algorithme écrit à la main, ni MD5, ni SHA-1.
 - Sauvegardes chiffrées avant de quitter le serveur. La clé n'est pas gardée au même endroit.
-- Messages chiffrés dans la base depuis l'étape 8, voir « Messages ». **À VALIDER** : faire de même pour les plans et les notes (étape 11).
+- Messages chiffrés dans la base depuis l'étape 8, voir « Messages ». Plans et rendez-vous médicaux depuis l'étape 11, voir « Mon carnet ».
 
 ### Injections et XSS
 Fiches : Injection Prevention, Input Validation, Cross Site Scripting Prevention.
@@ -436,7 +441,8 @@ Fiches : Third Party Payment Gateway Integration, Transaction Authorization, Bus
 - **Carte gardée pour trois fois :** accord à part, daté. Effacée chez Stripe quand tout est payé, rendu ou supprimé. La changer : la mère seule.
 - **Prélèvement coupé :** le prestataire dit d'abord s'il a eu lieu. Jamais deux débits pour une échéance.
 - **Remboursement :** l'accès se ferme après la confirmation du prestataire, pas au clic.
-- **Contestation :** e-mail à l'administrateur avec la date limite, accès gardé, aucun autre prélèvement, aucun remboursement en plus.
+- **Contestation :** e-mail à l'administrateur avec la date limite, accès gardé, aucun autre prélèvement, aucun remboursement en plus. Perdue, il décide de
+  fermer l'accès ou non : vérification récente, nouveau code, confirmation, ligne dans `sale_events`. Rien n'est effacé.
 - **Panne :** le worker relit chaque minute les paiements restés ouverts depuis plus de deux minutes.
 - **Journal des ventes (`sale_events`) :** qui, quoi, quand, combien. La base refuse toute modification et tout effacement.
 - **Relevé comptable :** vérification récente, 400 jours au plus, aucun nom de mère. Une cellule qui commence par `=`, `+`, `-` ou `@` devient du texte.
@@ -492,7 +498,7 @@ Fiches : Cryptographic Storage, Key Management, Logging, Cross Site Scripting Pr
   et il ne vaut jamais pour un message écrit après lui à une autre doula.
 - **Administrateur :** un nombre et une durée. Aucune de ses routes ne nomme le contenu ; un test lit le code pour le vérifier.
 - **« Demander de l'aide » :** l'administrateur reçoit le prénom de la doula, jamais la cliente ni le message.
-- **Notifications :** « Un message t'attend », une par heure au plus. Redis ne reçoit qu'un numéro.
+- **E-mail :** « Un message t'attend », un par heure au plus. Redis ne reçoit qu'un numéro.
 - **Affichage :** toujours du texte. Un lien écrit par la doula s'affiche en entier, s'ouvre au clic seulement, sans dire d'où l'on vient. Un lien écrit par une mère n'est pas cliquable.
 - **Brouillon :** en clair sur l'appareil, 7 jours au plus, rangé par compte, effacé à l'envoi et à la déconnexion.
 - **Conservation :** même double accord que pour les appels (durée relue, puis activation séparée). Jamais pendant un accompagnement en cours.
@@ -509,9 +515,26 @@ Fiches : Access Control, Logging, Server Side Request Forgery Prevention, HTML5 
 - **Qui voit la pause :** la mère, sa doula actuelle, l'administrateur (« ne pas relancer », sur la vente). Ni journal, ni statistique, ni export comptable, ni e-mail avec un nom.
 - **Message de la semaine :** la semaine est réservée en base avant l'envoi. Dans le doute, il ne repart pas. Fenêtre de deux heures, jamais entre 21 h et 8 h, cinq jours au moins entre deux.
 - **Désinscription :** jeton de 256 bits, gardé haché, envoyé en POST (RFC 8058). Une visite n'arrête rien. La réponse ne dit pas si le lien est connu.
-- **Notifications :** texte fixe, sans charge utile. L'adresse donnée par le navigateur doit être en https, sur le port normal, chez Apple, Google, Mozilla ou Microsoft ; aucune redirection
+- **Notifications :** un seul texte pour toutes, « Vous avez un rappel dans YourFavoriteDoula », sans charge utile. L'adresse donnée par le navigateur doit être en https, sur le port normal, chez Apple, Google, Mozilla ou Microsoft ; aucune redirection
   n'est suivie. `PUSH_KEY` est différente des autres clés. Chaque abonnement est lié à une session : déconnexion, pause, autre choix et suppression du compte l'effacent.
 - **Service worker :** il ne garde que `/numeros`, une page publique. Aucune autre réponse n'est lue ni gardée. Il est servi « no-store », et une nouvelle version efface l'ancienne.
+
+### Mon carnet
+Fiches : Access Control, Cryptographic Storage, Logging, HTML5 Security. Code : `server/utils/notebook.ts`, `notebook-store.ts`, `visits.ts`, `visit-reminders.ts`, `message-crypto.ts`.
+
+- **Chiffrement :** même clé, même format et même rotation que les messages (`sealNote()`, `openNote()`, `pnpm messages:rekey`). Réponses, choix, prénoms, numéros, lieu, type, questions et notes
+  sont dans un seul bloc, lié à son numéro et à sa mère. Clé fausse : 503, rien ne s'écrit.
+- **En clair dans la base :** le type de plan, la date du rendez-vous et du rappel, le canal, les partages et leurs dates. Une sauvegarde volée dit donc qu'un rendez-vous existe, pas lequel.
+- **Accord à part :** `NOTEBOOK`, daté. Le retirer efface tout le carnet, après confirmation.
+- **Qui lit :** la mère. Sa doula actuelle, pour un élément partagé, relu à chaque demande. Ni l'administrateur, ni le relecteur, ni le groupe : un test lit le code de l'administration.
+- **Partage :** un élément, une doula. Un déclencheur de la base le ferme quand la doula change. Le journal garde l'action et le compte, jamais le contenu ni le numéro du plan.
+- **Deux onglets :** chaque réponse porte sa version. Une version dépassée répond 409 avec l'autre texte ; la mère choisit.
+- **Rappel :** éteint au départ. Texte fixe, sans type, lieu ni question. Réservé en base avant l'envoi, donc jamais deux fois. Une pause l'éteint ; la reprise ne le rallume pas.
+- **Fichier calendrier :** fabriqué dans le navigateur, titre « Rendez-vous ». Un avertissement dit qu'il sort de l'application.
+- **Impression :** par le navigateur. Aucun PDF sur le serveur, aucun lien. Titre de la page, donc nom du fichier proposé : « YourFavoriteDoula ». L'en-tête ajouté par certains navigateurs montre
+  l'adresse de la page : un numéro, aucun mot sensible.
+- **Hors connexion :** rien n'est gardé sur l'appareil. Le texte reste dans la page ouverte, et l'écran le dit. Page fermée sans réseau : ce qui n'est pas parti est perdu.
+- **Ce que cela ne protège pas :** un fichier PDF ou une feuille une fois sortis, un téléphone déverrouillé, une doula qui recopie ce qu'elle a lu avant l'arrêt du partage.
 
 ### Limites de requêtes
 Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuffing Prevention.
@@ -653,10 +676,14 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
-| V8.1.1, V8.1.2, V8.2.1 à V8.2.3, V8.3.1 | Droits par rôle, par donnée et par champ | À faire pour les plans et les notes |
-| V14.1.1, V14.1.2 | Classement des données sensibles | Commencé dans `points-juridiques.md` |
-| V15.3.1, V15.3.3 | Champs renvoyés et acceptés | À faire |
-| V5.4.2 | Nom des fichiers PDF exportés | À faire |
+| V8.1.1, V8.1.2, V8.2.1 à V8.2.3, V8.3.1 | Droits par rôle, par donnée et par champ | Testé : `tests/e2e/notebook.api.spec.ts`, `tests/db/notebook.spec.ts` |
+| V11.3.2, V14.2.4 | Textes chiffrés, liés à leur numéro et à leur mère | Testé, rotation de la clé comprise |
+| V14.2.2, V14.3.2 | Rien dans les caches, le service worker ni Redis | Testé : `notebook.api.spec.ts`, `weekly.spec.ts`, `mailer.spec.ts` |
+| V16.2.5 | Aucun texte dans les journaux | Testé sur la sortie du site |
+| V2.3.4, V15.4.2 | Deux onglets, deux processus | Testé |
+| V14.1.1, V14.1.2 | Classement des données sensibles | Écrit dans `points-juridiques.md`, à valider |
+| V15.3.1, V15.3.3 | Champs renvoyés et acceptés | Testé : un champ en plus répond 400 |
+| V5.4.2 | Nom des fichiers PDF exportés | Testé dans Chromium, A4 et Letter |
 
 ### Programme (7)
 
@@ -1032,6 +1059,13 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Deviner l'adresse de l'image d'un brouillon, ou la garder après le retrait | 404. Une copie peut rester une heure dans un navigateur | Aucune |
 | Relecteur : lire un brouillon, l'autre domaine, une cliente, un appel, une vente | 404 ou 403 | Aucune |
 | Retirer ou vider un numéro d'urgence | Refusé, la dernière version approuvée reste | Aucune |
+| **Mon carnet (11) :** lire, changer, partager ou supprimer le plan d'une autre mère | La même réponse que pour un numéro inventé, au mot près | Aucune |
+| Doula sans partage, ancienne doula, administrateur, relecteur | 404, ou 403 selon le rôle | Aucune |
+| Lire encore après l'arrêt du partage, avec la même session | Plus rien à la demande suivante | Aucune |
+| Partager avec une doula qui n'est pas la sienne | 409 | Aucune |
+| Balise dans une réponse, numéro de téléphone `javascript:`, texte trop long, date impossible | Texte affiché tel quel, ou 400 | Aucune |
+| Chercher un texte du carnet dans la sortie du site, Redis, l'e-mail de rappel | Rien | Aucune |
+| Ouvrir le site avec une mauvaise clé | 503, rien d'écrit, le reste du site marche | Aucune |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

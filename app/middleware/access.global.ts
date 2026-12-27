@@ -11,12 +11,15 @@ declare module '#app' {
 }
 
 /** Refuse par défaut. Les données d'une page privée sont protégées en plus par leur route d'API. */
-export default defineNuxtRouteMiddleware(async (to) => {
+export default defineNuxtRouteMiddleware(async (to, from) => {
   // Premier affichage : le serveur vient de décider avec les mêmes règles. Redemander n'apporterait qu'une panne possible.
   const { isHydrating, payload, $i18n } = useNuxtApp(), { access } = to.meta
   // Les textes de l'équipe : une mère ne les télécharge jamais. S'ils manquent, la page ne s'ouvre pas, plutôt que de montrer leurs clés.
   if ((access === 'admin' || access === 'doula') && !$i18n.te('admin.title')) $i18n.mergeLocaleMessage('fr', (await import('~~/i18n/pages/equipe.fr.json')).default)
   if (import.meta.client && isHydrating && payload.serverRendered) return
+
+  // Même page, autre question après le # : rien de neuf à protéger, et ça doit marcher sans réseau
+  if (import.meta.client && to.path === from.path && to.hash !== from.hash) return
 
   if (access === 'public') return
   // Maquettes : absentes de la version de production.

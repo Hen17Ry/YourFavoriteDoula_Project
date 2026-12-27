@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
-import { at, createCohort, createOffer, createOrder, createUser, createWeeklyMessage, db, disconnect } from './factories'
+import { at, createCohort, createOffer, createOrder, createEnrollment, createPlan, createVisit, createUser, createWeeklyMessage, db, disconnect } from './factories'
 
 afterAll(disconnect)
 
@@ -39,14 +39,17 @@ describe('comptes', () => {
     await expect(db.journey.create({ data: { userId } })).rejects.toMatchObject(uniqueError)
   })
 
-  it('ne partage pas les plans ni les notes par défaut', async () => {
-    const { id: userId } = await createUser()
-    const plan = await db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })
-    const note = await db.medicalNote.create({ data: { userId, kind: 'QUESTION', body: 'Test' } })
-
-    expect(plan.sharedWithDoulaId).toBeNull()
-    expect(note.sharedWithDoulaId).toBeNull()
-    await expect(db.plan.create({ data: { userId, type: 'BIRTH', content: {} } })).rejects.toMatchObject(uniqueError)
+  it('un plan par sorte, et aucun partage par défaut', async () => {
+    const { mother, doula, enrollment } = await createEnrollment()
+    const plan = await createPlan(mother.id), visit = await createVisit(mother.id)
+    expect(await db.notebookShare.count({ where: { motherId: mother.id } })).toBe(0)
+    await expect(createPlan(mother.id)).rejects.toMatchObject(uniqueError)
+    // Un partage vise un seul élément, et une seule fois à la fois
+    const share = { motherId: mother.id, doulaId: doula.id, enrollmentId: enrollment.id, grantedAt: at(0) }
+    await expect(db.notebookShare.create({ data: share })).rejects.toThrow()
+    await expect(db.notebookShare.create({ data: { ...share, planId: plan.id, visitId: visit.id } })).rejects.toThrow()
+    await db.notebookShare.create({ data: { ...share, planId: plan.id } })
+    await expect(db.notebookShare.create({ data: { ...share, planId: plan.id } })).rejects.toMatchObject(uniqueError)
   })
 })
 

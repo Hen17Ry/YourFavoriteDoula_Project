@@ -4,6 +4,7 @@
   "names": {
     "alert:signes": "Signes d’alerte et numéros d’urgence", "listening:lieux": "Lieux d’écoute, pendant une pause",
     "site:questions": "Questions fréquentes", "site:programme": "Présentation des six modules", "site:seance": "Déroulement d’une séance", "site:role": "Ce que fait la doula et ses délais", "site:equipe": "Aide et réponses types des doulas",
+    "site:plan-naissance": "Questions du plan de naissance", "site:plan-apres": "Questions du plan pour l’après", "site:rendez-vous-medicaux": "Aide pour les rendez-vous médicaux",
     "site:entreprise": "Entreprise et hébergeur", "site:paiement": "Paiement et remboursement",
     "legal:mentions": "Mentions légales", "legal:confidentialite": "Confidentialité", "legal:conditions": "Conditions de vente", "legal:charte": "Charte de la doula",
     "fixed:pause": "« Ma situation a changé » et l’espace en pause", "fixed:comptes": "« Mon compte » : accords et suppression"
@@ -80,9 +81,17 @@
     "training": { "label": "Ta formation", "example": "Nom de la formation, école, année", "where": "Visible seulement quand l’administrateur a vu ton justificatif." },
     "languages": { "label": "Langues que tu parles", "example": "", "where": "Sur ton profil et au moment de réserver." },
     "love": { "label": "Ce que tu aimes dans ce métier", "example": "Le moment où…", "where": "À la fin de ton profil." },
+    "opening": { "label": "Phrase d’accueil", "example": "Écris ce que tu aimerais, à ton rythme.", "where": "« Mon carnet », en haut du plan ou des rendez-vous." },
+    "sheetNote": { "label": "Phrase en haut de la feuille", "example": "Ce sont mes souhaits. Ils peuvent changer.", "where": "Sur la feuille imprimée, lue par un soignant ou un proche." },
+    "prompts": { "label": "Questions", "example": "Qui aimerais-tu avoir près de toi ?", "where": "« Mon carnet », une question par écran. Une question corrigée ne change pas les réponses déjà données : elles gardent la question d’avant.", "row": "Question", "add": "Ajouter une question" },
+    "theme": { "label": "Thème. Les questions du même thème portent exactement le même nom" }, "prompt": { "label": "Question" }, "help": { "label": "Aide sous la question" }, "format": { "label": "Sorte de réponse" },
+    "choices": { "label": "Réponses proposées, une par ligne. Aucune ne doit paraître meilleure" }, "short": { "label": "En deux ou trois mots, pour la feuille imprimée" },
+    "visitKinds": { "label": "Sortes de rendez-vous", "example": "Échographie", "where": "« Mon carnet », quand elle note un rendez-vous médical. Jamais un calendrier de ce qu’elle devrait faire.", "add": "Ajouter une ligne" },
+    "examples": { "label": "Exemples de questions à poser", "example": "À quoi sert cet examen ?", "where": "« Mon carnet », sous ses propres questions.", "add": "Ajouter une ligne" },
     "texts": { "label": "Phrases écrites dans le code", "example": "", "where": "Dans l’espace de la mère." }
   },
   "options": {
+    "format": { "one": "Un seul choix", "many": "Plusieurs choix", "text": "Texte libre", "people": "Des personnes, avec un numéro facultatif" },
     "country": { "fr": "France", "be": "Belgique", "ch": "Suisse", "qc": "Québec" },
     "use": { "urgent": "Urgence", "listen": "Écoute", "lines": "Écoute", "loss": "Après une perte" },
     "part": { "toi": "La mère", "bebe": "Le bébé", "moral": "Le moral" },

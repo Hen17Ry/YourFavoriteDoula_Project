@@ -6,16 +6,16 @@ import { CONSENT_VERSIONS } from '../../shared/utils/consents'
 type Tx = Prisma.TransactionClient
 
 /** Une seule écriture à la fois par compte : une date ne peut pas s'enregistrer pendant un retrait d'accord. */
-const lockUser = (tx: Tx, userId: string) => tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`
+export const lockUser = (tx: Tx, userId: string) => tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`
 
-const activeConsent = (tx: Tx, userId: string, type: ConsentType) =>
+export const activeConsent = (tx: Tx, userId: string, type: ConsentType) =>
   tx.consent.findFirst({ where: { userId, type, withdrawnAt: null }, select: { grantedAt: true } })
 
-const grant = (tx: Tx, userId: string, type: ConsentType) =>
+export const grantConsent = (tx: Tx, userId: string, type: ConsentType) =>
   tx.consent.create({ data: { userId, type, textVersion: CONSENT_VERSIONS[type], grantedAt: new Date() } })
 
 /** L'ancienne ligne reste, avec sa date de retrait : l'historique est conservé. */
-const withdraw = (tx: Tx, userId: string, type: ConsentType) =>
+export const withdrawConsent = (tx: Tx, userId: string, type: ConsentType) =>
   tx.consent.updateMany({ where: { userId, type, withdrawnAt: null }, data: { withdrawnAt: new Date() } })
 
 const toDay = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) ?? null
@@ -33,7 +33,7 @@ export function saveJourney(db: PrismaClient, userId: string, dates: { dueDate: 
     await lockUser(tx, userId)
     if (!await activeConsent(tx, userId, 'HEALTH_DATA')) {
       if (!accepts) return false
-      await grant(tx, userId, 'HEALTH_DATA')
+      await grantConsent(tx, userId, 'HEALTH_DATA')
       // Son choix, fait juste sous l'accord. « Oui » garde le jour, l'heure et la notification déjà choisis.
       const known = await tx.messagePreference.findUnique({ where: { userId }, select: { choice: true } })
       if (!known) await tx.messagePreference.create({ data: { userId, choice: wantsWeekly ? 'EMAIL' : 'NONE' } })
@@ -52,7 +52,7 @@ export function saveJourney(db: PrismaClient, userId: string, dates: { dueDate: 
 export async function withdrawHealthConsent(db: PrismaClient, userId: string): Promise<void> {
   await db.$transaction(async (tx) => {
     await lockUser(tx, userId)
-    await withdraw(tx, userId, 'HEALTH_DATA')
+    await withdrawConsent(tx, userId, 'HEALTH_DATA')
     await tx.journey.updateMany({ where: { userId }, data: { dueDate: null, birthDate: null } })
     await tx.weeklyMessageDelivery.deleteMany({ where: { userId } })
   })
@@ -63,8 +63,8 @@ export const readMarketing = async (db: PrismaClient, userId: string) => Boolean
 export async function saveMarketing(db: PrismaClient, userId: string, accepts: boolean): Promise<void> {
   await db.$transaction(async (tx) => {
     await lockUser(tx, userId)
-    if (!accepts) await withdraw(tx, userId, 'MARKETING')
-    else if (!await activeConsent(tx, userId, 'MARKETING')) await grant(tx, userId, 'MARKETING')
+    if (!accepts) await withdrawConsent(tx, userId, 'MARKETING')
+    else if (!await activeConsent(tx, userId, 'MARKETING')) await grantConsent(tx, userId, 'MARKETING')
   })
 }
 

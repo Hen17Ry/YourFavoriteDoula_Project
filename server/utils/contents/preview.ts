@@ -13,6 +13,7 @@ import { buildLanding, buildLegal, replaceBody } from './published'
 import type { PublicArticle } from './published'
 import { getTitle } from './names'
 import { readable, readReviewer } from './review'
+import { toPlanContent } from '../notebook-contents'
 
 /** Lu par getImage() : l'image vient de l'aperçu, pas du site. */
 const toImage = (value: unknown) => {
@@ -39,7 +40,7 @@ export async function readPreview(db: PrismaClient, actor: Writer, id: string) {
   const { kind, key } = content, parsed = getBodySchema(kind, key).safeParse(isReviewer ? content.submitted!.body : content.draft)
   if (!parsed.success) return null
   const body = parsed.data, text = body as Record<string, string>
-  const base = { id, kind, key, module: null, weekly: null, article: null, profile: null, alert: null, listening: null, legal: null, landing: null, team: null }
+  const base = { id, kind, key, module: null, weekly: null, article: null, profile: null, alert: null, listening: null, legal: null, landing: null, team: null, plan: null, visits: null }
   switch (kind) {
     case 'MODULE': return { ...base, module: toModule(key, body) }
     case 'WEEKLY': return { ...base, weekly: { state: 'message' as const, title: text.title!, body: text.body!, action: text.action!, link: text.link || null } }
@@ -50,6 +51,8 @@ export async function readPreview(db: PrismaClient, actor: Writer, id: string) {
     case 'LEGAL': return { ...base, legal: buildLegal(await replaceBody(db, content, body), key as LegalKey) }
     case 'SITE': {
       if (key === 'site:equipe') return { ...base, team: { urgentTitle: text.urgentTitle!, urgentBody: text.urgentBody!, templates: body.templates as { title: string, body: string }[], helpProcedure: body.helpProcedure as string[], pauseHelp: text.pauseHelp! } }
+      if (key === 'site:plan-naissance' || key === 'site:plan-apres') return { ...base, plan: toPlanContent(body, 0, null, true) }
+      if (key === 'site:rendez-vous-medicaux') return { ...base, visits: { opening: text.opening!, kinds: body.visitKinds as string[], examples: body.examples as string[] } }
       const library = await replaceBody(db, content, body)
       return key === 'site:entreprise' ? { ...base, legal: buildLegal(library, 'legal:mentions') } : { ...base, landing: buildLanding(library) }
     }

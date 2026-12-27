@@ -38,7 +38,7 @@ describe('l\'administration ne touche pas à l\'intime', () => {
     const utils = ['admin', 'departure', 'cohorts', 'offers', 'doulas', 'settings', 'journal', 'account-notices', 'sales', 'refunds', 'proposals', 'checkout', 'installments', 'module-openings', 'cohort-sessions', 'appointments', 'help', 'message-totals'].map(name => `server/utils/${name}.ts`)
     expect(routes.length).toBeGreaterThan(15)
     for (const file of [...routes, ...utils]) {
-      expect(await readFile(file, 'utf8'), file).not.toMatch(/\.(?:message|plan|medicalNote|journey|consent|weeklyMessageDelivery|moduleProgress)\.|\b(?:journey|plans|medicalNotes|motherMessages|consents|dueDate|birthDate)\b/)
+      expect(await readFile(file, 'utf8'), file).not.toMatch(/\.(?:message|plan|medicalVisit|notebookShare|journey|consent|weeklyMessageDelivery|moduleProgress)\.|\b(?:journey|plans|medicalVisits|notebookShares|motherMessages|consents|dueDate|birthDate)\b/)
     }
   })
 })

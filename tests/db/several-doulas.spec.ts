@@ -10,7 +10,7 @@ import { disableDoula, listOrphans, readDeparture, reassignClient } from '../../
 import type { Mail } from '../../server/utils/mail'
 import { createSession, readSession } from '../../server/utils/sessions'
 import { fromLocal } from '../../shared/utils/zones'
-import { at, createCallDoula, createEnrollment, createMessage, createOffer, createUser, db, disconnect, redis } from './factories'
+import { at, createCallDoula, createEnrollment, createMessage, createOffer, createPlan, createUser, db, disconnect, redis } from './factories'
 
 afterAll(disconnect)
 // Ce fichier passe seul : les doulas des autres ne servent plus, et chaque calcul les lirait toutes
@@ -225,7 +225,8 @@ describe('arrêter l\'accès d\'une doula', () => {
     const client = await db.enrollment.create({ data: { userId: mother.id, offerId: offer.id, doulaId: a.id, includedAppointments: 5, startsAt: now, endsAt: at(9000) } })
     const appointment = await db.appointment.create({ data: { enrollmentId: client.id, doulaId: a.id, startsAt: paris(6, 9), endsAt: paris(6, 10) } })
     await createMessage({ motherId: mother.id, doulaId: a.id, senderId: mother.id, text: 'Secret' })
-    await db.plan.create({ data: { userId: mother.id, type: 'BIRTH', content: {}, sharedWithDoulaId: a.id } })
+    const plan = await createPlan(mother.id)
+    await db.notebookShare.create({ data: { motherId: mother.id, doulaId: a.id, enrollmentId: client.id, planId: plan.id, grantedAt: now } })
     return { admin, a, b, c, calls, cohortId, member, mother, client, appointment }
   }
 
@@ -245,9 +246,9 @@ describe('arrêter l\'accès d\'une doula', () => {
     expect(await db.discoveryCall.findUnique({ where: { id: calls[1]!.id } })).toMatchObject({ doulaId: a.id, status: 'CANCELLED' })
     expect(await db.enrollment.findUnique({ where: { id: member.enrollment.id } })).toMatchObject({ doulaId: c.id })
     expect(await db.appointment.findUnique({ where: { id: appointment.id } })).toMatchObject({ doulaId: b.id })
-    // L'échange et le partage restent avec l'ancienne doula
+    // L'échange reste avec l'ancienne doula. Le partage du carnet s'arrête : la nouvelle ne lit rien
     expect(await db.message.findMany({ where: { motherId: mother.id } })).toMatchObject([{ doulaId: a.id }])
-    expect(await db.plan.findMany({ where: { userId: mother.id } })).toMatchObject([{ sharedWithDoulaId: a.id }])
+    expect(await db.notebookShare.findMany({ where: { motherId: mother.id } })).toMatchObject([{ doulaId: a.id, withdrawnAt: expect.any(Date) }])
     expect(await db.accountNotice.count({ where: { userId: { in: [mother.id, member.mother.id] }, kind: 'DOULA_CHANGED' } })).toBe(2)
 
     // L'ancienne doula ne reçoit plus aucun message d'appel, la mère reçoit le sien

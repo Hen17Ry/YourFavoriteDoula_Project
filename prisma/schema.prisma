@@ -73,7 +73,9 @@ model User {
   messagePreference   MessagePreference?
   pushSubscriptions   PushSubscription[]
   plans               Plan[]
-  medicalNotes        MedicalNote[]
+  medicalVisits       MedicalVisit[]
+  notebookShares      NotebookShare[]         @relation("NotebookMother")
+  readableNotebooks   NotebookShare[]         @relation("NotebookDoula")
   discoveryCalls      DiscoveryCall[]         @relation("CallGuest")
   doulaDiscoveryCalls DiscoveryCall[]         @relation("CallDoula")
   doulaCohorts        Cohort[]
@@ -81,8 +83,6 @@ model User {
   doulaEnrollments    Enrollment[]            @relation("ClientDoula")
   doulaMessages       Message[]               @relation("MessageDoula")
   doulaNotices        CallNotice[]
-  sharedPlans         Plan[]                  @relation("PlanDoula")
-  sharedNotes         MedicalNote[]           @relation("NoteDoula")
   twoFactor           TwoFactor?
   calendar            DoulaCalendar?
   invitation          DoulaInvitation?
@@ -241,6 +241,8 @@ model RecoveryCode {
 
 enum ConsentType {
   HEALTH_DATA
+  /// « Mon carnet » : plans et rendez-vous médicaux.
+  NOTEBOOK
   MARKETING
 
   @@map("consent_type")
@@ -1029,12 +1031,13 @@ model Enrollment {
   createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  offer        Offer         @relation(fields: [offerId], references: [id], onDelete: Restrict)
-  cohort       Cohort?       @relation(fields: [cohortId, doulaId], references: [id, doulaId], onDelete: Restrict, onUpdate: Cascade)
-  doula        User          @relation("ClientDoula", fields: [doulaId], references: [id], onDelete: Restrict)
-  order        Order?        @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  appointments Appointment[]
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offer          Offer           @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  cohort         Cohort?         @relation(fields: [cohortId, doulaId], references: [id, doulaId], onDelete: Restrict, onUpdate: Cascade)
+  doula          User            @relation("ClientDoula", fields: [doulaId], references: [id], onDelete: Restrict)
+  order          Order?          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  appointments   Appointment[]
+  notebookShares NotebookShare[]
 
   @@unique([userId, cohortId])
   @@index([cohortId])
@@ -1426,49 +1429,83 @@ enum PlanType {
   @@map("plan_type")
 }
 
-/// Reste accessible à la mère après la fin de son accès au programme.
+/// Ses réponses, chiffrées en un seul bloc : message-crypto.ts. Reste accessible à la mère après la fin de son accès au programme.
 model Plan {
-  id                String   @id @default(uuid(7)) @db.Uuid
-  userId            String   @map("user_id") @db.Uuid
-  type              PlanType
-  content           Json     @db.JsonB
-  /// La doula avec qui elle le partage. Vide : personne d'autre qu'elle.
-  sharedWithDoulaId String?  @map("shared_with_doula_id") @db.Uuid
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      PlanType
+  sealed    String
+  /// Empreinte de la clé utilisée, pour en changer sans tout perdre.
+  keyId     String   @map("key_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user            User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sharedWithDoula User? @relation("PlanDoula", fields: [sharedWithDoulaId], references: [id], onDelete: SetNull)
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shares NotebookShare[]
 
   @@unique([userId, type])
   @@map("plans")
 }
 
-enum MedicalNoteKind {
-  QUESTION
-  NOTE
+enum VisitReminder {
+  EMAIL
+  WEB_PUSH
 
-  @@map("medical_note_kind")
+  @@map("visit_reminder")
 }
 
-/// Reste accessible à la mère après la fin de son accès au programme.
-model MedicalNote {
-  id                String          @id @default(uuid(7)) @db.Uuid
-  userId            String          @map("user_id") @db.Uuid
-  kind              MedicalNoteKind
-  body              String
-  visitAt           DateTime?       @map("visit_at") @db.Timestamptz(3)
-  isDone            Boolean         @default(false) @map("is_done")
-  /// La doula avec qui elle la partage. Vide : personne d'autre qu'elle.
-  sharedWithDoulaId String?         @map("shared_with_doula_id") @db.Uuid
-  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+/// Un rendez-vous médical, noté par la mère pour elle. Type, lieu, questions, notes : chiffrés. L'heure reste lisible pour le rappel.
+model MedicalVisit {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  userId          String         @map("user_id") @db.Uuid
+  /// Vide : la date n'est pas encore connue.
+  startsAt        DateTime?      @map("starts_at") @db.Timestamptz(3)
+  /// Fuseau du lieu : l'heure écrite ne bouge pas si elle voyage.
+  timezone        String
+  sealed          String
+  keyId           String         @map("key_id")
+  /// Change à chaque écriture : deux onglets ne s'écrasent pas.
+  revision        String         @db.Uuid
+  /// Vide : aucun rappel. C'est l'état de départ.
+  reminder        VisitReminder?
+  reminderHours   Int?           @map("reminder_hours")
+  remindAt        DateTime?      @map("remind_at") @db.Timestamptz(3)
+  /// Pris par un envoi. Ne repart jamais : mieux vaut un rappel perdu que deux.
+  remindClaimedAt DateTime?      @map("remind_claimed_at") @db.Timestamptz(3)
+  remindedAt      DateTime?      @map("reminded_at") @db.Timestamptz(3)
+  /// Arrêté par une pause : elle choisit de le remettre ou non.
+  reminderStopped Boolean        @default(false) @map("reminder_stopped")
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user            User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sharedWithDoula User? @relation("NoteDoula", fields: [sharedWithDoulaId], references: [id], onDelete: SetNull)
+  user   User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shares NotebookShare[]
 
   @@index([userId])
-  @@map("medical_notes")
+  @@index([remindAt])
+  @@map("medical_visits")
+}
+
+/// Son accord, élément par élément, pour une doula et un accompagnement précis. Un retrait remplit withdrawnAt ; un nouvel accord crée une ligne.
+model NotebookShare {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  motherId     String    @map("mother_id") @db.Uuid
+  doulaId      String    @map("doula_id") @db.Uuid
+  enrollmentId String    @map("enrollment_id") @db.Uuid
+  planId       String?   @map("plan_id") @db.Uuid
+  visitId      String?   @map("visit_id") @db.Uuid
+  grantedAt    DateTime  @default(now()) @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt  DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+
+  mother     User          @relation("NotebookMother", fields: [motherId], references: [id], onDelete: Cascade)
+  doula      User          @relation("NotebookDoula", fields: [doulaId], references: [id], onDelete: Cascade)
+  enrollment Enrollment    @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  plan       Plan?         @relation(fields: [planId], references: [id], onDelete: Cascade)
+  visit      MedicalVisit? @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@index([motherId])
+  @@index([doulaId])
+  @@map("notebook_shares")
 }
 
 // ---------------------------------------------------------------- Site public

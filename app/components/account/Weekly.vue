@@ -32,29 +32,16 @@ async function install() {
   prompt.value = null
 }
 
-/** Demande l'accord de l'appareil, dans le geste même d'enregistrer : Safari le refuse à un autre moment. */
-async function subscribe(): Promise<string | null> {
-  if (await Notification.requestPermission() !== 'granted') {
-    error.value = text.pushRefused
-    return null
-  }
-  try {
-    const { pushManager } = await navigator.serviceWorker.ready
-    const { endpoint } = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: account.value.mother!.pushKey! })
-    return endpoint
-  }
-  catch {
-    error.value = text.pushFailed
-    return null
-  }
-}
 async function save() {
   status.value = ''
   error.value = ''
   if (draft.choice === 'WEB_PUSH') {
-    const endpoint = await subscribe()
-    if (!endpoint) return
-    if (!await send('/api/mother/weekly/device', { endpoint })) {
+    const device = await subscribeDevice(account.value.mother!.pushKey!)
+    if ('problem' in device) {
+      error.value = device.problem === 'refused' ? text.pushRefused : text.pushFailed
+      return
+    }
+    if (!await send('/api/mother/weekly/device', device)) {
       if (problem.value === 'invalid') error.value = text.pushFailed
       return
     }

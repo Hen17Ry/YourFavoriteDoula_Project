@@ -682,6 +682,7 @@
       "submit": "Ouvrir mes réservations"
     },
     "clients": {
+      "shared": "Lire ce qu’elle partage",
       "title": "Mes clientes",
       "followed": "Clientes",
       "none": "Aucune cliente pour le moment. Elles arriveront ici après leur inscription.",

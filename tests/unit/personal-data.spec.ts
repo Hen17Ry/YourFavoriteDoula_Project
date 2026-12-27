@@ -10,6 +10,6 @@ it('chaque table liée à un compte est connue de l\'export et de la suppression
   const linked = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)].filter(([, , body]) => /\sUser\??\s+@relation/.test(body!)).map(([, name]) => name)
   expect(linked).toEqual([
     'DoulaInvitation', 'AccountNotice', 'TwoFactor', 'Consent', 'Journey', 'DiscoveryCall', 'CallNotice', 'DoulaCalendar', 'Cohort', 'Proposal', 'Order', 'Enrollment', 'ModuleProgress',
-    'Appointment', 'AgendaNotice', 'Message', 'Conversation', 'MessageShare', 'ReplyTemplate', 'HelpRequest', 'MessagePreference', 'PushSubscription', 'WeeklyMessageDelivery', 'Plan', 'MedicalNote', 'Content', 'Reviewer', 'DoulaProfile',
+    'Appointment', 'AgendaNotice', 'Message', 'Conversation', 'MessageShare', 'ReplyTemplate', 'HelpRequest', 'MessagePreference', 'PushSubscription', 'WeeklyMessageDelivery', 'Plan', 'MedicalVisit', 'NotebookShare', 'Content', 'Reviewer', 'DoulaProfile',
   ])
 })

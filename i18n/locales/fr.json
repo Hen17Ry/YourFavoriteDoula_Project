@@ -122,6 +122,19 @@
   "mother": {
     "hello": "Bonjour {name}",
     "title": "Ton espace",
+    "notebook": {
+      "title": "Mon carnet",
+      "visit": "Tu as un rendez-vous médical {when}. Tes questions sont là.",
+      "visitLink": "Voir mes questions",
+      "birth": "Tu peux écrire ce que tu aimerais pour la naissance, une question à la fois.",
+      "birthLink": "Ouvrir mon plan de naissance",
+      "after": "Qui pourra t’aider les premières semaines ? Tu peux commencer à le noter.",
+      "afterLink": "Ouvrir mon plan pour l’après",
+      "open": "Tes plans et tes rendez-vous médicaux.",
+      "openLink": "Ouvrir mon carnet",
+      "questions": "Aucune question à poser | 1 question à poser | {n} questions à poser",
+      "carried": "Aucune question reportée. | 1 question reportée. | {n} questions reportées."
+    },
     "see": "Voir mes achats",
     "late": "Un paiement n’est pas passé. Rien n’est perdu : tu peux le régler dans tes achats.",
     "next": "Ton prochain rendez-vous",
@@ -284,6 +297,12 @@
       "closeOthers": "Déconnecter tous les autres",
       "closed": "C’est déconnecté."
     },
+    "notebook": {
+      "why": "Ce que tu écris dans ton carnet peut parler de ta santé. Il nous faut ton accord pour le garder.",
+      "who": "Tes textes sont chiffrés. Ta doula lit seulement ce que tu choisis de partager. L’administration n’y a pas accès.",
+      "consent": "J’accepte que YourFavoriteDoula garde ce que j’écris dans mon carnet : mes plans, mes rendez-vous médicaux, et les prénoms ou numéros que j’y note.",
+      "withdraw": "Tu peux retirer cet accord quand tu veux. Tout ton carnet est alors effacé."
+    },
     "data": {
       "title": "Mes données",
       "marketing": "Recevoir les nouvelles de YourFavoriteDoula par e-mail",
@@ -298,7 +317,7 @@
       "deleteValue": "Tout de suite et pour toujours.",
       "deleteAction": "Supprimer",
       "erased": "Ce qui sera effacé",
-      "erasedText": "Tes informations, tes dates, ton programme, tes plans, tes notes, tes messages et ceux de la doula, tes rendez-vous, tes accords et tes appareils connectés.",
+      "erasedText": "Tes informations, tes dates, ton programme, tes plans, tes rendez-vous médicaux et leurs notes, tes messages et ceux de la doula, tes rendez-vous, tes accords et tes appareils connectés.",
       "kept": "Ce qui sera gardé",
       "keptText": "La trace de tes achats, sans lien avec ton compte : offre, montants, dates et numéros de paiement. Avec ces numéros, le prestataire de paiement peut encore te reconnaître. Le journal de sécurité garde aussi un numéro interne, sans ton nom ni ton e-mail.",
       "copyFirst": "Tu peux d’abord télécharger une copie de tes données.",
