@@ -202,14 +202,15 @@ async function signOnline(tx: Tx, key: string, data: { reviewerName: string, rev
 
 /**
  * Un relecteur dont l'accès s'arrête : ce qu'il a approuvé et qui n'est pas encore en ligne repart en relecture. Arrivé depuis
- * moins d'un jour, sa parole n'a jamais compté : même les textes du code.
+ * moins d'un jour, sa parole n'a jamais compté, et ne comptera jamais : tout ce qu'il a approuvé repart, même ce qui est en ligne.
  */
 export async function dropApprovals(tx: Tx, reviewerId: string, now: Date): Promise<void> {
-  const reviewer = await readReviewer(tx, reviewerId)
-  const rows = await tx.content.findMany({ where: { state: 'APPROVED', domain: { not: 'TEAM' }, submitted: { is: { reviews: { some: { reviewerId } } } } }, select: { id: true, kind: true, domain: true, submittedId: true, publishedId: true, submitted: { select: { reviews: { orderBy: { at: 'desc' }, take: 1, select: { reviewerId: true } } } } } })
-  for (const { id, kind, domain, submittedId, publishedId, submitted } of rows) {
+  const isVoid = isNew((await readReviewer(tx, reviewerId)).joinedAt, now)
+  // Sans date d'arrivée, le délai d'un jour ne se termine pas tout seul après son départ
+  if (isVoid) await tx.reviewer.update({ where: { userId: reviewerId }, data: { joinedAt: null } })
+  const rows = await tx.content.findMany({ where: { state: 'APPROVED', domain: { not: 'TEAM' }, submitted: { is: { reviews: { some: { reviewerId } } } } }, select: { id: true, domain: true, submittedId: true, publishedId: true, submitted: { select: { reviews: { orderBy: { at: 'desc' }, take: 1, select: { reviewerId: true } } } } } })
+  for (const { id, domain, submittedId, publishedId, submitted } of rows) {
     if (submitted!.reviews[0]!.reviewerId !== reviewerId) continue
-    const isVoid = kind === 'FIXED' && isNew(reviewer.joinedAt, now)
     if (publishedId === submittedId && !isVoid) continue
     await tx.content.update({ where: { id }, data: { state: 'TO_REVIEW' } })
     await askReview(tx, domain, now)

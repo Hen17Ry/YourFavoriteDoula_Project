@@ -202,6 +202,10 @@ describe('personne ne contourne la relecture', () => {
     expect(await isOnline(new Date(now.getTime() + DAY + 1))).toBe(true)
     await disableReviewer(db, redis, admin.userId, fresh)
     expect(await isOnline(new Date(now.getTime() + DAY + 1)), 'arrêté avant la fin du délai : sa parole n\'a jamais compté').toBe(false)
+    expect((await db.content.findUniqueOrThrow({ where: { id } })).state, 'relu par lui, déjà en ligne : à relire').toBe('TO_REVIEW')
+    // Même remis à la main dans l'état approuvé, un mois plus tard
+    await db.content.update({ where: { id: fixed.id }, data: { state: 'APPROVED' } })
+    expect(await isOnline(new Date(now.getTime() + 30 * DAY))).toBe(false)
   })
 
   it('un texte du code arrive seul chez le relecteur, et y revient dès qu\'une phrase change', async () => {

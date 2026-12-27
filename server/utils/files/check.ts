@@ -59,58 +59,83 @@ export async function rebuildImage(source: string, getPath: (width: number) => s
 const DANGER = /\/(?:JavaScript|JS|Launch|EmbeddedFiles?|RichMedia|XFA|SubmitForm|ImportData|GoToE|GoToR|Movie|Sound|Encrypt)(?![A-Za-z])/
 const MAX_STREAM = 20 * 1024 * 1024
 const readNames = (text: string) => text.replace(/#([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)))
-/** Sans les phrases ni les commentaires, qui pourraient imiter la structure du fichier. Null : une phrase ne se ferme pas. */
-function dropWords(text: string): string | null {
-  let kept = '', depth = 0
-  for (let at = 0; at < text.length; at++) {
-    const letter = text[at]!
-    if (depth && letter === '\\') at++
+/** Un mot d'un PDF. Les six espaces du format, NUL et saut de page compris. La phrase entre parenthèses se lit à part. */
+const WORD = /[\0\t\n\f\r ]+|%[^\r\n]*|\/[^\0\t\n\f\r ()<>[\]{}/%]*|<<|>>|<[^<>]*>|[[\]{}]|[^\0\t\n\f\r ()<>[\]{}/%]+/y
+/** La fin d'une phrase, ou -1 : elle ne se ferme pas. */
+function closeWords(text: string, start: number): number {
+  for (let at = start, depth = 0; at < text.length; at++) {
+    const letter = text[at]
+    if (letter === '\\') at++
     else if (letter === '(') depth++
-    else if (letter === ')' && depth) depth--
-    else if (!depth && letter === '%') while (at + 1 < text.length && !/[\r\n]/.test(text[at + 1]!)) at++
-    else if (!depth) kept += letter
+    else if (letter === ')' && --depth === 0) return at + 1
   }
-  return depth ? null : kept
+  return -1
+}
+/** Un paquet d'objets : ouvert et regardé. Tout ce qui n'est pas « rien » ou « FlateDecode, seul » est refusé. Rend la taille lue, ou null. */
+function openPack(words: string[], data: Buffer): number | null {
+  if (words.some(word => ['/DecodeParms', '/DP', '/F', '/FFilter'].includes(word))) return null
+  const at = words.indexOf('/Filter')
+  let plain = data
+  if (at >= 0) {
+    const [first, second, third] = words.slice(at + 1)
+    if (words.lastIndexOf('/Filter') !== at || !(first === '/FlateDecode' || (first === '[' && second === '/FlateDecode' && third === ']'))) return null
+    try {
+      // Coupé avant sa fin : la suite pourrait cacher quelque chose
+      plain = inflateSync(data, { maxOutputLength: MAX_STREAM })
+    }
+    catch {
+      return null
+    }
+  }
+  return DANGER.test(readNames(plain.toString('latin1'))) ? null : plain.length
 }
 /**
- * Les objets d'un PDF peuvent être compressés, et leurs noms déguisés (« /J#61vaScript ») : tout est ouvert avant de regarder.
- * Ce que ce contrôle ne sait pas lire avec certitude est refusé. Les octets d'une image, eux, ne veulent rien dire : « /JS » s'y
- * trouve parfois par hasard.
+ * Lit le fichier mot à mot, comme un lecteur de PDF. Ses objets peuvent être compressés, et leurs noms déguisés
+ * (« /J#61vaScript ») : tout est ouvert avant de regarder. Ce que ce contrôle ne comprend pas est refusé. Les octets d'une image,
+ * eux, ne veulent rien dire : « /JS » s'y trouve parfois par hasard.
  */
 export function isSafePdf(file: Buffer): boolean {
   const text = file.toString('latin1')
-  if (!/%%EOF\s*$/.test(text.slice(-1024))) return false
-  let from = 0, opened = 0
-  for (const { index: at } of text.matchAll(/(?<!end)stream/g)) {
-    if (at < from) continue
-    const end = text.indexOf('endstream', at + 6)
-    if (end < 0) break
-    const outside = readNames(text.slice(from, at)), clean = dropWords(outside)
-    if (clean === null || DANGER.test(outside)) return false
-    from = end + 9
-    const start = at + 6 + text.slice(at + 6, at + 40).match(/^[ \t]*(?:\r\n|\n|\r)?/)![0].length, inside = readNames(text.slice(start, end))
-    // Un faux début pour cacher de vrais objets
-    if (/\d\s*(?:%[^\r\n]*\s+)*obj/.test(inside) && (DANGER.test(inside) || /\/(?:ObjStm|First)/.test(inside))) return false
-    const dictionary = clean.slice(clean.lastIndexOf('endobj') + 1)
-    // Un paquet d'objets se reconnaît à « First », même si son type n'est pas écrit
-    if (!/\/(?:ObjStm|First)(?![A-Za-z])/.test(dictionary)) continue
-    if (/\/DecodeParms|\/F(?![A-Za-z])/.test(dictionary)) return false
-    let plain = inside
-    if (dictionary.includes('/Filter')) {
-      // Un seul procédé connu, seul : tout autre cacherait son contenu
-      if (dictionary.split('/Filter').length !== 2 || !/\/Filter\s*(?:\/FlateDecode(?![A-Za-z])|\[\s*\/FlateDecode\s*\])/.test(dictionary)) return false
-      try {
-        // Coupé avant sa fin : la suite pourrait cacher quelque chose
-        plain = readNames(inflateSync(file.subarray(start, end), { maxOutputLength: MAX_STREAM }).toString('latin1'))
-      }
-      catch {
-        return false
-      }
+  if (!/%%EOF[\0\t\n\f\r ]*$/.test(text.slice(-1024))) return false
+  // Les mots du dictionnaire en cours, puis du dernier fermé
+  let words: string[] = [], depth = 0, isClosed = false, from = 0, opened = 0
+  for (let at = 0; at < text.length;) {
+    if (text[at] === '(') {
+      const end = closeWords(text, at)
+      if (end < 0 || text.slice(at, end).includes('stream')) return false
+      ;[at, isClosed] = [end, false]
+      continue
     }
-    opened += plain.length
-    if (opened > 4 * MAX_STREAM || DANGER.test(plain)) return false
+    WORD.lastIndex = at
+    const raw = WORD.exec(text)?.[0]
+    if (!raw) return false
+    at += raw.length
+    if (/^[\0\t\n\f\r ]/.test(raw)) continue
+    if (raw === 'stream') {
+      const end = text.indexOf('endstream', at)
+      if (!isClosed || end < 0 || DANGER.test(readNames(text.slice(from, at)))) return false
+      const start = at + text.slice(at, at + 40).match(/^[\t ]*(?:\r\n|\n|\r)?/)![0].length, inside = readNames(text.slice(start, end))
+      // Un type ou une longueur qui ne correspondent pas : un lecteur pourrait lire autre chose que nous
+      const type = words.indexOf('/Type'), length = words.indexOf('/Length')
+      if ((type >= 0 && !words[type + 1]?.startsWith('/')) || (length >= 0 && words[length + 3] !== 'R' && Number(words[length + 1]) > end - start)) return false
+      // De vrais objets cachés dans les octets d'une image
+      if (/[\d\0\t\n\f\r ]obj(?![a-z])/.test(inside) && (DANGER.test(inside) || /\/(?:ObjStm|First)(?![A-Za-z])/.test(inside))) return false
+      // Un paquet d'objets se reconnaît à « First », même si son type n'est pas écrit
+      if (words.includes('/ObjStm') || words.includes('/First')) {
+        const size = openPack(words, file.subarray(start, end))
+        if (size === null || (opened += size) > 4 * MAX_STREAM) return false
+      }
+      ;[from, at, isClosed] = [end + 9, end + 9, false]
+      continue
+    }
+    if (raw.includes('stream')) return false
+    if (raw.startsWith('%')) continue
+    if (raw === '<<' && depth++ === 0) words = []
+    if (raw === '>>' && --depth < 0) return false
+    isClosed = raw === '>>' && depth === 0
+    words.push(raw.startsWith('/') ? readNames(raw) : raw)
   }
-  return !DANGER.test(readNames(text.slice(from)))
+  return depth === 0 && !DANGER.test(readNames(text.slice(from)))
 }
 
 /**

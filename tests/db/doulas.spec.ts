@@ -134,6 +134,8 @@ describe('rôles et états', () => {
   it('le dernier administrateur actif ne peut ni partir, ni changer de rôle, ni être effacé', async () => {
     // Dans une transaction annulée ensuite : les autres tests gardent leurs administrateurs
     const alone = (work: (tx: Parameters<Parameters<typeof db.$transaction>[0]>[0], id: string) => Promise<unknown>) => db.$transaction(async (tx) => {
+      // Un autre fichier de tests pourrait créer un administrateur au même moment : personne n'écrit pendant ce temps
+      await tx.$executeRaw`LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE`
       const { id } = await tx.user.create({ data: { email: `${randomUUID()}@example.com`, firstName: 'Seul', role: 'ADMIN', staffStatus: 'ACTIVE', ...place } })
       await tx.user.updateMany({ where: { role: 'ADMIN', id: { not: id } }, data: { staffStatus: 'DISABLED' } })
       await work(tx, id)

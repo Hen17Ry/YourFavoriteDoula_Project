@@ -110,6 +110,15 @@ describe('fichiers', () => {
       ['nom déguisé', pdf('/N 1 /F#69rst 4 /Filter /FlateDecode', deflated)],
       ['fausse fin dans les données', pdf(packed, deflateSync(`${plain} endstream ${danger}`, { level: 0 }))],
       ['faux flux qui avale un objet', pdf('/Type /Catalog', Buffer.from('x'), `% stream\n1 0 obj << ${danger} >> endobj\n% endstream\n`)],
+      ['parenthèses déguisées dans un nom', pdf(`/A#28 1 /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /B#29 1`, deflated)],
+      ['commentaire déguisé dans un nom', pdf(`/A#25 1 ${packed}`, deflated)],
+      ['sans « endstream »', Buffer.concat([Buffer.from(`%PDF-1.7\n2 0 obj << ${packed} >> stream\n`, 'latin1'), deflated, Buffer.from('\n%%EOF', 'latin1')])],
+      ['espaces NUL et saut de page', pdf('/Type\0/ObjStm\f/N 1\0/First 4\f/Filter\0[\f/FlateDecode\0/ASCIIHexDecode]', deflated)],
+      ['objet caché dans une image, avec des espaces NUL', pdf('/Subtype /Image', Buffer.from(`\n7\x000\x00obj\f<< ${danger} >>`, 'latin1'))],
+      ['mot « stream » sans dictionnaire', pdf('/Type /Catalog', Buffer.from('x'), 'stream\n1 0 obj << /Type /ObjStm >> endobj\nendstream\n')],
+      ['mot « stream » dans une phrase', pdf('/Type /Catalog', Buffer.from('x'), '9 0 obj << /T (stream) >> endobj\n')],
+      ['type écrit ailleurs', pdf('/Type 5 0 R /N 1 /Filter /FlateDecode', deflated)],
+      ['longueur plus grande que le contenu', pdf('/Length 90000 /Subtype /Image', Buffer.from('x'))],
       ['phrase jamais fermée', pdf(`${packed} /X (a`, deflated)],
     ]
     for (const [what, file] of hidden) expect(isSafePdf(file), what).toBe(false)
