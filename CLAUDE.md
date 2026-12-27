@@ -113,6 +113,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   mémoire ; `forgetLibrary()` après tout changement visible.
 - Une approbation vaut pour une version exacte. La base refuse de publier un texte de santé ou juridique sans elle : ne jamais contourner ce déclencheur. Une version et une relecture ne se modifient pas.
 - Champs d'un contenu : `shared/utils/content-fields.ts`, seule liste pour l'éditeur, le contrôle et l'affichage. Blocs et liens : `shared/utils/blocks.ts` (`isSafeHref()`). Sans Zod : ils arrivent dans les pages.
+- Textes laissés dans le code (`FIXED_TEXTS`) : `submitCodeTexts()` les envoie seule au relecteur, dès qu'une phrase change.
 - Fichiers : `server/utils/files/`. Vrai type lu dans les octets, images recréées, noms au hasard, dossier `FILES_DIR` à sauvegarder avec la base. Jamais de SVG ni de HTML.
 - Relecteur (`REVIEWER`) : textes envoyés de son domaine, rien d'autre. `readReviewer()` et `readable()`.
 - Doula publique : `readDoulas()`. Accord de photo retiré ou accès arrêté : elle disparaît sans rien publier.

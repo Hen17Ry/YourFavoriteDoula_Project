@@ -4,6 +4,7 @@ import { getEnv } from '../server/utils/env'
 import { sendMail } from '../server/utils/mail'
 import { checkMessageKeys, MessageKeyError } from '../server/utils/message-crypto'
 import { remindOldReviews } from '../server/utils/contents/reminders'
+import { submitCodeTexts } from '../server/utils/contents/start'
 import { eraseAbandoned } from '../server/utils/files/uploads'
 import { purgeMessages } from '../server/utils/message-retention'
 import { extendPausedAccess } from '../server/utils/pause'
@@ -56,6 +57,7 @@ async function purge(): Promise<void> {
     await purgeCalls(db, retention)
     await purgeMessages(db, getActiveMessageRetention(settings))
     await extendPausedAccess(db)
+    await submitCodeTexts(db)
     await remindOldReviews(db)
     await eraseAbandoned(db)
   }

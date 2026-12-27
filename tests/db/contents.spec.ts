@@ -10,12 +10,13 @@ import { forgetLibrary, isPublicImage, readAlert, readArticle, readArticles, rea
 import { readPreview } from '../../server/utils/contents/preview'
 import { findOldReviews, remindOldReviews } from '../../server/utils/contents/reminders'
 import { addComment, askAgain, decideReview, listReviews, markTraining, publishContent, readReview, returnProfile, saveReviewer, unpublishContent } from '../../server/utils/contents/review'
-import { prepareContents } from '../../server/utils/contents/start'
+import { prepareContents, submitCodeTexts } from '../../server/utils/contents/start'
 import { listContents, listTasks, readPublication } from '../../server/utils/contents/tasks'
 import { eraseAbandoned, findPreview, finishUpload, readUpload, startUpload, writePart } from '../../server/utils/files/uploads'
 import type { Body, FileKind } from '../../shared/utils/content-fields'
 import { PART_SIZE } from '../../shared/utils/content-fields'
-import { createUser, db, disconnect } from './factories'
+import { disableReviewer } from '../../server/utils/reviewers'
+import { createUser, db, disconnect, redis } from './factories'
 
 const DAY = 86_400_000, now = new Date(), old = new Date(now.getTime() - 40 * DAY)
 let folder = ''
@@ -166,6 +167,58 @@ describe('personne ne contourne la relecture', () => {
     expect(await publish(admin.userId, id, new Date(now.getTime() + DAY + 1))).toBe('done')
   })
 
+  it('un relecteur arrêté : ce qui n\'est pas encore en ligne repart en relecture, le reste ne bouge pas', async () => {
+    const admin = await staff('ADMIN'), reviewer = await createReviewer(), waiting = await createReady(admin), online = await createReady(admin)
+    expect(await approve(reviewer, waiting, await submit(admin, waiting))).toBe('done')
+    await putOnline(admin, reviewer, online)
+    expect(await disableReviewer(db, redis, admin.userId, reviewer)).toBe(true)
+    const stateOf = async (id: string) => (await db.content.findUniqueOrThrow({ where: { id } })).state
+    expect([await stateOf(waiting), await stateOf(online)]).toEqual(['TO_REVIEW', 'APPROVED'])
+    expect(await publish(admin.userId, waiting)).toBe('not-approved')
+    // Même remis à la main dans l'état approuvé
+    await db.content.update({ where: { id: waiting }, data: { state: 'APPROVED' } })
+    expect(await publish(admin.userId, waiting)).toBe('not-approved')
+    // Retiré, il ne revient pas sans une nouvelle relecture
+    expect(await unpublishContent(db, admin.userId, online)).toBe('done')
+    expect(await stateOf(online)).toBe('TO_REVIEW')
+  })
+
+  it('un relecteur arrivé à l\'instant ne remplace pas le nom d\'une approbation valable, ni ne valide un texte du code', async () => {
+    const admin = await staff('ADMIN'), reviewer = await createReviewer(), fresh = await createReviewer('HEALTH', now), id = await createReady(admin)
+    await saveReviewer(db, reviewer, { publicName: 'Ancienne', title: 'personne de test', showsName: true })
+    await saveReviewer(db, fresh, { publicName: 'Nouvelle', title: 'personne de test', showsName: true })
+    await putOnline(admin, reviewer, id)
+    expect(await askAgain(db, id)).toBe(true)
+    const { slug, submittedId } = await db.content.findUniqueOrThrow({ where: { id } })
+    expect(await approve(fresh, id, submittedId!, new Date(now.getTime() + 1000))).toBe('done')
+    forgetLibrary()
+    expect(JSON.stringify(await readArticle(db, slug!))).toContain('Ancienne')
+    expect(JSON.stringify(await readArticle(db, slug!))).not.toContain('Nouvelle')
+
+    const fixed = await db.content.findUniqueOrThrow({ where: { key: 'fixed:pause' } })
+    expect(await approve(fresh, fixed.id, fixed.submittedId!)).toBe('done')
+    const isOnline = async (at = now) => (await listContents(db, at)).find(({ key }) => key === 'fixed:pause')!.isOnline
+    expect(await isOnline()).toBe(false)
+    expect(await isOnline(new Date(now.getTime() + DAY + 1))).toBe(true)
+    await disableReviewer(db, redis, admin.userId, fresh)
+    expect(await isOnline(new Date(now.getTime() + DAY + 1)), 'arrêté avant la fin du délai : sa parole n\'a jamais compté').toBe(false)
+  })
+
+  it('un texte du code arrive seul chez le relecteur, et y revient dès qu\'une phrase change', async () => {
+    const reviewer = await createReviewer(), where = { key: 'fixed:pause' }, before = await db.content.findUniqueOrThrow({ where })
+    expect((await listReviews(db, reviewer)).todo.concat((await listReviews(db, reviewer)).done).some(({ key }) => key === where.key)).toBe(true)
+    expect(await submitCodeTexts(db), 'rien de changé : rien ne repart').toBe(0)
+    await db.content.update({ where, data: { state: 'TO_REVIEW' } })
+    expect(await approve(reviewer, before.id, before.submittedId!)).toBe('done')
+    // Comme si la version relue venait d'un ancien code
+    const old = await db.contentVersion.create({ data: { contentId: before.id, number: 900, body: { texts: ['Une ancienne phrase.'] }, hash: 'f'.repeat(64) } })
+    await db.content.update({ where, data: { submittedId: old.id } })
+    expect(await submitCodeTexts(db)).toBe(1)
+    const after = await db.content.findUniqueOrThrow({ where })
+    expect(after.state).toBe('TO_REVIEW')
+    expect(after.submittedId).not.toBe(old.id)
+  })
+
   it('une remarque, une correction demandée, puis l\'approbation', async () => {
     const admin = await staff('ADMIN'), reviewer = await createReviewer(), id = await createReady(admin), version = await submit(admin, id)
     const decide = (decision: 'APPROVED' | 'CHANGES', note = '') => decideReview(db, reviewer, id, { versionId: version, decision, note })
@@ -312,6 +365,20 @@ describe('fichiers', () => {
     expect(sent.result).toEqual({ status })
     expect(await db.contentFile.count({ where: { id: sent.id } })).toBe(0)
     expect((await readdir(folder)).length).toBe(before)
+  })
+
+  it('un morceau envoyé pendant le contrôle ne change pas le fichier contrôlé', async () => {
+    const admin = await staff('ADMIN'), id = await createArticle(db, admin, 'Course'), good = Buffer.from(`%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n${' '.repeat(200_000)}\n%%EOF`)
+    const started = await startUpload(db, admin, { contentId: id, kind: 'SHEET', size: good.length, label: 'fiche.pdf' })
+    if (started.status !== 'started') throw new Error(started.status)
+    await writePart(db, admin, started.id, 0, good)
+    const bad = Buffer.from('%PDF-1.7\n1 0 obj << /S /JavaScript >> endobj')
+    const [result] = await Promise.all([finishUpload(db, admin, started.id), ...Array.from({ length: 12 }, () => writePart(db, admin, started.id, 0, bad).catch(() => null))])
+    const { assetId } = await db.contentFile.findUnique({ where: { id: started.id } }) ?? { assetId: '' }
+    // Selon l'ordre : refusé, incomplet, ou le bon fichier. Jamais le mauvais.
+    if (result.status === 'ready') expect(await readFile(join(folder, `${assetId}.pdf`), 'latin1')).not.toContain('JavaScript')
+    else expect(['pdf', 'partial', 'type']).toContain(result.status)
+    if (result.status === 'ready') expect(await writePart(db, admin, started.id, 0, bad)).toBeNull()
   })
 
   it('un fichier ne grossit jamais au-delà de la taille annoncée', async () => {

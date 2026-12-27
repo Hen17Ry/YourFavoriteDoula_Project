@@ -1,3 +1,4 @@
+import { deflateSync } from 'node:zlib'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -90,6 +91,28 @@ describe('fichiers', () => {
     expect(isSafePdf(pdf('/Type /Catalog'))).toBe(true)
     for (const inside of ['/S /Launch', '/Encrypt 5 0 R', '/EmbeddedFile', '/AA << /O << /JS (x) >> >>', '/S /SubmitForm']) expect(isSafePdf(pdf(inside)), inside).toBe(false)
     expect(isSafePdf(Buffer.from('%PDF-1.7 coupé'))).toBe(false)
+  })
+
+  it('un PDF ne cache rien dans ses paquets d\'objets, et une image n\'y ressemble pas par hasard', () => {
+    const danger = '5 0 << /S /JavaScript /JS (app.alert(1)) >>', plain = '5 0 << /Type /Outlines >>'
+    const pdf = (dictionary: string, data: Buffer, before = '') => Buffer.concat([Buffer.from(`%PDF-1.7\n${before}2 0 obj << ${dictionary} >> stream\n`, 'latin1'), data, Buffer.from('\nendstream endobj\n%%EOF\n', 'latin1')])
+    const packed = '/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', deflated = deflateSync(danger)
+    expect(isSafePdf(pdf(packed, deflateSync(plain)))).toBe(true)
+    expect(isSafePdf(pdf('/Subtype /Image /Filter /DCTDecode', Buffer.from('\xFF\xD8 /JS \x00\x12', 'latin1')))).toBe(true)
+    const hidden: [string, Buffer][] = [
+      ['compressé', pdf(packed, deflated)],
+      ['dictionnaire très long', pdf(`${packed} /X (${'a'.repeat(9000)})`, deflated)],
+      ['faux début d\'objet dans une phrase', pdf(`${packed} /X (endobj 3 0 obj)`, deflated)],
+      ['faux début d\'objet dans un commentaire', pdf(`${packed} %endobj 3 0 obj\n`, deflated)],
+      ['deux procédés', pdf('/Type /ObjStm /N 1 /First 4 /Filter [/FlateDecode /ASCIIHexDecode]', deflateSync(Buffer.from(danger).toString('hex')))],
+      ['procédé inconnu', pdf('/Type /ObjStm /N 1 /First 4 /Filter /LZWDecode', deflated)],
+      ['sans son type', pdf('/N 1 /First 4 /Filter /FlateDecode', deflated)],
+      ['nom déguisé', pdf('/N 1 /F#69rst 4 /Filter /FlateDecode', deflated)],
+      ['fausse fin dans les données', pdf(packed, deflateSync(`${plain} endstream ${danger}`, { level: 0 }))],
+      ['faux flux qui avale un objet', pdf('/Type /Catalog', Buffer.from('x'), `% stream\n1 0 obj << ${danger} >> endobj\n% endstream\n`)],
+      ['phrase jamais fermée', pdf(`${packed} /X (a`, deflated)],
+    ]
+    for (const [what, file] of hidden) expect(isSafePdf(file), what).toBe(false)
   })
 
   it('une limite par sorte de fichier, la même pour la page et le serveur', () => {

@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis'
 import type { Prisma, PrismaClient, ReviewDomain } from '../../prisma/generated/client'
 import { planAccountNotices } from './account-notices'
-import { isNew } from './contents/review'
+import { dropApprovals, isNew } from './contents/review'
 import type { Invitation } from './doulas'
 import { writeInvitation } from './doulas'
 import { recordEvent } from './journal'
@@ -50,12 +50,13 @@ export async function listReviewers(db: PrismaClient, now = new Date()) {
 }
 
 /** Coupe l'accès. Ses approbations passées restent : elles disent ce qui a été vrai. */
-export async function disableReviewer(db: PrismaClient, redis: Redis, actorId: string, id: string): Promise<boolean> {
+export async function disableReviewer(db: PrismaClient, redis: Redis, actorId: string, id: string, now = new Date()): Promise<boolean> {
   const email = await db.$transaction(async (tx) => {
     const user = await tx.user.findFirst({ where: { id, role: 'REVIEWER', staffStatus: { not: 'DISABLED' } }, select: { email: true } })
     if (!user) return null
     await tx.doulaInvitation.deleteMany({ where: { doulaId: id } })
     await tx.user.update({ where: { id }, data: { staffStatus: 'DISABLED' } })
+    await dropApprovals(tx, id, now)
     await recordEvent(tx, { actorId, action: 'reviewer_disabled', targetId: id })
     return user.email
   })

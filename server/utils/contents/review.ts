@@ -146,8 +146,9 @@ export function publishContent(db: PrismaClient, adminId: string, id: string, ve
       if (content.state !== 'APPROVED') return 'not-approved'
       const approval = await tx.contentReview.findFirst({ where: { versionId: version.id }, orderBy: { at: 'desc' } })
       if (approval?.decision !== 'APPROVED') return 'not-approved'
-      const reviewer = await tx.reviewer.findUnique({ where: { userId: approval.reviewerId } })
-      if (!reviewer || isNew(reviewer.joinedAt, now)) return 'new-reviewer'
+      const reviewer = await tx.reviewer.findUnique({ where: { userId: approval.reviewerId }, include: { user: { select: { staffStatus: true } } } })
+      if (reviewer?.user.staffStatus !== 'ACTIVE') return 'not-approved'
+      if (isNew(reviewer.joinedAt, now)) return 'new-reviewer'
       review = { reviewerId: approval.reviewerId, at: approval.at, name: getPublicName(reviewer, content.domain) }
     }
     if (findProblems(content.kind, content.key, body).length || findDrafts(body).length) return 'incomplete'
@@ -199,13 +200,36 @@ async function signOnline(tx: Tx, key: string, data: { reviewerName: string, rev
   if (key.startsWith('weekly:')) await tx.weeklyMessageTranslation.updateMany({ where: { ...getTranslation(key) as Prisma.WeeklyMessageTranslationWhereInput, publishedAt: { not: null } }, data })
 }
 
-/** Retire un contenu du site. L'approbation de cette version reste : elle peut revenir telle quelle. */
-export function unpublishContent(db: PrismaClient, adminId: string, id: string): Promise<'done' | 'unknown' | 'needed'> {
+/**
+ * Un relecteur dont l'accès s'arrête : ce qu'il a approuvé et qui n'est pas encore en ligne repart en relecture. Arrivé depuis
+ * moins d'un jour, sa parole n'a jamais compté : même les textes du code.
+ */
+export async function dropApprovals(tx: Tx, reviewerId: string, now: Date): Promise<void> {
+  const reviewer = await readReviewer(tx, reviewerId)
+  const rows = await tx.content.findMany({ where: { state: 'APPROVED', domain: { not: 'TEAM' }, submitted: { is: { reviews: { some: { reviewerId } } } } }, select: { id: true, kind: true, domain: true, submittedId: true, publishedId: true, submitted: { select: { reviews: { orderBy: { at: 'desc' }, take: 1, select: { reviewerId: true } } } } } })
+  for (const { id, kind, domain, submittedId, publishedId, submitted } of rows) {
+    if (submitted!.reviews[0]!.reviewerId !== reviewerId) continue
+    const isVoid = kind === 'FIXED' && isNew(reviewer.joinedAt, now)
+    if (publishedId === submittedId && !isVoid) continue
+    await tx.content.update({ where: { id }, data: { state: 'TO_REVIEW' } })
+    await askReview(tx, domain, now)
+  }
+}
+
+/** Retire un contenu du site. L'approbation de cette version reste : elle peut revenir telle quelle, tant que la personne relit pour le site. */
+export function unpublishContent(db: PrismaClient, adminId: string, id: string, now = new Date()): Promise<'done' | 'unknown' | 'needed'> {
   return db.$transaction(async (tx) => {
     const content = await lockContent(tx, id)
     if (!content?.publishedId) return 'unknown'
     if (ALWAYS_ONLINE.includes(content.kind)) return 'needed'
     await tx.content.update({ where: { id }, data: { publishedId: null, publishedAt: null } })
+    if (content.state === 'APPROVED' && content.domain !== 'TEAM') {
+      const approval = await tx.contentReview.findFirst({ where: { versionId: content.submittedId! }, orderBy: { at: 'desc' }, select: { reviewerId: true } })
+      if (!approval || !await tx.user.count({ where: { id: approval.reviewerId, staffStatus: 'ACTIVE' } })) {
+        await tx.content.update({ where: { id }, data: { state: 'TO_REVIEW' } })
+        await askReview(tx, content.domain, now)
+      }
+    }
     if (content.kind === 'MODULE') await tx.moduleTranslation.updateMany({ where: getTranslation(content.key) as Prisma.ModuleTranslationWhereInput, data: { publishedAt: null } })
     if (content.kind === 'WEEKLY') await tx.weeklyMessageTranslation.updateMany({ where: getTranslation(content.key) as Prisma.WeeklyMessageTranslationWhereInput, data: { publishedAt: null } })
     await recordEvent(tx, { actorId: adminId, action: 'content_unpublished', targetId: id, details: { content: content.key } })

@@ -1,5 +1,6 @@
-import { randomBytes } from 'node:crypto'
-import { mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { constants } from 'node:fs'
+import { copyFile, mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { PrismaClient } from '../../../prisma/generated/client'
 import { PART_SIZE } from '../../../shared/utils/content-fields'
@@ -72,8 +73,10 @@ export async function finishUpload(db: PrismaClient, actor: Writer, id: string):
   if (!file) return { status: 'unknown' }
   const { assetId, kind, label, size } = file
   if (file.state === 'READY') return { status: 'ready', file: { id, kind, label, size, width: file.width, height: file.height } }
-  const path = partPath(assetId)
-  if (file.received !== size || (await stat(path).catch(() => null))?.size !== size) return { status: 'partial' }
+  if (file.received !== size || (await stat(partPath(assetId)).catch(() => null))?.size !== size) return { status: 'partial' }
+  // Le contrôle porte sur une copie : un morceau envoyé au même moment n'y touche plus
+  const path = join(getFilesFolder(), `${assetId}.${randomUUID()}`)
+  await copyFile(partPath(assetId), path, constants.COPYFILE_FICLONE)
   const refuse = async (status: 'type' | 'image' | 'pdf') => {
     await eraseFiles(assetId)
     await db.contentFile.deleteMany({ where: { id } })
@@ -94,6 +97,7 @@ export async function finishUpload(db: PrismaClient, actor: Writer, id: string):
     await rename(path, join(getFilesFolder(), `${assetId}.${type}`))
   }
   await db.contentFile.update({ where: { id }, data: { state: 'READY', type, ...place ?? {} } })
+  await rm(partPath(assetId), { force: true })
   return { status: 'ready', file: { id, kind, label, size, width: place?.width ?? null, height: place?.height ?? null } }
 }
 

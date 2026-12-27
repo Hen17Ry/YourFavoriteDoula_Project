@@ -25,7 +25,7 @@ export const nameFields = (names: string[]) => names.map(name => (texts.fields a
 export async function listContents(db: PrismaClient, now = new Date()) {
   const rows = await db.content.findMany({
     orderBy: [{ kind: 'asc' }, { position: 'asc' }, { createdAt: 'asc' }],
-    include: { owner: { select: { id: true, firstName: true, staffStatus: true } }, published: { select: { hash: true, reviews: { where: { decision: 'APPROVED' }, orderBy: { at: 'desc' }, take: 1, select: { at: true } } } }, submitted: { select: { body: true, reviews: { orderBy: { at: 'desc' }, take: 1, select: { reviewerId: true, decision: true } } } } },
+    include: { owner: { select: { id: true, firstName: true, staffStatus: true } }, published: { select: { hash: true, reviews: { where: { decision: 'APPROVED' }, orderBy: { at: 'desc' }, select: { at: true, reviewerId: true } } } }, submitted: { select: { body: true, reviews: { orderBy: { at: 'desc' }, take: 1, select: { reviewerId: true, decision: true } } } } },
   })
   const newcomers = new Set((await db.reviewer.findMany({ select: { userId: true, joinedAt: true } })).filter(({ joinedAt }) => isNew(joinedAt, now)).map(({ userId }) => userId))
   return rows.map(({ draft, published, submitted, owner, ...row }) => {
@@ -34,12 +34,12 @@ export async function listContents(db: PrismaClient, now = new Date()) {
     // Texte du code : c'est le code d'aujourd'hui qui compte, pas la copie de la base
     const current = row.kind === 'FIXED' ? hashBody({ texts: FIXED_TEXTS[row.key] ?? [] }) : null
     const hasNewReviewer = row.state === 'APPROVED' && newcomers.has(submitted?.reviews[0]?.reviewerId ?? '')
-    const isOnline = row.publishedId !== null && (current === null || (published?.hash === current && !hasNewReviewer))
+    const isOnline = row.publishedId !== null && (current === null || (published?.hash === current && row.state !== 'TO_REVIEW' && published.reviews.some(({ reviewerId }) => !newcomers.has(reviewerId))))
     return {
       id: row.id, kind: row.kind, key: row.key, domain: row.domain, state: row.state, savedAt: row.savedAt, publishedAt: row.publishedAt, firstOnlineAt: row.firstOnlineAt,
       name: getContentName(row, getTitle(body), owner?.firstName), owner, isOnline, hasChanges: row.publishedId !== null && (row.publishedId !== row.submittedId || row.state !== 'APPROVED'),
       isEmpty: hashBody(body) === hashBody(empty), problems: findProblems(row.kind, row.key, body), drafts: findDrafts(body),
-      isOld: row.domain === 'HEALTH' && row.kind !== 'FIXED' && isOnline && now.getTime() - (published?.reviews[0]?.at.getTime() ?? 0) > REVIEW_AGE,
+      isOld: row.domain === 'HEALTH' && row.kind !== 'FIXED' && isOnline && now.getTime() - (published?.reviews.find(({ reviewerId }) => !newcomers.has(reviewerId))?.at.getTime() ?? 0) > REVIEW_AGE,
       hasNewReviewer,
     }
   })

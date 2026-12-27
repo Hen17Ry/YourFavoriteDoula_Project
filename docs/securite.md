@@ -1010,6 +1010,10 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Inviter un complice comme relecteur, puis publier sur son approbation | Refusé pendant un jour ; chaque administrateur reçoit un e-mail | Le délai laisse le temps d'agir, il n'empêche pas tout |
 | Même complice, sur un texte écrit dans le code | **Trouvé en relisant :** son approbation comptait tout de suite dans « Avant de publier » | Elle attend un jour aussi |
 | Renvoyer un profil de doula pendant que l'administrateur le lit | **Trouvé en relisant :** le texte jamais lu partait en ligne | La mise en ligne porte la version exacte qu'il a sous les yeux. Testé |
+| Arrêter un relecteur douteux, puis publier ce qu'il avait approuvé | **Trouvé par la revue automatique :** son approbation restait valable | Ce qui n'est pas en ligne repart en relecture ; la mise en ligne vérifie que la personne relit toujours |
+| Complice qui approuve à nouveau un texte déjà en ligne | **Trouvé par la revue automatique :** son nom remplaçait celui du vrai relecteur | Le nom affiché reste celui de la dernière approbation valable |
+| Envoyer un morceau de fichier pendant le contrôle | **Trouvé par la revue automatique :** le fichier contrôlé pouvait changer | Le contrôle porte sur une copie, publiée elle-même |
+| Cacher un script dans un PDF : dictionnaire très long, faux début d'objet, deux procédés, fausse fin | **Trouvé par la revue automatique** | Lecture plus stricte : ce qui n'est pas lu avec certitude est refusé. Onze pièges testés |
 | Publier, retirer, inviter, sans code récent | Refusé, un code est demandé | Aucune |
 | Envoyer un SVG nommé `photo.jpg`, un fichier trop gros, un PDF avec script | Refusé d'après les octets, pas d'après le nom | Aucune |
 | Deviner l'adresse de l'image d'un brouillon, ou la garder après le retrait | 404. Une copie peut rester une heure dans un navigateur | Aucune |

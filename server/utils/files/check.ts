@@ -1,6 +1,6 @@
 import { open } from 'node:fs/promises'
 import type { FileHandle } from 'node:fs/promises'
-import { constants, inflateSync } from 'node:zlib'
+import { inflateSync } from 'node:zlib'
 import sharp from 'sharp'
 import type { FileKind } from '../../../shared/utils/content-fields'
 
@@ -59,29 +59,58 @@ export async function rebuildImage(source: string, getPath: (width: number) => s
 const DANGER = /\/(?:JavaScript|JS|Launch|EmbeddedFiles?|RichMedia|XFA|SubmitForm|ImportData|GoToE|GoToR|Movie|Sound|Encrypt)(?![A-Za-z])/
 const MAX_STREAM = 20 * 1024 * 1024
 const readNames = (text: string) => text.replace(/#([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)))
-/** Les objets d'un PDF peuvent être compressés, et leurs noms déguisés (« /J#61vaScript ») : tout est ouvert avant de regarder. */
+/** Sans les phrases ni les commentaires, qui pourraient imiter la structure du fichier. Null : une phrase ne se ferme pas. */
+function dropWords(text: string): string | null {
+  let kept = '', depth = 0
+  for (let at = 0; at < text.length; at++) {
+    const letter = text[at]!
+    if (depth && letter === '\\') at++
+    else if (letter === '(') depth++
+    else if (letter === ')' && depth) depth--
+    else if (!depth && letter === '%') while (at + 1 < text.length && !/[\r\n]/.test(text[at + 1]!)) at++
+    else if (!depth) kept += letter
+  }
+  return depth ? null : kept
+}
+/**
+ * Les objets d'un PDF peuvent être compressés, et leurs noms déguisés (« /J#61vaScript ») : tout est ouvert avant de regarder.
+ * Ce que ce contrôle ne sait pas lire avec certitude est refusé. Les octets d'une image, eux, ne veulent rien dire : « /JS » s'y
+ * trouve parfois par hasard.
+ */
 export function isSafePdf(file: Buffer): boolean {
   const text = file.toString('latin1')
-  if (!/%%EOF\s*$/.test(text.slice(-1024)) || DANGER.test(readNames(text))) return false
-  let opened = 0
-  for (let at = text.indexOf('stream'); at >= 0; at = text.indexOf('stream', at + 6)) {
-    if (text.slice(at - 3, at) === 'end') continue
-    // Le dictionnaire de cet objet : depuis le dernier « obj »
-    const before = text.slice(Math.max(0, at - 4000), at), dictionary = readNames(before.slice(before.lastIndexOf(' obj') + 1))
-    if (!/\/ObjStm/.test(dictionary)) continue
-    // Un seul procédé connu : tout autre cacherait son contenu
-    if (!/\/Filter\s*(?:\[\s*)?\/FlateDecode\s*(?:\]|\/|>|$)/.test(dictionary) || /\/DecodeParms/.test(dictionary)) return false
-    const start = at + 6 + (text[at + 6] === '\r' ? 2 : 1), end = text.indexOf('endstream', start)
-    try {
-      const plain = inflateSync(file.subarray(start, end < 0 ? undefined : end), { maxOutputLength: MAX_STREAM, finishFlush: constants.Z_SYNC_FLUSH })
-      opened += plain.length
-      if (opened > 4 * MAX_STREAM || DANGER.test(readNames(plain.toString('latin1')))) return false
+  if (!/%%EOF\s*$/.test(text.slice(-1024))) return false
+  let from = 0, opened = 0
+  for (const { index: at } of text.matchAll(/(?<!end)stream/g)) {
+    if (at < from) continue
+    const end = text.indexOf('endstream', at + 6)
+    if (end < 0) break
+    const outside = readNames(text.slice(from, at)), clean = dropWords(outside)
+    if (clean === null || DANGER.test(outside)) return false
+    from = end + 9
+    const start = at + 6 + text.slice(at + 6, at + 40).match(/^[ \t]*(?:\r\n|\n|\r)?/)![0].length, inside = readNames(text.slice(start, end))
+    // Un faux début pour cacher de vrais objets
+    if (/\d\s*(?:%[^\r\n]*\s+)*obj/.test(inside) && (DANGER.test(inside) || /\/(?:ObjStm|First)/.test(inside))) return false
+    const dictionary = clean.slice(clean.lastIndexOf('endobj') + 1)
+    // Un paquet d'objets se reconnaît à « First », même si son type n'est pas écrit
+    if (!/\/(?:ObjStm|First)(?![A-Za-z])/.test(dictionary)) continue
+    if (/\/DecodeParms|\/F(?![A-Za-z])/.test(dictionary)) return false
+    let plain = inside
+    if (dictionary.includes('/Filter')) {
+      // Un seul procédé connu, seul : tout autre cacherait son contenu
+      if (dictionary.split('/Filter').length !== 2 || !/\/Filter\s*(?:\/FlateDecode(?![A-Za-z])|\[\s*\/FlateDecode\s*\])/.test(dictionary)) return false
+      try {
+        // Coupé avant sa fin : la suite pourrait cacher quelque chose
+        plain = readNames(inflateSync(file.subarray(start, end), { maxOutputLength: MAX_STREAM }).toString('latin1'))
+      }
+      catch {
+        return false
+      }
     }
-    catch {
-      return false
-    }
+    opened += plain.length
+    if (opened > 4 * MAX_STREAM || DANGER.test(plain)) return false
   }
-  return true
+  return !DANGER.test(readNames(text.slice(from)))
 }
 
 /**

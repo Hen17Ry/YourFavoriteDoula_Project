@@ -10,7 +10,7 @@ import { getFilesFolder } from '../files/folder'
 import { BASE_ALERT, BASE_LISTENING, nestAlert, nestListening } from './alert'
 import { findProblems, getBodySchema } from './clean'
 import { getTitle, hashTraining } from './names'
-import { getPublicName } from './review'
+import { getPublicName, isNew } from './review'
 
 /**
  * Ce que le site montre, gardé en mémoire. Relu aussitôt après une publication, et toutes les dix secondes au plus. Base en
@@ -34,19 +34,20 @@ const toImage = (value: ImageValue, assets: Map<string, string>): PublicImage | 
   return file ? { file, alt: value.alt, width: value.width, height: value.height } : null
 }
 
-async function load(db: PrismaClient): Promise<Library> {
+async function load(db: PrismaClient, now = new Date()): Promise<Library> {
   const showDrafts = isLocalSite(getEnv().APP_URL)
   const rows = await db.content.findMany({
     where: { kind: { notIn: ['MODULE', 'WEEKLY', 'FIXED'] }, OR: [{ publishedId: { not: null } }, ...showDrafts ? [{ kind: { in: ['SITE' as const, 'LEGAL' as const] } }] : []] },
     orderBy: [{ firstOnlineAt: 'desc' }, { id: 'asc' }],
-    include: { published: { include: { reviews: { where: { decision: 'APPROVED' }, orderBy: { at: 'desc' }, take: 1 } } }, versions: { orderBy: { number: 'desc' }, take: 1, select: { number: true } }, owner: { select: { id: true, firstName: true, staffStatus: true, profile: true } } },
+    include: { published: { include: { reviews: { where: { decision: 'APPROVED' }, orderBy: { at: 'desc' } } } }, versions: { orderBy: { number: 'desc' }, take: 1, select: { number: true } }, owner: { select: { id: true, firstName: true, staffStatus: true, profile: true } } },
   })
   const reviewers = new Map((await db.reviewer.findMany()).map(row => [row.userId, row]))
   const contents = new Map<string, Online>()
   for (const { published, owner: _, versions, ...row } of rows) {
     const parsed = getBodySchema(row.kind, row.key).safeParse(published?.body ?? row.draft)
     if (!parsed.success) continue
-    const approval = published?.reviews[0], reviewer = approval && reviewers.get(approval.reviewerId)
+    // Un relecteur arrivé depuis moins d'un jour ne remplace pas encore une approbation plus ancienne
+    const approval = published?.reviews.find(({ reviewerId }) => !isNew(reviewers.get(reviewerId)?.joinedAt ?? null, now)), reviewer = approval && reviewers.get(approval.reviewerId)
     contents.set(row.key, {
       id: row.id, kind: row.kind, key: row.key, slug: row.slug, body: parsed.data, number: published?.number ?? versions[0]?.number ?? 1, publishedAt: row.publishedAt, firstOnlineAt: row.firstOnlineAt,
       review: approval && reviewer ? { name: getPublicName(reviewer, row.domain), at: approval.at } : null,

@@ -16,6 +16,7 @@ import { parseModuleText } from '../module-text'
 import { WEEKS } from '../weekly-rules'
 import { BASE_ALERT, BASE_LISTENING, flattenAlert, flattenListening } from './alert'
 import { getBodySchema, getEmpty, hashBody } from './clean'
+import { askReview, keepVersion, lockContent, PATIENT } from './drafts'
 
 /**
  * Les textes de départ, écrits aux étapes 3 à 9 dans des fichiers et gardés dans prisma/depart/. « pnpm contents:prepare » les
@@ -96,7 +97,7 @@ function fromModule(row: Prisma.ModuleTranslationGetPayload<object> | undefined)
  * Les fichiers déjà choisis pour un module sont repris avec leur numéro.
  */
 export async function prepareContents(db: PrismaClient): Promise<{ created: number, total: number }> {
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     let created = 0, total = 0
     const add = async (content: NewContent) => {
       total++
@@ -132,6 +133,27 @@ export async function prepareContents(db: PrismaClient): Promise<{ created: numb
     for (const [position, { key, kind, domain }] of SINGLE_CONTENTS.entries()) await add({ kind, key, domain, position, body: getStartBody(kind, key) })
     return { created, total }
   }, { maxWait: 10_000, timeout: 60_000 })
+  await submitCodeTexts(db)
+  return result
+}
+
+/**
+ * Les textes qui restent dans le code vont seuls chez leur relecteur : la première fois, puis dès qu'un développeur change une
+ * phrase. Appelée par « pnpm contents:prepare » et par le worker.
+ */
+export function submitCodeTexts(db: PrismaClient, now = new Date()): Promise<number> {
+  return db.$transaction(async (tx) => {
+    let sent = 0
+    for (const { id: known } of await tx.content.findMany({ where: { kind: 'FIXED' }, orderBy: { key: 'asc' }, select: { id: true } })) {
+      const content = (await lockContent(tx, known))!, body = { texts: FIXED_TEXTS[content.key] ?? [] }
+      if (content.submitted?.hash === hashBody(body)) continue
+      const version = await keepVersion(tx, content, body)
+      await tx.content.update({ where: { id: content.id }, data: { draft: body, state: 'TO_REVIEW', submittedId: version.id, savedAt: now } })
+      await askReview(tx, content.domain, now)
+      sent++
+    }
+    return sent
+  }, PATIENT)
 }
 
 /** Les parties d'une page légale, dans l'ordre de ses titres. */
