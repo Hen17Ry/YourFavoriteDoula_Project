@@ -81,6 +81,17 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Compte supprimé avant la dernière échéance :** règle appliquée, **À VALIDER par un juriste** : tout prélèvement s'arrête, l'accès se
   ferme, la trace comptable reste sans lien vers le compte, l'administrateur est prévenu. Rien n'est remboursé ni réclamé automatiquement.
 
+## Données confiées à Stripe (étape 6B)
+
+**À VALIDER par un juriste** avant tout paiement réel. Aujourd'hui, seul le bac à sable est utilisé.
+
+- **Rôle :** Stripe serait sous-traitant pour le paiement, et peut-être responsable de certains traitements (fraude, obligations bancaires).
+- **Ce que nous lui envoyons :** e-mail, montant, devise, numéro de vente et numéro d'essai. Rien sur la grossesse ni sur l'offre.
+- **Ce que la mère lui donne elle-même :** sa carte, et parfois son nom et son pays.
+- **En trois fois :** la carte est gardée chez Stripe avec un accord à part (`orders.card_accepted_at`), puis effacée avec la cliente.
+- **Ce qui reste chez Stripe :** l'historique des paiements, avec l'e-mail donné pour le reçu. Nous ne pouvons pas l'effacer nous-mêmes.
+- **Dans notre base :** références des paiements, contestations (montant, état, date limite) et numéros d'événements, sans contenu.
+
 ## Données ajoutées par le programme (étape 7)
 
 - **Progression :** pour chaque module, dernier endroit de la vidéo, de l'audio et du texte, dates, et « terminé ». Pas d'historique : seule la dernière position reste.
@@ -155,3 +166,7 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 34. Le fait d'être en pause est-il une donnée de santé ? La doula et l'administrateur peuvent-ils le voir sans autre accord ?
 35. Faut-il redemander leur accord aux mères qui ont accepté l'ancien texte ?
 36. Un relecteur ou une doula qui part : combien de temps garder son nom avec ses approbations, son profil et ses anciennes photos ?
+37. Quel contrat et quelles garanties avec Stripe, et dans quels pays les données peuvent-elles aller ? Faut-il citer Stripe dans la politique de confidentialité et les conditions de vente ?
+38. L'accord pour garder la carte et les deux débits suivants (texte dans `sale.card`) est-il suffisant ?
+39. Pendant une contestation, l'accès reste ouvert. Peut-on le fermer si la contestation est perdue, et faut-il l'écrire dans les conditions de vente ?
+40. Quelles preuves peut-on envoyer à une banque sans révéler une donnée de santé ?

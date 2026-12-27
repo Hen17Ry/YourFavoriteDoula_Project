@@ -141,7 +141,11 @@ export async function findProposalByToken(db: PrismaClient, token: string): Prom
 export type ProposalState = 'open' | 'paid' | 'problem' | 'expired' | 'cancelled' | 'cohort-full' | 'unavailable'
 
 /** Ce que montre le lien personnel. Ni prénom, ni e-mail, ni compte existant : un lien peut être transféré par erreur. */
-export async function readProposal(db: PrismaClient, id: string, now = new Date()) {
+/** Tout est lu au même instant : sinon, un paiement enregistré entre deux lectures ferait réapparaître le bouton « Payer ». */
+export const readProposal = (db: PrismaClient, id: string, now = new Date()) =>
+  db.$transaction(tx => readAtOnce(tx, id, now), { isolationLevel: 'RepeatableRead' })
+
+async function readAtOnce(db: Prisma.TransactionClient, id: string, now: Date) {
   const row = await db.proposal.findUniqueOrThrow({
     where: { id },
     include: {

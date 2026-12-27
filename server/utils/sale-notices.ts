@@ -48,7 +48,7 @@ export async function deliverSaleNotice(db: PrismaClient, id: string, send: (mai
   })
   // Le compte d'abord : c'est l'adresse à jour. Sinon, celle de l'appel.
   const reader = order?.user ?? proposal?.call
-  const isLate = kind === 'INSTALLMENT_FAILED' || kind === 'REMINDER_ONE' || kind === 'REMINDER_TWO'
+  const isLate = kind === 'INSTALLMENT_FAILED' || kind === 'INSTALLMENT_CONFIRM' || kind === 'REMINDER_ONE' || kind === 'REMINDER_TWO'
   const isStale = (kind === 'PROPOSAL' && (proposal?.status !== 'SENT' || proposal.expiresAt <= now))
     // Payée, ou arrêtée, entre-temps
     || (isLate && payment?.status !== 'FAILED') || (kind === 'INSTALLMENT_SOON' && payment?.status !== 'PENDING')

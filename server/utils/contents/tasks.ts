@@ -3,6 +3,7 @@ import type { PrismaClient } from '../../../prisma/generated/client'
 import { getFields, SINGLE_CONTENTS } from '../../../shared/utils/content-fields'
 import type { Body, ContentKind } from '../../../shared/utils/content-fields'
 import { MODULE_SLUGS } from '../../../shared/utils/program'
+import { isLivePayment } from '../payments'
 import { readPrices, readSettings } from '../settings'
 import { findDrafts, findProblems, getBodySchema, getEmpty, hashBody } from './clean'
 import { getContentName, getTitle, say } from './names'
@@ -90,8 +91,9 @@ export async function listTasks(db: PrismaClient, codeIssues: CodeIssue[], now =
   if (!group) add('admin', names.price, say(t.price, { offer: t.group }), { href: '/admin/offres' })
   if (!solo) add('admin', names.price, say(t.price, { offer: t.solo }), { href: '/admin/offres' })
   if (!contactEmail || /@(?:.*\.)?example\.|exemple|fictif/i.test(contactEmail)) add('admin', names.contact, t.contact, { href: '/admin/reglages' })
-  // Étape 6B : cette ligne disparaît avec le vrai prestataire
-  add('admin', names.payment, t.payment)
+  // La vente reste bloquée jusqu'au bout de la liste « Passer en réel » de docs/stripe.md : un petit achat réel, puis son remboursement
+  if (!isLivePayment()) add('admin', names.payment, t.payment)
+  else if (!await db.refund.count({ where: { status: 'SUCCEEDED', providerRefundId: { not: { startsWith: 'test_' } } } })) add('admin', names.payment, t.firstSale)
   // Étape 13 : celle-ci disparaît avec le vrai service de vidéos
   add('admin', names.media, t.media)
   for (const { where } of codeIssues) add('admin', names.code, say(t.code, { where }))

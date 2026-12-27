@@ -5,6 +5,7 @@ export const SALE_ACTIONS = [
   'proposal_sent', 'proposal_resent', 'proposal_renewed', 'proposal_cancelled', 'payment_started', 'payment_received', 'payment_failed', 'payment_expired',
   'access_opened', 'access_suspended', 'access_resumed', 'access_ended', 'refund_requested', 'refund_done', 'refund_failed',
   'installments_stopped', 'attention', 'settled', 'doula_changed',
+  'card_changed', 'dispute_opened', 'dispute_reviewed', 'dispute_won', 'dispute_lost', 'dispute_closed',
 ] as const
 export type SaleAction = typeof SALE_ACTIONS[number]
 

@@ -754,7 +754,7 @@
     "termsLink": "Lire les conditions de vente",
     "charter": "J’ai lu et j’accepte la charte de la doula.",
     "charterLink": "Lire la charte",
-    "missing": "Coche les deux cases pour continuer.",
+    "missing": "Coche chaque case pour continuer.",
     "pay": "Payer {price}",
     "opening": "On ouvre la page de paiement…",
     "safe": "Le paiement se fait sur une page à part. Ton numéro de carte ne passe jamais par notre site.",
@@ -769,11 +769,12 @@
       "full": "Beaucoup de liens sont déjà partis. Regarde le dernier e-mail reçu, ou écris-nous.",
       "expired": "Cette proposition vient d’expirer. Rien n’a été débité.",
       "paid": "Cette proposition est déjà payée.",
-      "terms-changed": "Les conditions de vente ou la charte viennent de changer. Relis-les, puis coche à nouveau les deux cases."
+      "terms-changed": "Les conditions de vente ou la charte viennent de changer. Relis-les, puis coche à nouveau les cases.",
+      "card-consent": "Pour payer en trois fois, ta carte doit être gardée. Coche la case, ou écris-nous pour payer en une fois."
     },
     "states": {
       "waiting": {
-        "title": "On attend la confirmation",
+        "title": "Paiement en cours de confirmation",
         "text": "Ton paiement est en route. Cette page se met à jour toute seule.",
         "long": "La confirmation prend plus de temps que d’habitude. Tu peux fermer cette page : un e-mail arrive dès que c’est fait. Ne paie pas une deuxième fois."
       },
@@ -815,10 +816,12 @@
         "title": "Une petite pause",
         "text": "Il y a eu beaucoup d’essais. Réessaie dans {n} min."
       }
-    }
+    },
+    "card": "J’accepte que ma carte soit gardée par Stripe, le service de paiement, et débitée de {second} le {day2}, puis de {third} le {day3}. Total, avec le paiement d’aujourd’hui : {total}.",
+    "cardText": "Tu peux changer de carte dans ton espace. Elle est effacée après le dernier paiement.",
+    "test": "Mode test : aucun argent réel"
   },
   "testPay": {
-    "mark": "TEST : aucun argent ne bouge",
     "title": "Paiement de test",
     "loading": "On ouvre la page…",
     "unknown": "Ce paiement n’existe pas. Reviens à ta proposition.",
@@ -837,11 +840,18 @@
       "twice": "Deux fois",
       "lost": "Jamais : la vérification régulière rattrape"
     },
-    "nextFails": "Refuser les prochains prélèvements",
     "bank": "Ta banque demande ton accord",
     "bankText": "Un vrai paiement s’arrêterait ici, dans l’application de la banque.",
     "bankYes": "Donner mon accord",
-    "bankNo": "Refuser"
+    "bankNo": "Refuser",
+    "next": "Prochains prélèvements",
+    "nexts": {
+      "ok": "Ils passent",
+      "refused": "La carte est refusée",
+      "confirm": "La banque demande une confirmation"
+    },
+    "card": "Nouvelle carte de test",
+    "saveCard": "Garder cette carte"
   },
   "purchases": {
     "title": "Mes achats",
@@ -869,9 +879,16 @@
     "refused": {
       "busy": "Un paiement est déjà en cours de vérification. Attends une minute, puis réessaie.",
       "paid": "Ce paiement est déjà fait. Merci.",
-      "unavailable": "Ce paiement n’est plus demandé."
+      "unavailable": "Ce paiement n’est plus demandé.",
+      "card": "La carte de cet achat ne peut plus être changée."
     },
-    "paused": "Ton parcours est en pause : rien ne sera prélevé, et personne ne te relancera."
+    "paused": "Ton parcours est en pause : rien ne sera prélevé, et personne ne te relancera.",
+    "confirm": "Ta banque veut que tu confirmes ce paiement toi-même. C’est une sécurité, et rien n’a été débité.",
+    "expired": "Ta carte a expiré, alors un paiement n’est pas passé. Tu peux le régler ici, avec une autre carte.",
+    "confirmPay": "Confirmer le paiement de {price}",
+    "changeCard": "Changer de carte",
+    "changeText": "La nouvelle carte servira pour les prochains paiements. Rien n’est débité aujourd’hui.",
+    "cardDone": "C’est noté. Ta nouvelle carte sert pour les prochains paiements."
   },
   "program": {
     "title": "Programme",

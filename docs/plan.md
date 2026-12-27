@@ -12,7 +12,7 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 | 5 | Appel découverte | E2 | Faite |
 | 5B | Administrateur et plusieurs doulas | E11 | Faite |
 | 6A | Vente simulée : proposition après l'appel, paiement en une ou trois fois, accès, places d'un groupe, ventes et remboursements | E3 | Faite |
-| 6B | Vrai prestataire de paiement : Stripe | E3 | En attente de l'enregistrement de l'entreprise |
+| 6B | Stripe en bac à sable : paiement, trois fois, événements, remboursements, contestations | E3 | **Faite, à valider.** Argent réel : après la liste « Passer en réel » |
 | 7 | Programme : six modules, lecteur, ouverture, progression, médias locaux | E5 | Faite |
 | 8 | Séances de groupe, rendez-vous individuels, messages chiffrés, changement de doula | E6, E7 | Faite |
 | 9 | « Ma situation a changé », message de la semaine, application installable et notifications | E8, E9 | Faite |
@@ -25,10 +25,10 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 
 ## Règles et décisions en attente
 
-- **6B attend l'enregistrement de l'entreprise :** sans elle, pas de compte chez Stripe. Le paiement simulé reste en place, sur cette machine seulement.
-- **6B :** ajouter Stripe dans `server/utils/payments/` et nulle part ailleurs, avec son domaine exact dans la CSP. Mêmes tests que le simulé.
-- **6B :** faire valider la règle « compte supprimé avant la dernière échéance » ([points-juridiques.md](points-juridiques.md), question 5) et les taxes.
-- **6B :** le reçu devient une facture une fois l'entreprise enregistrée. Un paiement reçu deux fois se rembourse chez le prestataire, pas dans l'application.
+- **Argent réel :** attend l'enregistrement de l'entreprise et la liste « Passer en réel » de [stripe.md](stripe.md). Le paiement simulé reste le choix par défaut sur cette machine.
+- **Avant l'argent réel :** décider si l'accès reste ouvert pendant et après une contestation. Aujourd'hui, il reste ouvert.
+- **Avant l'argent réel :** faire valider la règle « compte supprimé avant la dernière échéance » ([points-juridiques.md](points-juridiques.md), question 5) et les taxes.
+- Le reçu devient une facture une fois l'entreprise enregistrée. Un paiement reçu deux fois se rembourse chez le prestataire, pas dans l'application.
 - **10B :** chaque vente garde déjà la doula de l'appel (`orders.call_doula_id`) et celle qui accompagne (`orders.doula_id`). Règle de calcul à décider.
 - **8, décidé :** réponse sous 24 heures ouvrées, réservation fermée après deux absences. Les deux se changent dans « Réglages ».
 - **9, à valider :** textes et lieux d'écoute par un soignant ; prélèvements pendant une pause par un juriste ; semaine 28 comme premier message.

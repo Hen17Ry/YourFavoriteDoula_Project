@@ -119,6 +119,8 @@ enum AccountNoticeKind {
   WORK_TAKEN
   /// À un administrateur : une vente demande une décision.
   SALE_ATTENTION
+  /// À un administrateur : un paiement est contesté, une réponse est attendue avant une date.
+  SALE_DISPUTED
   /// Un message attend. Rien d'autre : ni nom, ni contenu.
   MESSAGE_WAITING
   /// Une doula demande de l'aide à l'administrateur.
@@ -675,6 +677,10 @@ enum OrderAttention {
   ACCOUNT_DELETED
   /// Le prestataire a refusé un remboursement.
   REFUND_FAILED
+  /// La mère conteste un paiement auprès de sa banque : une réponse est attendue avant une date.
+  DISPUTED
+  /// Remboursement fait chez le prestataire, sans passer par l'application.
+  REFUNDED_OUTSIDE
 
   @@map("order_attention")
 }
@@ -702,21 +708,24 @@ model Order {
   termsVersion         String          @map("terms_version")
   charterVersion       String?         @map("charter_version")
   termsAcceptedAt      DateTime        @map("terms_accepted_at") @db.Timestamptz(3)
+  /// Paiement en trois fois : accord pour garder la carte et la débiter aux dates montrées.
+  cardAcceptedAt       DateTime?       @map("card_accepted_at") @db.Timestamptz(3)
   billingCountry       String?         @map("billing_country") @db.Char(2)
   /// Référence de la carte chez le prestataire, pour les échéances. Jamais un numéro de carte.
   providerMethodId     String?         @map("provider_method_id")
   createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
-  proposal   Proposal?    @relation(fields: [proposalId], references: [id], onDelete: Restrict)
-  offer      Offer        @relation(fields: [offerId], references: [id], onDelete: Restrict)
-  cohort     Cohort?      @relation(fields: [cohortId], references: [id], onDelete: Restrict)
-  callDoula  User?        @relation("OrderCallDoula", fields: [callDoulaId], references: [id], onDelete: Restrict)
-  doula      User?        @relation("OrderDoula", fields: [doulaId], references: [id], onDelete: Restrict)
-  payments   Payment[]
-  enrollment Enrollment?
-  notices    SaleNotice[]
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  proposal    Proposal?    @relation(fields: [proposalId], references: [id], onDelete: Restrict)
+  offer       Offer        @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  cohort      Cohort?      @relation(fields: [cohortId], references: [id], onDelete: Restrict)
+  callDoula   User?        @relation("OrderCallDoula", fields: [callDoulaId], references: [id], onDelete: Restrict)
+  doula       User?        @relation("OrderDoula", fields: [doulaId], references: [id], onDelete: Restrict)
+  payments    Payment[]
+  enrollment  Enrollment?
+  notices     SaleNotice[]
+  cardChanges CardChange[]
 
   @@index([userId])
   @@index([proposalId])
@@ -736,28 +745,40 @@ enum PaymentStatus {
 
 /// Une échéance. La somme des échéances d'une commande est toujours son total : la base le vérifie.
 model Payment {
-  id                String        @id @default(uuid(7)) @db.Uuid
-  orderId           String        @map("order_id") @db.Uuid
-  installmentNumber Int           @default(1) @map("installment_number")
-  amountCents       Int           @map("amount_cents")
-  currency          String        @db.Char(3)
-  status            PaymentStatus @default(PENDING)
-  dueAt             DateTime      @map("due_at") @db.Timestamptz(3)
-  paidAt            DateTime?     @map("paid_at") @db.Timestamptz(3)
+  id                String          @id @default(uuid(7)) @db.Uuid
+  orderId           String          @map("order_id") @db.Uuid
+  installmentNumber Int             @default(1) @map("installment_number")
+  amountCents       Int             @map("amount_cents")
+  currency          String          @db.Char(3)
+  status            PaymentStatus   @default(PENDING)
+  dueAt             DateTime        @map("due_at") @db.Timestamptz(3)
+  paidAt            DateTime?       @map("paid_at") @db.Timestamptz(3)
   /// Premier échec : le retard se compte à partir d'ici.
-  failedAt          DateTime?     @map("failed_at") @db.Timestamptz(3)
-  providerPaymentId String?       @unique @map("provider_payment_id")
-  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  failedAt          DateTime?       @map("failed_at") @db.Timestamptz(3)
+  /// Pourquoi le dernier prélèvement n'est pas passé, pour dire à la mère quoi faire.
+  failure           PaymentFailure?
+  providerPaymentId String?         @unique @map("provider_payment_id")
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   order    Order            @relation(fields: [orderId], references: [id], onDelete: Restrict)
   attempts PaymentAttempt[]
   refunds  Refund[]
+  disputes Dispute[]
   notices  SaleNotice[]
 
   @@unique([orderId, installmentNumber])
   @@index([status, dueAt])
   @@map("payments")
+}
+
+enum PaymentFailure {
+  /// La banque veut que la mère confirme elle-même.
+  AUTHENTICATION
+  EXPIRED_CARD
+  DECLINED
+
+  @@map("payment_failure")
 }
 
 enum AttemptKind {
@@ -796,6 +817,63 @@ model PaymentAttempt {
   @@index([paymentId])
   @@index([status, createdAt])
   @@map("payment_attempts")
+}
+
+/// Nouvelle carte pour les échéances suivantes. Aucun argent ne bouge.
+model CardChange {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  orderId    String        @map("order_id") @db.Uuid
+  status     AttemptStatus @default(OPEN)
+  providerId String?       @unique @map("provider_id")
+  url        String?
+  expiresAt  DateTime      @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("card_changes")
+}
+
+/// Cartes à effacer chez le prestataire. La ligne disparaît quand c'est fait.
+model ForgottenCard {
+  methodRef String   @id @map("method_ref")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("forgotten_cards")
+}
+
+enum DisputeStatus {
+  /// Simple question de la banque : l'argent n'a pas encore été repris.
+  INQUIRY
+  NEEDS_RESPONSE
+  UNDER_REVIEW
+  WON
+  LOST
+  /// Terminée sans décision, ou évitée.
+  CLOSED
+
+  @@map("dispute_status")
+}
+
+/// Paiement contesté auprès d'une banque. La réponse se donne chez le prestataire, jamais ici.
+model Dispute {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  paymentId         String        @map("payment_id") @db.Uuid
+  providerDisputeId String        @unique @map("provider_dispute_id")
+  status            DisputeStatus
+  amountCents       Int           @map("amount_cents")
+  currency          String        @db.Char(3)
+  /// Date limite pour répondre.
+  dueAt             DateTime?     @map("due_at") @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@map("disputes")
 }
 
 enum RefundStatus {
@@ -839,9 +917,13 @@ model Refund {
 /// Notifications déjà reçues : la même ne sert qu'une fois. Leur contenu n'est pas gardé.
 model ProviderEvent {
   /// Identifiant donné par le prestataire.
-  id         String   @id
+  id         String    @id
   type       String
-  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+  /// Ce qu'il faut relire chez le prestataire. Jamais le contenu de l'événement.
+  subject    String    @default("")
+  receivedAt DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  /// Vide : reçu, pas encore traité.
+  doneAt     DateTime? @map("done_at") @db.Timestamptz(3)
 
   @@map("provider_events")
 }
@@ -883,6 +965,8 @@ enum SaleNoticeKind {
   RECEIPT
   INSTALLMENT_SOON
   INSTALLMENT_FAILED
+  /// La banque demande à la mère de confirmer elle-même.
+  INSTALLMENT_CONFIRM
   REMINDER_ONE
   REMINDER_TWO
   SUSPENDED

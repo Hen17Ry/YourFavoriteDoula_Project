@@ -16,6 +16,7 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - **TypeScript 6.0.3** : `typescript-eslint` exige une version inférieure à 6.1.0.
 - **Nuxt 4** stable, pas Nuxt 5 alpha.
 - **bullmq 6.7.14**, version exacte. Sa dépendance native `msgpackr-extract` reste bloquée dans `pnpm-workspace.yaml`.
+- **stripe 23.4.0**, version exacte, avec l'API `2026-12-16.endive` figée dans `stripe.ts`.
 - **ioredis 5** : `unstorage`, utilisé par Nuxt, ne prend pas en charge la 6.
 - `pnpm-lock.yaml` reste dans Git, pour que toutes les machines aient les mêmes versions.
 
@@ -28,7 +29,8 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
 - `pnpm worker` : e-mails, rappels, paiements à vérifier et prélèvements, processus séparé du site ; `pnpm local` : site et worker ensemble
 - `pnpm messages:rekey` : après un changement de `MESSAGE_KEY`, chiffre à nouveau les messages (`docs/securite.md`)
-- `pnpm test` : `contents`, `mailer`, `pause-payments` et `several-doulas` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
+- `pnpm test` : `contents`, `mailer`, `pause-payments`, `several-doulas` et `stripe` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
+- `pnpm stripe:test` : notre code dans le vrai bac à sable de Stripe, avec Internet. Jamais dans les tests ordinaires (`docs/stripe.md`)
 - `pnpm calls:simulate` : combien d'anciens appels seraient effacés, sans rien effacer
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications. La suite e2e complète, **WebKit compris**, passe à
   chaque étape. Un test marqué `@lourd` passe seul, après les autres : pour un test qui demande tout le processeur, jamais un délai plus long
@@ -63,7 +65,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
 - `docs/tests-manuels.md` : ce que la cliente essaie elle-même à l'étape 12. **À compléter à chaque étape.**
-- `docs/` : cahier des charges, `messages/` (messages de la semaine à écrire), `sources-lieux-ecoute.md`, `plan.md` (numéro et contenu des étapes, fait foi), `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
+- `docs/` : cahier des charges, `messages/` (messages de la semaine à écrire), `sources-lieux-ecoute.md`, `plan.md` (numéro et contenu des étapes, fait foi), `stripe.md`, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
   `points-juridiques.md`, `contenus-a-fournir.md`, `guide-administrateur.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
@@ -162,7 +164,10 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 ### Ventes
 
 - Appel découverte obligatoire avant l'achat. Le prix vient de la base, figé dans la proposition. Jamais un montant reçu du navigateur.
-- `server/utils/payments/` : seul endroit qui connaît un prestataire. Le simulé est refusé hors de cette machine.
+- `server/utils/payments/` : seul endroit qui connaît un prestataire. Le simulé et le bac à sable sont refusés hors de cette machine, une vraie clé sans `REAL_PAYMENTS=oui` aussi. Ne jamais afficher ni lire une clé.
+- Notification : notée par la route, traitée par `handleEvent()` dans le worker. Tout est relu chez le prestataire, rien n'est cru.
+- Prélèvement : toute recherche contient aussi `NOT_DISPUTED`. Une carte abandonnée passe par `forgetCard()`. Remboursement total : l'accès se ferme à la confirmation.
+- Tests sans Internet : `tests/fake-stripe.ts`. « Mode test » (`SaleTestBand`) sur tout écran où l'on paie.
 - Seul `applyPayment()` marque une échéance payée et ouvre un accès. `requestRefund()` : seule façon de rembourser. `splitAmount()` : seule répartition.
 - Verrous toujours dans cet ordre : proposition, commande, groupe (`lockSale()`, `lockCohort()`). Places : `countTaken()`.
 - Toute opération d'argent écrit `recordSale()` dans la même transaction. `sale_events` ne se modifie pas.
@@ -207,7 +212,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 ### À faire dans les étapes suivantes
 
-- **Étape 6B :** Stripe s'ajoute dans `server/utils/payments/`, nulle part ailleurs. Faire valider la règle de `settlePendingInstallments()`.
+- **Argent réel :** liste « Passer en réel » de `docs/stripe.md`. Faire valider `settlePendingInstallments()` et l'accès pendant une contestation.
 - **Étape 11 :** plans et notes à chiffrer comme les messages, selon l'avis du juriste. Un partage vise une doula précise et ne suit pas.
 - **Étape 13 :** Bunny Stream est retenu (`docs/comparaison-video.md`). Sauvegardes chiffrées, clé gardée ailleurs.
 

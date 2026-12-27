@@ -13,13 +13,22 @@ type Purchase = typeof kept.value.purchases[number]
 const late = (purchase: Purchase) => purchase.payments.find(({ status }) => status === 'FAILED')
 const isWaiting = (purchase: Purchase) => purchase.payments.some(({ status }) => status === 'PENDING')
 
-const back = useRoute().query.retour
+const { retour: back, carte: card } = useRoute().query
 const { pending, problem, minutes, send } = useAuthRequest()
 const refusal = computed(() => problem.value && te(`purchases.refused.${problem.value}`) ? t(`purchases.refused.${problem.value}`) : '')
 async function pay(paymentId: string) {
   const result = await send<{ url: string }>('/api/mother/purchases/pay', { paymentId })
   if (result) window.location.assign(result.url)
   else if (refusal.value) await refresh()
+}
+async function changeCard(orderId: string) {
+  const result = await send<{ url: string }>('/api/mother/purchases/card', { orderId })
+  if (result) window.location.assign(result.url)
+  else if (refusal.value) await refresh()
+}
+const lateText = (purchase: Purchase) => {
+  const { failure } = late(purchase)!
+  return failure === 'AUTHENTICATION' ? 'purchases.confirm' : failure === 'EXPIRED_CARD' ? 'purchases.expired' : 'purchases.late'
 }
 // De retour de la page de paiement, la confirmation peut prendre quelques secondes
 let timer: ReturnType<typeof setTimeout> | undefined, tries = 0
@@ -33,6 +42,17 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <SpaceShell home="/espace">
     <h1>{{ t('purchases.title') }}</h1>
+    <SaleTestBand
+      v-if="kept.isTest && kept.purchases.length && !paused"
+      class="test"
+    />
+    <p
+      v-if="card === 'ok' && !paused"
+      class="notice"
+      role="status"
+    >
+      {{ t('purchases.cardDone') }}
+    </p>
     <p
       v-if="paused && kept.purchases.length"
       class="lead"
@@ -93,7 +113,7 @@ onBeforeUnmount(() => clearTimeout(timer))
           </p>
           <template v-else>
             <p class="notice">
-              {{ t('purchases.late') }}
+              {{ t(lateText(purchase)) }}
             </p>
             <button
               class="btn"
@@ -101,22 +121,10 @@ onBeforeUnmount(() => clearTimeout(timer))
               :aria-disabled="pending"
               @click="pay(late(purchase)!.id)"
             >
-              {{ pending ? t('sale.opening') : t('purchases.pay', { price: formatPrice({ amount: late(purchase)!.amountCents, currency: purchase.currency }) }) }}
+              {{ pending ? t('sale.opening') : t(late(purchase)!.failure === 'AUTHENTICATION' ? 'purchases.confirmPay' : 'purchases.pay', { price: formatPrice({ amount: late(purchase)!.amountCents, currency: purchase.currency }) }) }}
             </button>
             <p>{{ t('purchases.newCard') }}</p>
           </template>
-          <p
-            v-if="refusal"
-            class="notice"
-            role="alert"
-          >
-            {{ refusal }}
-          </p>
-          <AccountNotice
-            v-else
-            :problem="problem"
-            :minutes="minutes"
-          />
         </template>
         <ul>
           <li
@@ -133,6 +141,29 @@ onBeforeUnmount(() => clearTimeout(timer))
         <p v-if="isWaiting(purchase) && !late(purchase) && !paused">
           {{ t('purchases.auto', { n: kept.noticeDays }) }}
         </p>
+        <template v-if="purchase.canChangeCard && !paused">
+          <button
+            class="lien"
+            type="button"
+            :aria-disabled="pending"
+            @click="changeCard(purchase.id)"
+          >
+            {{ pending ? t('sale.opening') : t('purchases.changeCard') }}
+          </button>
+          <p>{{ t('purchases.changeText') }}</p>
+        </template>
+        <p
+          v-if="refusal"
+          class="notice"
+          role="alert"
+        >
+          {{ refusal }}
+        </p>
+        <AccountNotice
+          v-else
+          :problem="problem"
+          :minutes="minutes"
+        />
       </AccountPanel>
     </div>
   </SpaceShell>
@@ -146,6 +177,7 @@ h3 { margin-top: 1.25rem; font-weight: 600; }
 .with { margin-top: .5rem; font-weight: 600; }
 .with + p, .btn + p { margin-top: .375rem; }
 .notice { margin: .75rem 0; }
+p.test { margin-top: 1rem; }
 ul { margin: .5rem 0 1rem; }
 li { padding: .625rem 0; }
 li + li { border-top: 2px solid var(--rose-clair); }

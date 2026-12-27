@@ -1,14 +1,15 @@
 import type { AccountNoticeKind, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { buildWaitingMail } from './agenda-mails'
+import { findNextDeadline } from './deadlines'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import type { Mail, SealedMail } from './mail'
-import { buildClientPausedMail, buildDoulaChangedMail, buildReviewMail, buildSaleAttentionMail, buildWorkGivenMail, buildWorkTakenMail } from './mail-templates'
+import { buildClientPausedMail, buildDisputeMail, buildDoulaChangedMail, buildReviewMail, buildSaleAttentionMail, buildWorkGivenMail, buildWorkTakenMail } from './mail-templates'
 import { maySend, seal } from './may-send'
 import { hasUnread } from './message-notices'
 import { logSecurity } from './security-log'
 
 const STAFF_MAILS = { WORK_GIVEN: buildWorkGivenMail, WORK_TAKEN: buildWorkTakenMail, SALE_ATTENTION: buildSaleAttentionMail, CLIENT_PAUSED: buildClientPausedMail }
-function build(kind: AccountNoticeKind, { email: to, firstName, role }: { email: string, firstName: string, role: string }, siteUrl: string): Mail {
+function build(kind: Exclude<AccountNoticeKind, 'SALE_DISPUTED'>, { email: to, firstName, role }: { email: string, firstName: string, role: string }, siteUrl: string): Mail {
   if (kind === 'MESSAGE_WAITING' || kind === 'HELP_ASKED') return buildWaitingMail(kind === 'HELP_ASKED' ? 'help' : 'message', { to, isDoula: role === 'DOULA', siteUrl })
   if (kind === 'REVIEW_ASKED' || kind === 'REVIEW_DONE' || kind === 'REVIEW_OLD' || kind === 'REVIEWER_ADDED') return buildReviewMail(kind, { to, firstName, role, siteUrl })
   return kind === 'DOULA_CHANGED' ? buildDoulaChangedMail({ to, firstName, siteUrl }) : STAFF_MAILS[kind]({ to, firstName, siteUrl })
@@ -37,7 +38,7 @@ export async function deliverAccountNotice(db: PrismaClient, id: string, send: (
   if (!count) return 'skipped'
   const { kind, user } = await db.accountNotice.findUniqueOrThrow({
     where: { id },
-    select: { kind: true, user: { select: { id: true, email: true, firstName: true, role: true, staffStatus: true } } },
+    select: { kind: true, user: { select: { id: true, email: true, firstName: true, role: true, staffStatus: true, timezone: true } } },
   })
   const isStale = user.staffStatus === 'DISABLED' || (kind === 'MESSAGE_WAITING' && !await hasUnread(db, user.id, now))
   const permit = isStale ? null : await maySend(db, `account:${kind}`, { userId: user.id, email: user.email }, now)
@@ -46,7 +47,8 @@ export async function deliverAccountNotice(db: PrismaClient, id: string, send: (
     return 'skipped'
   }
   try {
-    await send(seal(build(kind, user, siteUrl), permit, siteUrl))
+    const mail = kind === 'SALE_DISPUTED' ? buildDisputeMail({ to: user.email, firstName: user.firstName, timezone: user.timezone, dueAt: await findNextDeadline(db), siteUrl }) : build(kind, user, siteUrl)
+    await send(seal(mail, permit, siteUrl))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

@@ -26,11 +26,11 @@ La liste complète est dans [plan.md](plan.md).
 | **A03** Chaîne d'approvisionnement | Un paquet npm piégé ou vulnérable | Versions fixées, `pnpm-lock.yaml` dans Git, scripts d'installation bloqués sauf liste, audit | `pnpm audit:deps` | 3A, puis chaque étape | Commande : faite. Automatisation : à faire |
 | **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | HSTS dans `security.spec.ts`, empreintes et chiffrement dans `tests/db/` | 3A, 3E, mise en ligne | HSTS, jetons et secret TOTP : testé. TLS et sauvegardes : à faire |
 | **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion, « Mon compte », réservation et textes des modules : testé. Autres formulaires : à faire |
-| **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts`, `tests/db/calls.spec.ts` | 2, 5, 6, 8 | Solde, chevauchements, réservation, places d'un groupe et paiement simulé : testé (`tests/db/sales.spec.ts`). Vrai prestataire : à faire |
+| **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts`, `tests/db/calls.spec.ts` | 2, 5, 6, 8 | Solde, chevauchements, réservation, places d'un groupe et paiement : testé (`tests/db/sales.spec.ts`, `tests/db/stripe.spec.ts`) |
 | **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 10 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
-| **A08** Intégrité des logiciels et des données | Fausse notification de paiement qui ouvre un accès | Signature vérifiée sur le corps brut, notification utilisable une fois, état relu chez le prestataire | `tests/e2e/sales.api.spec.ts`, `tests/db/sales.spec.ts` | 6A, 6B | Testé avec le prestataire simulé. Signature de Stripe : à faire |
+| **A08** Intégrité des logiciels et des données | Fausse notification de paiement qui ouvre un accès | Signature vérifiée sur le corps brut, notification utilisable une fois, état relu chez le prestataire | `tests/e2e/sales.api.spec.ts`, `tests/db/sales.spec.ts` | 6A, 6B | Testé, signature de Stripe comprise : fausse, ancienne, modifiée, d'un autre mode |
 | **A09** Journalisation et alertes | Une attaque passe inaperçue, ou un journal révèle une donnée de santé | Événements de sécurité journalisés sans donnée personnelle, alerte sur les répétitions | `tests/unit/safe-error.spec.ts`, `tests/e2e/outage.api.spec.ts` | 3A, 3E, mise en ligne | Erreurs et événements : testé. Alertes et conservation : à faire |
-| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6B | Erreurs, taille, panne de Redis et de l'e-mail, prélèvement coupé au milieu : testé. Panne du vrai prestataire : à faire |
+| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6B | Erreurs, taille, panne de Redis et de l'e-mail, prélèvement coupé au milieu, panne de Stripe simulée : testé |
 
 ## 2. Règles précises
 
@@ -74,6 +74,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non | non |
 | Choisir comment et quand recevoir le message de la semaine | non | le sien | non | non | non |
 | Ses achats, ses reçus et ses échéances | non | le sien | non | non | non |
+| Changer la carte de ses prochaines échéances | non | le sien | non | non | non |
 | Lire les modules : la mère, ceux que son achat ouvre ; l'équipe, tous | non | le sien | le sien | le sien | non |
 | Garder sa place dans un module, le marquer terminé ou le rouvrir | non | le sien | non | non | non |
 | Ses séances et ses rendez-vous, avec le lien visio à partir de 15 minutes avant | non | le sien | non | non | non |
@@ -153,6 +154,7 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Cliente confiée, à une doula (`account:WORK_GIVEN`) | part | non |
 | Cliente retirée, à une doula (`account:WORK_TAKEN`) | part | non |
 | Vente à traiter, à l'administrateur (`account:SALE_ATTENTION`) | part | non |
+| Paiement contesté, à l'administrateur (`account:SALE_DISPUTED`) | part | non |
 | Demande d'aide, à l'administrateur (`account:HELP_ASKED`) | part | non |
 | Une cliente est en pause, à sa doula (`account:CLIENT_PAUSED`) | part | non |
 | Un texte à relire, aux relecteurs (`account:REVIEW_ASKED`) | part | non |
@@ -166,6 +168,7 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Paiement reçu, accès bloqué (`sale:PROBLEM`) | part | oui |
 | Prélèvement annoncé (`sale:INSTALLMENT_SOON`) | ne part pas | oui |
 | Prélèvement refusé (`sale:INSTALLMENT_FAILED`) | ne part pas | oui |
+| Prélèvement à confirmer par la mère (`sale:INSTALLMENT_CONFIRM`) | ne part pas | oui |
 | Premier rappel de paiement (`sale:REMINDER_ONE`) | ne part pas | oui |
 | Second rappel de paiement (`sale:REMINDER_TWO`) | ne part pas | oui |
 | Programme suspendu (`sale:SUSPENDED`) | ne part pas | oui |
@@ -421,18 +424,24 @@ Fiches : Third Party Payment Gateway Integration, Transaction Authorization, Bus
 - **L'accès s'ouvre dans une seule fonction, `applyPayment()`,** après lecture de l'état chez le prestataire. Montant, devise et numéro d'essai sont
   comparés à la base. La page de retour n'ouvre rien.
 - **Une seule page de paiement à la fois** par échéance, garantie par un index unique : deux onglets ne paient pas deux fois.
-- **Places d'un groupe :** comptées sous verrou, places gardées 30 minutes comprises. Payé trop tard et groupe complet : aucun accès, plus aucun
+- **Places d'un groupe :** comptées sous verrou, places gardées 32 minutes comprises. Payé trop tard et groupe complet : aucun accès, plus aucun
   prélèvement, l'administrateur est prévenu.
 - **Doula arrêtée ou vente annulée pendant le paiement :** aucun accès, remboursement à faire.
 - **Remboursement :** vérification de moins de 10 minutes, nouveau code et montant restant attendu. Un déclencheur de la base refuse de dépasser le
   montant payé. Motif choisi dans une liste, sans texte libre.
 - **Prélèvement :** seulement s'il a été annoncé au moins deux jours avant. L'essai est écrit avant l'appel : une coupure reprend avec la même clé.
+- **Stripe :** derrière `server/utils/payments/`, bac à sable seulement. Le site refuse de démarrer avec une vraie clé sans `REAL_PAYMENTS=oui`, et avec
+  une clé de test sur un vrai site. Fonctionnement et liste « Passer en réel » : [stripe.md](stripe.md).
+- **Carte gardée pour trois fois :** accord à part, daté. Effacée chez Stripe quand tout est payé, rendu ou supprimé. La changer : la mère seule.
+- **Prélèvement coupé :** le prestataire dit d'abord s'il a eu lieu. Jamais deux débits pour une échéance.
+- **Remboursement :** l'accès se ferme après la confirmation du prestataire, pas au clic.
+- **Contestation :** e-mail à l'administrateur avec la date limite, accès gardé, aucun autre prélèvement, aucun remboursement en plus.
 - **Panne :** le worker relit chaque minute les paiements restés ouverts depuis plus de deux minutes.
 - **Journal des ventes (`sale_events`) :** qui, quoi, quand, combien. La base refuse toute modification et tout effacement.
 - **Relevé comptable :** vérification récente, 400 jours au plus, aucun nom de mère. Une cellule qui commence par `=`, `+`, `-` ou `@` devient du texte.
 - **Carte :** aucun champ de carte n'existe sur le site, même en simulation. Seule la référence du prestataire est gardée, puis effacée.
-- **Prestataire simulé :** refusé au démarrage si `APP_URL` n'est pas cette machine. Ses pages répondent alors 404, et `pnpm check:publication` échoue tant
-  qu'il est le seul.
+- **Prestataire simulé :** refusé au démarrage si `APP_URL` n'est pas cette machine. Ses pages répondent alors 404. `pnpm check:publication` échoue
+  jusqu'à un vrai achat remboursé.
 - **Mots neutres :** objets d'e-mail, relevé bancaire et numéros de vente ne disent rien d'une grossesse.
 
 ### Programme et médias
@@ -570,12 +579,14 @@ Fiche : Error Handling. Code : `server/error-handler.ts`.
 Fiches : Webhook Security, Third Party Payment Gateway Integration.
 
 - Route : `server/api/payments/notification.post.ts`, la seule sans contrôle d'origine : le prestataire n'est pas un navigateur.
-- Signature vérifiée sur le corps brut, avant de lire le contenu. Plus de cinq minutes : refusée. Étape 6B : bibliothèque officielle de Stripe.
+- Signature vérifiée sur le corps brut, avant de lire le contenu. Plus de cinq minutes : refusée. Pour Stripe, bibliothèque officielle.
 - Signature absente, fausse ou ancienne : 400, sans explication.
 - La notification dit seulement « regarde » : l'état est relu chez le prestataire. Son ordre d'arrivée ne compte donc pas.
-- Son numéro est noté après l'enregistrement : si la base tombe entre les deux, l'envoi suivant sert encore. Déjà connue : 200, sans rien refaire.
-- Comparer montant, devise et commande avec notre base.
-- Un webhook peut dépasser 100 Ko : prévoir une limite propre à cette route si Stripe le demande.
+- Son numéro est noté, puis le worker la traite (BullMQ, cinq essais). Redis vidé : la base la retrouve dans la minute. Déjà connue : 200, sans rien refaire.
+- Montant, devise, essai, numéro du prestataire et mode test sont comparés à notre base avant tout accès.
+- Une fois par heure, la liste des événements du prestataire est comparée à la nôtre.
+- La base garde un numéro, un type et l'objet à relire, jamais le contenu. Taille limitée à 100 Ko, comme les autres routes.
+- **CSP inchangée :** la page de Stripe s'ouvre par une redirection. Aucun script, cadre ni appel de Stripe sur nos pages.
 
 ## 3. Exigences ASVS 5.0.0 par étape
 
@@ -660,12 +671,12 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | Exigences | Sujet | État |
 | --- | --- | --- |
 | V2.3.1 | Étapes dans l'ordre : appel, proposition, paiement, accès | Testé : `tests/db/sales.spec.ts` |
-| V2.3.3, V2.3.4 | Transactions, dernière place d'un groupe | Testé : deux mères en même temps, place libérée après 30 minutes |
+| V2.3.3, V2.3.4 | Transactions, dernière place d'un groupe | Testé : deux mères en même temps, place libérée après 32 minutes |
 | V2.2.1, V2.2.2 | Prix, montant et devise vérifiés par le serveur | Testé : `tests/e2e/sales.api.spec.ts` |
 | V8.2.1, V8.2.2 | Chaque mère ne voit que ses achats, chaque doula que ses propositions | Testé entre deux mères et entre deux doulas |
-| V14.2.4, V16.2.5 | Aucun numéro de carte, nulle part | Aucun champ n'existe ; testé sur la page de paiement simulé |
-| V13.2.4, V13.2.5, V15.3.2 | Services extérieurs autorisés, sans redirection | 6B : le prestataire simulé n'appelle aucun service |
-| V16.5.2, V16.5.3 | Panne du prestataire : ne rien ouvrir | Testé en simulation. Vrai prestataire : 6B |
+| V14.2.4, V16.2.5 | Aucun numéro de carte, nulle part | Aucun champ n'existe ; testé sur la page de paiement simulé. Stripe : page hébergée chez lui |
+| V13.2.4, V13.2.5, V15.3.2 | Services extérieurs autorisés, sans redirection | Un seul fichier appelle Stripe : testé dans `tests/unit/stripe.spec.ts` |
+| V16.5.2, V16.5.3 | Panne du prestataire : ne rien ouvrir | Testé avec un faux Stripe en mémoire : panne, réponse perdue, événement perdu (`tests/db/stripe.spec.ts`) |
 
 ### Appel découverte (5)
 
@@ -770,7 +781,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Le type d'appareil vient du navigateur, qui peut mentir. Il aide à se repérer, il ne prouve rien.
 - Le fichier exporté n'est plus protégé une fois téléchargé. L'écran le dit.
 - Supprimer un compte pendant un paiement en trois fois : l'endroit est prévu
-  (`settlePendingInstallments()` dans `accounts.ts`), la règle reste à décider avant l'étape 6B.
+  (`settlePendingInstallments()` dans `accounts.ts`), la règle reste à valider avant de passer en réel.
 - Un inconnu peut faire partir des e-mails vers l'adresse d'une cliente, environ 6 par heure.
 - Il peut aussi rendre les codes d'une mère inutilisables pour la journée. Le lien marche toujours.
 - Qui contrôle la boîte e-mail de la doula ne peut pas entrer, mais peut bloquer ses essais de double
@@ -813,9 +824,10 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - **Compte de doula volé :** l'intrus peut noter « fait » un vrai appel passé et envoyer à cette mère une vraie proposition, au vrai prix. L'argent
   arrive toujours au même endroit.
 - **Compte d'administrateur volé, code compris :** il peut rembourser. L'argent repart seulement vers la carte d'origine, et le journal le montre.
+- **Accès à l'espace de Stripe :** qui y entre peut rembourser ou changer l'adresse du webhook sans passer par le site. Double authentification obligatoire.
 - **Payé deux fois, ou montant différent :** l'administrateur est prévenu, mais le remboursement se fait chez le prestataire, pas dans l'application.
 - L'export de l'administrateur contient les numéros du prestataire : un fichier à garder en lieu sûr.
-- Le vrai comportement d'une banque, d'une carte expirée ou d'une contestation n'est pas testé avant l'étape 6B.
+- Les tests ordinaires parlent à un faux Stripe. Seul `pnpm stripe:test` montre le vrai comportement : voir [stripe.md](stripe.md).
 
 - **La copie d'une vidéo, d'un audio, d'un texte ou d'une fiche n'est pas empêchée.** Une mère qui a payé peut enregistrer le fichier ou filmer son écran. Le site ne
   promet nulle part le contraire.

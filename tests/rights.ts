@@ -28,6 +28,7 @@ export const RIGHTS: Line[] = [
   { what: 'Mettre son parcours en pause, choisir d\'être contactée ou non, et reprendre', who: MOTHER, routes: ['GET /api/mother/pause', 'POST /api/mother/pause', 'DELETE /api/mother/pause'] },
   { what: 'Choisir comment et quand recevoir le message de la semaine', who: MOTHER, routes: ['PUT /api/mother/weekly', 'POST /api/mother/weekly/device'] },
   { what: 'Ses achats, ses reçus et ses échéances', who: MOTHER, routes: ['GET /api/mother/purchases', 'POST /api/mother/purchases/pay'] },
+  { what: 'Changer la carte de ses prochaines échéances', who: MOTHER, routes: ['POST /api/mother/purchases/card'] },
   { what: 'Lire les modules : la mère, ceux que son achat ouvre ; l\'équipe, tous', who: PROGRAM, routes: ['GET /api/program', 'GET /api/program/module', 'GET /api/program/media', 'GET /api/program/sheet', 'GET /api/program/captions', 'GET /api/program/file'] },
   { what: 'Garder sa place dans un module, le marquer terminé ou le rouvrir', who: MOTHER, routes: ['PUT /api/mother/program/progress', 'POST /api/mother/program/done'] },
   { what: 'Ses séances et ses rendez-vous, avec le lien visio à partir de 15 minutes avant', who: MOTHER, routes: ['GET /api/mother/agenda', 'GET /api/mother/agenda/slots', 'POST /api/mother/agenda/book', 'POST /api/mother/agenda/move', 'POST /api/mother/agenda/cancel'] },

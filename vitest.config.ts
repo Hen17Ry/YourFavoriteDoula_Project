@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config'
 process.env.BUILD_DIR = '.nuxt-test'
 
 // Préparent tous les contenus du site, mesurent une heure précise, lisent toutes les doulas de la base ou en font avancer tous les paiements : un par un, après les autres, avec le même délai.
-const ALONE = ['tests/db/contents.spec.ts', 'tests/db/mailer.spec.ts', 'tests/db/pause-payments.spec.ts', 'tests/db/several-doulas.spec.ts']
+const ALONE = ['tests/db/contents.spec.ts', 'tests/db/mailer.spec.ts', 'tests/db/pause-payments.spec.ts', 'tests/db/several-doulas.spec.ts', 'tests/db/stripe.spec.ts']
 
 export default defineConfig({
   test: {

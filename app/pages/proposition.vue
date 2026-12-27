@@ -4,7 +4,7 @@ import type { SerializeObject } from 'nitropack'
 import type { ProposalView } from '~~/server/utils/proposals'
 
 /** Les versions que cette page fait lire : le serveur refuse si elles ont changé depuis. */
-type Opened = SerializeObject<ProposalView> & { versions: { terms: string, charter: string } | null }
+type Opened = SerializeObject<ProposalView> & { versions: { terms: string, charter: string } | null, isTest: boolean }
 
 definePageMeta({ access: 'public' })
 const { t, te } = useI18n()
@@ -15,7 +15,14 @@ const { token, read } = useLinkToken('proposition')
 const back = useRoute().query.retour
 const { pending, problem, minutes, send } = useAuthRequest()
 const offer = shallowRef<Opened | null>(null)
-const accepted = reactive({ terms: false, charter: false })
+const accepted = reactive({ terms: false, charter: false, card: false })
+/** En trois fois, la carte est gardée : cela se demande à part, avec les montants et les dates. */
+const boxes = computed(() => (['terms', 'charter', 'card'] as const).filter(key => key !== 'card' || offer.value!.installmentCount > 1))
+const isMissing = computed(() => boxes.value.some(key => !accepted[key]))
+const cardWords = computed(() => {
+  const [, second, third] = offer.value!.schedule
+  return second && third ? { second: price(second.amountCents), day2: day(second.dueAt), third: price(third.amountCents), day3: day(third.dueAt), total: price(offer.value!.priceCents) } : {}
+})
 const missing = ref(false)
 const refusal = ref('')
 const renewed = ref(false)
@@ -61,9 +68,9 @@ watch(view, async (now, before) => {
 const form = useTemplateRef('form')
 async function pay() {
   refusal.value = ''
-  missing.value = !accepted.terms || !accepted.charter
+  missing.value = isMissing.value
   if (missing.value) return form.value?.querySelector<HTMLElement>('input:not(:checked)')?.focus()
-  const result = await send<{ url: string }>('/api/sales/start', { token: token.value, ...offer.value?.versions })
+  const result = await send<{ url: string }>('/api/sales/start', { token: token.value, ...offer.value?.versions, card: accepted.card })
   if (result) return void window.location.assign(result.url)
   await explain()
 }
@@ -77,7 +84,7 @@ async function explain() {
   const code = problem.value
   if (!code || !te(`sale.refused.${code}`)) return
   // Un texte vient de changer : il se relit et s'accepte à nouveau
-  if (String(code) === 'terms-changed') Object.assign(accepted, { terms: false, charter: false })
+  if (String(code) === 'terms-changed') Object.assign(accepted, { terms: false, charter: false, card: false })
   await load()
   refusal.value = t(`sale.refused.${code}`)
 }
@@ -86,6 +93,7 @@ async function explain() {
 <template>
   <AuthWindow :wide="view === 'open'">
     <template v-if="view === 'open' && offer">
+      <SaleTestBand v-if="offer.isTest" />
       <h1
         ref="heading"
         tabindex="-1"
@@ -171,7 +179,7 @@ async function explain() {
               >{{ t(`sale.${key}Link`) }}</a>
             </p>
             <label
-              v-for="key in (['terms', 'charter'] as const)"
+              v-for="key in boxes"
               :key="key"
               class="check"
             >
@@ -182,14 +190,14 @@ async function explain() {
                 :aria-invalid="missing && !accepted[key] ? 'true' : undefined"
                 aria-describedby="missing"
               >
-              <span>{{ t(`sale.${key}`) }}</span>
+              <span>{{ t(`sale.${key}`, key === 'card' ? cardWords : {}) }}</span>
             </label>
             <p
               id="missing"
               class="error"
               role="alert"
             >
-              {{ missing && !(accepted.terms && accepted.charter) ? t('sale.missing') : '' }}
+              {{ missing && isMissing ? t('sale.missing') : '' }}
             </p>
             <p
               v-if="refusal || problem"
@@ -197,6 +205,9 @@ async function explain() {
               role="alert"
             >
               {{ refusal || t('account.problem.unavailable') }}
+            </p>
+            <p v-if="offer.installmentCount > 1">
+              {{ t('sale.cardText') }}
             </p>
             <button
               class="btn"

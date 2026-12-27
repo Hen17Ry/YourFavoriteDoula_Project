@@ -45,6 +45,7 @@ export function buildSaleMail({ kind, siteUrl, token, reader, proposal, order, p
     RECEIPT: [...receipt, space],
     INSTALLMENT_SOON: [space],
     INSTALLMENT_FAILED: [space],
+    INSTALLMENT_CONFIRM: [{ link: space.link, button: mails.sale.INSTALLMENT_CONFIRM.button }],
     REMINDER_ONE: [space],
     REMINDER_TWO: [space],
     SUSPENDED: [space],

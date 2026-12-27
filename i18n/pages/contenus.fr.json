@@ -96,7 +96,7 @@
     "noReviewer": "Aucun relecteur {domain} n’est invité", "domains": { "HEALTH": "de santé", "LEGAL": "juridique" },
     "profileMissing": "Elle n’a pas fini son profil", "profileCheck": "Son profil attend ta vérification", "nobody": "Aucune doula n’a de profil en ligne",
     "price": "Prix manquant : {offer}", "group": "accompagnement en groupe", "solo": "accompagnement individuel", "contact": "Adresse e-mail de contact manquante ou fictive",
-    "prepare": "La base ne contient pas encore tous les contenus. Sur le serveur : pnpm contents:prepare", "payment": "Le paiement est simulé : aucun argent n’arrive. Le vrai prestataire vient à l’étape 6B", "media": "Les vidéos viennent de cette machine. Le vrai service vient à l’étape 13", "code": "Texte à compléter dans le code : {where}",
+    "prepare": "La base ne contient pas encore tous les contenus. Sur le serveur : pnpm contents:prepare", "payment": "Le paiement est en mode test : aucun argent n’arrive. Suivre la liste « Passer en réel » de docs/stripe.md", "firstSale": "Faire un petit achat réel, puis le rembourser : dernière ligne de la liste « Passer en réel »", "media": "Les vidéos viennent de cette machine. Le vrai service vient à l’étape 13", "code": "Texte à compléter dans le code : {where}",
     "names": { "contact": "Contact", "price": "Prix", "payment": "Paiement", "media": "Vidéos et audios", "code": "Textes du code", "prepare": "Contenus du site", "doulas": "Doulas" },
     "who": { "admin": "Administrateur", "doula": "Doulas", "health": "Soignant", "legal": "Juriste" }
   }

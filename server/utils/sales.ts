@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { getSaleNumber, NOTICE_DAYS } from '../../shared/utils/sales'
 import type { SaleState } from '../../shared/utils/sales'
 import { listPaused } from './pause'
-import { getRefundable } from './refunds'
+import { getRefundable, getRefunded } from './refunds'
 import { lockSale, recordSale } from './sale-journal'
 
 const DAY = 24 * 60 * 60_000
@@ -30,7 +30,7 @@ const LINE = {
   call: NAME, offer: OFFER, callDoula: NAME, cohort: { select: { id: true, name: true, doula: NAME } },
   orders: { orderBy: { createdAt: 'desc' }, select: {
     id: true, status: true, attention: true, createdAt: true, userId: true, user: NAME, doula: NAME, enrollment: { select: { id: true, status: true, doula: NAME } },
-    payments: { orderBy: { installmentNumber: 'asc' }, select: { id: true, installmentNumber: true, amountCents: true, currency: true, status: true, dueAt: true, paidAt: true, refunds: { orderBy: { createdAt: 'asc' }, select: { id: true, amountCents: true, status: true, reason: true, createdAt: true } } } },
+    payments: { orderBy: { installmentNumber: 'asc' }, select: { id: true, installmentNumber: true, amountCents: true, currency: true, status: true, dueAt: true, paidAt: true, refunds: { orderBy: { createdAt: 'asc' }, select: { id: true, amountCents: true, status: true, reason: true, createdAt: true } }, disputes: { orderBy: { createdAt: 'asc' }, select: { id: true, status: true, amountCents: true, dueAt: true } } } },
   } },
 } satisfies Prisma.ProposalSelect
 type Line = Prisma.ProposalGetPayload<{ select: typeof LINE }>
@@ -45,8 +45,8 @@ function describe(line: Line, paused: Map<string, unknown>, now: Date) {
   const order = pickOrder(line)
   const payments = order?.payments ?? []
   const received = payments.filter(({ status }) => status === 'PAID').reduce((sum, { amountCents }) => sum + amountCents, 0)
-  const refundable = payments.reduce((sum, payment) => sum + getRefundable(payment), 0)
-  const state: SaleState = received && refundable < received
+  const refunded = payments.reduce((sum, payment) => sum + getRefunded(payment), 0)
+  const state: SaleState = refunded
     ? 'refunded'
     : payments.some(({ status }) => status === 'FAILED')
       ? 'late'
@@ -60,7 +60,7 @@ function describe(line: Line, paused: Map<string, unknown>, now: Date) {
     offer: line.offer.translations[0]?.name ?? '', cohort: line.cohort?.name ?? null,
     callDoula: line.callDoula.firstName,
     doula: order?.enrollment?.doula.firstName ?? order?.doula?.firstName ?? line.cohort?.doula.firstName ?? line.callDoula.firstName,
-    totalCents: line.priceCents, currency: line.currency, installmentCount: line.installmentCount, receivedCents: received, refundedCents: received - refundable,
+    totalCents: line.priceCents, currency: line.currency, installmentCount: line.installmentCount, receivedCents: received, refundedCents: refunded,
     createdAt: line.createdAt, expiresAt: line.expiresAt,
   }
 }
@@ -91,7 +91,8 @@ export async function readSale(db: PrismaClient, id: string, now = new Date()) {
     upcoming,
     /** Suivie seule : sa doula se change ici. Dans un groupe, c'est le groupe qui change de doula. */
     enrollmentId: line.cohort ? null : order?.enrollment?.id ?? null, cohortId: line.cohort?.id ?? null,
-    payments: (order?.payments ?? []).map(({ refunds: _, currency: __, ...payment }) => payment),
+    payments: (order?.payments ?? []).map(({ refunds: _, currency: __, disputes: ___, ...payment }) => payment),
+    disputes: (order?.payments ?? []).flatMap(({ installmentNumber, disputes }) => disputes.map(dispute => ({ ...dispute, installmentNumber }))),
     refunds: (order?.payments ?? []).flatMap(({ installmentNumber, refunds }) => refunds.map(refund => ({ ...refund, installmentNumber }))),
     refundableCents: (order?.payments ?? []).reduce((sum, payment) => sum + getRefundable(payment), 0),
     canResend: line.status === 'SENT' && Boolean(line.call), canCancel: line.status === 'SENT',
@@ -128,14 +129,16 @@ export async function readPurchases(db: PrismaClient, userId: string, now = new 
     select: {
       id: true, totalCents: true, currency: true, installmentCount: true, providerMethodId: true, offer: OFFER,
       enrollment: { select: { status: true, endsAt: true, includedAppointments: true, doula: NAME, cohort: { select: { sessions: { where: { endsAt: { gt: now }, status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, select: { startsAt: true, endsAt: true } } } } } },
-      payments: { orderBy: { installmentNumber: 'asc' }, select: { id: true, installmentNumber: true, amountCents: true, status: true, dueAt: true, paidAt: true, refunds: { where: { status: { not: 'FAILED' } }, select: { amountCents: true } } } },
+      payments: { orderBy: { installmentNumber: 'asc' }, select: { id: true, installmentNumber: true, amountCents: true, status: true, failure: true, dueAt: true, paidAt: true, refunds: { where: { status: { not: 'FAILED' } }, select: { amountCents: true } } } },
     },
   })
   const { timezone } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } })
   return {
     timezone, noticeDays: NOTICE_DAYS,
     purchases: orders.map(({ id, offer, enrollment, payments, providerMethodId, ...order }) => ({
-      ...order, number: getSaleNumber(id), offer: offer.translations[0]?.name ?? '', type: offer.type, hasCard: providerMethodId !== null,
+      ...order, id, number: getSaleNumber(id), offer: offer.translations[0]?.name ?? '', type: offer.type,
+      /** Des échéances à venir, et aucune en retard : la carte peut changer. */
+      canChangeCard: providerMethodId !== null && payments.some(({ status }) => status === 'PENDING') && !payments.some(({ status }) => status === 'FAILED'),
       access: enrollment && { status: enrollment.endsAt <= now ? 'ENDED' as const : enrollment.status, endsAt: enrollment.endsAt, includedAppointments: enrollment.includedAppointments, doula: enrollment.doula.firstName, sessions: enrollment.cohort?.sessions ?? [] },
       payments: payments.map(({ refunds, ...payment }) => ({ ...payment, receipt: `${getSaleNumber(id)}-${payment.installmentNumber}`, refundedCents: refunds.reduce((sum, { amountCents }) => sum + amountCents, 0) })),
     })),

@@ -10,13 +10,13 @@ import { deliverWeekly, findDueWeekly } from '../server/utils/weekly'
 import type { WeeklySenders } from '../server/utils/weekly'
 import type { SealedMail } from '../server/utils/mail'
 
-export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: SealedMail) => Promise<void>, push?: WeeklySenders['push'], everyMs?: number, before?: () => Promise<void> }
+export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: SealedMail) => Promise<void>, push?: WeeklySenders['push'], everyMs?: number, before?: () => Promise<void>, payment?: (id: string) => Promise<unknown> }
 
 /**
  * Envoie les messages des appels, des séances, des rendez-vous, des ventes et de la semaine. PostgreSQL dit quoi envoyer et quand ; Redis ne fait que réveiller au bon
  * moment. Si Redis est vidé ou si ce processus s'arrête, la relecture de la base recrée tout.
  */
-export async function startMailer({ db, redisUrl, siteUrl, send, push = async () => false, everyMs = 60_000, before }: MailerOptions) {
+export async function startMailer({ db, redisUrl, siteUrl, send, push = async () => false, everyMs = 60_000, before, payment }: MailerOptions) {
   let reported = false
   const connect = () => {
     const redis = new Redis(redisUrl, { maxRetriesPerRequest: null, retryStrategy: attempt => Math.min(attempt * 200, 5000) })
@@ -72,6 +72,11 @@ export async function startMailer({ db, redisUrl, siteUrl, send, push = async ()
       else if (job.name === 'sale') await deliverSaleNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'agenda') await deliverAgendaNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'weekly') await deliverWeekly(db, job.data.id, { mail: send, push }, siteUrl)
+      else if (job.name === 'payment') {
+        await payment?.(job.data.id)
+        // Le reçu part dans la foulée
+        await sweep()
+      }
       else await sweep()
     }
     catch {

@@ -329,6 +329,28 @@ async function refund() {
           </li>
         </ul>
       </AccountPanel>
+      <AccountPanel
+        v-if="sale.disputes.length"
+        :title="t('admin.sales.disputes.title')"
+      >
+        <ul>
+          <li
+            v-for="item in sale.disputes"
+            :key="item.id"
+          >
+            <span>{{ t('admin.sales.disputes.line', { n: item.installmentNumber }) }}</span>
+            <strong>{{ price(item.amountCents) }}</strong>
+            <span>{{ t(`admin.sales.disputes.states.${item.status}`) }}<template v-if="item.dueAt && (item.status === 'NEEDS_RESPONSE' || item.status === 'INQUIRY')">. {{ t('admin.sales.disputes.due', { day: formatMoment(Date.parse(item.dueAt), zone) }) }}</template></span>
+          </li>
+        </ul>
+        <p>{{ t('admin.sales.disputes.text') }}</p>
+        <a
+          class="lien"
+          href="https://dashboard.stripe.com/disputes"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ t('admin.sales.disputes.link') }}</a>
+      </AccountPanel>
       <AccountPanel :title="t('admin.sales.history')">
         <p>{{ t('admin.sales.historyText', { city: getZoneCity(zone) }) }}</p>
         <ol>

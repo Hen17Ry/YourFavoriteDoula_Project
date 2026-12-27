@@ -195,7 +195,7 @@ L’application est développée sur mesure en TypeScript, avec Nuxt sur Node.js
 | Connexion et sessions | Redis | Sessions rapides, liens de connexion à usage unique, blocage des tentatives répétées |
 | Tâches automatiques | BullMQ, sur le même Redis | Rappels et messages envoyés en arrière-plan, relancés en cas d’échec |
 | Déploiement | VPS Hostinger, Docker Compose, Caddy, GitHub Actions | Même installation partout, HTTPS automatique, mise à jour simple |
-| Paiement | Stripe Checkout | Cartes, abonnements et remboursements sans stocker de carte |
+| Paiement | Stripe Checkout | Paiement en une ou trois fois et remboursements, sans stocker de carte. Page hébergée par Stripe. Les échéances sont lancées par l'application, pas par un abonnement. Bac à sable depuis décembre 2026, détail dans [stripe.md](stripe.md) |
 | Rendez-vous | Réservation simple, dans l’application | Données gardées chez nous, politique de sécurité (CSP) intacte, même calendrier pour les rendez-vous des clientes. Décidé en décembre 2026, à la place de Cal.com |
 | Vidéo | Mux ou Bunny Stream | Liens temporaires ; le VPS ne porte pas la charge des vidéos |
 | E-mails | Brevo ou Resend | Envois automatiques et suivi des erreurs |

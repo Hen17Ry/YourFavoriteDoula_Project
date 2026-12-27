@@ -228,7 +228,7 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 - Aucun compte à rebours, aucun « plus que 2 places », aucune case cochée d'avance. La date de fin s'écrit une fois, en petit.
 - Qui accompagne est écrit avant le prix. Si ce n'est pas la doula de l'appel, une phrase dit pourquoi.
 - Un refus ne parle jamais de faute : « Un paiement n'est pas passé. Ça arrive. » L'action suivante est toujours à côté.
-- Le paiement simulé porte « TEST : aucun argent ne bouge » et n'a aucun champ de carte.
+- « Mode test : aucun argent réel » (`SaleTestBand`) reste visible partout où l'on paie, tant que l'argent n'est pas réel. Le paiement simulé n'a aucun champ de carte.
 - Côté doula, un choix se touche sur toute sa case. Côté administrateur, l'état d'une vente est toujours écrit, jamais seulement coloré.
 
 ## Programme

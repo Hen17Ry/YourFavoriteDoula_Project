@@ -83,7 +83,7 @@ d'e-mail pour en prendre un second.
 
 ### Essayer une vente, sans argent
 
-Aucune carte n'est demandée : la page de paiement porte « TEST ». `pnpm local` doit tourner, pour les e-mails.
+Aucune carte n'est demandée : la page de paiement porte « Mode test : aucun argent réel ». Avec Stripe : [docs/stripe.md](docs/stripe.md). `pnpm local` doit tourner, pour les e-mails.
 
 1. **Mère :** réservez un appel sur `/reserver`, avec une adresse inventée.
 2. **Doula :** un appel se note « fait » une fois passé. Pour ne pas attendre, rendez-le passé avec la commande ci-dessous. Dans **Appels**, ouvrez-le,

@@ -1,5 +1,6 @@
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import mails from '../../i18n/mails/fr.json' with { type: 'json' }
+import { formatMoment, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
@@ -119,6 +120,12 @@ export function buildWorkTakenMail({ to, firstName, siteUrl }: { to: string, fir
 export function buildSaleAttentionMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
   const t = mails.saleAttention
   return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/admin/ventes?etat=todo`, button: t.button }])
+}
+
+/** À un administrateur : un paiement est contesté. La date limite, et rien sur la cliente. */
+export function buildDisputeMail({ to, firstName, timezone, dueAt, siteUrl }: { to: string, firstName: string, timezone: string, dueAt: Date | null, siteUrl: string }): Mail {
+  const t = mails.saleDisputed
+  return buildMail(to, t.subject, [hello(firstName), t.text, dueAt ? fill(t.until, { until: `${formatMoment(dueAt.getTime(), timezone)}, heure de ${getZoneCity(timezone)}` }) : t.noDate, { link: `${siteUrl}/admin/ventes?etat=todo`, button: t.button }, t.end])
 }
 
 /** À une doula dont l'accès vient de s'arrêter. */

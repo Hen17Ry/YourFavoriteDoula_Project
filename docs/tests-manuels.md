@@ -55,10 +55,22 @@ La doula et l'administrateur doivent activer la double authentification : voir l
 ## Vente, sans argent (6A)
 
 - [ ] `/doula/appels`, Awa : envoyer une proposition en trois fois. **Attendu :** le prix n'est jamais modifiable.
-- [ ] Lien de l'e-mail, comme la mère : payer sur la page « TEST ». **Attendu :** l'espace s'ouvre, un seul reçu.
+- [ ] Lien de l'e-mail, comme la mère : payer sur la page de test. **Attendu :** l'espace s'ouvre, un seul reçu.
 - [ ] La même chose, en faisant échouer la carte. **Attendu :** rien n'est ouvert, le message ne culpabilise pas.
 - [ ] `/espace/achats`, cette mère. **Attendu :** les trois échéances et leurs dates.
 - [ ] `/admin/ventes`, administrateur : rembourser une partie, puis exporter. **Attendu :** le montant est juste, aucun nom dans le fichier.
+
+## Vente avec Stripe, en bac à sable (6B)
+
+Suivre d'abord « Lancer en local » dans [stripe.md](stripe.md). **Seulement les cartes de test de ce document, jamais une vraie.**
+
+- [ ] Lien de l'e-mail, en trois fois : lire la case sur la carte. **Attendu :** montants, dates et total se comprennent du premier coup.
+- [ ] Chaque écran où l'on paie. **Attendu :** « Mode test : aucun argent réel » se voit tout de suite.
+- [ ] Page de Stripe, sur téléphone : payer avec la carte qui réussit. **Attendu :** le libellé ne dit rien d'une grossesse, le retour confirme.
+- [ ] La même chose avec la carte qui demande une validation. **Attendu :** on comprend ce que la banque demande.
+- [ ] `/espace/achats`, cette mère : « Changer de carte ». **Attendu :** rien n'est débité, un message le confirme.
+- [ ] `/admin/ventes`, administrateur : tout rembourser. **Attendu :** l'accès se ferme après la confirmation, l'e-mail arrive.
+- [ ] Payer avec la carte qui conteste, puis ouvrir la vente. **Attendu :** la date limite est claire, on sait où répondre.
 
 ## Programme (7)
 

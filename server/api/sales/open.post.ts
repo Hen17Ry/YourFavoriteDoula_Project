@@ -3,6 +3,7 @@ import { orUnavailable } from '../../utils/auth'
 import { tokenSchema } from '../../utils/call-link'
 import { readTermsVersions } from '../../utils/contents/published'
 import { readInput } from '../../utils/input'
+import { isLivePayment } from '../../utils/payments'
 import { usePrisma } from '../../utils/prisma'
 import { requireProposalLink } from '../../utils/proposal-link'
 import { readProposal } from '../../utils/proposals'
@@ -14,6 +15,6 @@ export default defineEventHandler(async (event) => {
   const { token } = await readInput(event, schema)
   return orUnavailable(async () => {
     const id = await requireProposalLink(event, token)
-    return { ...await readProposal(usePrisma(), id), versions: await readTermsVersions(usePrisma()) }
+    return { ...await readProposal(usePrisma(), id), versions: await readTermsVersions(usePrisma()), isTest: !isLivePayment() }
   })
 })

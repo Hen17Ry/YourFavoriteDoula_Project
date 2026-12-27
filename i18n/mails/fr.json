@@ -175,6 +175,12 @@
       "text": "Le paiement de {amount} n’est pas passé. Ça arrive : une carte expirée ou une limite atteinte. Ton espace reste ouvert.",
       "end": "Tu peux payer dans ton espace, avec la même carte ou une autre. Un souci ? Réponds à ce message, on trouve une solution."
     },
+    "INSTALLMENT_CONFIRM": {
+      "subject": "Ta banque attend ton accord",
+      "text": "Ta banque veut que tu confirmes toi-même le paiement de {amount}. C’est une sécurité, et rien n’a été débité.",
+      "button": "Confirmer le paiement",
+      "end": "Le bouton ouvre ton espace, puis la page de paiement. Un souci ? Réponds à ce message, on trouve une solution."
+    },
     "REMINDER_ONE": {
       "subject": "Un paiement reste à régler",
       "text": "Le paiement de {amount} n’est toujours pas passé. Tu peux le régler dans ton espace, avec la carte de ton choix.",
@@ -205,6 +211,14 @@
     "subject": "Un changement dans ton espace",
     "text": "Un groupe ou une cliente vient d’être confié à une autre doula. Tu n’y as plus accès. Les personnes concernées sont prévenues.",
     "button": "Voir mes clientes"
+  },
+  "saleDisputed": {
+    "subject": "Un paiement est contesté",
+    "text": "Une cliente conteste un paiement auprès de sa banque. Son accès reste ouvert, et aucun autre prélèvement ne part.",
+    "until": "Réponds avant le {until}. Sans réponse, l’argent est perdu.",
+    "noDate": "La date limite est dans l’espace du prestataire de paiement. Sans réponse, l’argent est perdu.",
+    "button": "Voir la vente",
+    "end": "La réponse se donne dans l’espace du prestataire de paiement, pas ici."
   },
   "saleAttention": {
     "subject": "Une vente attend ta décision",

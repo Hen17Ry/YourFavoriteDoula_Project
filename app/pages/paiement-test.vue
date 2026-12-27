@@ -3,13 +3,14 @@ definePageMeta({ access: 'public' })
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('testPay.title')} · ${t('home.title')}`, robots: 'noindex' })
 
-interface Page { status: 'open' | 'paid' | 'failed' | 'expired', amountCents: number, currency: string, label: string, saveMethod: boolean, cancelUrl: string, returnUrl: string }
+interface Page { status: 'open' | 'paid' | 'failed' | 'expired', amountCents: number, currency: string, label: string, saveMethod: boolean, cancelUrl: string, returnUrl: string, isCard: boolean }
+const NEXT = ['ok', 'refused', 'confirm'] as const
 const NOTICES = ['now', 'late', 'twice', 'lost'] as const
 const id = ref('')
 const page = shallowRef<Page | null>(null)
 const step = ref<'pay' | 'bank'>('pay')
 const refused = ref(false)
-const nextFails = ref(false)
+const next = ref<typeof NEXT[number]>('ok')
 const notice = ref<typeof NOTICES[number]>('now')
 const { pending, problem, send } = useAuthRequest()
 const heading = useTemplateRef<HTMLElement>('heading')
@@ -25,7 +26,7 @@ async function go(next: typeof step.value, wasRefused = false) {
   heading.value?.focus()
 }
 async function pay() {
-  const result = await send<{ returnUrl: string }>('/api/test-payment/act', { id: id.value, notice: notice.value, nextFails: nextFails.value })
+  const result = await send<{ returnUrl: string }>('/api/test-payment/act', { id: id.value, notice: notice.value, next: next.value })
   if (result) window.location.assign(result.returnUrl)
 }
 </script>
@@ -33,15 +34,13 @@ async function pay() {
 <!-- Page d'un faux prestataire : aucun champ de carte, rien à inventer. Elle n'existe que sur cette machine. -->
 <template>
   <AuthWindow>
-    <p class="test">
-      {{ t('testPay.mark') }}
-    </p>
+    <SaleTestBand />
     <h1
       ref="heading"
       :key="step"
       tabindex="-1"
     >
-      {{ t(step === 'bank' ? 'testPay.bank' : 'testPay.title') }}
+      {{ t(step === 'bank' ? 'testPay.bank' : page?.isCard ? 'testPay.card' : 'testPay.title') }}
     </h1>
     <p
       v-if="!page"
@@ -59,10 +58,12 @@ async function pay() {
       >{{ t('testPay.back') }}</a>
     </template>
     <template v-else-if="step === 'pay'">
-      <p class="amount">
-        {{ formatPrice({ amount: page.amountCents, currency: page.currency }) }}
-      </p>
-      <p>{{ t('testPay.label', { label: page.label }) }}</p>
+      <template v-if="!page.isCard">
+        <p class="amount">
+          {{ formatPrice({ amount: page.amountCents, currency: page.currency }) }}
+        </p>
+        <p>{{ t('testPay.label', { label: page.label }) }}</p>
+      </template>
       <p
         v-if="refused"
         class="notice"
@@ -76,7 +77,7 @@ async function pay() {
         :aria-disabled="pending"
         @click="pay"
       >
-        {{ t('testPay.success') }}
+        {{ t(page.isCard ? 'testPay.saveCard' : 'testPay.success') }}
       </button>
       <button
         class="lien"
@@ -111,17 +112,24 @@ async function pay() {
           </option>
         </select>
       </div>
-      <label
+      <div
         v-if="page.saveMethod"
-        class="check"
+        class="field"
       >
-        <input
-          v-model="nextFails"
-          type="checkbox"
-          name="nextFails"
+        <label for="next">{{ t('testPay.next') }}</label>
+        <select
+          id="next"
+          v-model="next"
         >
-        <span>{{ t('testPay.nextFails') }}</span>
-      </label>
+          <option
+            v-for="item in NEXT"
+            :key="item"
+            :value="item"
+          >
+            {{ t(`testPay.nexts.${item}`) }}
+          </option>
+        </select>
+      </div>
     </template>
     <template v-else>
       <p>{{ t('testPay.bankText') }}</p>
@@ -145,11 +153,9 @@ async function pay() {
 </template>
 
 <style scoped>
-.test { width: fit-content; padding: .25rem .75rem; margin-bottom: 1rem; background: var(--beurre); border: 2px solid var(--action); font-weight: 700; }
 .amount { margin-top: .75rem; font-size: 2.75rem; font-weight: 700; line-height: 1.1; }
 .notice { margin-top: 1rem; }
 .btn { width: 100%; margin-top: 1.5rem; }
 .lien { display: flex; width: fit-content; margin-top: .25rem; }
 .field { margin-top: 1.5rem; }
-.check { margin-top: 1rem; }
 </style>

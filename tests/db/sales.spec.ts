@@ -3,14 +3,16 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
 import { deleteAccount } from '../../server/utils/accounts'
 import { readOverview } from '../../server/utils/admin'
-import { applyPayment, receiveNotification, refreshAttempt, startInstallment, startProposal } from '../../server/utils/checkout'
+import { applyPayment, refreshAttempt, startInstallment, startProposal } from '../../server/utils/checkout'
 import { countTaken } from '../../server/utils/cohort-places'
 import { randomToken } from '../../server/utils/crypto'
 import { reassignClient } from '../../server/utils/departure'
 import { buildExport } from '../../server/utils/export'
 import { runSales } from '../../server/utils/installments'
+import { handleEvent, noteNotification } from '../../server/utils/payment-events'
 import type { PaymentProvider } from '../../server/utils/payments/provider'
 import { createSimulated, payPage } from '../../server/utils/payments/simulated'
+import type { NextCharge } from '../../server/utils/payments/simulated'
 import { cancelProposal, listCallProposals, listProposable, MAX_PROPOSALS, readProposal, renewProposal, sendProposal } from '../../server/utils/proposals'
 import { openModule } from '../../server/utils/program'
 import { requestRefund, sendRefund } from '../../server/utils/refunds'
@@ -21,7 +23,7 @@ import { createCallDoula, createDoneCall, createOpenCohort, createSoloOffer, cre
 afterAll(disconnect)
 
 const SITE = 'http://localhost:3000', DAY = 86_400_000, MINUTE = 60_000
-const VERSIONS = { terms: 'vente-2', charter: 'charte-1' }
+const VERSIONS = { terms: 'vente-2', charter: 'charte-1', card: true }
 const provider = createSimulated(redis, { APP_URL: SITE, AUTH_KEY: Buffer.alloc(32, 9).toString('base64') })
 const later = (ms: number) => new Date(Date.now() + ms)
 
@@ -40,12 +42,15 @@ async function open(id: string, now = new Date()) {
   if (result.status !== 'open') throw new Error(result.status)
   return result.url.split('#')[1]!
 }
-const notify = (providerId: string, id = randomUUID(), now = new Date(), from: PaymentProvider = provider) => receiveNotification(db, from, { id, type: 'payment.updated', providerId }, now)
+const notify = async (providerId: string, id = randomUUID(), now = new Date(), from: PaymentProvider = provider) => {
+  await noteNotification(db, { id, type: 'payment.updated', subject: `payment:${providerId}` }, now)
+  return handleEvent(db, from, id, now)
+}
 const getOrder = (proposalId: string) => db.order.findFirstOrThrow({ where: { proposalId }, orderBy: { createdAt: 'desc' }, include: { payments: { orderBy: { installmentNumber: 'asc' }, include: { attempts: true } }, enrollment: true } })
-async function buy(options: Parameters<typeof propose>[0] & { nextFails?: boolean } = {}) {
+async function buy(options: Parameters<typeof propose>[0] & { next?: NextCharge } = {}) {
   const sale = await propose(options)
   const page = await open(sale.id, options.now)
-  await payPage(redis, page, { nextFails: options.nextFails })
+  await payPage(redis, page, { next: options.next })
   expect(await notify(page, randomUUID(), options.now)).toBe('done')
   const order = await getOrder(sale.id)
   return { ...sale, page, order, userId: order.userId! }
@@ -214,7 +219,10 @@ describe('paiement', () => {
     expect(order).toMatchObject({ attention: 'OFFER_CANCELLED', enrollment: null })
     expect(await countNotices(order.id, 'PROBLEM')).toBe(1)
     expect((await readSale(db, id))!.refundableCents).toBe(49000)
-    expect(await requestRefund(db, admin.id, order.id, { amountCents: 49000, expected: 49000, reason: 'PAYMENT_ERROR' })).toMatchObject({ status: 'done', isFull: true })
+    const refund = await requestRefund(db, admin.id, order.id, { amountCents: 49000, expected: 49000, reason: 'PAYMENT_ERROR' })
+    expect(refund).toMatchObject({ status: 'done', isFull: true })
+    expect((await getOrder(id)).attention, 'réglée seulement une fois l\'argent rendu').toBe('OFFER_CANCELLED')
+    if (refund.status === 'done') await sendRefund(db, provider, refund.ids[0]!)
     expect((await getOrder(id)).attention).toBeNull()
   })
 })
@@ -228,11 +236,11 @@ describe('places d\'un groupe', () => {
     expect(await countTaken(db, cohort.id, new Date())).toBe(1)
   })
 
-  it('page abandonnée : la place se libère après 30 minutes, pas avant', async () => {
-    const cohort = await createOpenCohort({ capacity: 1 }), before = later(-31 * MINUTE)
+  it('page abandonnée : la place se libère après 32 minutes, pas avant', async () => {
+    const cohort = await createOpenCohort({ capacity: 1 }), before = later(-33 * MINUTE)
     const [a, b] = [await propose({ cohort, now: before }), await propose({ cohort, now: before })]
     await open(a.id, before)
-    expect((await startProposal(db, provider, b.id, VERSIONS, SITE, new Date(before.getTime() + 29 * MINUTE))).status).toBe('cohort-full')
+    expect((await startProposal(db, provider, b.id, VERSIONS, SITE, new Date(before.getTime() + 31 * MINUTE))).status).toBe('cohort-full')
     await runSales(db, provider)
     expect((await getOrder(a.id)).payments[0]!.attempts[0]!.status).toBe('EXPIRED')
     expect((await startProposal(db, provider, b.id, VERSIONS, SITE)).status).toBe('open')
@@ -240,7 +248,7 @@ describe('places d\'un groupe', () => {
   })
 
   it('payée trop tard, groupe complet : aucun accès, aucun prélèvement ensuite, remboursement à préparer', async () => {
-    const cohort = await createOpenCohort({ capacity: 1 }), before = later(-31 * MINUTE)
+    const cohort = await createOpenCohort({ capacity: 1 }), before = later(-33 * MINUTE)
     const slow = await propose({ cohort, now: before, installments: 3 })
     const page = await open(slow.id, before)
     // Payée chez le prestataire à la dernière minute, mais annoncée après la vente de la place
@@ -336,7 +344,7 @@ describe('trois échéances', () => {
   }, 60_000)
 
   it('échec : deux rappels, suspension après 7 jours, pas de second débit, puis reprise dès le paiement', async () => {
-    const { id, order, userId } = await buy({ installments: 3, nextFails: true })
+    const { id, order, userId } = await buy({ installments: 3, next: 'refused' })
     await live(27, 30)
     expect(await states(id)).toEqual(['PAID', 'FAILED', 'PENDING'])
     expect(await countNotices(order.id, 'INSTALLMENT_FAILED')).toBe(1)
@@ -420,12 +428,13 @@ describe('remboursement', () => {
     expect(await db.appointment.findUnique({ where: { id: visit.id } })).toMatchObject({ status: 'SCHEDULED' })
     const last = await ask(19000, 19000)
     expect(last).toMatchObject({ status: 'done', isFull: true })
-    expect(await access(order.id)).toBe('ENDED')
+    expect(await access(order.id), 'rien ne se ferme avant la confirmation du prestataire').toBe('ACTIVE')
     expect((await ask(1, 0)).status).toBe('too-high')
     for (const result of [...both, last]) {
       if (result.status !== 'done') continue
       for (const refund of result.ids) await Promise.all([sendRefund(db, provider, refund), sendRefund(db, provider, refund)])
     }
+    expect(await access(order.id)).toBe('ENDED')
     expect(await countNotices(order.id, 'REFUNDED')).toBe(2)
     // Tout est rendu : son rendez-vous à venir est annulé, elle et sa doula sont prévenues
     expect(await db.appointment.findUnique({ where: { id: visit.id } })).toMatchObject({ status: 'CANCELLED' })
@@ -520,6 +529,9 @@ it('programme : ouvert par l\'achat, fermé aussitôt par un remboursement compl
   // Une partie seulement : elle garde son programme
   expect(await requestRefund(db, admin.id, order.id, { amountCents: 1000, expected: 49000, reason: 'GOODWILL' })).toMatchObject({ status: 'done', isFull: false })
   expect(await look()).toMatchObject({ status: 'open' })
-  expect(await requestRefund(db, admin.id, order.id, { amountCents: 48000, expected: 48000, reason: 'REQUESTED' })).toMatchObject({ status: 'done', isFull: true })
+  const all = await requestRefund(db, admin.id, order.id, { amountCents: 48000, expected: 48000, reason: 'REQUESTED' })
+  expect(all).toMatchObject({ status: 'done', isFull: true })
+  // Les deux remboursements confirmés par le prestataire : c'est ce qui ferme
+  for (const { id } of await db.refund.findMany({ where: { payment: { orderId: order.id } } })) await sendRefund(db, provider, id)
   expect(await look()).toMatchObject({ status: 'locked', reason: 'ended' })
 })

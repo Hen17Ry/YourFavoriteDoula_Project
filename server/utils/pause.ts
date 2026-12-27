@@ -118,17 +118,19 @@ export async function extendPausedAccess(db: PrismaClient, now = new Date()): Pr
 async function restartPayments(tx: Prisma.TransactionClient, userId: string, length: number, now: Date): Promise<void> {
   for (const { id: orderId, proposalId } of await tx.order.findMany({ where: { userId, status: 'PARTIALLY_PAID' }, orderBy: { id: 'asc' }, select: { id: true, proposalId: true } })) {
     await lockSale(tx, { proposalId, orderId })
-    const pending = await tx.payment.findMany({ where: { orderId, status: 'PENDING' }, orderBy: { installmentNumber: 'asc' }, select: { id: true, dueAt: true } })
-    const earliest = now.getTime() + (NOTICE_DAYS + 4) * DAY
-    const shift = Math.max(length, pending.length ? earliest - pending[0]!.dueAt.getTime() : 0)
-    for (const { id, dueAt } of pending) await tx.payment.update({ where: { id }, data: { dueAt: new Date(dueAt.getTime() + shift) } })
-    // L'annonce d'avant la pause ne vaut plus : il en faut une autre avant tout prélèvement
-    await tx.saleNotice.deleteMany({ where: { orderId, kind: 'INSTALLMENT_SOON', payment: { status: 'PENDING' } } })
-    // Un retard d'avant la pause repart de zéro : à nouveau tous les jours et tous les rappels avant une suspension
-    await tx.payment.updateMany({ where: { orderId, status: 'FAILED' }, data: { failedAt: now } })
-    await tx.saleNotice.deleteMany({ where: { orderId, kind: { in: ['REMINDER_ONE', 'REMINDER_TWO'] }, payment: { status: 'FAILED' } } })
-    // Un prélèvement resté sans réponse ne repart pas tout seul. S'il avait abouti, la notification du prestataire le marque
-    // payé, même maintenant. Étape 6B : demander d'abord au prestataire, par sa référence.
-    await tx.paymentAttempt.updateMany({ where: { payment: { orderId }, kind: 'CHARGE', status: 'OPEN', providerId: null }, data: { status: 'EXPIRED' } })
+    await delayInstallments(tx, orderId, length, now)
   }
+}
+
+/** Les échéances d'une vente reculent ensemble, après une pause ou une contestation : jamais deux débits d'un coup, jamais sans annonce. */
+export async function delayInstallments(tx: Prisma.TransactionClient, orderId: string, length: number, now: Date): Promise<void> {
+  const pending = await tx.payment.findMany({ where: { orderId, status: 'PENDING' }, orderBy: { installmentNumber: 'asc' }, select: { id: true, dueAt: true } })
+  const earliest = now.getTime() + (NOTICE_DAYS + 4) * DAY
+  const shift = Math.max(length, pending.length ? earliest - pending[0]!.dueAt.getTime() : 0)
+  for (const { id, dueAt } of pending) await tx.payment.update({ where: { id }, data: { dueAt: new Date(dueAt.getTime() + shift) } })
+  // L'annonce d'avant la pause ne vaut plus : il en faut une autre avant tout prélèvement
+  await tx.saleNotice.deleteMany({ where: { orderId, kind: 'INSTALLMENT_SOON', payment: { status: 'PENDING' } } })
+  // Un retard d'avant la pause repart de zéro : à nouveau tous les jours et tous les rappels avant une suspension
+  await tx.payment.updateMany({ where: { orderId, status: 'FAILED' }, data: { failedAt: now } })
+  await tx.saleNotice.deleteMany({ where: { orderId, kind: { in: ['REMINDER_ONE', 'REMINDER_TWO'] }, payment: { status: 'FAILED' } } })
 }

@@ -11,9 +11,11 @@ import { extendPausedAccess } from '../server/utils/pause'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
 import { sendPush, usePushSigner } from '../server/utils/push'
 import { closeRedis, useRedis } from '../server/utils/redis'
+import { logSecurity } from '../server/utils/security-log'
 import { getActiveMessageRetention, getActiveRetention, readSettings } from '../server/utils/settings'
 import { describeUncaught } from '../server/utils/uncaught'
 import { runSales } from '../server/utils/installments'
+import { catchUpEvents, handleEvent } from '../server/utils/payment-events'
 import { hasPayments, usePayments } from '../server/utils/payments'
 import { startMailer } from './mailer'
 
@@ -44,7 +46,7 @@ const payments = hasPayments() ? usePayments() : null
 const db = usePrisma()
 const mailer = await startMailer({ db, redisUrl: REDIS_URL, siteUrl: APP_URL, send: sendMail, push: (userId, permit) => sendPush(userId, permit, { db, redis: useRedis(), signer: usePushSigner() }), before: async () => {
   if (payments) await runSales(db, payments)
-} })
+}, payment: async id => payments && handleEvent(db, payments, id) })
 
 // Relue à chaque passage : une durée changée ou retirée dans les réglages compte dès le suivant
 let known: number | null | undefined
@@ -68,6 +70,11 @@ async function purge(): Promise<void> {
 const timer = setInterval(purge, 6 * HOUR)
 void purge()
 
+/** Chaque heure : le prestataire dit s'il a envoyé un événement qui n'est jamais arrivé. */
+const compare = () => payments ? catchUpEvents(db, payments).catch(() => logSecurity('payment_check_failed', { reason: 'events' })) : undefined
+const hourly = setInterval(compare, HOUR)
+void compare()
+
 await checkMessageKeys(db).catch((error: unknown) => error instanceof MessageKeyError && console.error(error.message))
 say('prêt')
 
@@ -77,6 +84,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     if (stopping) return
     stopping = true
     clearInterval(timer)
+    clearInterval(hourly)
     await mailer.close()
     await closePrisma()
     await closeRedis()

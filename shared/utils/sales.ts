@@ -2,8 +2,8 @@
 const DAY = 24 * 60 * 60_000
 /** Une proposition se paie pendant sept jours. */
 export const PROPOSAL_DAYS = 7
-/** Place gardée pendant le paiement. C'est aussi la durée la plus courte d'une page Stripe Checkout. */
-export const HOLD_MINUTES = 30
+/** Durée d'une page de paiement et place gardée : les trente minutes que Stripe demande au moins, plus deux pour ouvrir la page. */
+export const HOLD_MINUTES = 32
 /** Échéances d'un paiement en trois fois : le jour de l'achat, puis 30 et 60 jours après. */
 export const INSTALLMENT_DAYS = [0, 30, 60] as const
 /** Un prélèvement est annoncé trois jours avant. */

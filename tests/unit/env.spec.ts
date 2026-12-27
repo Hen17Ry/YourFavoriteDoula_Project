@@ -15,7 +15,7 @@ const valid = {
 
 describe('parseEnv', () => {
   it('accepte une configuration complète', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none' })
+    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none', REAL_PAYMENTS: false })
     expect(parseEnv({ ...valid, TRUSTED_PROXIES: '127.0.0.1, ::1' }).TRUSTED_PROXIES).toEqual(['127.0.0.1', '::1'])
   })
 
@@ -24,6 +24,26 @@ describe('parseEnv', () => {
     for (const url of ['https://exemple.fr', 'https://localhost.exemple.fr', 'https://127.0.0.1.exemple.fr']) {
       expect(parseEnv({ ...valid, APP_URL: url }).PAYMENT_PROVIDER, url).toBe('none')
       expect(() => parseEnv({ ...valid, APP_URL: url, PAYMENT_PROVIDER: 'simulated' }), url).toThrow('PAYMENT_PROVIDER : format invalide')
+    }
+  })
+
+  it('Stripe : clés demandées, et une vraie clé refusée tant que les paiements réels ne sont pas activés', () => {
+    const at = (kind: string) => ['rk', kind, 'fausse000000'].join('_'), local = { ...valid, APP_URL: 'https://localhost:3443' }
+    const keys = { PAYMENT_PROVIDER: 'stripe', STRIPE_SECRET_KEY: at('test'), STRIPE_WEBHOOK_SECRET: ['whsec', 'fausse000000'].join('_') }
+    expect(parseEnv({ ...local, ...keys })).toMatchObject({ PAYMENT_PROVIDER: 'stripe', REAL_PAYMENTS: false })
+    expect(parseEnv({ ...local, STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', REAL_PAYMENTS: '' }).PAYMENT_PROVIDER, 'lignes vides').toBe('simulated')
+    for (const name of ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] as const) expect(() => parseEnv({ ...local, ...keys, [name]: '' }), name).toThrow(name)
+    // Même sans choisir Stripe, une vraie clé seule arrête tout
+    for (const more of [{}, { REAL_PAYMENTS: 'non' }, { PAYMENT_PROVIDER: 'simulated' }]) expect(() => parseEnv({ ...local, ...keys, STRIPE_SECRET_KEY: at('live'), ...more })).toThrow('REAL_PAYMENTS')
+    expect(() => parseEnv({ ...local, ...keys, REAL_PAYMENTS: 'oui' }), 'clé de test, paiements réels').toThrow('REAL_PAYMENTS')
+    expect(() => parseEnv({ ...valid, ...keys }), 'bac à sable sur un vrai site').toThrow('PAYMENT_PROVIDER')
+    expect(parseEnv({ ...valid, ...keys, STRIPE_SECRET_KEY: at('live'), REAL_PAYMENTS: 'oui' })).toMatchObject({ PAYMENT_PROVIDER: 'stripe', REAL_PAYMENTS: true })
+    // Le message d'erreur ne répète jamais la clé
+    try {
+      parseEnv({ ...local, ...keys, STRIPE_SECRET_KEY: at('live') })
+    }
+    catch (error) {
+      expect(String(error)).not.toContain('fausse')
     }
   })
 

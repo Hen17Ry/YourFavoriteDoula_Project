@@ -7,6 +7,10 @@ export const isLocalSite = (appUrl: string) => LOCAL_HOSTS.includes(new URL(appU
 /** Clé de 32 octets, écrite en base64. */
 const key = z.base64().refine(value => Buffer.from(value, 'base64').length === 32)
 
+/** Une ligne laissée vide dans .env compte comme absente. */
+const optional = <T extends z.ZodType>(schema: T) => z.union([z.literal('').transform(() => undefined), schema]).optional()
+const isLiveKey = (value: string | undefined) => /^[a-z]+_live_/.test(value ?? '')
+
 const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }),
@@ -23,8 +27,13 @@ const envSchema = z.object({
   MESSAGE_KEY_OLD: z.union([z.literal('').transform(() => undefined), key]).optional(),
   /** Signe les notifications. Vide : elles ne sont pas proposées. La changer coupe tous les appareils inscrits. */
   PUSH_KEY: z.union([z.literal('').transform(() => undefined), key]).optional(),
-  /** Étape 6B : « stripe » s'ajoute ici. Vide : le paiement simulé sur cette machine, aucun ailleurs. */
-  PAYMENT_PROVIDER: z.enum(['simulated', 'none']).optional(),
+  /** Vide : le paiement simulé sur cette machine, aucun ailleurs. */
+  PAYMENT_PROVIDER: optional(z.enum(['simulated', 'stripe', 'none'])),
+  /** Clé secrète ou restreinte de Stripe. Celle d'un bac à sable contient « _test_ », une vraie « _live_ ». */
+  STRIPE_SECRET_KEY: optional(z.string().regex(/^[a-z]{2,6}_(?:test|live)_\w{10,}$/)),
+  STRIPE_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_\w{10,}$/)),
+  /** « oui » : de vrais paiements. À écrire seulement quand la liste « Passer en réel » de docs/stripe.md est terminée. */
+  REAL_PAYMENTS: optional(z.enum(['oui', 'non'])).transform(value => value === 'oui'),
   /** Étape 13 : le vrai service de vidéos s'ajoute ici. Vide : les fichiers de cette machine, aucun ailleurs. */
   MEDIA_PROVIDER: z.enum(['local', 'none']).optional(),
   /** Fichiers envoyés depuis l'administration, et copie des numéros d'urgence. Hors du dossier public, compris dans la sauvegarde. */
@@ -38,6 +47,12 @@ const envSchema = z.object({
   .refine(env => env.MESSAGE_KEY_OLD !== env.MESSAGE_KEY, { path: ['MESSAGE_KEY_OLD'] })
   // Le faux prestataire ne démarre jamais sur un vrai site : il donnerait des accès sans argent
   .refine(env => env.PAYMENT_PROVIDER !== 'simulated' || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
+  // Une vraie clé sans le réglage, ou le réglage sans vraie clé : rien ne démarre, même si Stripe n'est pas choisi
+  .refine(env => isLiveKey(env.STRIPE_SECRET_KEY) === env.REAL_PAYMENTS, { path: ['REAL_PAYMENTS'] })
+  .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.STRIPE_SECRET_KEY, { path: ['STRIPE_SECRET_KEY'] })
+  .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.STRIPE_WEBHOOK_SECRET, { path: ['STRIPE_WEBHOOK_SECRET'] })
+  // Le bac à sable accepte des cartes de test connues de tous : sur un vrai site, il donnerait lui aussi des accès sans argent
+  .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.REAL_PAYMENTS || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
   // Les médias locaux non plus : ils ne sont ni protégés ni diffusés comme il faut
   .refine(env => env.MEDIA_PROVIDER !== 'local' || isLocalSite(env.APP_URL), { path: ['MEDIA_PROVIDER'] })
   .transform(env => ({ ...env, PAYMENT_PROVIDER: env.PAYMENT_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'simulated' as const : 'none' as const), MEDIA_PROVIDER: env.MEDIA_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'local' as const : 'none' as const) }))

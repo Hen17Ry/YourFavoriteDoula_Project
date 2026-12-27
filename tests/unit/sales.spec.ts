@@ -53,13 +53,13 @@ describe('prestataire simulé', () => {
 
   it('notification : signée, récente et intacte, sinon rien', () => {
     const provider = make('http://localhost:3000'), now = new Date('2027-01-10T12:00:00Z')
-    const { body, signature } = buildNotification(AUTH_KEY, 'test_page_x', 'evt', now)
+    const { body, signature } = buildNotification(AUTH_KEY, 'payment:test_page_x', 'evt', now)
     const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
-    expect(provider.verifyNotification(body, signature, at(4))).toEqual({ id: 'evt', type: 'payment.updated', providerId: 'test_page_x' })
+    expect(provider.verifyNotification(body, signature, at(4))).toEqual({ id: 'evt', type: 'payment.updated', subject: 'payment:test_page_x' })
     for (const minutes of [6, -6]) expect(provider.verifyNotification(body, signature, at(minutes))).toBeNull()
     expect(provider.verifyNotification(body.replace('test_page_x', 'test_page_y'), signature, now)).toBeNull()
     for (const bad of [undefined, '', 't=1,v1=', signature.replace(/v1=./, 'v1=g'), `${signature}0`, signature.replace(/t=\d/, 't=9')]) expect(provider.verifyNotification(body, bad, now), String(bad)).toBeNull()
-    expect(provider.verifyNotification(body, buildNotification(Buffer.alloc(32, 4).toString('base64'), 'test_page_x', 'evt', now).signature, now)).toBeNull()
+    expect(provider.verifyNotification(body, buildNotification(Buffer.alloc(32, 4).toString('base64'), 'payment:test_page_x', 'evt', now).signature, now)).toBeNull()
   })
 })
 
@@ -98,7 +98,8 @@ describe('messages', () => {
   })
 })
 
+/** Sauf les réglages : ils portent le nom des clés. */
 it('le code métier ne nomme aucun prestataire', async () => {
-  const files = (await readdir('server', { recursive: true })).filter(file => file.endsWith('.ts') && !file.startsWith('utils/payments/'))
+  const files = (await readdir('server', { recursive: true })).filter(file => file.endsWith('.ts') && !file.startsWith('utils/payments/') && file !== 'utils/env.ts')
   for (const file of files) expect((await readFile(`server/${file}`, 'utf8')).replace(/^\s*(?:\/\/|\/?\*).*$/gm, ''), file).not.toMatch(/stripe/i)
 })

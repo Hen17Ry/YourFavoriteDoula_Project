@@ -1,6 +1,9 @@
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { getSaleNumber, GRACE_DAYS, NOTICE_DAYS, REMINDER_DAYS } from '../../shared/utils/sales'
 import { applyPayment, refreshAttempt } from './checkout'
+import { eraseCard, refreshCard } from './cards'
+import { NOT_DISPUTED, UNSETTLED } from './disputes'
+import { findWaitingEvents, handleEvent } from './payment-events'
 import type { PaymentProvider } from './payments/provider'
 import { isPaused, NOT_PAUSED } from './pause'
 import { sendRefund } from './refunds'
@@ -32,16 +35,20 @@ async function each(rows: { id: string }[], work: (id: string) => Promise<unknow
  */
 export async function runSales(db: PrismaClient, provider: PaymentProvider, now = new Date()): Promise<void> {
   const LIMIT = 200
+  // Événements reçus et pas encore traités
+  await each(await findWaitingEvents(db), id => handleEvent(db, provider, id, now))
   // 1. Essais ouverts depuis plus de deux minutes : le prestataire dit où ils en sont
   const open = { status: 'OPEN', createdAt: { lt: new Date(now.getTime() - 2 * MINUTE) } } as const
   await each(await db.paymentAttempt.findMany({ where: { ...open, kind: 'CHECKOUT' }, take: LIMIT, orderBy: { updatedAt: 'asc' }, select: { id: true } }), id => refreshAttempt(db, provider, id, now))
   // Un prélèvement déjà parti chez le prestataire est suivi jusqu'au bout, même en pause : l'argent a peut-être bougé
   await each(await db.paymentAttempt.findMany({ where: { ...open, kind: 'CHARGE' }, take: LIMIT, orderBy: { updatedAt: 'asc' }, select: { id: true } }), id => finishCharge(db, provider, id, now))
+  await each(await db.cardChange.findMany({ where: { status: 'OPEN', createdAt: open.createdAt }, take: LIMIT, orderBy: { updatedAt: 'asc' }, select: { id: true } }), id => refreshCard(db, provider, id, now))
+  await each((await db.forgottenCard.findMany({ take: LIMIT, orderBy: { createdAt: 'asc' } })).map(({ methodRef }) => ({ id: methodRef })), id => eraseCard(db, provider, id))
   // 2. Remboursements pas encore confirmés
   await each(await db.refund.findMany({ where: { status: 'PENDING' }, take: LIMIT, orderBy: { updatedAt: 'asc' }, select: { id: true } }), id => sendRefund(db, provider, id, now))
 
   // 3. Annonces, puis prélèvements. Une échéance en échec bloque les suivantes : pas deux débits d'un coup.
-  const next = { status: 'PENDING', installmentNumber: { gt: 1 }, order: { status: 'PARTIALLY_PAID', user: { is: NOT_PAUSED }, payments: { none: { status: 'FAILED' } } } } satisfies Prisma.PaymentWhereInput
+  const next = { status: 'PENDING', installmentNumber: { gt: 1 }, order: { status: 'PARTIALLY_PAID', user: { is: NOT_PAUSED }, payments: { none: { OR: [{ status: 'FAILED' }, { disputes: { some: { status: { in: UNSETTLED } } } }] } } } } satisfies Prisma.PaymentWhereInput
   await each(await db.payment.findMany({ where: { ...next, dueAt: { lte: ago(now, -NOTICE_DAYS) }, notices: { none: { kind: 'INSTALLMENT_SOON' } } }, take: LIMIT, select: { id: true } }), id => db.$transaction(async (tx) => {
     const { orderId } = await tx.payment.findUniqueOrThrow({ where: { id }, select: { orderId: true } })
     await planSaleNotice(tx, { key: `soon:${id}`, kind: 'INSTALLMENT_SOON', orderId, paymentId: id }, now)
@@ -77,8 +84,10 @@ async function charge(db: PrismaClient, provider: PaymentProvider, paymentId: st
     const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId }, include: { order: { select: { userId: true, status: true, providerMethodId: true } } } })
     if (payment.status !== 'PENDING' || payment.order.status !== 'PARTIALLY_PAID' || !payment.order.userId || await tx.paymentAttempt.count({ where: { paymentId, status: 'OPEN' } })) return null
     if (await isPaused(tx, payment.order.userId)) return null
+    // Contestée depuis la recherche : une cliente qui dit non à sa banque n'est pas débitée une fois de plus
+    if (!await tx.order.count({ where: { id: orderId, ...NOT_DISPUTED } })) return null
     if (!payment.order.providerMethodId) {
-      await tx.payment.update({ where: { id: paymentId }, data: { status: 'FAILED', failedAt: now } })
+      await tx.payment.update({ where: { id: paymentId }, data: { status: 'FAILED', failedAt: now, failure: 'DECLINED' } })
       await planSaleNotice(tx, { key: `failed:${paymentId}`, kind: 'INSTALLMENT_FAILED', orderId, paymentId }, now)
       await recordSale(tx, { proposalId, orderId, actor: 'SYSTEM', action: 'payment_failed', amountCents: payment.amountCents, installment: payment.installmentNumber }, now)
       return null
@@ -96,15 +105,14 @@ async function finishCharge(db: PrismaClient, provider: PaymentProvider, attempt
     return
   }
   const { order, amountCents, currency } = payment
-  const isStopped = await isPaused(db, order.userId)
-  // Un essai coupé au milieu a peut-être débité : pendant la pause il attend la réponse du prestataire, sans rien redemander
-  if (isStopped && !isNew) return
-  if (!order.providerMethodId || isStopped) {
-    // Compte supprimé, vente remboursée ou parcours mis en pause juste avant l'appel : rien ne part
+  // Un essai coupé au milieu a peut-être débité : le prestataire le dit, sans rien redemander
+  const known = !isNew && order.providerMethodId ? await provider.findCharge({ reference: attemptId, methodRef: order.providerMethodId }) : null
+  if (!order.providerMethodId || (!known && (payment.dueAt > now || await isPaused(db, order.userId) || !await db.order.count({ where: { id: order.id, ...NOT_DISPUTED } })))) {
+    // Compte supprimé, vente remboursée, contestée, reportée ou parcours en pause : rien ne part
     await db.paymentAttempt.updateMany({ where: { id: attemptId, status: 'OPEN' }, data: { status: 'EXPIRED' } })
     return
   }
-  const state = await provider.chargeInstallment({ reference: attemptId, methodRef: order.providerMethodId, amountCents, currency, label: getSaleNumber(order.id) })
+  const state = known ?? await provider.chargeInstallment({ reference: attemptId, methodRef: order.providerMethodId, amountCents, currency, label: getSaleNumber(order.id) })
   await db.paymentAttempt.update({ where: { id: attemptId }, data: { providerId: state.providerId } })
   await applyPayment(db, state, now)
 }

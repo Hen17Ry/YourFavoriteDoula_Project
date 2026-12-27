@@ -7,7 +7,7 @@ import { startServer } from './server'
 import { expect, test } from './test'
 import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 
-const accepted = { terms: 'vente-2', charter: 'charte-1' }
+const accepted = { terms: 'vente-2', charter: 'charte-1', card: true }
 type Person = Awaited<ReturnType<typeof loginDoula>>
 async function propose(doula: Person, installments: 1 | 3 = 1, capacity = 12) {
   const email = unknownEmail(), group = await createUser('DOULA')
@@ -22,8 +22,13 @@ async function start(token: string, client = new Client()) {
   const { data } = await client.send('POST', '/api/sales/start', { token, ...accepted })
   return (data.url as string).split('#')[1]!
 }
-const act = (id: string, notice = 'now') => new Client().send('POST', '/api/test-payment/act', { id, notice, nextFails: false })
+const act = (id: string, notice = 'now') => new Client().send('POST', '/api/test-payment/act', { id, notice, next: 'ok' })
 const findOrder = (proposalId: string) => db.order.findFirstOrThrow({ where: { proposalId }, include: { payments: { orderBy: { installmentNumber: 'asc' } } } })
+/** Le worker a traité la notification : la vente est payée, en une fois ou pour la première échéance. */
+async function settled(proposalId: string) {
+  await expect.poll(async () => (await findOrder(proposalId)).status).toMatch(/PAID$/)
+  return findOrder(proposalId)
+}
 
 test('payer moins : aucun prix, aucune offre et aucun champ en trop ne passe par la page', async () => {
   const doula = await loginDoula(), { token, id } = await propose(doula), client = new Client()
@@ -38,7 +43,7 @@ test('payer moins : aucun prix, aucune offre et aucun champ en trop ne passe par
   const page = await start(token)
   expect((await client.send('POST', '/api/test-payment/open', { id: page })).data).toMatchObject({ amountCents: 14900, currency: 'EUR', status: 'open' })
   // Le faux prestataire ne laisse pas non plus choisir un montant
-  expect((await client.send('POST', '/api/test-payment/act', { id: page, notice: 'now', nextFails: false, amountCents: 1 })).status).toBe(400)
+  expect((await client.send('POST', '/api/test-payment/act', { id: page, notice: 'now', next: 'ok', amountCents: 1 })).status).toBe(400)
   expect((await findOrder(id)).totalCents).toBe(14900)
 })
 
@@ -48,6 +53,7 @@ test('payer une fois pour deux : double clic, double retour, double notification
   expect(new Set(pages).size).toBe(1)
   const results = await Promise.all([act(pages[0]!, 'twice'), act(pages[0]!, 'twice')])
   expect(results.map(({ status }) => status).sort()).toEqual([200, 409])
+  await settled(id)
   expect(await db.order.count({ where: { proposalId: id } })).toBe(1)
   expect(await db.enrollment.count({ where: { user: { email } } })).toBe(1)
   expect((await new Client().send('POST', '/api/sales/start', { token, ...accepted })).data.data).toEqual({ code: 'paid' })
@@ -64,12 +70,15 @@ test('payer une fois pour deux : double clic, double retour, double notification
 test('voir ou payer les achats d\'une autre', async () => {
   const doula = await loginDoula(), { token, id, email } = await propose(doula, 3)
   await act(await start(token))
-  const order = await findOrder(id), stranger = await loginMother()
+  const order = await settled(id), stranger = await loginMother()
   expect((await stranger.client.send('GET', '/api/mother/purchases')).data.purchases).toEqual([])
   for (const query of [`?userId=${order.userId}`, `?id=${order.id}`]) expect(JSON.stringify((await stranger.client.send('GET', `/api/mother/purchases${query}`)).data)).not.toContain(order.id)
   const [theirs, invented] = [await stranger.client.send('POST', '/api/mother/purchases/pay', { paymentId: order.payments[1]!.id }), await stranger.client.send('POST', '/api/mother/purchases/pay', { paymentId: randomUUID() })]
   expect(theirs.status).toBe(404)
   expect(theirs.data).toEqual(invented.data)
+  // Ni changer la carte d'une autre
+  const [card, none] = [await stranger.client.send('POST', '/api/mother/purchases/card', { orderId: order.id }), await stranger.client.send('POST', '/api/mother/purchases/card', { orderId: randomUUID() })]
+  expect([card.status, card.data]).toEqual([404, none.data])
   for (const token of ['a'.repeat(43), 'b'.repeat(43)]) expect((await new Client().send('POST', '/api/sales/open', { token })).status).toBe(410)
   for (const token of ['', id, `${'a'.repeat(43)}'`, 12]) expect((await new Client().send('POST', '/api/sales/open', { token })).status).toBe(400)
   await dropMails(email)
@@ -79,7 +88,7 @@ test('notification fausse, ancienne, modifiée ou rejouée : rien ne change', as
   const doula = await loginDoula(), { token, id, email } = await propose(doula), page = await start(token)
   const send = (body: string, signature?: string, headers: Record<string, string> = {}) => raw('/api/payments/notification', { method: 'POST', body, headers: { 'content-type': 'application/json', ...(signature ? { 'payment-signature': signature } : {}), ...headers } })
   const secret = process.env.AUTH_KEY!
-  const good = buildNotification(secret, page), old = buildNotification(secret, page, 'evt_vieux', new Date(Date.now() - 6 * 60_000))
+  const good = buildNotification(secret, `payment:${page}`), old = buildNotification(secret, `payment:${page}`, 'evt_vieux', new Date(Date.now() - 6 * 60_000))
   expect((await send(good.body)).status).toBe(400)
   expect((await send(good.body, `t=${Date.now()},v1=${'0'.repeat(64)}`)).status).toBe(400)
   expect((await send(good.body.replace('payment.updated', 'payment.paid'), good.signature)).status).toBe(400)
@@ -87,12 +96,14 @@ test('notification fausse, ancienne, modifiée ou rejouée : rien ne change', as
   // Bien signée, mais rien n'est payé : le serveur relit l'état chez le prestataire
   expect((await send(good.body, good.signature)).status).toBe(200)
   expect((await findOrder(id)).status).toBe('PENDING')
+  // Le worker l'a traitée : la même, renvoyée après le paiement, ne compte plus
+  await expect.poll(() => db.providerEvent.count({ where: { subject: `payment:${page}`, doneAt: { not: null } } })).toBe(1)
   await act(page, 'lost')
   expect((await send(good.body, good.signature)).status, 'déjà utilisée').toBe(200)
   expect((await findOrder(id)).status).toBe('PENDING')
-  const next = buildNotification(secret, page)
+  const next = buildNotification(secret, `payment:${page}`)
   expect((await send(next.body, next.signature)).status).toBe(200)
-  expect((await findOrder(id)).status).toBe('PAID')
+  await expect.poll(async () => (await findOrder(id)).status).toBe('PAID')
   // L'exception d'origine ne vaut que pour cette route
   for (const path of ['/api/sales/start', '/api/test-payment/act', '/api/doula/sales/send']) expect((await raw(path, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })).status, path).toBe(403)
   await dropMails(email)
@@ -126,7 +137,7 @@ test('compte de doula volé : ni prix, ni remboursement, ni inconnue, ni attribu
 test('administrateur : vérification récente, nouveau code, jamais plus que le montant, relevé sans nom', async () => {
   const doula = await loginDoula(), admin = await loginDoula('ADMIN'), { token, id, email } = await propose(doula)
   await act(await start(token))
-  const order = await findOrder(id)
+  const order = await settled(id)
   const refund = async (body: object, code?: string) => {
     if (!code) await forgetLastTotp(admin.user.id)
     return admin.client.send('POST', '/api/admin/sales/refund', { id: order.id, amountCents: 5000, expected: 14900, reason: 'REQUESTED', code: code ?? totpNow(admin.secret), ...body })
@@ -139,7 +150,8 @@ test('administrateur : vérification récente, nouveau code, jamais plus que le 
   // Le même clic une seconde fois : le montant restant a changé
   expect((await refund({})).data.data).toEqual({ code: 'changed' })
   expect((await refund({ amountCents: 9900, expected: 9900 })).data).toEqual({ ok: true, isFull: true })
-  expect(await db.enrollment.findFirstOrThrow({ where: { orderId: order.id } })).toMatchObject({ status: 'ENDED' })
+  // L'accès se ferme quand le prestataire a confirmé
+  await expect.poll(async () => (await db.enrollment.findFirstOrThrow({ where: { orderId: order.id } })).status).toBe('ENDED')
 
   const today = new Date().toISOString().slice(0, 10)
   const csv = await admin.client.send('POST', '/api/admin/sales/export', { from: today, to: today })
@@ -159,13 +171,17 @@ test('administrateur : vérification récente, nouveau code, jamais plus que le 
 
 test('sur un vrai site, le paiement simulé ne démarre pas, et ses pages n\'existent pas', async () => {
   await expect(startServer(3131, { APP_URL: 'https://exemple.fr', PAYMENT_PROVIDER: 'simulated' })).rejects.toThrow('PAYMENT_PROVIDER')
+  // Une vraie clé, sans le réglage « paiements réels » : rien ne démarre, et la clé n'est pas répétée
+  const live = ['sk', 'live', 'fausse000000'].join('_')
+  await expect(startServer(3133, { STRIPE_SECRET_KEY: live })).rejects.toThrow(/REAL_PAYMENTS/)
+  await expect(startServer(3133, { STRIPE_SECRET_KEY: live })).rejects.not.toThrow(/fausse/)
   const server = await startServer(3132, { APP_URL: 'https://exemple.fr' })
   try {
     const post = (path: string, body: object) => fetch(`${server.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'origin': 'https://exemple.fr' }, body: JSON.stringify(body) })
     const id = `test_page_${'a'.repeat(43)}`
     expect((await post('/api/test-payment/open', { id })).status).toBe(404)
-    expect((await post('/api/test-payment/act', { id, notice: 'now', nextFails: false })).status).toBe(404)
-    const { body, signature } = buildNotification(process.env.AUTH_KEY!, id)
+    expect((await post('/api/test-payment/act', { id, notice: 'now', next: 'ok' })).status).toBe(404)
+    const { body, signature } = buildNotification(process.env.AUTH_KEY!, `payment:${id}`)
     expect((await fetch(`${server.url}/api/payments/notification`, { method: 'POST', headers: { 'content-type': 'application/json', 'payment-signature': signature }, body })).status).toBe(404)
   }
   finally {

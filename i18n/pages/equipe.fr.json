@@ -425,12 +425,14 @@
         "PAID_TWICE": "La même échéance a été payée deux fois. Rembourse le second paiement chez le prestataire.",
         "MISMATCH": "Le montant reçu n’est pas celui de la vente. Rien ne s’est ouvert. Vérifie chez le prestataire.",
         "ACCOUNT_DELETED": "Elle a supprimé son compte avant la dernière échéance. Plus rien ne sera prélevé. À toi de décider de la suite.",
-        "REFUND_FAILED": "Le prestataire a refusé un remboursement. Réessaie, ou regarde chez lui."
+        "REFUND_FAILED": "Le prestataire a refusé un remboursement. Réessaie, ou regarde chez lui.",
+        "DISPUTED": "Un paiement a été contesté auprès de la banque. Regarde plus bas où en est la contestation.",
+        "REFUNDED_OUTSIDE": "Un remboursement a été fait dans l’espace du prestataire, pas ici. Ses montants ne sont pas comptés sur cette page. Vérifie l’accès et les prochains prélèvements."
       },
       "refund": "Rembourser",
       "refundable": "Il reste {price} à rendre au plus.",
       "refundAction": "Rembourser",
-      "refundText": "Si tu rends tout, l’accès se ferme et les prochains prélèvements s’arrêtent. Un remboursement partiel ne change pas l’accès.",
+      "refundText": "Si tu rends tout, les prochains prélèvements s’arrêtent tout de suite. L’accès se ferme quand le prestataire confirme. Un remboursement partiel ne change pas l’accès.",
       "amount": "Montant, en {currency}",
       "amountError": "Écris un montant jusqu’à {price}.",
       "reason": "Motif",
@@ -498,7 +500,13 @@
         "installments_stopped": "Prochains prélèvements arrêtés",
         "attention": "Vente à traiter",
         "settled": "Alerte classée",
-        "doula_changed": "Doula changée"
+        "doula_changed": "Doula changée",
+        "card_changed": "Carte changée",
+        "dispute_opened": "Paiement contesté",
+        "dispute_reviewed": "Contestation étudiée par la banque",
+        "dispute_won": "Contestation gagnée",
+        "dispute_lost": "Contestation perdue",
+        "dispute_closed": "Contestation terminée"
       },
       "done": {
         "resend": "Le lien est parti.",
@@ -512,7 +520,22 @@
       "upcomingText": "Son accès est en pause. 1 rendez-vous reste prévu tant que tu ne l’annules pas. | Son accès est en pause. 1 rendez-vous reste prévu tant que tu ne l’annules pas. | Son accès est en pause. {n} rendez-vous restent prévus tant que tu ne les annules pas.",
       "upcomingAction": "Voir",
       "upcomingSubmit": "Annuler ce rendez-vous | Annuler ce rendez-vous | Annuler ces {n} rendez-vous",
-      "paused": "Compte en pause, ne pas relancer"
+      "paused": "Compte en pause, ne pas relancer",
+      "disputes": {
+        "title": "Contestations",
+        "line": "Échéance {n}",
+        "due": "Répondre avant le {day}",
+        "text": "La réponse se donne dans l’espace de Stripe, avec tes preuves : conditions acceptées, dates et échanges. N’y mets rien sur la santé de la cliente. Son accès reste ouvert, et aucun autre prélèvement ne part.",
+        "link": "Ouvrir Stripe",
+        "states": {
+          "INQUIRY": "La banque pose une question",
+          "NEEDS_RESPONSE": "Une réponse est attendue",
+          "UNDER_REVIEW": "Réponse envoyée, la banque étudie",
+          "WON": "Gagnée, l’argent revient",
+          "LOST": "Perdue, l’argent est rendu à la cliente",
+          "CLOSED": "Terminée"
+        }
+      }
     },
     "handOverPlan": {
       "for": "Le rendez-vous de {when}",

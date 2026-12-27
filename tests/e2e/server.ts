@@ -24,6 +24,8 @@ export function testServerEnv(port: number, appUrl = `http://127.0.0.1:${port}`)
     FILES_DIR: join(tmpdir(), 'yourfavoritedoula-e2e'),
     // Caddy. Les serveurs lancés par startServer() n'en ont pas : le test écrit alors lui-même X-Forwarded-For.
     TRUSTED_PROXIES: '127.0.0.1',
+    // Jamais Stripe ni ses clés, même si le .env de cette machine les contient : ces tests passent sans Internet
+    PAYMENT_PROVIDER: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', REAL_PAYMENTS: '',
   }
 }
 

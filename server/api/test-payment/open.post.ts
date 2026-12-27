@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
     await enforceLimit(event, 'saleLinkByIp')
     const page = await readPage(useRedis(), id)
     if (!page) throw createError({ statusCode: 404, statusMessage: 'Not Found' })
-    const { status, amountCents, currency, label, saveMethod, cancelUrl, returnUrl } = page
-    return { status, amountCents, currency, label, saveMethod, cancelUrl, returnUrl }
+    const { status, amountCents, currency, label, saveMethod, cancelUrl, returnUrl, isCard = false } = page
+    return { status, amountCents, currency, label, saveMethod, cancelUrl, returnUrl, isCard }
   })
 })
