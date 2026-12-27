@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { PUBLIC_PAGES } from '../../shared/utils/public-pages'
 
 /** Joué par Chromium, Firefox et WebKit : voir playwright.config.ts. */

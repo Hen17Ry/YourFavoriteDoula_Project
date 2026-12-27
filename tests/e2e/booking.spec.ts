@@ -1,6 +1,6 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { formatMoment, formatTime } from '../../shared/utils/zones'
 import { createCallDoula, db } from '../db/factories'
 import { BASE, Client, dropMails, loginMother, unknownEmail } from './client'
@@ -189,8 +189,8 @@ test('plusieurs doulas : l\'heure d\'abord, la doula si on veut, une autre si el
   // Son prénom est là avant la confirmation
   await expect(page.locator('.with')).toHaveText(/^Avec (?:Awa|Noor)\.$/)
   await page.getByRole('button', { name: t.choose }).click()
-  await expect(page.getByLabel(t.doula, { exact: true })).toBeFocused()
-  await page.getByLabel(t.doula, { exact: true }).selectOption('Awa')
+  await expect(page.getByRole('radio', { name: t.any })).toBeFocused()
+  await page.getByRole('radio', { name: /^Awa/ }).check()
   await expect(page.locator('.with')).toHaveText('Avec Awa.')
   await page.getByLabel(t.firstName).fill('Nina')
   await page.getByLabel(t.email).fill(email)

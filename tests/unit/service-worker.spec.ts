@@ -1,5 +1,6 @@
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
+import { BASE_ALERT } from '../../server/utils/contents/alert'
 import { buildNumbersPage, buildServiceWorker } from '../../server/utils/offline-page'
 
 /** Un navigateur minuscule : juste ce que le service worker touche. */
@@ -13,7 +14,7 @@ function start(zone = 'Europe/Brussels') {
     fetch: async (request: string | { url: string }) => {
       if (!isOnline) throw new TypeError('hors connexion')
       asked.push(typeof request === 'string' ? request : request.url)
-      return new Response(buildNumbersPage('nonce'), { headers: { 'Content-Security-Policy': 'style-src nonce' } })
+      return new Response(buildNumbersPage('nonce', BASE_ALERT), { headers: { 'Content-Security-Policy': 'style-src nonce' } })
     },
     caches: {
       open: async (name: string) => {
@@ -25,7 +26,7 @@ function start(zone = 'Europe/Brussels') {
     },
     self: { addEventListener: (name: string, run: (event: object) => void) => void (handlers[name] = run), skipWaiting: async () => {}, clients: { claim: async () => {} }, registration: { showNotification: async (...args: unknown[]) => void shown.push(args) } },
   }
-  runInNewContext(buildServiceWorker(), context)
+  runInNewContext(buildServiceWorker(BASE_ALERT), context)
   const fire = async (name: string, event: object = {}) => {
     const waits: Promise<unknown>[] = []
     let answer: Promise<Response> | undefined

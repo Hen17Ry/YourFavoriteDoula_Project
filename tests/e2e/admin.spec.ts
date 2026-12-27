@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { addDays, formatMoment, getLocalDay } from '../../shared/utils/zones'
 import { createCallDoula, createOffer, createUser, db } from '../db/factories'
@@ -294,7 +294,7 @@ test('au clavier : naviguer, filtrer et annuler un appel', async ({ page, doula,
     await page.keyboard.press('Enter')
     await expect(page.getByRole('navigation').getByRole('link', { name: fr.space.journal })).toBeVisible()
     await page.keyboard.press(tab)
-    await expect(page.getByRole('navigation').getByRole('link', { name: fr.space.cohorts })).toBeFocused()
+    await expect(page.getByRole('navigation').getByRole('link', { name: fr.space.contents })).toBeFocused()
     await check(page, '14-plus')
     await page.keyboard.press('Escape')
     await expect(button(page, fr.space.more)).toBeFocused()

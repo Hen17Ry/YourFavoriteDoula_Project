@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { reassignClient } from '../../server/utils/departure'
 import { createMessage, createOffer, createUser, db, redis } from '../db/factories'
 import type { Client } from './client'

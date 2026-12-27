@@ -14,6 +14,7 @@ import { createCallDoula, createDoneCall, createSoloOffer, db, disconnect, redis
 afterAll(disconnect)
 
 const SITE = 'http://localhost:3000', MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR
+const VERSIONS = { terms: 'vente-2', charter: 'charte-1' }
 const now = new Date()
 const later = (ms: number, from = now) => new Date(from.getTime() + ms)
 const provider = createSimulated(redis, { APP_URL: SITE, AUTH_KEY: Buffer.alloc(32, 9).toString('base64') })
@@ -28,7 +29,7 @@ describe('pause et paiements', () => {
     const doula = await createCallDoula(), call = await createDoneCall(doula.id), offer = await createSoloOffer()
     await sendProposal(db, doula.id, { callId: call.id, offerId: offer.id, cohortId: null, installments: 3 }, now)
     const proposal = await db.proposal.findFirstOrThrow({ where: { callId: call.id } })
-    const result = await startProposal(db, provider, proposal.id, SITE, now)
+    const result = await startProposal(db, provider, proposal.id, VERSIONS, SITE, now)
     const page = result.status === 'open' ? result.url.split('#')[1]! : ''
     await payPage(redis, page, options)
     await receiveNotification(db, provider, { id: randomUUID(), type: 'payment.updated', providerId: page }, now)

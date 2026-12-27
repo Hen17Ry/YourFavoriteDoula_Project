@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { db } from '../db/factories'
 import { age, forgetLastTotp, totpNow, BASE, dropMails, loginDoula, unknownEmail } from './client'
 import { test, waitMail } from './agenda'

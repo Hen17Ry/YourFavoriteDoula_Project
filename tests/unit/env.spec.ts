@@ -15,7 +15,7 @@ const valid = {
 
 describe('parseEnv', () => {
   it('accepte une configuration complète', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [], PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none' })
+    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none' })
     expect(parseEnv({ ...valid, TRUSTED_PROXIES: '127.0.0.1, ::1' }).TRUSTED_PROXIES).toEqual(['127.0.0.1', '::1'])
   })
 
@@ -60,6 +60,7 @@ describe('parseEnv', () => {
     ['PUSH_KEY', 'trop-courte'],
     ['PUSH_KEY', valid.MESSAGE_KEY],
     ['TRUSTED_PROXIES', 'caddy'],
+    ['FILES_DIR', 'public/fichiers'],
     ['PAYMENT_PROVIDER', 'simulated'],
     ['PAYMENT_PROVIDER', 'stripe'],
   ])('refuse %s = %s', (name, value) => {

@@ -4,7 +4,7 @@ import pause from '../../i18n/pages/pause.fr.json' with { type: 'json' }
 import stop from '../../i18n/pages/arret-messages.fr.json' with { type: 'json' }
 import offline from '../../i18n/pages/hors-connexion.fr.json' with { type: 'json' }
 import text from '../../i18n/pages/semaine.fr.json' with { type: 'json' }
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { randomToken, sha256 } from '../../server/utils/crypto'
 import { db, giveProgram } from '../db/factories'
 import type { Client } from './client'

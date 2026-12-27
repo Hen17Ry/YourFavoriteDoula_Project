@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import type { Locator, Page } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { createUser } from '../db/factories'
 import { Client, finishSetup, forgetLastTotp, forgetPace, loginDoula, readMail, totpNow, unknownEmail, wrongCode } from './client'
 import { checkScreen } from './screen'

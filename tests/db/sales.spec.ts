@@ -1,4 +1,4 @@
-import { getDatabaseIssues } from '../../scripts/publication-database'
+import { listTasks } from '../../server/utils/contents/tasks'
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
 import { deleteAccount } from '../../server/utils/accounts'
@@ -21,6 +21,7 @@ import { createCallDoula, createDoneCall, createOpenCohort, createSoloOffer, cre
 afterAll(disconnect)
 
 const SITE = 'http://localhost:3000', DAY = 86_400_000, MINUTE = 60_000
+const VERSIONS = { terms: 'vente-2', charter: 'charte-1' }
 const provider = createSimulated(redis, { APP_URL: SITE, AUTH_KEY: Buffer.alloc(32, 9).toString('base64') })
 const later = (ms: number) => new Date(Date.now() + ms)
 
@@ -35,7 +36,7 @@ async function propose({ cohort, installments = 1, email, now = new Date(), user
   return { id, doula, call, offerId }
 }
 async function open(id: string, now = new Date()) {
-  const result = await startProposal(db, provider, id, SITE, now)
+  const result = await startProposal(db, provider, id, VERSIONS, SITE, now)
   if (result.status !== 'open') throw new Error(result.status)
   return result.url.split('#')[1]!
 }
@@ -108,7 +109,7 @@ describe('proposition', () => {
     expect(await renewProposal(db, id, 'MOTHER')).toBe('unknown')
     const after = later(7 * DAY + MINUTE)
     expect((await readProposal(db, id, after)).state).toBe('expired')
-    expect((await startProposal(db, provider, id, SITE, after)).status).toBe('expired')
+    expect((await startProposal(db, provider, id, VERSIONS, SITE, after)).status).toBe('expired')
     expect(await renewProposal(db, id, 'MOTHER', after)).toBe('sent')
     expect(await readProposal(db, id, after)).toMatchObject({ state: 'open', priceCents: 55000 })
     expect(await db.saleNotice.count({ where: { proposalId: id, kind: 'PROPOSAL' } })).toBe(2)
@@ -134,7 +135,7 @@ describe('paiement', () => {
     expect(await db.enrollment.count({ where: { userId } })).toBe(1)
     expect(await countNotices(order.id, 'WELCOME')).toBe(1)
     expect(await db.order.count({ where: { proposalId: id } })).toBe(1)
-    expect((await startProposal(db, provider, id, SITE)).status).toBe('paid')
+    expect((await startProposal(db, provider, id, VERSIONS, SITE)).status).toBe('paid')
   })
 
   it('l\'accès ne s\'ouvre pas sans le prestataire : ouvrir la page ou revenir ne suffit pas', async () => {
@@ -148,8 +149,8 @@ describe('paiement', () => {
 
   it('deux onglets, vingt clics : une seule commande et une seule page de paiement', async () => {
     const { id } = await propose({ installments: 3 })
-    await Promise.all(Array.from({ length: 10 }, () => startProposal(db, provider, id, SITE)))
-    await Promise.all(Array.from({ length: 10 }, () => startProposal(db, provider, id, SITE)))
+    await Promise.all(Array.from({ length: 10 }, () => startProposal(db, provider, id, VERSIONS, SITE)))
+    await Promise.all(Array.from({ length: 10 }, () => startProposal(db, provider, id, VERSIONS, SITE)))
     expect(await db.order.count({ where: { proposalId: id } })).toBe(1)
     expect(await db.paymentAttempt.count({ where: { payment: { order: { proposalId: id } } } })).toBe(1)
   })
@@ -164,7 +165,7 @@ describe('paiement', () => {
       const order = await getOrder(id)
       expect(order).toMatchObject({ attention: 'MISMATCH', enrollment: null, userId: null })
       expect((await readProposal(db, id)).state).toBe('problem')
-      expect((await startProposal(db, provider, id, SITE)).status, 'pas de second paiement').toBe('unavailable')
+      expect((await startProposal(db, provider, id, VERSIONS, SITE)).status, 'pas de second paiement').toBe('unavailable')
     }
     expect(await db.accountNotice.count({ where: { userId: admin.id, kind: 'SALE_ATTENTION' } })).toBeGreaterThan(0)
   })
@@ -222,7 +223,7 @@ describe('places d\'un groupe', () => {
   it('dernière place demandée par deux mères en même temps : une seule paie', async () => {
     const cohort = await createOpenCohort({ capacity: 1 })
     const [a, b] = [await propose({ cohort }), await propose({ cohort })]
-    const results = await Promise.all([a, b].map(({ id }) => startProposal(db, provider, id, SITE)))
+    const results = await Promise.all([a, b].map(({ id }) => startProposal(db, provider, id, VERSIONS, SITE)))
     expect(results.map(({ status }) => status).sort()).toEqual(['cohort-full', 'open'])
     expect(await countTaken(db, cohort.id, new Date())).toBe(1)
   })
@@ -231,11 +232,11 @@ describe('places d\'un groupe', () => {
     const cohort = await createOpenCohort({ capacity: 1 }), before = later(-31 * MINUTE)
     const [a, b] = [await propose({ cohort, now: before }), await propose({ cohort, now: before })]
     await open(a.id, before)
-    expect((await startProposal(db, provider, b.id, SITE, new Date(before.getTime() + 29 * MINUTE))).status).toBe('cohort-full')
+    expect((await startProposal(db, provider, b.id, VERSIONS, SITE, new Date(before.getTime() + 29 * MINUTE))).status).toBe('cohort-full')
     await runSales(db, provider)
     expect((await getOrder(a.id)).payments[0]!.attempts[0]!.status).toBe('EXPIRED')
-    expect((await startProposal(db, provider, b.id, SITE)).status).toBe('open')
-    expect((await startProposal(db, provider, a.id, SITE)).status).toBe('cohort-full')
+    expect((await startProposal(db, provider, b.id, VERSIONS, SITE)).status).toBe('open')
+    expect((await startProposal(db, provider, a.id, VERSIONS, SITE)).status).toBe('cohort-full')
   })
 
   it('payée trop tard, groupe complet : aucun accès, aucun prélèvement ensuite, remboursement à préparer', async () => {
@@ -282,7 +283,7 @@ describe('attribution', () => {
     const admin = await createUser('ADMIN'), { id, doula } = await propose()
     await db.user.update({ where: { id: doula.id }, data: { staffStatus: 'DISABLED' } })
     expect((await readProposal(db, id)).state).toBe('unavailable')
-    expect((await startProposal(db, provider, id, SITE)).status).toBe('unavailable')
+    expect((await startProposal(db, provider, id, VERSIONS, SITE)).status).toBe('unavailable')
     expect(await renewProposal(db, id, { adminId: admin.id }, later(8 * DAY))).toBe('doula')
   })
 
@@ -499,13 +500,13 @@ describe('traces', () => {
 it('check:publication lit les mêmes prix et la même adresse que le site', async () => {
   const undo = new Error('annulé')
   await expect(db.$transaction(async (tx) => {
-    const labels = async () => (await getDatabaseIssues(tx as typeof db)).filter(({ label }) => !/^(?:Module|Messages) /.test(label)).map(({ kind, label }) => `${kind} : ${label}`)
+    const labels = async () => (await listTasks(tx as typeof db, [])).filter(({ name }) => ['Prix', 'Contact'].includes(name)).map(({ detail }) => detail)
     await tx.offer.updateMany({ data: { isActive: false } })
     await tx.setting.updateMany({ data: { contactEmail: null } })
-    expect(await labels()).toEqual(['missing : Prix de l\'accompagnement en groupe', 'missing : Prix de l\'accompagnement individuel', 'missing : Adresse e-mail de contact'])
+    expect(await labels()).toEqual(['Prix manquant\u00A0: accompagnement en groupe', 'Prix manquant\u00A0: accompagnement individuel', 'Adresse e-mail de contact manquante ou fictive'])
     for (const type of ['GROUP', 'INDIVIDUAL'] as const) await tx.offer.create({ data: { slug: randomUUID(), type, priceCents: 14900, isActive: true } })
     await tx.setting.upsert({ where: { id: 1 }, create: { id: 1, contactEmail: 'bonjour@example.com' }, update: { contactEmail: 'bonjour@example.com' } })
-    expect(await labels()).toEqual(['fictional : Adresse e-mail de contact'])
+    expect(await labels()).toEqual(['Adresse e-mail de contact manquante ou fictive'])
     // Rien ne reste : les autres tests partagent ces tables
     throw undo
   })).rejects.toBe(undo)

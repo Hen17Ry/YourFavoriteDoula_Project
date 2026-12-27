@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { MODULE_SLUGS } from '../../shared/utils/program'
 import type { ModuleSlug } from '../../shared/utils/program'
 import { db, ensureModules, giveProgram } from '../db/factories'

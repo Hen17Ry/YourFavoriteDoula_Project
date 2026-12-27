@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config'
 // Dossier séparé de celui de « pnpm dev ».
 process.env.BUILD_DIR = '.nuxt-test'
 
-// Mesurent une heure précise, lisent toutes les doulas de la base ou en font avancer tous les paiements : un par un, après les autres, avec le même délai.
-const ALONE = ['tests/db/mailer.spec.ts', 'tests/db/pause-payments.spec.ts', 'tests/db/several-doulas.spec.ts']
+// Préparent tous les contenus du site, mesurent une heure précise, lisent toutes les doulas de la base ou en font avancer tous les paiements : un par un, après les autres, avec le même délai.
+const ALONE = ['tests/db/contents.spec.ts', 'tests/db/mailer.spec.ts', 'tests/db/pause-payments.spec.ts', 'tests/db/several-doulas.spec.ts']
 
 export default defineConfig({
   test: {
@@ -34,6 +34,8 @@ export default defineConfig({
           name: 'db-seul',
           include: ALONE,
           environment: 'node',
+          // Aussi quand ce groupe passe seul : sinon il partirait des restes du passage d'avant
+          globalSetup: ['tests/db/global-setup.ts'],
           testTimeout: 20_000,
           maxWorkers: 1,
           sequence: { groupOrder: 1 },

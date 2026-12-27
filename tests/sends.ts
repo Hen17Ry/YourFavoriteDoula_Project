@@ -9,6 +9,7 @@ export const WORDS: Record<SendType, string> = {
   'call:DAY_BEFORE': 'Rappel d\'appel, la veille', 'call:HOUR_BEFORE': 'Rappel d\'appel, une heure avant',
   'account:DOULA_CHANGED': 'Une autre doula prend la suite', 'account:MESSAGE_WAITING': 'Un message t\'attend', 'account:WORK_GIVEN': 'Cliente confiée, à une doula', 'account:WORK_TAKEN': 'Cliente retirée, à une doula',
   'account:SALE_ATTENTION': 'Vente à traiter, à l\'administrateur', 'account:HELP_ASKED': 'Demande d\'aide, à l\'administrateur', 'account:CLIENT_PAUSED': 'Une cliente est en pause, à sa doula',
+  'account:REVIEW_ASKED': 'Un texte à relire, aux relecteurs', 'account:REVIEW_DONE': 'Une relecture terminée, à l\'équipe', 'account:REVIEW_OLD': 'Relecture de plus d\'un an, aux relecteurs et aux administrateurs', 'account:REVIEWER_ADDED': 'Nouvelle personne invitée à relire, aux administrateurs',
   'sale:PROPOSAL': 'Proposition', 'sale:WELCOME': 'Paiement confirmé, espace ouvert', 'sale:RECEIPT': 'Reçu', 'sale:REFUNDED': 'Remboursement', 'sale:PROBLEM': 'Paiement reçu, accès bloqué',
   'sale:INSTALLMENT_SOON': 'Prélèvement annoncé', 'sale:INSTALLMENT_FAILED': 'Prélèvement refusé', 'sale:REMINDER_ONE': 'Premier rappel de paiement', 'sale:REMINDER_TWO': 'Second rappel de paiement', 'sale:SUSPENDED': 'Programme suspendu',
   'appointment:BOOKED': 'Rendez-vous réservé', 'appointment:MOVED': 'Rendez-vous déplacé', 'appointment:CANCELLED': 'Rendez-vous annulé', 'appointment:DAY_BEFORE': 'Rappel de rendez-vous, la veille', 'appointment:HOUR_BEFORE': 'Rappel de rendez-vous, une heure avant',

@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import listen from '../../i18n/pages/ecoute.fr.json' with { type: 'json' }
 import text from '../../i18n/pages/pause.fr.json' with { type: 'json' }
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { db, giveProgram } from '../db/factories'
 import type { Client } from './client'
 import { BASE, dropMails, loginDoula, loginMother } from './client'
@@ -99,6 +99,10 @@ test('pause complète au clavier : deux gestes, un espace calme, les dates, puis
   await expect(page.getByText(text.home.resumePayments)).toBeVisible()
   await check(page, '08-reprendre')
   await button(page, text.home.resumeSubmit).press('Enter')
+  // La fin d'accès repoussée est dite en toutes lettres. Ses dates viennent après, si elle veut
+  await expect(page.getByRole('heading', { name: text.home.resumedTitle })).toBeVisible()
+  await check(page, '08b-repris')
+  await page.getByRole('link', { name: text.home.resumedNext }).press('Enter')
   await expect(page).toHaveURL(/\/espace\/compte\?ouvrir=dates$/)
   await expect(page.getByRole('heading', { name: fr.account.journey.title })).toBeVisible()
   // Accord et dates effacés : tout lui est demandé à nouveau, sans rien de rempli

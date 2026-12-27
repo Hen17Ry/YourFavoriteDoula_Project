@@ -177,19 +177,12 @@ describe('contenus de santé', () => {
     for (const id of ['https://exemple.fr/v.mp4', '../secret', 'a b', '']) await expect(createModule({ videoAssetId: id })).rejects.toThrow(/module_translations_asset_ids/)
   })
 
-  it('applique la même règle aux messages de la semaine et aux articles', async () => {
+  it('applique la même règle aux messages de la semaine', async () => {
     const message = await createWeeklyMessage(1)
     const translation = db.weeklyMessageTranslation.create({
       data: { ...health, weeklyMessageId: message.id, title: 'Test', publishedAt: at(1) },
     })
     await expect(translation).rejects.toThrow(/weekly_message_translations_health_review/)
-
-    const article = db.article.create({
-      data: {
-        translations: { create: { ...health, slug: randomUUID(), title: 'Test', excerpt: 'Test', publishedAt: at(1) } },
-      },
-    })
-    await expect(article).rejects.toThrow(/article_translations_health_review/)
   })
 })
 

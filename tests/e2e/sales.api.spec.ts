@@ -31,7 +31,9 @@ test('payer moins : aucun prix, aucune offre et aucun champ en trop ne passe par
     expect((await client.send('POST', '/api/sales/start', { token, ...accepted, ...extra })).status, JSON.stringify(extra)).toBe(400)
   }
   // Une ancienne version des textes, ou aucune : à relire
-  for (const terms of ['vente-0', '', true, null]) expect((await client.send('POST', '/api/sales/start', { token, ...accepted, terms })).status).toBe(400)
+  for (const terms of ['', true, null]) expect((await client.send('POST', '/api/sales/start', { token, ...accepted, terms })).status).toBe(400)
+  const changed = await client.send('POST', '/api/sales/start', { token, ...accepted, terms: 'vente-0' })
+  expect([changed.status, changed.data.data]).toEqual([409, { code: 'terms-changed' }])
   await db.offer.updateMany({ where: { proposals: { some: { id } } }, data: { priceCents: 99900 } })
   const page = await start(token)
   expect((await client.send('POST', '/api/test-payment/open', { id: page })).data).toMatchObject({ amountCents: 14900, currency: 'EUR', status: 'open' })

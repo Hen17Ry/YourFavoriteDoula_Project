@@ -135,6 +135,13 @@ export async function loginDoula(role: 'DOULA' | 'ADMIN' = 'DOULA', client = new
   return { client, user, secret, activationCode, recoveryCodes }
 }
 
+/** Un relecteur connecté, arrivé il y a longtemps : ses approbations comptent. */
+export async function loginReviewer(domain: 'HEALTH' | 'LEGAL' = 'HEALTH') {
+  const user = await db.user.create({ data: { email: unknownEmail(), firstName: 'Camille', role: 'REVIEWER', staffStatus: 'ACTIVE', country: 'FR', timezone: 'Europe/Paris' } })
+  await db.reviewer.create({ data: { userId: user.id, domains: [domain], joinedAt: new Date(Date.now() - 40 * 86_400_000) } })
+  return loginDoula('DOULA', undefined, user)
+}
+
 /** Vieillit la dernière preuve d'identité, sans attendre dix minutes. */
 export async function age(token: string, minutes = 11) {
   const key = `session:${sha256(token)}`

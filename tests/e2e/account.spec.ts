@@ -1,6 +1,6 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import type { BrowserContext, Page } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { db } from '../db/factories'
 import { createFullAccount } from '../db/full-account'

@@ -20,6 +20,6 @@ describe('droits d\'accès', () => {
   })
 
   it.each(pages)('la page %s dit qui peut l\'ouvrir', async (page) => {
-    expect(await readFile(`app/pages/${page}`, 'utf8')).toMatch(/definePageMeta\(\{ access: '(?:public|guest|setup|verify|mother|doula|admin)'(?:, key: route => route\.fullPath)? \}\)/)
+    expect(await readFile(`app/pages/${page}`, 'utf8')).toMatch(/definePageMeta\(\{ access: '(?:public|guest|setup|verify|mother|doula|admin|reviewer)'(?:, key: route => route\.fullPath)? \}\)/)
   })
 })

@@ -3,14 +3,14 @@ import { readdir, readFile } from 'node:fs/promises'
 import { createMessage, createUser, db, redis } from '../db/factories'
 import { disableDoula } from '../../server/utils/departure'
 import { PEOPLE, RIGHTS } from '../rights'
-import { age, Client, dropMails, forgetLastTotp, loginDoula, loginMother, readMail, totpNow, unknownEmail } from './client'
+import { age, Client, dropMails, forgetLastTotp, loginDoula, loginMother, loginReviewer, readMail, totpNow, unknownEmail } from './client'
 import { test, waitMail } from './agenda'
 import { expect, test as plain } from './test'
 import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 
 const DAY = 86_400_000
 const bodyOf = (method: string) => method === 'GET' ? undefined : {}
-const login = async () => [new Client(), (await loginMother()).client, (await loginDoula()).client, (await loginDoula('ADMIN')).client] as const
+const login = async () => [new Client(), (await loginMother()).client, (await loginDoula()).client, (await loginDoula('ADMIN')).client, (await loginReviewer()).client] as const
 
 plain('chaque case du tableau des droits', async () => {
   plain.setTimeout(120_000)
@@ -37,9 +37,9 @@ plain('chaque page ne s\'ouvre qu\'à son rôle', async () => {
   const id = randomUUID()
   for (const file of (await readdir('app/pages', { recursive: true })).filter(name => name.endsWith('.vue'))) {
     const access = (await readFile(`app/pages/${file}`, 'utf8')).match(/access: '(\w+)'/)![1]!
-    if (!['mother', 'doula', 'admin'].includes(access)) continue
+    if (!['mother', 'doula', 'admin', 'reviewer'].includes(access)) continue
     const path = `/${file.replace(/\.vue$/, '').replace(/\/index$/, '').replace('[id]', id)}`
-    const role = ['', 'mother', 'doula', 'admin'].indexOf(access)
+    const role = ['', 'mother', 'doula', 'admin', 'reviewer'].indexOf(access)
     for (const [i, client] of people.entries()) {
       const { status, data } = await client.send('GET', path)
       // Un identifiant deviné répond 404, même au bon rôle

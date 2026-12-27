@@ -17,9 +17,9 @@ export default defineConfig({
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    // Les deux autres moteurs, sur les pages publiques, la connexion, la réservation, l'administration, l'invitation, la vente, le programme, les rendez-vous, les messages, la pause et le message de la semaine. « webkit » est le moteur de Safari.
-    { name: 'firefox', testMatch: /(public|login|booking|admin|invitation|sales|program|agenda|messages|pause|weekly)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
-    { name: 'webkit', testMatch: /(public|login|booking|admin|invitation|sales|program|agenda|messages|pause|weekly)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
+    // Les deux autres moteurs, sur les pages publiques, la connexion, la réservation, l'administration, l'invitation, la vente, le programme, les rendez-vous, les messages, la pause, le message de la semaine et les contenus. « webkit » est le moteur de Safari.
+    { name: 'firefox', testMatch: /(public|login|booking|admin|invitation|sales|program|agenda|messages|pause|weekly|contents)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
+    { name: 'webkit', testMatch: /(public|login|booking|admin|invitation|sales|program|agenda|messages|pause|weekly|contents)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
     // Sans écran : une seule fois suffit.
     { name: 'api', testMatch: /\.api\.spec\.ts$/ },
   ].map(project => ({ testIgnore: project.name === 'api' ? undefined : /\.api\.spec\.ts$/, ...project })),

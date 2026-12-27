@@ -20,8 +20,8 @@ describe('page d\'accueil', () => {
   })
 
   it('présente la doula en plusieurs paragraphes, et du texte reste du texte', async () => {
-    const fiche = { portrait: null, name: 'A B', intro: 'Un.\n\n<b>Deux.</b>', path: 'Trois.', training: null }
-    const section = await mountSuspended(FacadeDoula, { props: { fiche } })
+    const fiches = [{ id: 'a', firstName: 'Awa', portrait: { file: 'a', alt: 'Un aplat rose', width: 800, height: 1000 }, intro: 'Un.\n\n<b>Deux.</b>', path: 'Trois.', training: null, languages: ['fr' as const], love: 'Quatre.' }]
+    const section = await mountSuspended(FacadeDoula, { props: { fiches } })
 
     expect(section.findAll('.intro p').map(p => p.text())).toEqual(['Un.', '<b>Deux.</b>'])
     expect(section.find('.intro b').exists()).toBe(false)

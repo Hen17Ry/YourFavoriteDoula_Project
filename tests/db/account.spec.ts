@@ -37,7 +37,7 @@ describe('accord et dates', () => {
 
     await saveJourney(db, id, dates, true)
     const history = await db.consent.findMany({ where: { userId: id }, orderBy: { grantedAt: 'asc' } })
-    expect(history.map(c => [c.type, c.textVersion, Boolean(c.withdrawnAt)])).toEqual([['HEALTH_DATA', 'sante-2', true], ['HEALTH_DATA', 'sante-2', false]])
+    expect(history.map(c => [c.type, c.textVersion, Boolean(c.withdrawnAt)])).toEqual([['HEALTH_DATA', 'sante-3', true], ['HEALTH_DATA', 'sante-3', false]])
   })
 
   it('retrait et enregistrement en même temps : jamais une date sans accord', async () => {

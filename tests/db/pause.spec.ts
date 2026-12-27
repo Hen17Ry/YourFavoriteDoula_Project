@@ -12,7 +12,7 @@ import { sendMail } from '../../server/utils/mail'
 import { maySend, seal, SENDS } from '../../server/utils/may-send'
 import type { SendType } from '../../server/utils/may-send'
 import { sendMessage } from '../../server/utils/messages'
-import { pauseJourney, readPause, resumeJourney } from '../../server/utils/pause'
+import { extendPausedAccess, pauseJourney, readPause, resumeJourney } from '../../server/utils/pause'
 import { createCallDoula, createUser, db, disconnect, giveProgram } from './factories'
 
 afterAll(disconnect)
@@ -172,7 +172,7 @@ describe('ce que la pause change', () => {
     expect(file.dates!.pauseDepuis).toBeInstanceOf(Date)
     expect(await db.adminEvent.count({ where: { targetId: mother.id } })).toBe(0)
     const columns = await db.$queryRaw<{ column_name: string }[]>`SELECT column_name FROM information_schema.columns WHERE table_name = 'journeys' ORDER BY column_name`
-    expect(columns.map(row => row.column_name)).toEqual(['birth_date', 'contact_wanted', 'created_at', 'due_date', 'id', 'paused_at', 'resumed_at', 'updated_at', 'user_id'])
+    expect(columns.map(row => row.column_name)).toEqual(['birth_date', 'contact_wanted', 'created_at', 'due_date', 'extended_at', 'id', 'paused_at', 'resumed_at', 'updated_at', 'user_id'])
   })
 
   it('personne d\'autre qu\'une mère : la fonction refuse un autre compte', async () => {
@@ -200,5 +200,37 @@ describe('reprise', () => {
     await planReminders(db, hourBefore)
     for (const { id } of await notices(mother.id)) await deliverAgendaNotice(db, id, send, SITE, hourBefore)
     expect(mails).toHaveLength(1)
+  })
+})
+
+describe('une pause ne prend rien à l\'accès acheté', () => {
+  const read = async (userId: string) => (await db.enrollment.findFirstOrThrow({ where: { userId } })).endsAt.getTime()
+  it('plusieurs pauses s\'additionnent, à la milliseconde, même relues en route par le worker', async () => {
+    const mother = await createUser(), end = later(100 * DAY)
+    await giveProgram(mother.id, { startsAt: later(-10 * DAY), endsAt: end })
+    await db.enrollment.updateMany({ where: { userId: mother.id }, data: { createdAt: later(-10 * DAY) } })
+    await pauseJourney(db, mother.id, false, now)
+    const first = await resumeJourney(db, mother.id, later(12 * DAY + 5))
+    expect(first.accessEnds!.getTime()).toBe(end.getTime() + 12 * DAY + 5)
+    // Seconde pause, plus longue que l'accès qui reste : il avance avec elle, et ne finit jamais avant la reprise
+    await pauseJourney(db, mother.id, false, later(20 * DAY))
+    for (const days of [109, 110, 111, 130]) {
+      await extendPausedAccess(db, later(days * DAY))
+      expect(await read(mother.id)).toBeGreaterThan(later(days * DAY).getTime())
+    }
+    // « Pause » demandée deux fois : le début ne change pas
+    await pauseJourney(db, mother.id, true, later(131 * DAY))
+    const second = await resumeJourney(db, mother.id, later(140 * DAY))
+    expect(second.accessEnds!.getTime()).toBe(end.getTime() + 12 * DAY + 5 + 120 * DAY)
+    expect(await resumeJourney(db, mother.id, later(141 * DAY)), 'déjà reprise').toEqual({ accessEnds: null })
+    expect(await read(mother.id)).toBe(second.accessEnds!.getTime())
+  })
+
+  it('un accès déjà fini ne revient pas', async () => {
+    const mother = await createUser(), end = later(-2 * DAY)
+    await giveProgram(mother.id, { startsAt: later(-50 * DAY), endsAt: end })
+    await pauseJourney(db, mother.id, false, now)
+    await resumeJourney(db, mother.id, later(9 * DAY))
+    expect(await read(mother.id)).toBe(end.getTime())
   })
 })

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 import { createUser } from '../db/factories'
 import { Client, loginDoula, loginMother, readMail, unknownEmail, wrongCode } from './client'
 import { startRedisRelay, startServer } from './server'

@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process'
 import type { AddressInfo } from 'node:net'
 import { connect, createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { getTestDatabaseUrl, getTestRedisUrl } from '../db/database'
 
 /** Nuxt, joint seulement par Caddy et par les essais qui veulent se passer de lui. */
@@ -18,6 +20,8 @@ export function testServerEnv(port: number, appUrl = `http://127.0.0.1:${port}`)
     REDIS_URL: getTestRedisUrl(process.env),
     // Fixe et sans secret : ces tests n'appellent jamais un vrai service de notification
     PUSH_KEY: Buffer.alloc(32, 9).toString('base64'),
+    // Jamais les fichiers du développement
+    FILES_DIR: join(tmpdir(), 'yourfavoritedoula-e2e'),
     // Caddy. Les serveurs lancés par startServer() n'en ont pas : le test écrit alors lui-même X-Forwarded-For.
     TRUSTED_PROXIES: '127.0.0.1',
   }

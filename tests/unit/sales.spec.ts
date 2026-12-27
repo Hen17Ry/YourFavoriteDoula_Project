@@ -1,16 +1,13 @@
-import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import type { Redis } from 'ioredis'
 import { describe, expect, it } from 'vitest'
-import charter from '../../i18n/pages/charte.fr.json'
-import terms from '../../i18n/pages/conditions-de-vente.fr.json'
-import fr from '../../i18n/locales/fr.json'
+import fr from '../texts'
 import { buildNotification, createSimulated } from '../../server/utils/payments/simulated'
 import { buildSaleMail } from '../../server/utils/sale-mails'
 import { proposalSchema } from '../../server/utils/proposal-input'
 import { csvCell } from '../../server/utils/sales'
 import { getZoneCountry } from '../../server/utils/zone-country'
-import { CHARTER_VERSION, getSaleNumber, getSchedule, splitAmount, TERMS_VERSION } from '../../shared/utils/sales'
+import { getSaleNumber, getSchedule, splitAmount } from '../../shared/utils/sales'
 
 const day = (date: Date) => date.toISOString().slice(0, 10)
 
@@ -43,17 +40,6 @@ describe('demande d\'une doula', () => {
   it('aucun prix, aucune remise, aucun champ en trop', () => {
     expect(proposalSchema.safeParse(good).success).toBe(true)
     for (const extra of [{ priceCents: 1 }, { currency: 'XOF' }, { email: 'x@example.com' }, { doulaId: id }, { installments: 2 }, { callId: 'x' }]) expect(proposalSchema.safeParse({ ...good, ...extra }).success, JSON.stringify(extra)).toBe(false)
-  })
-})
-
-describe('textes acceptés', () => {
-  const mark = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12)
-  it.each([
-    ['conditions de vente', TERMS_VERSION, 'vente-2', mark(terms), 'c049ec5d57ea'],
-    ['charte', CHARTER_VERSION, 'charte-1', mark(charter), 'e61dd026c0fd'],
-  ])('%s : le texte est celui de sa version', (_, version, expected, current, known) => {
-    expect(version).toBe(expected)
-    expect(current, 'texte modifié : changer aussi la version dans shared/utils/sales.ts').toBe(known)
   })
 })
 

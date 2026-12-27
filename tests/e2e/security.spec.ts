@@ -5,7 +5,7 @@ import { BASE, raw } from './client'
 import { NUXT_PORT } from './server'
 import { expect, test } from './test'
 import { PUBLIC_PAGES } from '../../shared/utils/public-pages'
-import fr from '../../i18n/locales/fr.json' with { type: 'json' }
+import fr from '../texts'
 
 const NUXT = `http://127.0.0.1:${NUXT_PORT}`
 

@@ -5,12 +5,12 @@
  * `le sien` : seulement ses propres données. Celle d'une autre répond comme si elle n'existait pas.
  */
 export type Right = 'oui' | 'non' | 'le sien'
-export const PEOPLE = ['Sans compte', 'Mère', 'Doula', 'Administrateur'] as const
-interface Line { what: string, who: readonly [Right, Right, Right, Right], routes: string[] }
+export const PEOPLE = ['Sans compte', 'Mère', 'Doula', 'Administrateur', 'Relecteur'] as const
+interface Line { what: string, who: readonly [Right, Right, Right, Right, Right], routes: string[] }
 
-const ADMIN = ['non', 'non', 'non', 'oui'] as const, DOULA = ['non', 'non', 'le sien', 'non'] as const
-const MOTHER = ['non', 'le sien', 'non', 'non'] as const, SELF = ['non', 'le sien', 'le sien', 'le sien'] as const
-const ALL = ['oui', 'oui', 'oui', 'oui'] as const
+const ADMIN = ['non', 'non', 'non', 'oui', 'non'] as const, DOULA = ['non', 'non', 'le sien', 'non', 'non'] as const, REVIEWER = ['non', 'non', 'non', 'non', 'oui'] as const
+const MOTHER = ['non', 'le sien', 'non', 'non', 'non'] as const, SELF = ['non', 'le sien', 'le sien', 'le sien', 'le sien'] as const
+const ALL = ['oui', 'oui', 'oui', 'oui', 'oui'] as const, WRITERS = ['non', 'non', 'le sien', 'oui', 'non'] as const, PROGRAM = ['non', 'le sien', 'le sien', 'le sien', 'non'] as const
 
 export const RIGHTS: Line[] = [
   { what: 'Voir les heures libres et réserver un appel', who: ALL, routes: ['GET /api/calls/slots', 'POST /api/calls/book'] },
@@ -28,7 +28,7 @@ export const RIGHTS: Line[] = [
   { what: 'Mettre son parcours en pause, choisir d\'être contactée ou non, et reprendre', who: MOTHER, routes: ['GET /api/mother/pause', 'POST /api/mother/pause', 'DELETE /api/mother/pause'] },
   { what: 'Choisir comment et quand recevoir le message de la semaine', who: MOTHER, routes: ['PUT /api/mother/weekly', 'POST /api/mother/weekly/device'] },
   { what: 'Ses achats, ses reçus et ses échéances', who: MOTHER, routes: ['GET /api/mother/purchases', 'POST /api/mother/purchases/pay'] },
-  { what: 'Lire les modules : la mère, ceux que son achat ouvre ; l\'équipe, tous', who: SELF, routes: ['GET /api/program', 'GET /api/program/module', 'GET /api/program/media', 'GET /api/program/sheet', 'GET /api/program/captions', 'GET /api/program/file'] },
+  { what: 'Lire les modules : la mère, ceux que son achat ouvre ; l\'équipe, tous', who: PROGRAM, routes: ['GET /api/program', 'GET /api/program/module', 'GET /api/program/media', 'GET /api/program/sheet', 'GET /api/program/captions', 'GET /api/program/file'] },
   { what: 'Garder sa place dans un module, le marquer terminé ou le rouvrir', who: MOTHER, routes: ['PUT /api/mother/program/progress', 'POST /api/mother/program/done'] },
   { what: 'Ses séances et ses rendez-vous, avec le lien visio à partir de 15 minutes avant', who: MOTHER, routes: ['GET /api/mother/agenda', 'GET /api/mother/agenda/slots', 'POST /api/mother/agenda/book', 'POST /api/mother/agenda/move', 'POST /api/mother/agenda/cancel'] },
   { what: 'Lire ses échanges, écrire à sa doula actuelle, corriger un message non lu', who: MOTHER, routes: ['GET /api/mother/messages', 'POST /api/mother/messages', 'PUT /api/mother/messages', 'POST /api/mother/messages/read'] },
@@ -57,6 +57,20 @@ export const RIGHTS: Line[] = [
   { what: 'Annuler les rendez-vous à venir d\'un accès suspendu', who: ADMIN, routes: ['POST /api/admin/sales/appointments'] },
   { what: 'Activer ou arrêter l\'effacement des anciens appels, et des anciens messages', who: ADMIN, routes: ['POST /api/admin/settings/retention', 'POST /api/admin/settings/message-retention'] },
   { what: 'Changer les offres et les réglages', who: ADMIN, routes: ['GET /api/admin/offers', 'PUT /api/admin/offers', 'GET /api/admin/settings', 'PUT /api/admin/settings'] },
+  { what: 'Lire ce qui est publié : accueil, pages légales, numéros, articles, doulas', who: ALL, routes: ['GET /api/content/landing', 'GET /api/content/legal', 'GET /api/content/alert', 'GET /api/content/listening', 'GET /api/content/articles', 'GET /api/content/article', 'GET /api/content/doulas'] },
+  { what: 'Lire et écrire un brouillon, l\'envoyer en relecture, son historique : l\'administrateur, tout sauf les profils ; la doula, le sien', who: WRITERS, routes: ['GET /api/contents/detail', 'PUT /api/contents/save', 'POST /api/contents/submit', 'GET /api/contents/versions', 'GET /api/contents/version', 'POST /api/contents/restore', 'POST /api/contents/resolve'] },
+  { what: 'Envoyer une image, une vidéo, un audio ou une fiche pour ce contenu', who: WRITERS, routes: ['POST /api/files/start', 'GET /api/files/state', 'PUT /api/files/part', 'POST /api/files/finish'] },
+  { what: 'Voir un brouillon ou un fichier avant sa publication : le relecteur, dans son domaine', who: ['non', 'non', 'le sien', 'oui', 'oui'], routes: ['GET /api/files/preview', 'GET /api/contents/preview'] },
+  { what: 'La marche à suivre quand elle est inquiète', who: ['non', 'non', 'oui', 'non', 'non'], routes: ['GET /api/doula/texts'] },
+  { what: 'Son profil public et l\'accord pour sa photo', who: DOULA, routes: ['GET /api/doula/profile', 'PUT /api/doula/profile/photo'] },
+  { what: '« Avant de publier » et la liste des contenus', who: ADMIN, routes: ['GET /api/admin/publication', 'GET /api/admin/contents'] },
+  { what: 'Publier une version approuvée, retirer un contenu, redemander une relecture', who: ADMIN, routes: ['POST /api/admin/contents/publish', 'POST /api/admin/contents/unpublish', 'POST /api/admin/contents/ask-again'] },
+  { what: 'Vérifier le profil d\'une doula et son justificatif de formation', who: ADMIN, routes: ['POST /api/admin/contents/return', 'POST /api/admin/contents/training'] },
+  { what: 'Créer un article, effacer un article jamais publié', who: ADMIN, routes: ['POST /api/admin/articles', 'POST /api/admin/articles/remove'] },
+  { what: 'Inviter un relecteur, arrêter son accès', who: ADMIN, routes: ['GET /api/admin/reviewers', 'POST /api/admin/reviewers/invite', 'POST /api/admin/reviewers/disable'] },
+  { what: 'Saisir, publier et retirer un avis, avec l\'accord écrit noté', who: ADMIN, routes: ['GET /api/admin/testimonials', 'POST /api/admin/testimonials', 'POST /api/admin/testimonials/publish', 'POST /api/admin/testimonials/remove'] },
+  { what: 'Lire les textes de son domaine à relire, les commenter, demander une correction ou approuver', who: REVIEWER, routes: ['GET /api/reviewer/overview', 'GET /api/reviewer/content', 'POST /api/reviewer/comments', 'POST /api/reviewer/comments/remove', 'POST /api/reviewer/decide'] },
+  { what: 'Son nom, sa qualité et l\'accord pour les montrer', who: ['non', 'non', 'non', 'non', 'le sien'], routes: ['PUT /api/reviewer/profile'] },
 ]
 
 /** Pendant la connexion seulement : ni avant, ni après. Vérifié à part, dans auth.api.spec.ts. */
@@ -64,15 +78,15 @@ export const LOGIN_STEPS = ['POST /api/mfa/setup', 'POST /api/mfa/activate', 'PO
 
 /** Ce que personne d'autre ne lit. */
 export const PRIVATE_LINES = [
-  ['Le texte des messages', 'non', 'le sien', 'ceux de ses clientes actuelles ; ceux d\'une doula d\'avant, seulement si la mère l\'accepte', 'non, jamais ; seulement combien attendent et depuis quand'],
-  ['Plans, notes et dates de grossesse', 'non', 'le sien', 'non, avant l\'étape 11', 'non, jamais'],
-  ['Ce qu\'une mère a regardé, écouté, lu ou terminé', 'non', 'le sien', 'non, jamais', 'non, seulement des totaux'],
-  ['Savoir qu\'un parcours est en pause', 'non', 'le sien', 'celui de ses clientes actuelles, et si elle peut leur écrire', '« ne pas relancer » sur la vente'],
-  ['La raison d\'une pause', 'non', 'jamais demandée', 'jamais demandée', 'jamais demandée'],
-  ['Se connecter à la place de quelqu\'un', 'non', 'non', 'non', 'non'],
+  ['Le texte des messages', 'non', 'le sien', 'ceux de ses clientes actuelles ; ceux d\'une doula d\'avant, seulement si la mère l\'accepte', 'non, jamais ; seulement combien attendent et depuis quand', 'non, jamais'],
+  ['Plans, notes et dates de grossesse', 'non', 'le sien', 'non, avant l\'étape 11', 'non, jamais', 'non, jamais'],
+  ['Ce qu\'une mère a regardé, écouté, lu ou terminé', 'non', 'le sien', 'non, jamais', 'non, seulement des totaux', 'non, jamais'],
+  ['Savoir qu\'un parcours est en pause', 'non', 'le sien', 'celui de ses clientes actuelles, et si elle peut leur écrire', '« ne pas relancer » sur la vente', 'non, jamais'],
+  ['La raison d\'une pause', 'non', 'jamais demandée', 'jamais demandée', 'jamais demandée', 'non, jamais'],
+  ['Se connecter à la place de quelqu\'un', 'non', 'non', 'non', 'non', 'non, jamais'],
 ]
 
 export const buildRightsTable = () => [
-  ['Action', ...PEOPLE], ['---', '---', '---', '---', '---'],
+  ['Action', ...PEOPLE], ['---', ...PEOPLE.map(() => '---')],
   ...RIGHTS.map(({ what, who }) => [what, ...who]), ...PRIVATE_LINES,
 ].map(cells => `| ${cells.join(' | ')} |`).join('\n')

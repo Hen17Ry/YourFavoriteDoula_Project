@@ -1,0 +1,100 @@
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { getBodySchema } from '../../server/utils/contents/clean'
+import { dropVideoPlace, isSafePdf, readType } from '../../server/utils/files/check'
+import { parseModuleText } from '../../server/utils/module-text'
+import { isSafeHref, writeBlocks } from '../../shared/utils/blocks'
+import { FILE_RULES, getAdvice, getFields } from '../../shared/utils/content-fields'
+import { diffWords, listChanges } from '../../shared/utils/diff'
+
+describe('texte et liens', () => {
+  it('seulement https, e-mail, téléphone et pages du site', () => {
+    for (const href of ['https://www.sante.fr/', 'mailto:bonjour@example.com', 'tel:+33612345678', '/signes-alerte', '/articles/un-titre']) expect(isSafeHref(href), href).toBe(true)
+    for (const href of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'java\nscript:alert(1)', 'data:text/html,<script>', 'http://example.com', '//example.com', '/\\example.com', 'https://', 'https://user:mdp@example.com', 'vbscript:x', 'file:///etc/passwd', 'blob:https://x/1', '']) expect(isSafeHref(href), JSON.stringify(href)).toBe(false)
+  })
+
+  it('un script reste du texte ordinaire, un lien dangereux est refusé, un champ inconnu aussi', () => {
+    const schema = getBodySchema('ARTICLE', 'article:x'), script = '<script>alert(1)</script><img src=x onerror=alert(1)>'
+    const parsed = schema.parse({ title: script.slice(0, 40), body: [{ kind: 'text', text: script }] })
+    expect((parsed.body as { text: string }[])[0]!.text).toBe(script)
+    expect(schema.safeParse({ body: [{ kind: 'link', text: 'ici', href: 'javascript:alert(1)' }] }).success).toBe(false)
+    expect(schema.safeParse({ body: [{ kind: 'html', text: '<b>x</b>' }] }).success).toBe(false)
+    expect(schema.safeParse({ body: [{ kind: 'text', text: 'x', style: 'color:red' }] }).success).toBe(false)
+    expect(schema.safeParse({ inconnu: 'x' }).success).toBe(false)
+    // Caractères qui cachent ou retournent un texte : retirés. Les espaces insécables du français restent
+    expect((schema.parse({ body: [{ kind: 'text', text: 'Un\u202E caché\u200B, un\u00A0?' }] }).body as { text: string }[])[0]!.text).toBe('Un caché, un\u00A0?')
+  })
+
+  it('le texte d\'un module garde ses blocs, sans jamais laisser passer un lien dangereux', () => {
+    const blocks = [{ kind: 'title' as const, text: 'Partie' }, { kind: 'text' as const, text: 'Une phrase.' }, { kind: 'list' as const, items: ['Un', 'Deux'] }, { kind: 'box' as const, text: 'À retenir.' }, { kind: 'link' as const, text: 'La source', href: 'https://www.sante.fr/' }]
+    expect(parseModuleText(writeBlocks(blocks)).flatMap(part => 'blocks' in part ? part.blocks : [part])).toMatchObject(expect.arrayContaining([expect.objectContaining({ kind: 'box', text: 'À retenir.' }), expect.objectContaining({ kind: 'link', href: 'https://www.sante.fr/' })]))
+    expect(JSON.stringify(parseModuleText('[clique](javascript:alert(1))'))).not.toMatch(/"href"/)
+  })
+})
+
+describe('comparer deux versions', () => {
+  it('montre le mot changé, et rien d\'autre', () => {
+    expect(diffWords('Une phrase simple.', 'Une phrase, simple.')).toEqual([{ kind: 'same', text: 'Une ' }, { kind: 'removed', text: 'phrase' }, { kind: 'added', text: 'phrase,' }, { kind: 'same', text: ' simple.' }])
+    expect(diffWords('', 'Neuf')).toEqual([{ kind: 'added', text: 'Neuf' }])
+    expect(diffWords('Pareil', 'Pareil')).toEqual([{ kind: 'same', text: 'Pareil' }])
+  })
+  it('retrouve les deux textes entiers, même très longs', () => {
+    const before = Array.from({ length: 6000 }, (_, n) => `mot${n % 97}`).join(' '), after = before.split(' ').reverse().join(' '), start = performance.now(), pieces = diffWords(before, after)
+    expect(performance.now() - start).toBeLessThan(2000)
+    expect(pieces.filter(({ kind }) => kind !== 'added').map(({ text }) => text).join('')).toBe(before)
+    expect(pieces.filter(({ kind }) => kind !== 'removed').map(({ text }) => text).join('')).toBe(after)
+  })
+  it('un seul champ changé, un seul champ montré', () => {
+    const fields = getFields('ARTICLE', 'article:x'), body = getBodySchema('ARTICLE', 'article:x').parse({ title: 'Titre' })
+    expect(listChanges(fields, body, { ...body, excerpt: 'Neuf' }).map(({ field }) => field.name)).toEqual(['excerpt'])
+  })
+})
+
+it('les conseils d\'écriture repèrent une phrase longue, sans rien bloquer', () => {
+  const long = `${'mot '.repeat(40)}fin.`
+  expect(getAdvice(long).longSentences).toHaveLength(1)
+  expect(getAdvice('Une phrase courte. Une autre.').longSentences).toEqual([])
+})
+
+describe('fichiers', () => {
+  it('le vrai type vient des octets', () => {
+    const head = (text: string) => Buffer.from(text.padEnd(64, ' '), 'latin1')
+    expect(readType(head('%PDF-1.7'))).toBe('pdf')
+    expect(readType(head('\0\0\0\x18ftypmp42'))).toBe('mp4')
+    expect(readType(head('MZ programme'))).toBeNull()
+    expect(readType(head('<svg xmlns='))).toBeNull()
+    expect(readType(head('GIF89a'))).toBeNull()
+  })
+
+  it('le lieu écrit dans une vidéo disparaît, sans que rien bouge', async () => {
+    const box = (name: string, ...parts: Buffer[]) => {
+      const data = Buffer.concat(parts), head = Buffer.alloc(8)
+      head.writeUInt32BE(data.length + 8)
+      head.write(name, 4, 'latin1')
+      return Buffer.concat([head, data])
+    }
+    const file = Buffer.concat([box('ftyp', Buffer.from('mp42')), box('moov', box('mvhd', Buffer.alloc(20)), box('udta', box('\xA9xyz', Buffer.from('+48.8577+002.295/')))), box('mdat', Buffer.from('image'))])
+    const path = join(await mkdtemp(join(tmpdir(), 'video-')), 'v.mp4')
+    await writeFile(path, file)
+    await dropVideoPlace(path)
+    const after = await readFile(path)
+    expect(after).toHaveLength(file.length)
+    expect(after.toString('latin1')).not.toContain('48.8577')
+    expect(after.subarray(-5).toString()).toBe('image')
+  })
+
+  it('un PDF simple passe, un PDF chiffré ou qui lance un programme non', () => {
+    const pdf = (inside: string) => Buffer.from(`%PDF-1.7\n1 0 obj << ${inside} >> endobj\n%%EOF\n`, 'latin1')
+    expect(isSafePdf(pdf('/Type /Catalog'))).toBe(true)
+    for (const inside of ['/S /Launch', '/Encrypt 5 0 R', '/EmbeddedFile', '/AA << /O << /JS (x) >> >>', '/S /SubmitForm']) expect(isSafePdf(pdf(inside)), inside).toBe(false)
+    expect(isSafePdf(Buffer.from('%PDF-1.7 coupé'))).toBe(false)
+  })
+
+  it('une limite par sorte de fichier, la même pour la page et le serveur', () => {
+    const mb = (kind: keyof typeof FILE_RULES) => FILE_RULES[kind].max / 1024 / 1024
+    expect(mb('IMAGE')).toBeLessThan(mb('AUDIO'))
+    expect(mb('AUDIO')).toBeLessThan(mb('VIDEO'))
+  })
+})

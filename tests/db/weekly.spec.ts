@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
-import { getDatabaseIssues } from '../../scripts/publication-database'
 import { saveJourney, withdrawHealthConsent } from '../../server/utils/account'
 import type { SealedMail } from '../../server/utils/mail'
 import { pauseJourney, resumeJourney } from '../../server/utils/pause'
@@ -191,14 +190,8 @@ describe('le message de la semaine', () => {
     await stopWeekly(db, mails[0]!.text.match(/arret-messages#([\w-]{43})/)![1]!)
     expect([await choice(user.id), await choice(other.user.id)]).toEqual(['NONE', 'EMAIL'])
     await withdrawHealthConsent(db, user.id)
-    await saveJourney(db, user.id, { dueDate: day(70), birthDate: null }, true)
+    await saveJourney(db, user.id, { dueDate: day(70), birthDate: null }, true, false)
     expect(await choice(user.id)).toBe('NONE')
     expect(await run(after(7 * DAY))).toBe('skipped')
-  })
-
-  it('check:publication compte les semaines absentes et non relues', async () => {
-    await (ready ??= ensureMessages())
-    const issues = (await getDatabaseIssues(db)).filter(({ label }) => label.startsWith('Messages de la semaine'))
-    expect(issues).toEqual([{ kind: 'missing', label: 'Messages de la semaine, après la naissance', detail: 'semaines 11 : voir docs/messages/a-ecrire.md' }])
   })
 })
