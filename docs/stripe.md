@@ -43,7 +43,9 @@ Un remboursement fait directement chez Stripe est signalé, sans rien changer d'
 La banque reprend l'argent et laisse un délai pour répondre. L'administrateur reçoit un e-mail avec la date limite, et voit la contestation dans la
 vente. La réponse se donne dans l'espace de Stripe, **sans rien sur la santé de la cliente**.
 
-- Règle appliquée, **à confirmer** : l'accès reste ouvert, même si la contestation est perdue. Aucune donnée n'est effacée.
+- Règle décidée : l'accès reste ouvert pendant la contestation. Perdue, l'administrateur est prévenu et décide seul de fermer l'accès
+  ou non (`closeAfterDispute()`), avec un nouveau code et une trace dans l'historique. Aucune donnée n'est effacée. La cliente ne reçoit
+  pas d'e-mail à la fermeture : à lui de la prévenir.
 - Aucune autre échéance ne part tant que la contestation dure, ni après une contestation perdue. Gagnée : les échéances repartent avec une
   nouvelle annonce, sept jours plus tard au moins.
 - Un paiement contesté ne se rembourse pas en plus : l'argent partirait deux fois.
@@ -139,7 +141,7 @@ Date dans le futur, code à trois chiffres au choix. **Jamais une vraie carte.**
 - [ ] Nom sur le relevé bancaire neutre : jamais « doula », « grossesse » ni « bébé ».
 - [ ] Textes légaux validés : conditions de vente, paiement en trois fois, rétractation, contestations, taxes, Stripe comme sous-traitant
       ([points-juridiques.md](points-juridiques.md)).
-- [ ] Règle d'accès pendant et après une contestation décidée.
+- [x] Règle d'accès pendant et après une contestation décidée (étape 11). À écrire dans les conditions de vente si le juriste le demande.
 - [ ] Double authentification active sur le compte Stripe, et peu de personnes y ont accès.
 - [ ] Clé réelle restreinte, écrite sur le serveur seulement, avec le droit « Disputes, lecture ». Essayer une contestation en bac à sable avec ce droit.
 - [ ] Webhook de production vers `https://…/api/payments/notification`, version de l'API ci-dessus, événements du tableau seulement.

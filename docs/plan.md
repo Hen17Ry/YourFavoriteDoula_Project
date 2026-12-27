@@ -26,7 +26,7 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 ## Règles et décisions en attente
 
 - **Argent réel :** attend l'enregistrement de l'entreprise et la liste « Passer en réel » de [stripe.md](stripe.md). Le paiement simulé reste le choix par défaut sur cette machine.
-- **Avant l'argent réel :** décider si l'accès reste ouvert pendant et après une contestation. Aujourd'hui, il reste ouvert.
+- **Contestation :** l'accès reste ouvert tant qu'elle dure. Perdue, l'administrateur décide de le fermer ou non.
 - **Avant l'argent réel :** faire valider la règle « compte supprimé avant la dernière échéance » ([points-juridiques.md](points-juridiques.md), question 5) et les taxes.
 - Le reçu devient une facture une fois l'entreprise enregistrée. Un paiement reçu deux fois se rembourse chez le prestataire, pas dans l'application.
 - **10B :** chaque vente garde déjà la doula de l'appel (`orders.call_doula_id`) et celle qui accompagne (`orders.doula_id`). Règle de calcul à décider.

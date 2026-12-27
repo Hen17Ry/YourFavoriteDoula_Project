@@ -99,6 +99,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Créer, modifier et effacer les groupes | non | non | non | oui | non |
 | Voir toutes les ventes, les exporter, renvoyer ou annuler une proposition | non | non | non | oui | non |
 | Rembourser, régler une vente à traiter | non | non | non | oui | non |
+| Fermer un accès après une contestation perdue | non | non | non | oui | non |
 | Déplacer ou annuler une séance de groupe | non | non | non | oui | non |
 | Noter qu'une doula inquiète a été jointe | non | non | non | oui | non |
 | Annuler les rendez-vous à venir d'un accès suspendu | non | non | non | oui | non |

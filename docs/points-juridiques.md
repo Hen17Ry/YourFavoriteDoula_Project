@@ -168,5 +168,5 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 36. Un relecteur ou une doula qui part : combien de temps garder son nom avec ses approbations, son profil et ses anciennes photos ?
 37. Quel contrat et quelles garanties avec Stripe, et dans quels pays les données peuvent-elles aller ? Faut-il citer Stripe dans la politique de confidentialité et les conditions de vente ?
 38. L'accord pour garder la carte et les deux débits suivants (texte dans `sale.card`) est-il suffisant ?
-39. Pendant une contestation, l'accès reste ouvert. Peut-on le fermer si la contestation est perdue, et faut-il l'écrire dans les conditions de vente ?
+39. Pendant une contestation, l'accès reste ouvert. Perdue, l'administrateur peut le fermer. Est-ce permis, et faut-il l'écrire dans les conditions de vente ?
 40. Quelles preuves peut-on envoyer à une banque sans révéler une donnée de santé ?

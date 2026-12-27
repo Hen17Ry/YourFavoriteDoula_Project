@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { getSaleNumber, NOTICE_DAYS } from '../../shared/utils/sales'
 import type { SaleState } from '../../shared/utils/sales'
+import { canCloseAfter } from './disputes'
 import { listPaused } from './pause'
 import { getRefundable, getRefunded } from './refunds'
 import { lockSale, recordSale } from './sale-journal'
@@ -93,6 +94,8 @@ export async function readSale(db: PrismaClient, id: string, now = new Date()) {
     enrollmentId: line.cohort ? null : order?.enrollment?.id ?? null, cohortId: line.cohort?.id ?? null,
     payments: (order?.payments ?? []).map(({ refunds: _, currency: __, disputes: ___, ...payment }) => payment),
     disputes: (order?.payments ?? []).flatMap(({ installmentNumber, disputes }) => disputes.map(dispute => ({ ...dispute, installmentNumber }))),
+    /** Contestation perdue : lui seul décide de fermer l'accès, ou non. */
+    canClose: canCloseAfter({ access: order?.enrollment?.status ?? null, disputes: (order?.payments ?? []).flatMap(({ disputes }) => disputes) }),
     refunds: (order?.payments ?? []).flatMap(({ installmentNumber, refunds }) => refunds.map(refund => ({ ...refund, installmentNumber }))),
     refundableCents: (order?.payments ?? []).reduce((sum, payment) => sum + getRefundable(payment), 0),
     canResend: line.status === 'SENT' && Boolean(line.call), canCancel: line.status === 'SENT',

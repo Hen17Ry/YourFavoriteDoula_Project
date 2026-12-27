@@ -53,6 +53,7 @@ export const RIGHTS: Line[] = [
   { what: 'Créer, modifier et effacer les groupes', who: ADMIN, routes: ['GET /api/admin/cohorts', 'POST /api/admin/cohorts', 'PUT /api/admin/cohorts', 'POST /api/admin/cohorts/remove'] },
   { what: 'Voir toutes les ventes, les exporter, renvoyer ou annuler une proposition', who: ADMIN, routes: ['GET /api/admin/sales', 'GET /api/admin/sales/detail', 'POST /api/admin/sales/export', 'POST /api/admin/sales/resend', 'POST /api/admin/sales/cancel'] },
   { what: 'Rembourser, régler une vente à traiter', who: ADMIN, routes: ['POST /api/admin/sales/refund', 'POST /api/admin/sales/resolve'] },
+  { what: 'Fermer un accès après une contestation perdue', who: ADMIN, routes: ['POST /api/admin/sales/close-access'] },
   { what: 'Déplacer ou annuler une séance de groupe', who: ADMIN, routes: ['POST /api/admin/sessions/move', 'POST /api/admin/sessions/cancel'] },
   { what: 'Noter qu\'une doula inquiète a été jointe', who: ADMIN, routes: ['POST /api/admin/help/close'] },
   { what: 'Annuler les rendez-vous à venir d\'un accès suspendu', who: ADMIN, routes: ['POST /api/admin/sales/appointments'] },

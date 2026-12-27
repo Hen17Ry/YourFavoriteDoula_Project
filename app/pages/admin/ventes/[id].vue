@@ -46,6 +46,17 @@ async function cancelUpcoming() {
   if (await send('/api/admin/sales/appointments', { id: sale.value.orderId!, count: sale.value.upcoming.length })) await finish('admin.sales.done.appointments')
   else if (problem.value === 'changed') await refresh()
 }
+const closeCode = useTemplateRef('closeCode')
+async function closeAccess() {
+  const factor = closeCode.value!.read()
+  if (!factor) return
+  if (await send('/api/admin/sales/close-access', { id: sale.value.orderId!, ...factor })) return finish('admin.sales.done.close')
+  if (problem.value === 'wrong') {
+    problem.value = null
+    closeCode.value!.refuse()
+  }
+  if (problem.value === 'changed') await refresh()
+}
 const cents = computed(() => parsePrice(amount.value))
 async function refund() {
   const isAmountWrong = !cents.value || cents.value > sale.value.refundableCents
@@ -250,6 +261,33 @@ async function refund() {
           />
           <AccountActions
             :label="t('admin.sales.resolveSubmit')"
+            :pending="pending"
+            @cancel="open = null"
+          />
+        </form>
+      </AccountRow>
+      <AccountRow
+        v-if="sale.canClose && sale.orderId"
+        name="close"
+        :label="t('admin.sales.close')"
+        :value="t('admin.sales.closeText')"
+        :action="t('admin.sales.closeAction')"
+      >
+        <form
+          novalidate
+          @submit.prevent="closeAccess"
+        >
+          <p>{{ t('admin.sales.closeWarning') }}</p>
+          <FactorField
+            ref="closeCode"
+            only-code
+          />
+          <AdminNotice
+            :problem="problem"
+            :minutes="minutes"
+          />
+          <AccountActions
+            :label="t('admin.sales.closeSubmit')"
             :pending="pending"
             @cancel="open = null"
           />

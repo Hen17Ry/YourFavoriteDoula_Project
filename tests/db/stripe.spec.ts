@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { deleteAccount } from '../../server/utils/accounts'
 import { startCardChange } from '../../server/utils/cards'
 import { startInstallment, startProposal } from '../../server/utils/checkout'
+import { closeAfterDispute } from '../../server/utils/disputes'
 import { deliverAccountNotice } from '../../server/utils/account-notices'
 import { runSales } from '../../server/utils/installments'
 import type { SealedMail } from '../../server/utils/mail'
@@ -240,6 +241,27 @@ describe('contestation', () => {
     await receive(fake, 'charge.dispute.closed', { id: fake.dispute(intent, 'lost', later(DAY), 49000).id })
     expect(await readSale(db, id)).toMatchObject({ attention: 'DISPUTED', access: 'ACTIVE', refundableCents: 0 })
     expect((await requestRefund(db, admin.id, order.id, { amountCents: 1, expected: 0, reason: 'OTHER' })).status).toBe('too-high')
+  })
+
+  it('perdue : l\'accès reste ouvert, jusqu\'à ce que l\'administrateur le ferme, une seule fois et sans rien effacer', async () => {
+    const admin = await createUser('ADMIN'), { fake, id, intent, order, userId } = await buy(3)
+    const dispute = fake.dispute(intent, 'needs_response', later(7 * DAY), 16334)
+    await receive(fake, 'charge.dispute.created', { id: dispute.id })
+    // Pendant la contestation : personne ne ferme rien
+    expect((await readSale(db, id))!.canClose).toBe(false)
+    expect(await closeAfterDispute(db, admin.id, order.id)).toBe(false)
+    dispute.status = 'lost'
+    await receive(fake, 'charge.dispute.closed', { id: dispute.id })
+    expect(await readSale(db, id)).toMatchObject({ access: 'ACTIVE', canClose: true, attention: 'DISPUTED' })
+    expect(await db.accountNotice.count({ where: { userId: admin.id, kind: 'SALE_ATTENTION' } })).toBe(1)
+
+    const both = await Promise.all([closeAfterDispute(db, admin.id, order.id), closeAfterDispute(db, admin.id, order.id)])
+    expect(both.sort()).toEqual([false, true])
+    expect(await readSale(db, id)).toMatchObject({ access: 'ENDED', canClose: false, attention: null })
+    expect(await states(id)).toEqual(['PAID', 'CANCELLED', 'CANCELLED'])
+    expect(await db.saleEvent.findMany({ where: { orderId: order.id, action: 'access_ended' } })).toMatchObject([{ actor: 'ADMIN', actorId: admin.id }])
+    expect(await db.user.count({ where: { id: userId } })).toBe(1)
+    expect(await closeAfterDispute(db, admin.id, randomUUID())).toBe(false)
   })
 
   it('arrivée avant le paiement qu\'elle concerne : elle attend, puis elle est prise en compte', async () => {

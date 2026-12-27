@@ -464,6 +464,11 @@
       "resolveText": "Seulement si tu as tout réglé.",
       "resolveAction": "Classer",
       "resolveSubmit": "C’est réglé",
+      "close": "Fermer son accès",
+      "closeText": "La contestation est perdue. Son accès reste ouvert tant que tu ne décides rien.",
+      "closeAction": "Fermer",
+      "closeWarning": "Elle ne pourra plus ouvrir le programme, et ses rendez-vous à venir seront annulés. Rien n’est effacé : elle garde son compte, ses échanges, ses plans et ses notes. Pour lui laisser son accès, classe seulement l’alerte.",
+      "closeSubmit": "Fermer son accès",
       "change": "Changer sa doula",
       "changeText": "Elle et les deux doulas reçoivent un e-mail. La nouvelle ne lit pas les anciens messages sans son accord.",
       "changeAction": "Changer",
@@ -512,6 +517,7 @@
         "resend": "Le lien est parti.",
         "cancel": "La proposition est annulée.",
         "resolve": "L’alerte est classée.",
+        "close": "Son accès est fermé. Rien n’a été effacé.",
         "refund": "Le remboursement est enregistré. La cliente reçoit un e-mail quand il est parti.",
         "change": "C’est fait. Les trois personnes reçoivent un e-mail.",
         "appointments": "C’est annulé. La cliente et sa doula reçoivent un e-mail."
@@ -525,7 +531,7 @@
         "title": "Contestations",
         "line": "Échéance {n}",
         "due": "Répondre avant le {day}",
-        "text": "La réponse se donne dans l’espace de Stripe, avec tes preuves : conditions acceptées, dates et échanges. N’y mets rien sur la santé de la cliente. Son accès reste ouvert, et aucun autre prélèvement ne part.",
+        "text": "La réponse se donne dans l’espace de Stripe, avec tes preuves : conditions acceptées, dates et échanges. N’y mets rien sur la santé de la cliente. Son accès reste ouvert, et aucun autre prélèvement ne part. Si elle est perdue, c’est toi qui décides de fermer l’accès ou non.",
         "link": "Ouvrir Stripe",
         "states": {
           "INQUIRY": "La banque pose une question",
