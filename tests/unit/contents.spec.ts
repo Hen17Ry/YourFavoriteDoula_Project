@@ -101,7 +101,15 @@ describe('fichiers', () => {
     const raw = (file: Buffer, from: string, to: string) => Buffer.from(file.toString('latin1').replace(from, to), 'latin1')
     expect(isSafePdf(pdf(`${bare} /Length ${deflateSync(plain).length}`, deflateSync(plain)))).toBe(true)
     expect(isSafePdf(pdf('/Subtype /Image /Filter /DCTDecode', Buffer.from('\xFF\xD8 /JS \x00\x12', 'latin1')))).toBe(true)
+    expect(isSafePdf(pdf(`/Type/ObjStm/N 1/First 4/Filter[/FlateDecode]/Length ${deflateSync(plain).length}`, deflateSync(plain)))).toBe(true)
+    // Lisible tel quel et une fois ouvert : seul le vrai emplacement du procédé dit ce qu'un lecteur verra
+    const stored = deflateSync(danger, { level: 0 }), harmless = deflateSync(plain), size = `/Length ${harmless.length}`
     const hidden: [string, Buffer][] = [
+      ['procédé dans un autre dictionnaire', pdf(`/Type /ObjStm /N 1 /First 4 /X << /Filter /FlateDecode >> ${size}`, harmless)],
+      ['procédé comme valeur d\'un autre champ', pdf(`/Type /ObjStm /N 1 /First 4 /X /Filter /FlateDecode ${size}`, harmless)],
+      ['phrase au milieu d\'un champ', pdf(`/Type /ObjStm /N (x) 1 /First 4 /Filter /FlateDecode ${size}`, harmless)],
+      ['champ inconnu', pdf(`${bare} /X 1 ${size}`, harmless)],
+      ['rangé sans être compressé', pdf(`${bare} /Length ${stored.length}`, stored)],
       ['compressé', pdf(packed, deflated)],
       ['dictionnaire très long', pdf(`${packed} /X (${'a'.repeat(9000)})`, deflated)],
       ['faux début d\'objet dans une phrase', pdf(`${packed} /X (endobj 3 0 obj)`, deflated)],

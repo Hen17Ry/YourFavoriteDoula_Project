@@ -71,24 +71,25 @@ function closeWords(text: string, start: number): number {
   }
   return -1
 }
-/**
- * Un paquet d'objets : ouvert et regardé. Sa longueur doit être écrite une seule fois, en clair, et tomber juste ; tout ce qui n'est
- * pas « rien » ou « FlateDecode, seul » est refusé. Rend la taille lue, ou null.
- */
+/** La seule forme acceptée pour l'en-tête d'un paquet d'objets : ces champs, avec ces valeurs, et rien d'autre. */
+const PACK_FIELD = /(\/Type) \/ObjStm |(\/N|\/First|\/Length) (\d{1,9}) (?!\d+ R )|(\/Extends) \d+ \d+ R |(\/Filter) (?:\/FlateDecode|\[ \/FlateDecode \]) /y
+/** Un paquet d'objets : ouvert et regardé. Sa longueur doit tomber juste. Rend la taille lue, ou null : refusé. */
 function openPack(words: string[], found: Buffer): number | null {
-  const place = words.indexOf('/Length'), size = words[place + 1] ?? ''
-  if (place < 0 || words.lastIndexOf('/Length') !== place || !/^\d{1,9}$/.test(size) || words[place + 3] === 'R') return null
+  const header = `${words.slice(1, -1).join(' ')} `, fields = new Map<string, number>()
+  for (let at = 0; at < header.length; at = PACK_FIELD.lastIndex) {
+    PACK_FIELD.lastIndex = at
+    const match = PACK_FIELD.exec(header), name = match?.[1] ?? match?.[2] ?? match?.[4] ?? match?.[5]
+    if (!name || fields.has(name)) return null
+    fields.set(name, Number(match![3] ?? 0))
+  }
+  const size = fields.get('/Length')
+  if (size === undefined || !fields.has('/Type') || !fields.has('/N') || !fields.has('/First')) return null
   // Entre la fin annoncée et « endstream » : un retour à la ligne, rien d'autre
-  if (Number(size) > found.length || !/^(?:\r\n|\n|\r)?$/.test(found.toString('latin1', Number(size)))) return null
-  const data = found.subarray(0, Number(size))
-  if (words.some(word => ['/DecodeParms', '/DP', '/F', '/FFilter'].includes(word))) return null
-  const at = words.indexOf('/Filter')
+  if (size > found.length || !/^(?:\r\n|\n|\r)?$/.test(found.toString('latin1', size))) return null
+  const data = found.subarray(0, size)
   let plain = data
-  if (at >= 0) {
-    const [first, second, third] = words.slice(at + 1)
-    if (words.lastIndexOf('/Filter') !== at || !(first === '/FlateDecode' || (first === '[' && second === '/FlateDecode' && third === ']'))) return null
+  if (fields.has('/Filter')) {
     try {
-      // Coupé avant sa fin : la suite pourrait cacher quelque chose
       const { buffer, engine } = inflateSync(data, { maxOutputLength: MAX_STREAM, info: true }) as unknown as { buffer: Buffer, engine: { bytesWritten: number } }
       // Un second paquet collé derrière le premier
       if (engine.bytesWritten !== data.length) return null
@@ -98,7 +99,8 @@ function openPack(words: string[], found: Buffer): number | null {
       return null
     }
   }
-  return DANGER.test(readNames(plain.toString('latin1'))) ? null : plain.length
+  // Regardé fermé et ouvert : un lecteur qui ignorerait le procédé ne trouverait rien non plus
+  return [data, plain].some(part => DANGER.test(readNames(part.toString('latin1')))) ? null : plain.length
 }
 /**
  * Lit le fichier mot à mot, comme un lecteur de PDF. Ses objets peuvent être compressés, et leurs noms déguisés
@@ -115,6 +117,7 @@ export function isSafePdf(file: Buffer): boolean {
       const end = closeWords(text, at)
       if (end < 0 || text.slice(at, end).includes('stream')) return false
       ;[at, isClosed] = [end, false]
+      words.push('(')
       continue
     }
     WORD.lastIndex = at
