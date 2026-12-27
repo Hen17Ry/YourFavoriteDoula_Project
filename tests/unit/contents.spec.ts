@@ -96,21 +96,23 @@ describe('fichiers', () => {
   it('un PDF ne cache rien dans ses paquets d\'objets, et une image n\'y ressemble pas par hasard', () => {
     const danger = '5 0 << /S /JavaScript /JS (app.alert(1)) >>', plain = '5 0 << /Type /Outlines >>'
     const pdf = (dictionary: string, data: Buffer, before = '') => Buffer.concat([Buffer.from(`%PDF-1.7\n${before}2 0 obj << ${dictionary} >> stream\n`, 'latin1'), data, Buffer.from('\nendstream endobj\n%%EOF\n', 'latin1')])
-    const packed = '/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', deflated = deflateSync(danger)
-    expect(isSafePdf(pdf(packed, deflateSync(plain)))).toBe(true)
+    const deflated = deflateSync(danger), bare = '/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode', packed = `${bare} /Length ${deflated.length}`
+    const glue = Buffer.concat([deflateSync(plain), deflated])
+    const raw = (file: Buffer, from: string, to: string) => Buffer.from(file.toString('latin1').replace(from, to), 'latin1')
+    expect(isSafePdf(pdf(`${bare} /Length ${deflateSync(plain).length}`, deflateSync(plain)))).toBe(true)
     expect(isSafePdf(pdf('/Subtype /Image /Filter /DCTDecode', Buffer.from('\xFF\xD8 /JS \x00\x12', 'latin1')))).toBe(true)
     const hidden: [string, Buffer][] = [
       ['compressé', pdf(packed, deflated)],
       ['dictionnaire très long', pdf(`${packed} /X (${'a'.repeat(9000)})`, deflated)],
       ['faux début d\'objet dans une phrase', pdf(`${packed} /X (endobj 3 0 obj)`, deflated)],
       ['faux début d\'objet dans un commentaire', pdf(`${packed} %endobj 3 0 obj\n`, deflated)],
-      ['deux procédés', pdf('/Type /ObjStm /N 1 /First 4 /Filter [/FlateDecode /ASCIIHexDecode]', deflateSync(Buffer.from(danger).toString('hex')))],
-      ['procédé inconnu', pdf('/Type /ObjStm /N 1 /First 4 /Filter /LZWDecode', deflated)],
-      ['sans son type', pdf('/N 1 /First 4 /Filter /FlateDecode', deflated)],
-      ['nom déguisé', pdf('/N 1 /F#69rst 4 /Filter /FlateDecode', deflated)],
+      ['deux procédés', pdf('/Type /ObjStm /N 1 /First 4 /Filter [/FlateDecode /ASCIIHexDecode] /Length ' + deflateSync(Buffer.from(danger).toString('hex')).length, deflateSync(Buffer.from(danger).toString('hex')))],
+      ['procédé inconnu', pdf('/Type /ObjStm /N 1 /First 4 /Filter /LZWDecode /Length ' + deflated.length, deflated)],
+      ['sans son type', pdf('/N 1 /First 4 /Filter /FlateDecode /Length ' + deflated.length, deflated)],
+      ['nom déguisé', pdf('/N 1 /F#69rst 4 /Filter /FlateDecode /Length ' + deflated.length, deflated)],
       ['fausse fin dans les données', pdf(packed, deflateSync(`${plain} endstream ${danger}`, { level: 0 }))],
       ['faux flux qui avale un objet', pdf('/Type /Catalog', Buffer.from('x'), `% stream\n1 0 obj << ${danger} >> endobj\n% endstream\n`)],
-      ['parenthèses déguisées dans un nom', pdf(`/A#28 1 /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /B#29 1`, deflated)],
+      ['parenthèses déguisées dans un nom', pdf(`/A#28 1 /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length ${deflated.length} /B#29 1`, deflated)],
       ['commentaire déguisé dans un nom', pdf(`/A#25 1 ${packed}`, deflated)],
       ['sans « endstream »', Buffer.concat([Buffer.from(`%PDF-1.7\n2 0 obj << ${packed} >> stream\n`, 'latin1'), deflated, Buffer.from('\n%%EOF', 'latin1')])],
       ['espaces NUL et saut de page', pdf('/Type\0/ObjStm\f/N 1\0/First 4\f/Filter\0[\f/FlateDecode\0/ASCIIHexDecode]', deflated)],
@@ -119,6 +121,14 @@ describe('fichiers', () => {
       ['mot « stream » dans une phrase', pdf('/Type /Catalog', Buffer.from('x'), '9 0 obj << /T (stream) >> endobj\n')],
       ['type écrit ailleurs', pdf('/Type 5 0 R /N 1 /Filter /FlateDecode', deflated)],
       ['longueur plus grande que le contenu', pdf('/Length 90000 /Subtype /Image', Buffer.from('x'))],
+      ['deux paquets collés', pdf(`${bare} /Length ${glue.length}`, glue)],
+      ['second paquet après la fin annoncée', pdf(`${bare} /Length ${deflateSync(plain).length}`, glue)],
+      ['paquet sur la ligne de « stream »', raw(pdf(`${bare} /Length ${deflateSync(plain).length}`, deflateSync(plain)), 'stream\n', 'stream ')],
+      ['retour chariot seul', raw(pdf(`${bare} /Length ${deflateSync(plain).length}`, deflateSync(plain)), 'stream\n', 'stream\r')],
+      ['longueur écrite ailleurs', pdf(`${bare} /Length 9 0 R`, deflateSync(plain))],
+      ['longueur écrite deux fois', pdf(`${bare} /Length ${deflateSync(plain).length} /Length 5`, deflateSync(plain))],
+      ['longueur dans un autre dictionnaire', pdf(`${bare} /X << /Length ${deflateSync(plain).length} >> /Length 5`, deflateSync(plain))],
+      ['sans longueur', pdf(bare, deflateSync(plain))],
       ['phrase jamais fermée', pdf(`${packed} /X (a`, deflated)],
     ]
     for (const [what, file] of hidden) expect(isSafePdf(file), what).toBe(false)

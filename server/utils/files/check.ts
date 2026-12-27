@@ -71,8 +71,16 @@ function closeWords(text: string, start: number): number {
   }
   return -1
 }
-/** Un paquet d'objets : ouvert et regardé. Tout ce qui n'est pas « rien » ou « FlateDecode, seul » est refusé. Rend la taille lue, ou null. */
-function openPack(words: string[], data: Buffer): number | null {
+/**
+ * Un paquet d'objets : ouvert et regardé. Sa longueur doit être écrite une seule fois, en clair, et tomber juste ; tout ce qui n'est
+ * pas « rien » ou « FlateDecode, seul » est refusé. Rend la taille lue, ou null.
+ */
+function openPack(words: string[], found: Buffer): number | null {
+  const place = words.indexOf('/Length'), size = words[place + 1] ?? ''
+  if (place < 0 || words.lastIndexOf('/Length') !== place || !/^\d{1,9}$/.test(size) || words[place + 3] === 'R') return null
+  // Entre la fin annoncée et « endstream » : un retour à la ligne, rien d'autre
+  if (Number(size) > found.length || !/^(?:\r\n|\n|\r)?$/.test(found.toString('latin1', Number(size)))) return null
+  const data = found.subarray(0, Number(size))
   if (words.some(word => ['/DecodeParms', '/DP', '/F', '/FFilter'].includes(word))) return null
   const at = words.indexOf('/Filter')
   let plain = data
@@ -81,7 +89,10 @@ function openPack(words: string[], data: Buffer): number | null {
     if (words.lastIndexOf('/Filter') !== at || !(first === '/FlateDecode' || (first === '[' && second === '/FlateDecode' && third === ']'))) return null
     try {
       // Coupé avant sa fin : la suite pourrait cacher quelque chose
-      plain = inflateSync(data, { maxOutputLength: MAX_STREAM })
+      const { buffer, engine } = inflateSync(data, { maxOutputLength: MAX_STREAM, info: true }) as unknown as { buffer: Buffer, engine: { bytesWritten: number } }
+      // Un second paquet collé derrière le premier
+      if (engine.bytesWritten !== data.length) return null
+      plain = buffer
     }
     catch {
       return null
@@ -114,7 +125,10 @@ export function isSafePdf(file: Buffer): boolean {
     if (raw === 'stream') {
       const end = text.indexOf('endstream', at)
       if (!isClosed || end < 0 || DANGER.test(readNames(text.slice(from, at)))) return false
-      const start = at + text.slice(at, at + 40).match(/^[\t ]*(?:\r\n|\n|\r)?/)![0].length, inside = readNames(text.slice(start, end))
+      // Le format n'accepte que ces deux débuts : avec un autre, chaque lecteur commencerait ailleurs
+      const line = text.startsWith('\r\n', at) ? 2 : text[at] === '\n' ? 1 : 0
+      if (!line) return false
+      const start = at + line, inside = readNames(text.slice(start, end))
       // Un type ou une longueur qui ne correspondent pas : un lecteur pourrait lire autre chose que nous
       const type = words.indexOf('/Type'), length = words.indexOf('/Length')
       if ((type >= 0 && !words[type + 1]?.startsWith('/')) || (length >= 0 && words[length + 3] !== 'R' && Number(words[length + 1]) > end - start)) return false
