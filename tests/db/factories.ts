@@ -112,9 +112,10 @@ export async function createOpenCohort({ capacity = 12, doulaId, priceCents = 14
   } })
 }
 
-/** Un appel découverte déjà noté « fait ». */
+let doneCalls = 0
+/** Un appel découverte déjà noté « fait ». Une heure chacun : deux appels tirés au hasard finissaient par se chevaucher. */
 export const createDoneCall = async (doulaId: string, { email = `${randomUUID()}@example.com`, userId }: { email?: string, userId?: string } = {}) => {
-  const start = Date.now() - 86_400_000 - Math.floor(Math.random() * 3e5) * 60_000
+  const start = Date.now() - 86_400_000 - ++doneCalls * 3_600_000
   return db.discoveryCall.create({ data: { doulaId, email, userId, firstName: 'Nina', timezone: 'Europe/Paris', status: 'COMPLETED', startsAt: new Date(start), endsAt: new Date(start + 1_200_000) } })
 }
 
