@@ -3,7 +3,7 @@
 defineProps<{ nom: 'programme' | 'plan' | 'questions' }>()
 const { t } = useI18n()
 const s = (cle: string) => t(`landing.appli.screen.${cle}`)
-const delay = getContent('answerDelay').value
+const landing = useLanding()
 const plan = ['meals', 'visits', 'nights', 'people'] as const
 const nav = ['today', 'program', 'plans', 'messages'] as const
 const actif = { programme: 'program', plan: 'plans', questions: 'messages' } as const
@@ -64,8 +64,8 @@ const actif = { programme: 'program', plan: 'plans', questions: 'messages' } as 
       class="corps"
     >
       <h2>{{ s('talk') }}</h2>
-      <p v-if="delay">
-        {{ t('landing.appli.screen.delay', { delay }) }} <ContentMark of="answerDelay" />
+      <p v-if="landing?.answerDelay">
+        {{ t('landing.appli.screen.delay', { delay: landing.answerDelay }) }}
       </p>
       <div class="fil">
         <p class="moi">

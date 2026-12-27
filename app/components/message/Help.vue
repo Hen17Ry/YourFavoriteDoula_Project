@@ -5,7 +5,7 @@ import { formatMoment } from '#shared/utils/zones'
 const { asked, zone } = defineProps<{ asked: string | null, zone: string }>()
 const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
-const steps = getContent('helpProcedure').value ?? []
+const { data } = useFetch('/api/doula/texts', { key: 'doula-texts' })
 const { pending, problem, minutes, send } = useAuthRequest()
 const status = ref('')
 async function ask() {
@@ -22,16 +22,12 @@ async function ask() {
   >
     <ol>
       <li
-        v-for="step in steps"
+        v-for="step in data?.helpProcedure"
         :key="step"
       >
         {{ step }}
       </li>
     </ol>
-    <ContentMark
-      of="helpProcedure"
-      tag="p"
-    />
     <p class="text">
       {{ asked ? t('doula.help.waiting', { when: formatMoment(Date.parse(asked), zone) }) : t('doula.help.text') }}
     </p>

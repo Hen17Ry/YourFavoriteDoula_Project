@@ -59,6 +59,13 @@
 .icon-sales, .icon-purchases { --icon: url('@phosphor-icons/core/assets/regular/receipt.svg'); }
 .icon-settings { --icon: url('@phosphor-icons/core/assets/regular/gear-six.svg'); }
 .icon-journal { --icon: url('@phosphor-icons/core/assets/regular/clock-counter-clockwise.svg'); }
+.icon-publication { --icon: url('@phosphor-icons/core/assets/regular/list-checks.svg'); }
+.icon-contents { --icon: url('@phosphor-icons/core/assets/regular/files.svg'); }
+.icon-profile { --icon: url('@phosphor-icons/core/assets/regular/identification-card.svg'); }
+.icon-eye { --icon: url('@phosphor-icons/core/assets/regular/eye.svg'); }
+.icon-up { --icon: url('@phosphor-icons/core/assets/regular/arrow-up.svg'); }
+.icon-down { --icon: url('@phosphor-icons/core/assets/regular/arrow-down.svg'); }
+.icon-remove { --icon: url('@phosphor-icons/core/assets/regular/x.svg'); }
 .icon-more { --icon: url('@phosphor-icons/core/assets/regular/dots-three.svg'); }
 .icon-alert { --icon: url('@phosphor-icons/core/assets/regular/first-aid-kit.svg'); }
 /* Un contenu à fournir ou à relire : visible en développement seulement. */

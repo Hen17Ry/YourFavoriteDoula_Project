@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { home } = defineProps<{ home: '/espace' | '/doula' | '/admin' }>()
+const { home } = defineProps<{ home: '/espace' | '/doula' | '/admin' | '/relecture' }>()
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('account.title')} · ${t('home.title')}`, robots: 'noindex' })
 
@@ -12,7 +12,7 @@ watch(data, (value) => {
 })
 
 // Un lien de l'accueil peut ouvrir la bonne ligne
-const ROWS: Record<string, string> = { dates: 'journey', semaine: 'weekly' }
+const ROWS: Record<string, string> = { dates: 'journey', semaine: 'weekly', nom: 'reviewer' }
 const paused = usePaused()
 const open = ref<string | null>(paused.value ? null : ROWS[String(useRoute().query.ouvrir)] ?? null)
 const removed = ref(false)
@@ -55,6 +55,7 @@ provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, 
         <AccountJourney />
         <AccountWeekly />
       </template>
+      <LazyAccountReviewer v-if="home === '/relecture'" />
       <AccountSecurity />
       <AccountData v-if="account.mother" />
     </div>

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /** Cadre d'un espace connecté. Une entrée n'existe que quand sa page existe. Sur téléphone, cinq pour la mère, quatre pour l'équipe : le reste est dans « Plus ». */
-const { home, night = false, calm = false } = defineProps<{ home: '/espace' | '/doula' | '/admin', /** Écran lu la nuit : suit le téléphone ou l'interrupteur. */ night?: boolean, /** Sans rose ni logo, même hors pause : la page « Ma situation a changé ». */ calm?: boolean }>()
+const { home, night = false, calm = false } = defineProps<{ home: '/espace' | '/doula' | '/admin' | '/relecture', /** Écran lu la nuit : suit le téléphone ou l'interrupteur. */ night?: boolean, /** Sans rose ni logo, même hors pause : la page « Ma situation a changé ». */ calm?: boolean }>()
 const { light } = useLight()
 const { t } = useI18n()
 const LINKS = {
   '/espace': [['/programme', 'program'], ['/rendez-vous', 'agenda'], ['/messages', 'messages']],
-  '/doula': [['/messages', 'messages'], ['/rendez-vous', 'agenda'], ['/appels', 'calls'], ['/clientes', 'clients'], ['/programme', 'program'], ['/disponibilites', 'hours']],
-  '/admin': [['/doulas', 'doulas'], ['/appels', 'calls'], ['/groupes', 'cohorts'], ['/programme', 'program'], ['/ventes', 'sales'], ['/offres', 'offers'], ['/reglages', 'settings'], ['/journal', 'journal']],
+  '/doula': [['/messages', 'messages'], ['/rendez-vous', 'agenda'], ['/appels', 'calls'], ['/clientes', 'clients'], ['/programme', 'program'], ['/disponibilites', 'hours'], ['/profil', 'profile']],
+  '/relecture': [],
+  '/admin': [['/doulas', 'doulas'], ['/appels', 'calls'], ['/contenus', 'contents'], ['/publication', 'publication'], ['/groupes', 'cohorts'], ['/programme', 'program'], ['/ventes', 'sales'], ['/offres', 'offers'], ['/reglages', 'settings'], ['/journal', 'journal']],
 } as const
 const isMother = home === '/espace'
 const paused = usePaused()
@@ -19,7 +20,7 @@ const rest = links.slice(first.length)
 
 // Page hors connexion et notifications. En développement, il garderait d'anciennes pages.
 onMounted(() => {
-  if (isMother && !import.meta.dev) navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
+  if (isMother && !import.meta.dev && location.pathname.startsWith('/espace')) navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
 })
 
 const { path } = useRoute()

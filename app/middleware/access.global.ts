@@ -6,17 +6,18 @@ declare module '#app' {
      * Qui peut ouvrir la page. Obligatoire : sans cette ligne, la page répond 404.
      * `guest` : page de connexion, qui renvoie à l'accueil une personne déjà connectée.
      */
-    access?: 'public' | 'guest' | 'setup' | 'verify' | 'mother' | 'doula' | 'admin'
+    access?: 'public' | 'guest' | 'setup' | 'verify' | 'mother' | 'doula' | 'admin' | 'reviewer'
   }
 }
 
 /** Refuse par défaut. Les données d'une page privée sont protégées en plus par leur route d'API. */
 export default defineNuxtRouteMiddleware(async (to) => {
   // Premier affichage : le serveur vient de décider avec les mêmes règles. Redemander n'apporterait qu'une panne possible.
-  const { isHydrating, payload } = useNuxtApp()
+  const { isHydrating, payload, $i18n } = useNuxtApp(), { access } = to.meta
+  // Les textes de l'équipe : une mère ne les télécharge jamais. S'ils manquent, la page ne s'ouvre pas, plutôt que de montrer leurs clés.
+  if ((access === 'admin' || access === 'doula') && !$i18n.te('admin.title')) $i18n.mergeLocaleMessage('fr', (await import('~~/i18n/pages/equipe.fr.json')).default)
   if (import.meta.client && isHydrating && payload.serverRendered) return
 
-  const { access } = to.meta
   if (access === 'public') return
   // Maquettes : absentes de la version de production.
   if (import.meta.dev && to.path.startsWith('/dev/')) return

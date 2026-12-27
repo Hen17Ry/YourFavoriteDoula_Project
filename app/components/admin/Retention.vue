@@ -67,11 +67,6 @@ async function switchPurge(on: boolean) {
       <p v-if="kind === 'calls'">
         {{ t('admin.settings.oldCalls', { n: old }, old) }}
       </p>
-      <ContentMark
-        v-else
-        of="messageRetentionDays"
-        tag="p"
-      />
       <div class="field">
         <label for="days">{{ t('admin.settings.retentionDays') }}</label>
         <input

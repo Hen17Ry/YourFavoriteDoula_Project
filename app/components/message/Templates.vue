@@ -43,7 +43,7 @@ const rows = computed(() => [...list.value.templates.map(item => ({ ...item, key
     :status="status"
   >
     <p class="lead">
-      {{ t('doula.templates.text') }} <ContentMark of="replyTemplates" />
+      {{ t('doula.templates.text') }}
     </p>
     <AccountRow
       v-for="item in rows"

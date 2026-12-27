@@ -1,16 +1,18 @@
 <script setup lang="ts">
+import type { InternalApi } from 'nitropack/types'
 import { FORMATS, ROOMS, toMinutes } from '#shared/utils/program'
 import type { Format } from '#shared/utils/program'
 import { formatDate, formatDay } from '#shared/utils/zones'
 
+type Shown = InternalApi['/api/contents/preview']['get']
 /** Un module entier. La mère regarde, écoute ou lit : le choix et tout le texte marchent sans JavaScript. */
-const { home } = defineProps<{ home: '/espace' | '/doula' | '/admin' }>()
+const { home, preview = null } = defineProps<{ home: '/espace' | '/doula' | '/admin', /** Un brouillon, montré à la place du module en ligne. */ preview?: Shown['module'] | null }>()
 const { t } = useI18n()
-const slug = useRoute().params.id as string
-const { data, error, refresh } = await useFetch('/api/program/module', { query: { slug } })
-const kept = useKept(data, error)
-const module = computed(() => kept.value.module), locked = computed(() => kept.value.locked)
-const isMother = home === '/espace'
+const slug = preview?.slug ?? useRoute().params.id as string
+const { data, error, refresh } = await useFetch('/api/program/module', { query: { slug }, immediate: preview === null })
+const kept = preview ? null : useKept(data, error)
+const module = computed(() => preview ?? kept?.value.module ?? null), locked = computed(() => kept?.value.locked ?? null)
+const isMother = home === '/espace' && preview === null
 const back = `${home}/programme`
 useSeoMeta({ title: () => `${module.value?.title ?? locked.value?.title} · ${t('home.title')}`, robots: 'noindex' })
 
@@ -62,6 +64,7 @@ async function nextPart(index: number) {
 const { pending, problem, minutes, send } = useAuthRequest()
 const status = ref('')
 async function mark(done: boolean) {
+  if (!isMother) return
   if (!await send('/api/mother/program/done', { slug, done })) return
   await refresh()
   status.value = t(done ? 'program.markedDone' : 'program.reopened')
@@ -177,7 +180,17 @@ onBeforeUnmount(() => window.removeEventListener('online', release))
             :class="['panel', `panel-${kind}`, { only: offered.length === 1 }]"
             :aria-label="t(`program.formats.${kind}`)"
           >
+            <component
+              :is="kind"
+              v-if="preview?.files[kind]"
+              class="tryout"
+              controls
+              preload="metadata"
+              :src="getPreview(preview.files[kind]!)"
+              :aria-label="t(`program.formats.${kind}`)"
+            />
             <ProgramPlayer
+              v-else
               ref="players"
               :slug="module.slug"
               :kind="kind"
@@ -245,15 +258,34 @@ onBeforeUnmount(() => window.removeEventListener('online', release))
       <a
         v-if="module.hasSheet"
         class="lien sheet"
-        :href="`/api/program/sheet?slug=${module.slug}`"
+        :href="preview?.files.sheet ? getPreview(preview.files.sheet) : `/api/program/sheet?slug=${module.slug}`"
         download
       ><span
         class="icon icon-sheet"
         aria-hidden="true"
       />{{ t('program.sheet') }}</a>
 
+      <section
+        v-if="module.sources.length"
+        class="sources"
+      >
+        <h2>{{ t('program.sources') }}</h2>
+        <ul>
+          <li
+            v-for="source in module.sources"
+            :key="source.url"
+          >
+            <a
+              class="lien"
+              :href="source.url"
+              rel="noopener noreferrer"
+            >{{ source.name }}</a>
+          </li>
+        </ul>
+      </section>
+
       <div
-        v-if="isMother"
+        v-if="home === '/espace'"
         class="finish"
       >
         <p
@@ -313,6 +345,9 @@ onBeforeUnmount(() => window.removeEventListener('online', release))
 .module { max-width: 46rem; margin-top: 1rem; }
 .picture { --vue: 70%; --haut: -7rem; height: 11rem; margin-inline: -1.25rem; border-bottom: 10px solid var(--rose); }
 h1 { margin-top: 1.25rem; font-size: 2rem; }
+.sources { margin-top: 2rem; }
+.sources h2 { font-size: 1.25rem; }
+.tryout { display: block; width: 100%; height: auto; }
 .lead { margin-top: .625rem; font-size: 1.25rem; line-height: 1.5; }
 .notice { margin-top: 1rem; }
 .lead + .btn { margin-top: 1.5rem; }

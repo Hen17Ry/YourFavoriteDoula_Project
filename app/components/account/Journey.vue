@@ -10,6 +10,9 @@ const status = useStatus()
 const error = ref('')
 // Jamais cochée d'avance.
 const accepts = ref(false)
+// L'e-mail au départ. Un choix déjà fait, même « rien », reste coché.
+const weekly = computed(() => account.value.mother!.weekly?.choice ?? 'EMAIL')
+const wantsWeekly = ref(weekly.value !== 'NONE')
 const box = useTemplateRef('box')
 
 const readable = (day: string | null) => day
@@ -24,7 +27,7 @@ async function save() {
     return box.value?.focus()
   }
   const consent = journey.value.consent ? undefined : CONSENT_VERSIONS.HEALTH_DATA
-  if (await send('/api/account/journey', { dueDate: draft.dueDate || null, birthDate: draft.birthDate || null, consent }, 'PUT')) {
+  if (await send('/api/account/journey', { dueDate: draft.dueDate || null, birthDate: draft.birthDate || null, consent, weekly: consent && wantsWeekly.value }, 'PUT')) {
     await refresh()
     close()
     status.value = t('account.saved')
@@ -43,6 +46,7 @@ async function withdraw() {
 function close() {
   reset()
   accepts.value = false
+  wantsWeekly.value = weekly.value !== 'NONE'
   error.value = ''
   open.value = null
 }
@@ -88,6 +92,21 @@ function close() {
             >
             <span>{{ t('account.journey.consent') }}</span>
           </label>
+          <fieldset>
+            <legend>{{ t('account.journey.weekly') }}</legend>
+            <label class="check"><input
+              v-model="wantsWeekly"
+              type="radio"
+              name="weekly"
+              :value="true"
+            > <span>{{ t(weekly === 'WEB_PUSH' ? 'account.journey.weeklyPush' : 'account.journey.weeklyMail') }}</span></label>
+            <label class="check"><input
+              v-model="wantsWeekly"
+              type="radio"
+              name="weekly"
+              :value="false"
+            > <span>{{ t('account.journey.weeklyNone') }}</span></label>
+          </fieldset>
         </template>
         <template v-if="journey.consent || accepts">
           <p>{{ t('account.journey.optional') }}</p>
@@ -156,6 +175,8 @@ function close() {
 form { display: grid; gap: .75rem; }
 .dates { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .error:not(:empty) { font-weight: 600; }
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 600; }
 dl { display: grid; gap: .5rem; margin: 0; }
 dt { font-weight: 600; }
 dd { margin: 0; }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
-const later = getContent('later')
+const landing = useLanding()
 const lignes = [
   { cle: 'prepare', bientot: false },
   { cle: 'ask', bientot: true },
@@ -31,10 +31,10 @@ const lignes = [
         <div class="aide-texte">
           <p>{{ t(`landing.aide.${cle}.a`) }}</p>
           <p
-            v-if="bientot"
+            v-if="bientot && landing?.later"
             class="valider"
           >
-            {{ later.value }} <ContentMark of="later" />
+            {{ landing.later }}
           </p>
         </div>
       </li>

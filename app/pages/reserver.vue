@@ -22,6 +22,10 @@ const doulas = computed(() => data.value?.doulas ?? [])
 const isTeam = computed(() => doulas.value.length > 1)
 const wanted = ref('')
 const choosing = ref(false)
+/** Portraits et langues, publiés. Une panne ici n'empêche pas de réserver. */
+const { data: profiles } = useFetch('/api/content/doulas', { key: 'doulas', server: false, lazy: true })
+const profileOf = (id: string) => profiles.value?.find(profile => profile.id === id)
+const only = computed(() => doulas.value.length === 1 ? profileOf(doulas.value[0]!.id) : undefined)
 const free = computed(() => (data.value?.slots ?? []).filter(({ doulas: list }) => !wanted.value || list.some(index => doulas.value[index]!.id === wanted.value)))
 const slots = computed(() => free.value.map(({ at }) => at))
 const zone = ref('Europe/Paris')
@@ -32,11 +36,11 @@ const doula = computed(() => {
   const index = free.value.find(({ at }) => at === slot.value)?.doulas[0]
   return doulas.value.find(({ id }) => id === wanted.value) ?? (index === undefined ? null : doulas.value[index]!)
 })
-const select = useTemplateRef('select')
+const team = useTemplateRef('team')
 async function choose() {
   choosing.value = true
   await nextTick()
-  select.value?.focus()
+  team.value?.querySelector('input')?.focus()
 }
 // Une heure que cette doula n'a pas ne peut pas rester choisie
 watch(slots, (list) => {
@@ -222,29 +226,33 @@ function addToCalendar() {
                 {{ t('site.booking.choose') }}
               </button>
             </template>
-            <div
+            <fieldset
               v-else
-              class="field"
+              ref="team"
             >
-              <label for="doula">{{ t('site.booking.doula') }}</label>
-              <select
-                id="doula"
-                ref="select"
-                v-model="wanted"
+              <legend>{{ t('site.booking.doula') }}</legend>
+              <label
+                v-for="item in [{ id: '', firstName: t('site.booking.any') }, ...doulas]"
+                :key="item.id"
               >
-                <option value="">
-                  {{ t('site.booking.any') }}
-                </option>
-                <option
-                  v-for="item in doulas"
-                  :key="item.id"
+                <input
+                  v-model="wanted"
+                  type="radio"
+                  name="doula"
                   :value="item.id"
                 >
-                  {{ item.firstName }}
-                </option>
-              </select>
-            </div>
+                <BookingFace
+                  :name="item.firstName"
+                  :profile="profileOf(item.id)"
+                />
+              </label>
+            </fieldset>
           </div>
+          <BookingFace
+            v-else-if="only"
+            :name="only.firstName"
+            :profile="only"
+          />
           <BookingSlotPicker
             ref="picker"
             v-model:slot="slot"
@@ -391,7 +399,6 @@ fieldset input:focus-visible + span { outline: 3px solid var(--encre); outline-o
 .trap { position: absolute; left: -200vw; width: 1px; height: 1px; overflow: hidden; }
 .who .btn { width: 100%; }
 .team { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-bottom: .75rem; }
-.team .field { width: 100%; }
 .with { margin-bottom: 1rem; font-size: 1.1875rem; font-weight: 600; }
 .who .notice { outline: none; }
 .privacy { margin-top: 1rem; }

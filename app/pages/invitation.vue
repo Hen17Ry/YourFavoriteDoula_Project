@@ -3,6 +3,9 @@ definePageMeta({ access: 'public' })
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('invitation.title')} · ${t('home.title')}`, robots: 'noindex' })
 
+// Le lien d'un relecteur ne change que les mots : son rôle vient du serveur
+const isReviewer = useRoute().query.relecture !== undefined
+
 // Ouvrir la page ne consomme rien : un antivirus qui suit le lien ne brûle pas l'invitation.
 const { token, read } = useLinkToken()
 const { pending, problem, minutes, send } = useAuthRequest()
@@ -30,11 +33,16 @@ async function submit() {
     />
     <template v-else>
       <h1>{{ t('invitation.title') }}</h1>
-      <p>{{ t('invitation.text') }}</p>
+      <p>{{ t(isReviewer ? 'invitation.reviewer' : 'invitation.text') }}</p>
       <ol>
         <li>{{ t('invitation.factor') }}</li>
-        <li>{{ t('invitation.hours') }}</li>
-        <li>{{ t('invitation.link') }}</li>
+        <li v-if="isReviewer">
+          {{ t('invitation.name') }}
+        </li>
+        <template v-else>
+          <li>{{ t('invitation.hours') }}</li>
+          <li>{{ t('invitation.link') }}</li>
+        </template>
       </ol>
       <noscript>{{ t('auth.link.noscript') }}</noscript>
       <p

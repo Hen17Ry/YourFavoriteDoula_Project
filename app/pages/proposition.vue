@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { CHARTER_VERSION, TERMS_VERSION } from '#shared/utils/sales'
 import { formatDate, formatMoment, getZoneCity } from '#shared/utils/zones'
 import type { SerializeObject } from 'nitropack'
 import type { ProposalView } from '~~/server/utils/proposals'
+
+/** Les versions que cette page fait lire : le serveur refuse si elles ont changé depuis. */
+type Opened = SerializeObject<ProposalView> & { versions: { terms: string, charter: string } | null }
 
 definePageMeta({ access: 'public' })
 const { t, te } = useI18n()
@@ -12,13 +14,14 @@ useSeoMeta({ title: () => `${t('sale.title')} · ${t('home.title')}`, robots: 'n
 const { token, read } = useLinkToken('proposition')
 const back = useRoute().query.retour
 const { pending, problem, minutes, send } = useAuthRequest()
-const offer = shallowRef<SerializeObject<ProposalView> | null>(null)
+const offer = shallowRef<Opened | null>(null)
 const accepted = reactive({ terms: false, charter: false })
 const missing = ref(false)
 const refusal = ref('')
 const renewed = ref(false)
 const waited = ref(0)
 const { contact } = useSite()
+const landing = useLanding()
 
 const zone = computed(() => offer.value?.timezone ?? 'Europe/Paris')
 const price = (amount: number) => formatPrice({ amount, currency: offer.value!.currency })
@@ -35,7 +38,7 @@ const view = computed(() => {
 
 async function load() {
   problem.value = null
-  const result = await send<SerializeObject<ProposalView>>('/api/sales/open', { token: token.value })
+  const result = await send<Opened>('/api/sales/open', { token: token.value })
   if (result) offer.value = result
 }
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -60,7 +63,7 @@ async function pay() {
   refusal.value = ''
   missing.value = !accepted.terms || !accepted.charter
   if (missing.value) return form.value?.querySelector<HTMLElement>('input:not(:checked)')?.focus()
-  const result = await send<{ url: string }>('/api/sales/start', { token: token.value, terms: TERMS_VERSION, charter: CHARTER_VERSION })
+  const result = await send<{ url: string }>('/api/sales/start', { token: token.value, ...offer.value?.versions })
   if (result) return void window.location.assign(result.url)
   await explain()
 }
@@ -73,6 +76,8 @@ async function renew() {
 async function explain() {
   const code = problem.value
   if (!code || !te(`sale.refused.${code}`)) return
+  // Un texte vient de changer : il se relit et s'accepte à nouveau
+  if (String(code) === 'terms-changed') Object.assign(accepted, { terms: false, charter: false })
   await load()
   refusal.value = t(`sale.refused.${code}`)
 }
@@ -135,7 +140,7 @@ async function explain() {
           <p class="price">
             {{ price(offer.priceCents) }}
           </p>
-          <p>{{ t('sale.noExtra') }} {{ getContent('saleTax').value }} <ContentMark of="saleTax" /></p>
+          <p>{{ t('sale.noExtra') }} {{ landing?.saleTax }}</p>
           <template v-if="offer.installmentCount > 1">
             <h3>{{ t('sale.schedule') }}</h3>
             <dl>
@@ -150,7 +155,7 @@ async function explain() {
             <p>{{ t('sale.scheduleText') }}</p>
           </template>
           <h3>{{ t('sale.cancel') }}</h3>
-          <p>{{ getContent('faqRefund').value ?? t('sale.cancelText') }} <ContentMark of="faqRefund" /></p>
+          <p>{{ landing?.refund ?? t('sale.cancelText') }}</p>
           <form
             ref="form"
             novalidate

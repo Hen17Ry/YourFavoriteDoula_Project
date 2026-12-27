@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { t, localeProperties } = useI18n()
 const { prices } = useSite()
+const landing = useLanding()
 const offres = ['group', 'solo'] as const
 </script>
 
@@ -30,8 +31,8 @@ const offres = ['group', 'solo'] as const
         >
           <strong>{{ formatPrice(prices[cle], localeProperties.language) }}</strong> {{ t(`landing.offres.${cle}.per`) }}
         </p>
-        <p v-if="getContent('installments').value">
-          {{ getContent('installments').value }}. <ContentMark of="installments" />
+        <p v-if="landing?.installments">
+          {{ landing.installments }}.
         </p>
         <ul class="contenu">
           <li

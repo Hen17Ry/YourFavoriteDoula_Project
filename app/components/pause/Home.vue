@@ -28,16 +28,49 @@ async function open(value: boolean) {
   await nextTick()
   if (value) what.value?.focus()
 }
+const { localeProperties } = useI18n()
+const resumed = ref<{ ends: string | null } | null>(null)
+const again = useTemplateRef('again')
 async function restart() {
-  if (!await resume.send('/api/mother/pause', {}, 'DELETE')) return
-  usePaused().value = false
-  // Ses dates lui sont demandées à nouveau : la ligne est déjà ouverte
-  await navigateTo('/espace/compte?ouvrir=dates')
+  const result = await resume.send<{ accessEnds: string | null }>('/api/mother/pause', {}, 'DELETE')
+  if (!result) return
+  const { accessEnds } = result
+  resumed.value = { ends: accessEnds && new Intl.DateTimeFormat(localeProperties.value.language, { dateStyle: 'long', timeZone: state.value.timezone }).format(new Date(accessEnds)) }
+  await nextTick()
+  again.value?.focus()
 }
+// Le reste de l'écran ne change qu'à son prochain geste : la réponse reste lisible
+const leave = () => usePaused().value = false
 </script>
 
 <template>
-  <div class="quiet">
+  <div
+    v-if="resumed"
+    class="quiet"
+  >
+    <h1
+      ref="again"
+      tabindex="-1"
+    >
+      {{ text.home.resumedTitle }}
+    </h1>
+    <p class="lead">
+      {{ resumed.ends ? text.home.resumedEnd.replace('{date}', resumed.ends) : text.home.resumedPlain }}
+    </p>
+    <p class="next">
+      {{ text.home.resumedDates }}
+    </p>
+    <!-- La ligne des dates est déjà ouverte -->
+    <NuxtLink
+      class="btn"
+      to="/espace/compte?ouvrir=dates"
+      @click="leave"
+    >{{ text.home.resumedNext }}</NuxtLink>
+  </div>
+  <div
+    v-else
+    class="quiet"
+  >
     <header>
       <h1>{{ text.home.title }}</h1>
       <p class="lead">
@@ -169,7 +202,9 @@ section { display: grid; justify-items: start; gap: .75rem; padding: 2rem 0; }
 section + section { border-top: 2px solid var(--rose-clair); }
 section li::first-letter { text-transform: uppercase; }
 form { display: grid; gap: .75rem; }
-form p:focus { outline: none; }
+form p:focus, h1:focus { outline: none; }
+.next { margin: 1.5rem 0 .75rem; }
+.quiet > .btn { justify-self: start; }
 .btn { transition: none; }
 .btn + .lien { margin-top: .25rem; }
 [role=status] { font-weight: 600; }

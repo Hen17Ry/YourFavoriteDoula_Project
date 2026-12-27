@@ -2,14 +2,15 @@
 /** Une cliente en pause : ce que sa doula sait, et une courte aide. Jamais de raison. */
 defineProps<{ pause: { contact: boolean } }>()
 const { t } = useI18n()
+const { data } = useFetch('/api/doula/texts', { key: 'doula-texts' })
 </script>
 
 <template>
   <section>
     <h2>{{ t('doula.clients.pausedTitle') }}</h2>
     <p><strong>{{ t(pause.contact ? 'doula.clients.contactYes' : 'doula.clients.contactNo') }}</strong></p>
-    <p v-if="pause.contact">
-      {{ getContent('pauseHelp').value }} <ContentMark of="pauseHelp" />
+    <p v-if="pause.contact && data?.pauseHelp">
+      {{ data.pauseHelp }}
     </p>
   </section>
 </template>

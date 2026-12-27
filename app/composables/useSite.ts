@@ -5,6 +5,9 @@ export function useSite() {
   return {
     contact: computed(() => data.value?.contactEmail ?? null),
     prices: computed(() => data.value?.prices ?? { group: null, solo: null }),
+    /** Aucun lien vers une section vide. */
+    hasArticles: computed(() => data.value?.hasArticles ?? false),
+    hasDoulas: computed(() => data.value?.hasDoulas ?? false),
     retentionDays: computed(() => data.value?.retentionDays ?? null),
   }
 }

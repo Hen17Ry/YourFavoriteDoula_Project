@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import text from '~~/i18n/pages/ecoute.fr.json'
-import { getContentStatus } from '#shared/utils/content'
+import type { InternalApi } from 'nitropack/types'
+import words from '~~/i18n/pages/ecoute.fr.json'
 
 /** Lieux d'écoute, le pays de la mère d'abord. Ce qui parle d'une perte reste fermé : c'est elle qui choisit de le lire. */
-const { country } = defineProps<{ country: string }>()
+const { country, preview = null } = defineProps<{ country: string, preview?: InternalApi['/api/content/listening']['get'] | null }>()
 const { localeProperties } = useI18n()
+const { data: online } = await useFetch('/api/content/listening', { key: 'listening', immediate: preview === null })
+const text = computed(() => ({ ...words, ...(preview ?? online.value)?.page })), review = computed(() => (preview ?? online.value)?.review)
 const IDS: Record<string, string> = { FR: 'fr', BE: 'be', CH: 'ch', CA: 'qc' }
-const countries = [...text.countries].sort((a, b) => Number(b.id === IDS[country]) - Number(a.id === IDS[country]))
 const isHers = (id: string) => id === IDS[country]
-const day = (date: string) => new Intl.DateTimeFormat(localeProperties.value.language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date))
-const review = getContent('listeningPlaces')
+const countries = computed(() => [...text.value.countries].sort((a, b) => Number(isHers(b.id)) - Number(isHers(a.id))))
 </script>
 
 <template>
@@ -56,7 +56,7 @@ const review = getContent('listeningPlaces')
       <p>{{ text.otherText }}</p>
     </details>
     <p class="small">
-      {{ getContentStatus(review) === 'ready' ? text.reviewed.replace('{name}', review.reviewedBy!).replace('{date}', day(review.reviewedOn!)) : text.unreviewed }}
+      {{ review ? text.reviewed.replace('{name}', review.name).replace('{date}', formatLongDay(review.at, localeProperties.language)) : text.unreviewed }}
     </p>
   </div>
 </template>

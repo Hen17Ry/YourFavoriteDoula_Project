@@ -1,16 +1,20 @@
 <script setup lang="ts">
 const { t, localeProperties } = useI18n()
 const { prices } = useSite()
-const price = computed(() => prices.value.group ? formatPrice(prices.value.group, localeProperties.value.language) : '')
-const questions = computed(() => ([
-  ['price', 'faqPrice'], ['time', 'faqTime'], ['miss', 'faqMiss'], ['first', 'faqFirst'], ['partner', 'faqPartner'], ['midwife', 'faqMidwife'], ['privacy', null], ['refund', 'faqRefund'],
-] as const)
-  // Une question sans réponse n'est montrée qu'en développement
-  .filter(([cle, contenu]) => (import.meta.dev || !contenu || getContent(contenu).value) && (cle !== 'price' || price.value)))
+const landing = useLanding()
+/** « {prix} » écrit le prix du groupe. Sans prix, une question qui le cite n'est pas montrée. */
+const questions = computed(() => {
+  const price = prices.value.group ? formatPrice(prices.value.group, localeProperties.value.language) : ''
+  const rows = [...landing.value?.questions ?? [], ...landing.value?.refund ? [{ question: t('landing.faq.refund'), answer: landing.value.refund }] : []]
+  return rows.map(row => ({ question: row.question, answer: row.answer }))
+    .filter(({ question, answer }) => price || !`${question}${answer}`.includes('{prix}'))
+    .map(({ question, answer }) => ({ question: question.replaceAll('{prix}', price), answer: answer.replaceAll('{prix}', price) }))
+})
 </script>
 
 <template>
   <section
+    v-if="questions.length"
     id="questions"
     class="questions"
   >
@@ -24,17 +28,12 @@ const questions = computed(() => ([
     </div>
     <div class="liste">
       <details
-        v-for="[cle, contenu] in questions"
-        :key="cle"
+        v-for="{ question, answer } in questions"
+        :key="question"
         name="questions"
       >
-        <summary><h3>{{ t(`landing.faq.${cle}.q`, { price }) }}</h3></summary>
-        <p v-if="contenu">
-          {{ getContent(contenu).value }} <ContentMark :of="contenu" />
-        </p>
-        <p v-else>
-          {{ t(`landing.faq.${cle}.a`) }}
-        </p>
+        <summary><h3>{{ question }}</h3></summary>
+        <p>{{ answer }}</p>
       </details>
     </div>
   </section>

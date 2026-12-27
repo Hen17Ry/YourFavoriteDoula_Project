@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
-const steps = getContent('session').value ?? []
-const length = getContent('sessionLength').value
+const landing = useLanding()
 </script>
 
 <template>
@@ -19,24 +18,23 @@ const length = getContent('sessionLength').value
       <h2>{{ t('landing.groupe.title') }}</h2>
       <p>{{ t('landing.groupe.text') }}</p>
     </div>
-    <div class="seance">
+    <div
+      v-if="landing?.steps.length"
+      class="seance"
+    >
       <h3>{{ t('landing.groupe.session') }}</h3>
       <ol>
         <li
-          v-for="(step, n) in steps"
+          v-for="(step, n) in landing.steps"
           :key="n"
         >
           <h4>{{ step.name }}</h4>
           <p>{{ step.text }}</p>
         </li>
       </ol>
-      <p v-if="length">
-        {{ length }}
+      <p v-if="landing.sessionLength">
+        {{ landing.sessionLength }}
       </p>
-      <ContentMark
-        of="session"
-        tag="p"
-      />
     </div>
     <div class="regles">
       <h3>{{ t('landing.groupe.rules') }}</h3>

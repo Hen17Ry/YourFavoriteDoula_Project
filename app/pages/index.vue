@@ -90,6 +90,7 @@ const { enScene, qualite } = useRecit3D(page, canvas)
       <FacadeGroupe />
       <FacadeOffres />
       <FacadeAvis />
+      <FacadeArticles />
       <FacadeQuestions />
       <div
         id="appel"

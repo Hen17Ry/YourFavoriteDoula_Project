@@ -1,10 +1,11 @@
 <script setup lang="ts">
 const { t } = useI18n()
-const modules = getContent('modules').value ?? []
+const landing = useLanding()
 </script>
 
 <template>
   <section
+    v-if="landing?.modules.length"
     id="modules"
     class="balcon"
   >
@@ -13,14 +14,10 @@ const modules = getContent('modules').value ?? []
         <div class="intro">
           <h2>{{ t('landing.programme.title') }}</h2>
           <p>{{ t('landing.programme.intro') }}</p>
-          <ContentMark
-            of="modules"
-            tag="p"
-          />
         </div>
         <ol>
           <li
-            v-for="(m, i) in modules"
+            v-for="(m, i) in landing?.modules"
             :key="m.id"
           >
             <FacadeImage

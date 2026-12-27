@@ -3,7 +3,7 @@ const { accueil = false } = defineProps<{ accueil?: boolean }>()
 const { t } = useI18n()
 const espace = useSpacePath()
 const base = accueil ? '' : '/'
-const { contact } = useSite()
+const { contact, hasArticles, hasDoulas } = useSite()
 </script>
 
 <template>
@@ -45,6 +45,14 @@ const { contact } = useSite()
         <a :href="`${base}#doula`">{{ t('landing.header.doula') }}</a>
         <a :href="`${base}#offres`">{{ t('landing.header.offers') }}</a>
         <a :href="`${base}#questions`">{{ t('landing.header.questions') }}</a>
+        <NuxtLink
+          v-if="hasDoulas"
+          to="/doulas"
+        >{{ t('landing.pied.doulas') }}</NuxtLink>
+        <NuxtLink
+          v-if="hasArticles"
+          to="/articles"
+        >{{ t('landing.pied.articles') }}</NuxtLink>
       </nav>
       <nav :aria-label="t('landing.pied.space')">
         <h3>{{ t('landing.pied.space') }}</h3>
