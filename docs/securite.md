@@ -589,6 +589,8 @@ Fiches : NPM Security, Vulnerable Dependency Management.
   `effect`. Aucun de ces paquets n'est livré dans le serveur de production. Ils sont corrigés par
   `overrides` dans `pnpm-workspace.yaml`. Trois passent à une version majeure plus récente que celle
   demandée : retirer ces lignes dès que Nuxt suit.
+- Le 29 décembre 2026, l'audit signalait 7 failles, dont 2 hautes, dans `node-forge`, utilisé seulement par le serveur de développement et absent du
+  serveur de production. Fixé à la 1.5.0, la plus ancienne version corrigée.
 
 ### Secrets
 Fiche : Secrets Management.
@@ -641,6 +643,8 @@ Fiches : Webhook Security, Third Party Payment Gateway Integration.
 - **CSP inchangée :** la page de Stripe s'ouvre par une redirection. Aucun script, cadre ni appel de Stripe sur nos pages.
 
 ## 3. Exigences ASVS 5.0.0 par étape
+
+Historique, écrit étape par étape. Le relevé complet et à jour est dans [asvs.md](asvs.md) : en cas de différence, c'est lui qui compte.
 
 Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 
