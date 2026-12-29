@@ -3,6 +3,7 @@ import { getAuth, getIpMark, requireUser } from '../utils/auth'
 import { getEnv } from '../utils/env'
 import { isOriginAllowed } from '../utils/origin'
 import { logSecurity } from '../utils/security-log'
+import { requireTestPayment } from '../utils/test-payment'
 
 export default defineEventHandler(async (event) => {
   // Les fichiers du site sont déjà servis à ce stade. Ni page ni réponse d'API n'est gardée en cache.
@@ -14,6 +15,9 @@ export default defineEventHandler(async (event) => {
     logSecurity('origin_refused', { ip: getIpMark(event) })
     throw createError({ statusCode: 403, statusMessage: 'Forbidden', data: { code: 'origin' } })
   }
+
+  // La page du faux prestataire non plus n'existe pas ailleurs que sur cette machine
+  if (path.toLowerCase().startsWith('/paiement-test')) requireTestPayment(event)
 
   event.context.getAuth = () => getAuth(event)
 

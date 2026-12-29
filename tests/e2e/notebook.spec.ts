@@ -185,6 +185,23 @@ test('rendez-vous médical : noter, préparer, cocher, reporter, partager, suppr
   await check(page, '12-liste')
 })
 
+test('effacer le carnet : une copie est proposée avant, puis il ne reste rien', async ({ page }) => {
+  const { client, user } = await claire(), plan = await createPlan(user.id, 'Un texte à garder'), erase = text.erase
+  await enter(page, client, '/espace/carnet')
+  await button(page, erase.open).click()
+  await expect(page.locator('main')).toContainText(erase.keep)
+  await check(page, '14-effacer')
+  await expect(page.getByRole('link', { name: erase.export })).toHaveAttribute('href', '/espace/compte')
+  await page.getByRole('link', { name: /^Imprimer « / }).click()
+  await expect(page).toHaveURL(new RegExp(`/espace/feuille/${plan.id}$`))
+  await expect(page.locator('main')).toContainText('Un texte à garder')
+  await page.goBack()
+  await button(page, erase.open).click()
+  await button(page, erase.confirm).click()
+  await expect(page.locator('main')).toContainText(erase.done)
+  expect(await db.plan.count({ where: { userId: user.id } })).toBe(0)
+})
+
 test('sans réseau, puis deux onglets : l\'écran dit la vérité et rien n\'est écrasé', async ({ page, context }) => {
   const { client, user } = await claire()
   await enter(page, client, '/espace/carnet/naissance')

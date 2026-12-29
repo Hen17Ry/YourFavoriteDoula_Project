@@ -177,6 +177,7 @@ test('sur un vrai site, le paiement simulé ne démarre pas, et ses pages n\'exi
   await expect(startServer(3133, { STRIPE_SECRET_KEY: live })).rejects.not.toThrow(/fausse/)
   const server = await startServer(3132, { APP_URL: 'https://exemple.fr' })
   try {
+    for (const page of ['/paiement-test', '/Paiement-Test/']) expect((await fetch(server.url + page, { headers: { accept: 'text/html' } })).status, page).toBe(404)
     const post = (path: string, body: object) => fetch(`${server.url}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'origin': 'https://exemple.fr' }, body: JSON.stringify(body) })
     const id = `test_page_${'a'.repeat(43)}`
     expect((await post('/api/test-payment/open', { id })).status).toBe(404)
