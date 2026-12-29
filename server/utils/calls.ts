@@ -14,6 +14,8 @@ const DAY = 24 * 60 * 60_000
  * d'e-mail ne peut pas remplir tout le calendrier : au-delà, la page dit de revenir demain.
  */
 export const MAX_NEW_CALLS = 12
+/** E-mails « tu as déjà un appel » vers une même personne, en 24 heures. */
+export const MAX_REMINDED = 5
 
 const getCallEnd = (startsAt: Date) => new Date(startsAt.getTime() + CALL_MINUTES * 60_000)
 
@@ -149,7 +151,8 @@ export async function bookCall(db: PrismaClient, redis: Redis, doulaId: string, 
 
     const existing = await tx.discoveryCall.findFirst({ where: { email: data.email, status: 'BOOKED', startsAt: { gt: now } }, orderBy: { startsAt: 'asc' } })
     if (existing) {
-      await planNotices(tx, existing, 'EXISTING', ['GUEST'], now)
+      // Un inconnu qui insiste ne remplit pas sa boîte. Rien ne le dit à l'écran, et elle n'est jamais empêchée de réserver
+      if (await tx.callNotice.count({ where: { callId: existing.id, kind: 'EXISTING', createdAt: { gt: new Date(now.getTime() - DAY) } } }) < MAX_REMINDED) await planNotices(tx, existing, 'EXISTING', ['GUEST'], now)
       await addDecoy(redis, doulaId, data.startsAt, now)
       return { status: 'booked' as const, count, existing: true }
     }

@@ -17,7 +17,7 @@
   "closed": "Ce carnet s’ouvre avec un accompagnement. Ce que tu as déjà écrit reste à toi.",
   "closedLink": "Réserver un appel",
   "consent": { "title": "Avant de commencer", "action": "Commencer mon carnet", "check": "Coche la case pour commencer." },
-  "erase": { "title": "Effacer mon carnet", "text": "Tes deux plans, tes rendez-vous médicaux et tes partages sont effacés tout de suite et pour toujours. Ton accord est retiré.", "open": "Effacer tout mon carnet", "confirm": "Oui, tout effacer", "done": "Ton carnet est effacé." },
+  "erase": { "title": "Effacer mon carnet", "text": "Tes deux plans, tes rendez-vous médicaux et tes partages sont effacés tout de suite et pour toujours. Ton accord est retiré.", "keep": "Avant, tu peux en garder une copie :", "print": "Imprimer « {plan} »", "export": "Télécharger toutes mes données", "open": "Effacer tout mon carnet", "confirm": "Oui, tout effacer", "done": "Ton carnet est effacé." },
   "cancel": "Annuler",
   "draft": "Ce texte attend sa relecture. Il s’affiche seulement sur cette machine.",
   "sources": "Sources",

@@ -264,6 +264,16 @@ it('une seule idée à la fois, et jamais le plan de naissance après la date pr
   expect(await suggestNotebook(db, her.id)).toMatchObject({ kind: 'visit', id: near.id })
 })
 
+it('accord retiré dans un onglet pendant que l\'autre écrit : rien ne survit, quel que soit l\'ordre', async () => {
+  for (let round = 0; round < 8; round++) {
+    const her = await mother(), { rev } = await planOf(her.id)
+    const results = await Promise.all([answer(her.id, say('Écrit pendant le retrait'), rev), eraseNotebook(db, her.id), addVisit(db, her.id, { kind: 'Un suivi', place: '', when: null }), eraseNotebook(db, her.id)])
+    expect(results[0].status).toMatch(/^(done|consent)$/)
+    expect([await db.plan.count({ where: { userId: her.id } }), await db.medicalVisit.count({ where: { userId: her.id } })]).toEqual([0, 0])
+    expect(await db.consent.count({ where: { userId: her.id, type: 'NOTEBOOK', withdrawnAt: null } })).toBe(0)
+  }
+})
+
 it('l\'export dit tout, et retirer son accord efface tout', async () => {
   const her = await mother(), plan = await planOf(her.id, 'Dans le fichier')
   await visitOf(her.id, { questions: [question('Ma question')] })

@@ -48,7 +48,7 @@ async function erased() {
           to="/reserver"
         >{{ text.closedLink }}</NuxtLink>
       </p>
-      <ul>
+      <ul class="rooms">
         <template
           v-for="kind in PLAN_KINDS"
           :key="kind"
@@ -88,7 +88,26 @@ async function erased() {
         method="DELETE"
         :body="{ erase: true }"
         @removed="erased"
-      />
+      >
+        <p>{{ text.erase.keep }}</p>
+        <ul class="copies">
+          <li
+            v-for="plan in book.plans.filter(({ isStarted }) => isStarted)"
+            :key="plan.id"
+          >
+            <NuxtLink
+              class="lien"
+              :to="`/espace/feuille/${plan.id}`"
+            >{{ text.erase.print.replace('{plan}', paused ? text.plans[plan.type].quiet : text.plans[plan.type].name) }}</NuxtLink>
+          </li>
+          <li>
+            <NuxtLink
+              class="lien"
+              to="/espace/compte"
+            >{{ text.erase.export }}</NuxtLink>
+          </li>
+        </ul>
+      </NotebookRemove>
     </div>
   </SpaceShell>
 </template>
@@ -102,9 +121,9 @@ h2 { font-size: 1.375rem; }
 [role=status] { font-weight: 600; }
 [role=status]:empty { display: none; }
 /* Trois rebords de fenêtre. Celui des soignants est bleu brume, jamais rose : ce n'est pas l'agenda de la doula */
-ul { display: grid; gap: 1.5rem; }
-li { display: grid; justify-items: start; align-content: start; gap: .375rem; padding: 1.25rem 1.25rem .75rem; background: linear-gradient(var(--aube), var(--craie)); border-bottom: 10px solid var(--rose); }
+.rooms { display: grid; gap: 1.5rem; }
+.rooms > li { display: grid; justify-items: start; align-content: start; gap: .375rem; padding: 1.25rem 1.25rem .75rem; background: linear-gradient(var(--aube), var(--craie)); border-bottom: 10px solid var(--rose); }
 .visits { background: linear-gradient(var(--brume), var(--craie)); border-color: var(--lilas-profond); }
 @media (min-width: 48rem) { h1 { font-size: 2.75rem; } }
-@media (min-width: 64rem) { ul { grid-template-columns: 1fr 1fr; } .visits { grid-column: 1 / -1; } }
+@media (min-width: 64rem) { .rooms { grid-template-columns: 1fr 1fr; } .visits { grid-column: 1 / -1; } }
 </style>

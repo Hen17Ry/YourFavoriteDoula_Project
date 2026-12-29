@@ -95,19 +95,19 @@ describe('pause et paiements', () => {
     expect([await count(orderId, 'REMINDER_ONE'), await count(orderId, 'REMINDER_TWO'), await count(orderId, 'SUSPENDED')]).toEqual([1, 1, 0])
   }, 90_000)
 
-  it('une pause éclair, autant de fois qu\'elle veut, ne repousse ni un prélèvement, ni une suspension', async () => {
+  it.each([['dix heures chaque jour', 1, 10, 56], ['un jour et demi, tous les trois jours', 3, 36, 75]])('des pauses répétées (%s) ne donnent que leur durée : le prélèvement part, et la suspension arrive', async (_, every, hours, end) => {
     const good = await buy(), late = await buy({ next: 'refused' })
-    for (let day = 26; day <= 40; day++) {
+    for (let day = 26; day <= end; day++) {
       // Le worker passe entre deux pauses, et ses e-mails partent
       await runSales(db, provider, later(day * DAY + 12 * HOUR))
       await db.saleNotice.updateMany({ where: { orderId: { in: [good.orderId, late.orderId] }, sentAt: null, cancelledAt: null }, data: { sentAt: later(day * DAY + 12 * HOUR) } })
       // Une pause couvre aussi l'heure exacte de l'échéance
-      for (const { userId } of [good, late]) {
+      for (const { userId } of day % every ? [] : [good, late]) {
         await pauseJourney(db, userId, true, later(day * DAY + 20 * HOUR))
-        await resumeJourney(db, userId, later(day * DAY + 30 * HOUR))
+        await resumeJourney(db, userId, later(day * DAY + (20 + hours) * HOUR))
       }
     }
-    expect(await states(good.orderId)).toEqual(['PAID', 'PAID', 'PENDING'])
+    expect((await states(good.orderId)).slice(0, 2)).toEqual(['PAID', 'PAID'])
     expect(await states(late.orderId)).toEqual(['PAID', 'FAILED', 'PENDING'])
     expect(await count(late.orderId, 'SUSPENDED')).toBe(1)
     expect((await db.enrollment.findUniqueOrThrow({ where: { orderId: late.orderId } })).status).toBe('SUSPENDED')

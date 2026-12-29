@@ -52,7 +52,6 @@ export const LIMITS = {
    */
   callByIp: { free: 10, wait: 10 * MINUTE, max: HOUR, window: HOUR },
   callByEmail: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },
-  bookedByEmail: { free: 10, wait: 24 * HOUR, max: 24 * HOUR, window: 24 * HOUR },
   bookedByIp: { free: 5, wait: 24 * HOUR, max: 24 * HOUR, window: 24 * HOUR },
   callSlotsByIp: { free: 240, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   /** Lien personnel d'un appel : liens essayés par une adresse IP, puis déplacements d'un même appel. */

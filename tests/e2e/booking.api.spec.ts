@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { MAX_NEW_CALLS } from '../../server/utils/calls'
+import { MAX_NEW_CALLS, MAX_REMINDED } from '../../server/utils/calls'
 import { db } from '../db/factories'
 import { BASE, Client, dropMails, loginDoula, loginMother, newIp, raw, unknownEmail } from './client'
 import { countMails, test, waitMail } from './agenda'
@@ -96,7 +96,12 @@ test('robot qui insiste : limite par adresse IP, par e-mail, puis plafond du jou
 test('une même personne ne reçoit pas des dizaines d\'e-mails, même de plusieurs adresses IP', async ({ doula }) => {
   const slots = await doula.slots(), email = unknownEmail(), statuses = []
   for (const slot of slots.slice(0, 11)) statuses.push((await book(body(slot, { email }))).status)
-  expect(statuses).toEqual([...Array(10).fill(200), 429])
+  // Personne ne peut s'en servir pour empêcher quelqu'un de réserver, ni pour savoir qu'elle a un appel
+  expect(statuses).toEqual(Array(11).fill(200))
+  await expect.poll(() => countMails(email), { timeout: 20_000 }).toBe(1 + MAX_REMINDED)
+  const { id } = await db.discoveryCall.findFirstOrThrow({ where: { email } })
+  expect(await db.callNotice.count({ where: { callId: id, kind: 'EXISTING' } })).toBe(MAX_REMINDED)
+  for (const to of [email, doula.email]) await dropMails(to)
 })
 
 test('une seule adresse IP ne remplit pas la journée d\'une doula, et ne bloque pas l\'adresse d\'une autre', async ({ doula }) => {

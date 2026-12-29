@@ -39,9 +39,6 @@ export default defineEventHandler(async (event) => {
     await enforceSubjectLimit(event, 'callByEmail', keyedHash('email', `${getIpMark(event)}:${email}`))
     // Compté avant : des demandes au même moment ne passent pas entre les deux
     await enforceLimit(event, 'bookedByIp')
-    // Chaque réservation envoie un e-mail : personne n'en reçoit des dizaines, même de plusieurs adresses IP
-    const person = keyedHash('email', email)
-    await enforceSubjectLimit(event, 'bookedByEmail', person)
 
     const auth = await getAuth(event)
     const userId = auth?.stage === 'full' && auth.role === 'MOTHER' ? auth.userId : null
@@ -49,7 +46,6 @@ export default defineEventHandler(async (event) => {
     const result = await bookCall(db, useRedis(), doulaId, { ...data, id, email, phone, channel: phone ? 'PHONE' : 'VIDEO', userId, startsAt: new Date(startsAt) })
     if (result.status !== 'booked') {
       await giveBackLimit(event, 'bookedByIp')
-      await giveBackLimit(event, 'bookedByEmail', person)
       // Même heure avec une autre doula : proposé, jamais choisi à la place de la mère
       const { doulas, slots } = await getOpenSlots(db, useRedis())
       const other = slots.find(({ at }) => at === startsAt)?.doulas[0]

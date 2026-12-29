@@ -10,6 +10,9 @@ export function usePrisma(): PrismaClient {
     adapter: new PrismaPg({
       connectionString: getEnv().DATABASE_URL,
       connectionTimeoutMillis: 2000,
+      // Base figée sans être arrêtée : la demande échoue au lieu d'attendre sans fin et de garder une connexion
+      query_timeout: 15_000,
+      statement_timeout: 15_000,
     }),
   })
   return client

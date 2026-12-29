@@ -83,8 +83,8 @@ export function resumeJourney(db: PrismaClient, userId: string, now = new Date()
     await extendAccess(tx, userId, journey, now)
     await dropWaiting(tx, userId, email, now, journey.contactWanted)
     const length = now.getTime() - journey.pausedAt.getTime()
-    if (length >= DAY) await restartPayments(tx, userId, length, now)
-    else await repeatNotices(tx, userId)
+    const isRare = length >= DAY && (!journey.resumedAt || journey.resumedAt < new Date(now.getTime() - 30 * DAY))
+    await restartPayments(tx, userId, length, isRare, now)
     await tx.weeklyMessageDelivery.deleteMany({ where: { userId } })
     await tx.journey.update({ where: { userId }, data: { pausedAt: null, contactWanted: true, resumedAt: now, dueDate: null, birthDate: null } })
     return { accessEnds: (await findCare(tx, userId, now))?.endsAt ?? null }
@@ -118,20 +118,24 @@ export async function extendPausedAccess(db: PrismaClient, now = new Date()): Pr
   }
 }
 
-/** Chaque échéance recule de la durée de la pause, et la prochaine laisse toujours le temps d'une nouvelle annonce. */
-async function restartPayments(tx: Prisma.TransactionClient, userId: string, length: number, now: Date): Promise<void> {
+/**
+ * Chaque échéance recule de la durée de la pause. Une vraie pause, la première depuis un mois, laisse en plus le temps d'une nouvelle
+ * annonce et remet les rappels à zéro. Trop courte ou répétée, elle ne donne que sa durée exacte : sinon, une pause avant chaque
+ * échéance suffirait à ne jamais payer. Règle « À VALIDER par un juriste ».
+ */
+async function restartPayments(tx: Prisma.TransactionClient, userId: string, length: number, isRare: boolean, now: Date): Promise<void> {
   for (const { id: orderId, proposalId } of await tx.order.findMany({ where: { userId, status: 'PARTIALLY_PAID' }, orderBy: { id: 'asc' }, select: { id: true, proposalId: true } })) {
     await lockSale(tx, { proposalId, orderId })
-    await delayInstallments(tx, orderId, length, now)
+    await (isRare ? delayInstallments(tx, orderId, length, now) : shiftInstallments(tx, orderId, length))
   }
 }
 
-/**
- * Moins d'un jour de pause ne change aucune date : sinon, une pause d'une minute avant chaque échéance suffirait à ne jamais
- * payer. Seuls les messages coupés par la pause repartent, et le délai après une annonce se compte à nouveau.
- */
-async function repeatNotices(tx: Prisma.TransactionClient, userId: string): Promise<void> {
-  await tx.saleNotice.deleteMany({ where: { order: { userId }, sentAt: null, kind: { in: ['INSTALLMENT_SOON', 'REMINDER_ONE', 'REMINDER_TWO'] } } })
+/** La durée exacte, rien de plus. Une annonce ou un rappel déjà envoyé reste valable ; coupé par la pause, il repart. */
+async function shiftInstallments(tx: Prisma.TransactionClient, orderId: string, length: number): Promise<void> {
+  for (const { id, status, dueAt, failedAt } of await tx.payment.findMany({ where: { orderId, status: { in: ['PENDING', 'FAILED'] } }, select: { id: true, status: true, dueAt: true, failedAt: true } })) {
+    await tx.payment.update({ where: { id }, data: status === 'PENDING' ? { dueAt: new Date(dueAt.getTime() + length) } : { failedAt: new Date(failedAt!.getTime() + length) } })
+  }
+  await tx.saleNotice.deleteMany({ where: { orderId, sentAt: null, kind: { in: ['INSTALLMENT_SOON', 'REMINDER_ONE', 'REMINDER_TWO'] } } })
 }
 
 /** Les échéances d'une vente reculent ensemble, après une pause ou une contestation : jamais deux débits d'un coup, jamais sans annonce. */

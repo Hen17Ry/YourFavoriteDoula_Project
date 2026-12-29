@@ -236,6 +236,23 @@ describe('contestation', () => {
     expect(await db.saleEvent.count({ where: { orderId: order.id, action: { in: ['dispute_opened', 'dispute_won'] } } })).toBe(2)
   }, 60_000)
 
+  it('après un remboursement complet : signalée, sans rien rouvrir, rendre ni débiter, même gagnée', async () => {
+    const admin = await createUser('ADMIN'), { fake, id, intent, order } = await buy(3)
+    const result = await requestRefund(db, admin.id, order.id, { amountCents: 16334, expected: 16334, reason: 'REQUESTED' })
+    if (result.status !== 'done') throw new Error(result.status)
+    await sendRefund(db, fake.provider, result.ids[0]!)
+    expect(await readSale(db, id)).toMatchObject({ access: 'ENDED', refundedCents: 16334 })
+    const dispute = fake.dispute(intent, 'needs_response', later(7 * DAY), 16334)
+    await receive(fake, 'charge.dispute.created', { id: dispute.id })
+    expect(await readSale(db, id)).toMatchObject({ access: 'ENDED', attention: 'DISPUTED', refundableCents: 0, canClose: false })
+    dispute.status = 'won'
+    await receive(fake, 'charge.dispute.closed', { id: dispute.id }, later(20 * DAY))
+    for (const day of [30, 33, 60, 63]) await runSales(db, fake.provider, later(day * DAY + MINUTE))
+    expect(await readSale(db, id)).toMatchObject({ access: 'ENDED', refundableCents: 0 })
+    expect(await states(id)).toEqual(['PAID', 'CANCELLED', 'CANCELLED'])
+    expect([intents(fake).length, fake.table('refunds').size]).toEqual([1, 1])
+  }, 60_000)
+
   it('perdue : l\'argent est déjà parti, aucun remboursement en plus', async () => {
     const admin = await createUser('ADMIN'), { fake, id, intent, order } = await buy()
     await receive(fake, 'charge.dispute.closed', { id: fake.dispute(intent, 'lost', later(DAY), 49000).id })

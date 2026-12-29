@@ -34,6 +34,7 @@ async function remove() {
       @submit.prevent="remove"
     >
       <p>{{ note }}</p>
+      <slot />
       <AccountNotice
         :problem="problem"
         :minutes="minutes"

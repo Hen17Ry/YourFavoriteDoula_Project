@@ -48,9 +48,12 @@ export async function startServer(port: number, env: Record<string, string> = {}
   return { url, output: () => output, stop: () => server.kill() }
 }
 
-/** Relais vers Redis, pour simuler une coupure ou un blocage sans toucher au vrai service. */
-export async function startRedisRelay() {
-  const target = new URL(getTestRedisUrl(process.env))
+export const startRedisRelay = () => startRelay(getTestRedisUrl(process.env))
+export const startDatabaseRelay = () => startRelay(getTestDatabaseUrl(process.env))
+
+/** Relais vers Redis ou PostgreSQL, pour simuler une coupure ou un blocage sans toucher au vrai service. */
+async function startRelay(address: string) {
+  const target = new URL(address)
   let mode: 'open' | 'cut' | 'frozen' = 'open'
   const sockets = new Set<ReturnType<typeof connect>>()
   const relay = createServer((client) => {
@@ -66,7 +69,7 @@ export async function startRedisRelay() {
   })
   await new Promise<void>(resolve => relay.listen(0, '127.0.0.1', resolve))
   return {
-    url: `redis://127.0.0.1:${(relay.address() as AddressInfo).port}${target.pathname}`,
+    url: Object.assign(new URL(address), { hostname: '127.0.0.1', port: String((relay.address() as AddressInfo).port) }).href,
     set(next: typeof mode) {
       mode = next
       if (next !== 'frozen') sockets.forEach(socket => socket.destroy())

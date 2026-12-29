@@ -194,7 +194,7 @@ export function enforceLimit(event: H3Event, name: keyof typeof LIMITS, userId?:
   return enforceSubjectLimit(event, name, userId ?? getIpHash(event), userId)
 }
 
-export const giveBackLimit = (event: H3Event, name: keyof typeof LIMITS, subject = getIpHash(event)): Promise<void> => giveBack(useRedis(), name, subject)
+export const giveBackLimit = (event: H3Event, name: keyof typeof LIMITS): Promise<void> => giveBack(useRedis(), name, getIpHash(event))
 
 /** La même chose pour ce qui n'est pas un compte : empreinte d'un e-mail, numéro d'un appel. */
 export async function enforceSubjectLimit(event: H3Event, name: keyof typeof LIMITS, subject: string, userId?: string): Promise<void> {
