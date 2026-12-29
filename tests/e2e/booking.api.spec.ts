@@ -43,6 +43,18 @@ test('l\'API publique ne donne que des heures libres, et la même réponse à to
   for (const to of [email, doula.email]) await dropMails(to)
 })
 
+test('la durée de la réponse ne dit pas si l\'adresse a déjà un appel', async ({ doula }) => {
+  const slots = await doula.slots(), email = unknownEmail(), times = []
+  for (const [i, slot] of slots.slice(0, 6).entries()) {
+    const start = performance.now()
+    expect((await book(body(slot, i % 2 ? { email } : i ? {} : { email }))).status).toBe(200)
+    times.push(performance.now() - start)
+  }
+  // Un palier entier, pour une adresse connue comme pour une neuve. Sans lui : 40 à 50 ms
+  for (const time of times) expect(time).toBeGreaterThanOrEqual(299)
+  for (const to of [email, doula.email]) await dropMails(to)
+})
+
 test('heure modifiée dans la requête, champs en trop ou faux : refusés', async ({ doula }) => {
   const [slot] = await doula.slots()
   const time = Date.parse(slot!)

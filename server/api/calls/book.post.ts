@@ -26,9 +26,14 @@ const schema = z.strictObject({
   website: z.string().max(500),
 })
 
+/** Écrire un appel prend quelques millisecondes de plus que d'en retrouver un : la réponse attend le palier suivant, pour que sa durée ne dise rien. */
+const STEP = 300
+const waitStep = (start: number) => new Promise(resolve => setTimeout(resolve, STEP - (performance.now() - start) % STEP))
+
 /** La réponse est la même pour une adresse qui a déjà un appel : c'est l'e-mail qui le dit, à elle seule. */
 export default defineEventHandler(async (event) => {
   const { website, email, phone, startsAt, doulaId, ...data } = await readInput(event, schema)
+  const start = performance.now()
   return orUnavailable(async () => {
     await enforceLimit(event, 'callByIp')
     const id = randomUUID()
@@ -60,6 +65,7 @@ export default defineEventHandler(async (event) => {
       const doula = await db.user.findUniqueOrThrow({ where: { id: doulaId }, select: { email: true, firstName: true } })
       sendLater(event, 'call-limit', doulaId, buildLimitMail({ to: doula.email, firstName: doula.firstName, siteUrl: getEnv().APP_URL, max: MAX_NEW_CALLS }))
     }
+    await waitStep(start)
     return { id }
   })
 })
