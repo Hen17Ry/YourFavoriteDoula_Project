@@ -59,4 +59,3 @@ export async function readPreview(db: PrismaClient, actor: Writer, id: string) {
     default: return null
   }
 }
-export type Preview = NonNullable<Awaited<ReturnType<typeof readPreview>>>

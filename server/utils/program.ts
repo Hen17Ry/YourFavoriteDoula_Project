@@ -132,7 +132,6 @@ export async function readProgram(db: PrismaClient, reader: Reader, options: Opt
     modules: modules.map(({ usedAt: _, ...module }) => module),
   }
 }
-export type Program = Awaited<ReturnType<typeof readProgram>>
 
 export type OpenedModule
   = | { status: 'open', id: string, slug: ModuleSlug, position: number, content: Content, isDraft: boolean, zone: string }

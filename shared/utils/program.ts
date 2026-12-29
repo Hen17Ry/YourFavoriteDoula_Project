@@ -11,7 +11,6 @@ export const ROOMS = {
 } as const
 export type ModuleSlug = keyof typeof ROOMS
 export const MODULE_SLUGS = Object.keys(ROOMS) as ModuleSlug[]
-export const isModuleSlug = (slug: string): slug is ModuleSlug => Object.hasOwn(ROOMS, slug)
 
 export const FORMATS = ['video', 'audio', 'text'] as const
 export type Format = typeof FORMATS[number]

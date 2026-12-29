@@ -8,7 +8,6 @@ import questions from '../../../prisma/depart/questions.json' with { type: 'json
 import given from '../../../prisma/depart/contenus.json' with { type: 'json' }
 import notice from '../../../prisma/depart/mentions-legales.json' with { type: 'json' }
 import type { Prisma, PrismaClient } from '../../../prisma/generated/client'
-import { writeBlocks } from '../../../shared/utils/blocks'
 import type { AutoName, Block } from '../../../shared/utils/blocks'
 import { getFields, SINGLE_CONTENTS } from '../../../shared/utils/content-fields'
 import type { Body, ContentKind, LEGAL_PAGES } from '../../../shared/utils/content-fields'
@@ -157,11 +156,3 @@ export function submitCodeTexts(db: PrismaClient, now = new Date()): Promise<num
     return sent
   }, PATIENT)
 }
-
-/** Les parties d'une page légale, dans l'ordre de ses titres. */
-export const toSections = (blocks: Block[]) => blocks.reduce<{ title: string, blocks: Block[] }[]>((sections, block) => {
-  if (block.kind === 'title') sections.push({ title: block.text, blocks: [] })
-  else (sections.at(-1) ?? sections[sections.push({ title: '', blocks: [] }) - 1]!).blocks.push(block)
-  return sections
-}, [])
-export const toText = (blocks: Block[]) => writeBlocks(blocks)

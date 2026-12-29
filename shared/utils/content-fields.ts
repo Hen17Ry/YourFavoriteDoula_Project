@@ -1,11 +1,8 @@
-import { AUTO_NAMES } from './blocks'
-
 /**
  * Tous les contenus du site, champ par champ. L'éditeur, la vérification du serveur, la comparaison et « Avant de publier »
  * lisent cette liste. Les mots (étiquette, exemple, endroit) sont dans i18n/pages/contenus.fr.json. Sans Zod.
  */
 export type ContentKind = 'MODULE' | 'WEEKLY' | 'ARTICLE' | 'SITE' | 'LEGAL' | 'ALERT' | 'LISTENING' | 'PROFILE' | 'FIXED'
-export type ContentState = 'DRAFT' | 'TO_REVIEW' | 'CHANGES' | 'APPROVED'
 export type ReviewDomain = 'HEALTH' | 'LEGAL' | 'TEAM'
 
 export interface Field {
@@ -124,7 +121,6 @@ export const SINGLE_CONTENTS = [
 
 /** Toujours en ligne : on les corrige et on les fait relire, on ne les retire pas. */
 export const ALWAYS_ONLINE: readonly ContentKind[] = ['ALERT', 'LISTENING', 'FIXED']
-export const isAuto = (name: string) => (AUTO_NAMES as readonly string[]).includes(name)
 
 export const FILE_KINDS = ['IMAGE', 'VIDEO', 'AUDIO', 'SHEET'] as const
 export type FileKind = typeof FILE_KINDS[number]

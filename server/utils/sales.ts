@@ -102,7 +102,6 @@ export async function readSale(db: PrismaClient, id: string, now = new Date()) {
     events: events.map(({ id, action, actor, actorId, amountCents, installment, at }) => ({ id, action, actor, by: actorId ? actors.get(actorId) ?? null : null, amountCents, installment, at })),
   }
 }
-export type Sale = NonNullable<Awaited<ReturnType<typeof readSale>>>
 
 /** L'administrateur a réglé un cas à part, sans remboursement. */
 export function resolveSale(db: PrismaClient, adminId: string, orderId: string, now = new Date()): Promise<boolean> {

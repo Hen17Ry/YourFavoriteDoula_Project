@@ -24,12 +24,13 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
         orderBy: { createdAt: 'asc' },
         select: {
           createdAt: true, totalCents: true, currency: true, installmentCount: true, status: true,
-          termsVersion: true, charterVersion: true, termsAcceptedAt: true, billingCountry: true, offer: { select: { slug: true } },
+          termsVersion: true, charterVersion: true, termsAcceptedAt: true, cardAcceptedAt: true, billingCountry: true, offer: { select: { slug: true } },
           payments: {
             orderBy: { installmentNumber: 'asc' },
             select: {
               installmentNumber: true, amountCents: true, currency: true, status: true, dueAt: true, paidAt: true,
               refunds: { orderBy: { createdAt: 'asc' }, select: { amountCents: true, currency: true, status: true, createdAt: true } },
+              disputes: { orderBy: { createdAt: 'asc' }, select: { amountCents: true, currency: true, status: true, createdAt: true } },
             },
           },
         },
@@ -76,10 +77,11 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     },
     commandes: user.orders.map(({ offer, payments, ...o }) => ({
       offre: offer.slug, creeLe: o.createdAt, total: o.totalCents, devise: o.currency, nombreDePaiements: o.installmentCount, statut: o.status,
-      versionDesConditions: o.termsVersion, versionDeLaCharte: o.charterVersion, conditionsAccepteesLe: o.termsAcceptedAt, paysDeFacturation: o.billingCountry,
+      versionDesConditions: o.termsVersion, versionDeLaCharte: o.charterVersion, conditionsAccepteesLe: o.termsAcceptedAt, carteGardeeAccepteeLe: o.cardAcceptedAt, paysDeFacturation: o.billingCountry,
       paiements: payments.map(p => ({
         numero: p.installmentNumber, montant: p.amountCents, devise: p.currency, statut: p.status, prevuLe: p.dueAt, payeLe: p.paidAt,
         remboursements: p.refunds.map(r => ({ montant: r.amountCents, devise: r.currency, statut: r.status, creeLe: r.createdAt })),
+        contestations: p.disputes.map(d => ({ montant: d.amountCents, devise: d.currency, statut: d.status, creeLe: d.createdAt })),
       })),
     })),
     acces: user.enrollments.map(e => ({

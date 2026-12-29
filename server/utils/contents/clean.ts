@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { AUTO_NAMES, dropMarks, isSafeHref, listBlockTexts, writeBlocks } from '../../../shared/utils/blocks'
+import { AUTO_NAMES, dropMarks, isSafeHref, listBlockTexts } from '../../../shared/utils/blocks'
 import type { Block } from '../../../shared/utils/blocks'
 import { getFields } from '../../../shared/utils/content-fields'
 import type { Body, ContentKind, Field, ImageValue } from '../../../shared/utils/content-fields'
@@ -121,9 +121,6 @@ export const findDrafts = (body: Body): string[] => Object.entries(body).filter(
 /** Titres protégés ou de soignant : visibles seulement si l'administrateur a vu le justificatif. */
 const MEDICAL = /\b(?:docteure?|dr|médecin|sages?-femmes?|infirmi(?:er|ère)s?|puéricult(?:eur|rice)s?|gynécologue|obstétricien(?:ne)?|pédiatre|psychologue|psychiatre|psychothérapeute|ostéopathe|kinésithérapeute|physiothérapeute|diététicien(?:ne)?|nutritionniste|consultante? en lactation|ibclc)(?![\p{L}-])/iu
 export const findMedicalFields = (body: Body): string[] => ['intro', 'path', 'love'].filter(name => MEDICAL.test(String(body[name] ?? '')))
-
-/** Texte brut d'un champ, pour la comparaison et l'aide à l'écriture. */
-export const toModuleText = (blocks: unknown) => writeBlocks(blocks as Block[])
 
 const cleanNote = (text: string) => cleanText(text).trim()
 /** Remarque d'un relecteur ou d'un administrateur, passage cité, nom et qualité : du texte simple, rien d'autre. */

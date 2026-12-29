@@ -150,7 +150,6 @@ export async function listDoulas(db: PrismaClient, now = new Date(), id?: string
     clients: _count.doulaEnrollments,
   }))
 }
-export type DoulaLine = Awaited<ReturnType<typeof listDoulas>>[number]
 
 /** Téléphone perdu. Pour une doula seulement : celle d'un administrateur se retire par « pnpm mfa:reset », sur le serveur. */
 export async function resetDoulaFactor(db: PrismaClient, redis: Redis, actorId: string, doulaId: string) {

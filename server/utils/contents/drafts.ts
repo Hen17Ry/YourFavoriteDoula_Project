@@ -143,7 +143,6 @@ export async function readContent(db: PrismaClient, actor: Writer, id: string) {
     files,
   }
 }
-export type EditedContent = NonNullable<Awaited<ReturnType<typeof readContent>>>
 
 /** L'historique, sans les textes : du plus récent au plus ancien. */
 export async function listVersions(db: PrismaClient, actor: Writer, id: string) {
