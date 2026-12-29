@@ -183,3 +183,9 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 42. Combien de temps garder un carnet après la fin de l'accompagnement ?
 43. La mère note le prénom et le numéro d'un proche. Faut-il l'informer d'une obligation envers cette personne ?
 44. Le partage avec la doula demande-t-il un accord écrit plus complet que le bouton daté d'aujourd'hui ?
+45. Règle ajoutée à l'étape 12 : une pause courte, ou répétée dans les 30 jours, recule les échéances de sa durée exacte, sans les sept jours en plus. Est-ce valable ?
+46. Une analyse d'impact (AIPD) est-elle obligatoire avant l'ouverture ?
+47. Que faire, et en combien de temps, en cas de fuite de données ? Qui prévenir, dans chaque pays ?
+48. Un service qui signale les erreurs (Sentry ou autre) recevrait des données techniques. À quelles conditions l'ajouter ?
+
+Le résumé pour un premier rendez-vous est dans [dossier-juriste.md](dossier-juriste.md).

@@ -14,23 +14,27 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 7 (programme, relue le 26 décembre 2026), 8 (rendez-vous et messages), 9 (pause, message de la semaine, notifications, relue le 26 décembre 2026).
+Étape 12 : audit complet le 29 décembre 2026. Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 7 (programme, relue le 26 décembre 2026), 8 (rendez-vous et messages), 9 (pause, message de la semaine, notifications, relue le 26 décembre 2026).
 La liste complète est dans [plan.md](plan.md).
 
 ## 1. Les dix risques
 
-| Risque | Pour ce projet | Règle | Test qui le prouve | Étape | État |
-| --- | --- | --- | --- | --- | --- |
-| **A01** Contrôle d'accès défaillant | Une mère lit les notes, plans ou messages d'une autre | Tout est refusé par défaut. Chaque requête en base filtre sur la propriétaire. | `tests/unit/routes.spec.ts`, `tests/e2e/auth.api.spec.ts`, `tests/e2e/rights.api.spec.ts` : toutes les routes, sans session et avec le mauvais rôle | 3E, puis chaque étape | Socle, « Mon compte », appels et programme : testé entre deux mères et entre deux doulas. Plans, notes et messages : à faire, ils n'ont pas encore de route |
-| **A02** Mauvaise configuration | Page d'erreur bavarde, maquettes en ligne, base ouverte sur Internet | En-têtes sur chaque réponse, rien d'inutile en production, base et Redis en local seulement | `tests/e2e/security.spec.ts` | 3A, puis mise en ligne | En-têtes, erreurs et maquettes : fait. Serveur : à faire |
-| **A03** Chaîne d'approvisionnement | Un paquet npm piégé ou vulnérable | Versions fixées, `pnpm-lock.yaml` dans Git, scripts d'installation bloqués sauf liste, audit | `pnpm audit:deps` | 3A, puis chaque étape | Commande : faite. Automatisation : à faire |
-| **A04** Échecs cryptographiques | Données de santé lues sur le réseau ou dans une sauvegarde volée | HTTPS partout, HSTS, jetons aléatoires stockés hachés, sauvegardes chiffrées | HSTS dans `security.spec.ts`, empreintes et chiffrement dans `tests/db/` | 3A, 3E, mise en ligne | HSTS, jetons et secret TOTP : testé. TLS et sauvegardes : à faire |
-| **A05** Injection | Une question à la doula contient du code qui s'exécute chez elle | Prisma, Zod, texte échappé par Vue, CSP avec nonce | « un script injecté est bloqué » dans `security.spec.ts` | 3A, puis chaque formulaire | CSP, connexion, « Mon compte », réservation et textes des modules : testé. Autres formulaires : à faire |
-| **A06** Conception non sûre | Deux clientes prennent la dernière place, ou un accès s'ouvre sans paiement | Règles de métier dans la base, verrous, scénarios d'abus testés | `tests/db/appointments.spec.ts`, `tests/db/constraints.spec.ts`, `tests/db/calls.spec.ts` | 2, 5, 6, 8 | Solde, chevauchements, réservation, places d'un groupe et paiement : testé (`tests/db/sales.spec.ts`, `tests/db/stripe.spec.ts`) |
-| **A07** Échecs d'authentification | Lien de connexion deviné, réutilisé ou volé | Lien et code à usage unique de 10 minutes, même réponse si l'e-mail est inconnu, double authentification pour la doula et l'admin | `tests/db/login-requests.spec.ts`, `tests/db/two-factor.spec.ts`, `tests/e2e/attacks.api.spec.ts` | 3E | Testé, avec les écarts de la partie 4 |
-| **A08** Intégrité des logiciels et des données | Fausse notification de paiement qui ouvre un accès | Signature vérifiée sur le corps brut, notification utilisable une fois, état relu chez le prestataire | `tests/e2e/sales.api.spec.ts`, `tests/db/sales.spec.ts` | 6A, 6B | Testé, signature de Stripe comprise : fausse, ancienne, modifiée, d'un autre mode |
-| **A09** Journalisation et alertes | Une attaque passe inaperçue, ou un journal révèle une donnée de santé | Événements de sécurité journalisés sans donnée personnelle, alerte sur les répétitions | `tests/unit/safe-error.spec.ts`, `tests/e2e/outage.api.spec.ts` | 3A, 3E, mise en ligne | Erreurs et événements : testé. Alertes et conservation : à faire |
-| **A10** Conditions exceptionnelles | Une panne de Redis ouvre l'accès, ou un paiement reste à moitié fait | En cas de doute, refuser. Tout ou rien dans une transaction. | `safe-error.spec.ts`, `body-limit.spec.ts`, `outage.api.spec.ts` | 3A, 3E, 6B | Erreurs, taille, panne de Redis et de l'e-mail, prélèvement coupé au milieu, panne de Stripe simulée : testé |
+Relevé de l'étape 12, le 29 décembre 2026 : code relu par un agent séparé, sans nos conclusions, puis chaque faille vérifiée.
+
+| Risque | Ce qui protège | Preuve | Ce qui reste |
+| --- | --- | --- | --- |
+| **A01** Contrôle d'accès | Tout est refusé par défaut. Chaque requête filtre sur la propriétaire. | `rights.api.spec.ts` : chaque route, chaque rôle. `objects.api.spec.ts` : 56 routes attaquées avec le vrai identifiant d'une autre, 21 sans propriétaire avec leur raison écrite. Une route oubliée fait échouer `rights.spec.ts` | Rien de connu |
+| **A02** Mauvaise configuration | Le site refuse de démarrer si un réglage est dangereux. En-têtes sur chaque réponse. | `env.spec.ts`, `security.spec.ts`, essai avec une configuration de serveur | Serveur, Caddy, Redis et base : étape 13 |
+| **A03** Chaîne d'approvisionnement | Versions fixées, scripts d'installation bloqués, `pnpm audit:deps` | Commande lancée à chaque étape | Audit automatique, SBOM |
+| **A04** Cryptographie | AES-256-GCM pour les messages, le carnet et la clé TOTP. Empreintes pour les jetons. | `message-key.spec.ts`, `notebook.spec.ts`. Restauration : textes lus avec la bonne clé, refusés avec une autre | Certificats et sauvegardes chiffrées : étape 13 |
+| **A05** Injection | Prisma, schémas stricts, texte échappé, CSP avec nonce | `contents.api.spec.ts`, `follow.api.spec.ts`, `program.api.spec.ts`, `security.spec.ts` | Rien de connu |
+| **A06** Conception | Règles dans la base, verrous, limites | `sales.spec.ts`, `calls.spec.ts`, `pause-payments.spec.ts` | Un robot avec plusieurs adresses IP peut encore gêner la réservation |
+| **A07** Authentification | Lien et code à usage unique, double authentification de l'équipe | `login-requests.spec.ts`, `sessions.spec.ts`, `two-factor.spec.ts`, `attacks.api.spec.ts` | Facultative pour les mères |
+| **A08** Intégrité | Événement signé, utilisable une fois, état relu chez le prestataire. Version exacte approuvée avant publication. | `sales.api.spec.ts`, `stripe.spec.ts`, `contents.spec.ts` | Contestation réelle jamais essayée |
+| **A09** Journaux et alertes | Une ligne par événement, sans donnée personnelle | `safe-error.spec.ts`, `privacy.api.spec.ts` | **Aucune alerte.** Lieu et durée de garde à décider |
+| **A10** Erreurs mal gérées | En cas de doute, refuser. Tout ou rien. | `outage.api.spec.ts` : Redis, PostgreSQL et e-mail coupés ou bloqués ; `mailer.spec.ts` : worker arrêté | Redémarrage automatique : étape 13 |
+
+Le détail des 210 exigences de l'ASVS est dans [asvs.md](asvs.md).
 
 ## 2. Règles précises
 
@@ -289,6 +293,16 @@ Fiches : Cryptographic Storage, Transport Layer Security, Key Management.
 - TLS 1.2 au minimum, 1.3 de préférence, géré par Caddy. HTTP redirigé vers HTTPS.
 - `node:crypto` seulement. Jamais d'algorithme écrit à la main, ni MD5, ni SHA-1.
 - Sauvegardes chiffrées avant de quitter le serveur. La clé n'est pas gardée au même endroit.
+- Les clés, toutes de 256 bits, dans `.env` seulement :
+
+| Clé | Rôle | La changer |
+| --- | --- | --- |
+| `AUTH_KEY` | Empreintes des codes, e-mails et adresses IP (HMAC-SHA-256) | Les codes en cours et les limites repartent de zéro |
+| `TOTP_KEY` | Clé des applications de codes (AES-256-GCM) | Chaque personne réactive ses codes |
+| `MESSAGE_KEY` | Messages et carnet (AES-256-GCM) | `pnpm messages:rekey`, sans perte |
+| `PUSH_KEY` | Signature des notifications (P-256) | Chaque appareil se réinscrit |
+
+- Où les garder, séparées des sauvegardes : [pret-pour-deploiement.md](pret-pour-deploiement.md), « Où garder les clés ».
 - Messages chiffrés dans la base depuis l'étape 8, voir « Messages ». Plans et rendez-vous médicaux depuis l'étape 11, voir « Mon carnet ».
 
 ### Injections et XSS
@@ -389,8 +403,11 @@ Code : `server/utils/calls.ts`, `slots.ts`, `call-link.ts`, `call-notices.ts`, `
 
 | Limite | Valeur |
 | --- | --- |
-| Réservations par adresse IP | 10 par heure |
-| Réservations par e-mail | 6 en 24 heures |
+| Demandes de réservation par adresse IP | 10 par heure |
+| Appels vraiment réservés par adresse IP | 5 en 24 heures |
+| Demandes par e-mail, depuis une même adresse IP | 6 en 24 heures |
+| E-mails « tu as déjà un appel » | 5 en 24 heures par appel. La réservation, elle, n'est jamais refusée pour cela |
+| Durée de la réponse | Toujours un palier de 300 ms : elle ne dit pas si l'adresse a déjà un appel |
 | Réservations par doula | 12 en 24 heures, annulées comprises. La doula est prévenue par e-mail |
 | Heures bloquées par des leurres | 12 à la fois, par doula |
 | Lecture des heures libres, par IP | 240 par heure |
@@ -545,9 +562,20 @@ Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuff
 - Vente : 240 ouvertures de lien par heure et par IP ; 20 paiements ou nouveaux liens par heure pour une même vente ; 20 notifications fausses par heure et par IP.
 - Programme : 1 200 enregistrements de position et 300 demandes d'adresse de média par heure et par personne.
 - Messages : 40 par heure et par personne, 4 000 signes au plus. Rendez-vous : 20 changements par heure. « Demander de l'aide » : 5 par heure.
-- L'adresse IP vient de Caddy. Ne jamais croire un `X-Forwarded-For` envoyé par le navigateur.
+- Carnet : 1 200 enregistrements et 600 lectures par heure et par personne.
+- Une requête à la base s'arrête après 15 secondes : une base bloquée répond 503 au lieu d'attendre sans fin.
+- L'adresse IP vient de Caddy. Hors de cette machine, le site refuse de démarrer si `TRUSTED_PROXIES` est vide. Ne jamais croire un `X-Forwarded-For` envoyé par le navigateur.
 - Si Redis est en panne, la connexion est refusée. Les pages publiques restent ouvertes, mais les heures
   libres et la réservation répondent 503.
+
+### Ce qui coûte cher au serveur
+
+| Travail | Protection |
+| --- | --- |
+| Recréer une image, lire un PDF | Équipe seulement, taille limitée, 120 fichiers par heure |
+| Export complet d'un compte | 5 par heure, avec une preuve récente |
+| Calcul des heures libres | 240 par heure et par adresse IP |
+| Page d'accueil et espace de la mère | 25 mères actives sur cette machine bridée : médiane de 0,1 à 1,2 s, aucun refus |
 
 ### Dépendances
 Fiches : NPM Security, Vulnerable Dependency Management.
@@ -810,7 +838,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Le fichier exporté n'est plus protégé une fois téléchargé. L'écran le dit.
 - Supprimer un compte pendant un paiement en trois fois : l'endroit est prévu
   (`settlePendingInstallments()` dans `accounts.ts`), la règle reste à valider avant de passer en réel.
-- Un inconnu peut faire partir des e-mails vers l'adresse d'une cliente, environ 6 par heure.
+- Un inconnu peut faire partir des e-mails de connexion vers l'adresse d'une cliente, environ 6 par heure. Bloquer davantage lui permettrait d'empêcher la vraie mère d'entrer.
 - Il peut aussi rendre les codes d'une mère inutilisables pour la journée. Le lien marche toujours.
 - Qui contrôle la boîte e-mail de la doula ne peut pas entrer, mais peut bloquer ses essais de double
   authentification, une heure au plus à chaque fois. Une session déjà ouverte n'est pas touchée.
@@ -825,14 +853,14 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
   verrait les jetons.
 - Durées comparées sur la machine locale, avec 100 comptes. Pas de mesure sur le vrai réseau.
 
-- **Un robot décidé peut fermer les réservations pour la journée** : 12 demandes par doula suffisent, avec plusieurs adresses IP. La doula est prévenue
+- **Un robot décidé peut fermer les réservations d'une doula pour la journée** : 12 fausses réservations, depuis trois adresses IP au moins. La doula est prévenue
   et peut annuler les faux appels. Sans CAPTCHA ni confirmation de l'e-mail, il n'y a pas de meilleure réponse.
 - Un inconnu peut réserver avec l'e-mail d'une autre personne. Elle reçoit la confirmation et peut annuler, mais ne pourra pas prendre un
   second appel d'ici là. Au plus, 6 e-mails par jour partent vers elle.
 - **Savoir qu'une adresse a déjà un appel reste possible, avec beaucoup d'efforts.** Il faut remplir exprès les 12 leurres pour que le plus
   ancien libère son heure : plus d'une journée, plusieurs adresses ayant déjà un appel, et la doula est prévenue. Même effet si Redis est vidé.
   Ce n'est pas anodin : un appel chez une doula peut révéler une grossesse. Choix accepté le 25 décembre 2026, car l'autre solution
-  laisserait un robot fermer les réservations. **À réexaminer à l'étape 12.**
+  laisserait un robot fermer les réservations. Réexaminé à l'étape 12 : voir plus bas.
 - Un e-mail coupé au milieu de l'envoi n'est pas renvoyé si c'est un rappel : mieux vaut un rappel manquant que deux.
 - Le nom de l'expéditeur, « YourFavoriteDoula », se voit dans la boîte e-mail, même si l'objet reste neutre.
 - Qui reçoit le lien personnel, même transféré par erreur, peut déplacer ou annuler l'appel.
@@ -888,10 +916,16 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Un avis demande la date de l'accord écrit. Le site ne peut pas vérifier que cet accord existe.
 - L'inspection d'un PDF cherche ce qui est connu. Elle ne remplace pas un antivirus.
 
-### À réexaminer à l'étape 12
+### Ce qui reste devinable après l'étape 12
 
-- Les leurres de la réservation : peut-on cacher qu'une adresse a déjà un appel, sans qu'un robot puisse fermer l'agenda ? Piste : ne garder
-  une heure qu'une fois l'e-mail confirmé, au prix d'un geste de plus pour la mère.
+- **Connexion :** réponse, durée et écran identiques, compte connu ou non.
+- **Réservation :** même réponse et même durée. Mesure du 29 décembre 2026 : avant, une seule demande chronométrée suffisait à deviner juste dans 92 % des
+  cas ; après, 53 %, presque le hasard.
+- **Par les heures libres :** toujours possible, avec beaucoup d'efforts. Il faut remplir les 12 leurres d'une doula. Chaque adresse IP étant limitée à dix demandes par
+  heure, il faut attendre ou en changer. Garder plus de leurres laisserait un robot fermer l'agenda.
+- **Seule vraie solution : ne compter l'appel qu'une fois l'e-mail confirmé.** Elle fermerait aussi la porte aux fausses réservations, au prix d'un geste de plus pour la mère.
+  **Décision à prendre.**
+- L'e-mail reçu, lui, dit la vérité : c'est voulu, seule la propriétaire de la boîte le lit.
 
 ### Autres limites
 
@@ -1066,6 +1100,24 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Balise dans une réponse, numéro de téléphone `javascript:`, texte trop long, date impossible | Texte affiché tel quel, ou 400 | Aucune |
 | Chercher un texte du carnet dans la sortie du site, Redis, l'e-mail de rappel | Rien | Aucune |
 | Ouvrir le site avec une mauvaise clé | 503, rien d'écrit, le reste du site marche | Aucune |
+
+| **Étape 12 : audit complet** | | |
+| Fermer l'agenda d'une doula avec 12 fausses réservations | **Trouvé (moyen)** | 5 appels par adresse IP et par jour. Réduit, pas supprimé |
+| Faire pause puis reprendre, encore et encore, pour ne jamais payer | **Trouvé (moyen)** | Une pause courte ou répétée ne recule que de sa durée. Testé |
+| Continuer le programme pendant la pause, par l'API | **Trouvé (moyen)** | Fermé par le serveur. Testé |
+| Mettre en ligne en oubliant `TRUSTED_PROXIES` : une personne bloque la connexion de toutes | **Trouvé (moyen)** | Le site refuse de démarrer. Testé |
+| Bloquer PostgreSQL sans le couper | **Trouvé (moyen) :** les pages attendaient sans fin | Arrêt après 15 secondes, puis 503. Testé |
+| Chronométrer une réservation pour savoir si l'adresse a un appel | **Trouvé (moyen) :** 92 % de bonnes réponses | Réponse par paliers de 300 ms. Testé |
+| Doula : mettre une séance en 2099 pour prolonger un accès | **Trouvé (faible)** | 366 jours au plus. Testé |
+| Lire un carnet volé sans limite de vitesse | **Trouvé (faible)** | 600 lectures par heure |
+| Empêcher quelqu'un de réserver en usant sa limite d'e-mail | **Trouvé (faible)** | Limite liée aussi à l'adresse IP |
+| Relecteur : ouvrir un fichier jamais envoyé en relecture | **Trouvé (faible)** | Seulement les fichiers de la version envoyée ou en ligne. Testé |
+| Ouvrir `/paiement-test` sur un vrai site | **Trouvé (faible) :** la page s'affichait, sans rien permettre | 404. Testé |
+| Export : accord pour la carte et contestations absents | **Trouvé (faible)** | Ajoutés. Testé |
+| Deviner par les leurres ; répéter les e-mails de connexion | **Trouvés (faibles)** | Gardés : voir la partie 4 |
+| Deux workers en même temps, 80 e-mails dus | 80 partis, aucun double | Aucune |
+| Contester un paiement déjà remboursé en entier | Signalé, aucun argent rendu deux fois | Aucune. Testé |
+| Retirer l'accord du carnet pendant une écriture, dans un autre onglet | Rien ne reste écrit | Aucune. Testé |
 
 Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

@@ -27,6 +27,7 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
 - `pnpm admin:create adresse Prénom` / `pnpm admin:disable adresse` : seule façon de créer ou d'arrêter un administrateur
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
+- `pnpm essai` (`--neuf`, `--stripe`) : site et worker sur la base `…_essai`, pour les tests à la main. Jamais la base habituelle
 - `pnpm worker` : e-mails, rappels, paiements à vérifier et prélèvements, processus séparé du site ; `pnpm local` : site et worker ensemble
 - `pnpm messages:rekey` : après un changement de `MESSAGE_KEY`, chiffre à nouveau les messages (`docs/securite.md`)
 - `pnpm test` : `contents`, `mailer`, `pause-payments`, `several-doulas` et `stripe` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
@@ -64,7 +65,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `design/` : maquettes, chargées seulement en développement sous `/dev/design`
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
-- `docs/tests-manuels.md` : ce que la cliente essaie elle-même à l'étape 12. **À compléter à chaque étape.**
+- `docs/tests-manuels.md` : séances de tests à la main, avec `pnpm essai`. **À compléter à chaque étape.** `asvs.md`, `verification-v1.md`, `dossier-juriste.md`, `pret-pour-deploiement.md` : relevés de l'étape 12
 - `docs/` : cahier des charges, `messages/` (messages de la semaine à écrire), `sources-lieux-ecoute.md`, `plan.md` (numéro et contenu des étapes, fait foi), `stripe.md`, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
   `points-juridiques.md`, `contenus-a-fournir.md`, `guide-administrateur.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
   s'en servir.
@@ -77,7 +78,9 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Une route est privée par défaut. Chaque requête en base filtre sur la propriétaire de la donnée.
 - Nouvelle route d'API : appeler `requireUser`, `requireRole`, `requireOwned`, `requireRecentLogin`,
   `requireSetup` ou `requireStage` dans le fichier. Une route publique s'ajoute à `server/utils/access.ts`, avec accord.
-- Nouvelle page : `definePageMeta({ access })`, sinon elle répond 404. Ses données passent par l'API.
+- Une route qui reçoit un identifiant s'ajoute aussi à `tests/objects.ts`, avec son attaque ou la raison de son absence.
+- `/api/calls/book` répond par paliers de 300 ms : ne pas retirer cette attente. Hors de cette machine, `TRUSTED_PROXIES` est obligatoire.
+- Nouvelle page : `definePageMeta({ access })`, sinon elle répond 404. Ses données passent par l'API. L'ajouter à `tests/e2e/pages.spec.ts` (320 px, zoom, textes longs).
   Une page publique appelle `usePublicPage()` et s'ajoute à `PUBLIC_PAGES` pour sortir du « noindex ».
 - Changer un rôle seulement avec `changeRole()`. Les limites et durées sont dans `docs/securite.md`.
 - Toute entrée passe par un schéma Zod strict. Ni `v-html` sur un contenu de la base, ni requête SQL
@@ -200,7 +203,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 - **Nouvel envoi :** une ligne dans `SENDS` (`may-send.ts`) et dans `tests/sends.ts`, puis le tableau de `docs/securite.md`. Jamais d'envoi sans `maySend()` juste avant.
 - La pause : seulement `pauseJourney()` et `resumeJourney()`, par la mère. Jamais de raison, ni dans un journal, une statistique ou l'export comptable.
-- Toute requête qui cherche un prélèvement ou une relance contient `NOT_PAUSED`.
+- Toute requête qui cherche un prélèvement ou une relance contient `NOT_PAUSED`. Pause de moins d'un jour, ou répétée en 30 jours : les échéances reculent de sa durée exacte, sans plus.
 - Un écran de la mère lit `usePaused()`. En pause : ni bébé, ni semaine, ni module, ni image, ni rose. « Pause » ne sert jamais pour un paiement : dire « suspendu ».
 - Message de la semaine : `weekly-rules.ts`. Une date prévue passée ne veut jamais dire que le bébé est né. Rien n'est rattrapé.
 - Service worker (`offline-page.ts`) : il ne garde que `/numeros`. Ne jamais y ajouter une page privée.

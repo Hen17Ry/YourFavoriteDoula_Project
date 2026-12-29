@@ -12,14 +12,14 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 | 5 | Appel découverte | E2 | Faite |
 | 5B | Administrateur et plusieurs doulas | E11 | Faite |
 | 6A | Vente simulée : proposition après l'appel, paiement en une ou trois fois, accès, places d'un groupe, ventes et remboursements | E3 | Faite |
-| 6B | Stripe en bac à sable : paiement, trois fois, événements, remboursements, contestations | E3 | **Faite, à valider.** Argent réel : après la liste « Passer en réel » |
+| 6B | Stripe en bac à sable : paiement, trois fois, événements, remboursements, contestations | E3 | Faite. Argent réel : après la liste « Passer en réel » |
 | 7 | Programme : six modules, lecteur, ouverture, progression, médias locaux | E5 | Faite |
 | 8 | Séances de groupe, rendez-vous individuels, messages chiffrés, changement de doula | E6, E7 | Faite |
 | 9 | « Ma situation a changé », message de la semaine, application installable et notifications | E8, E9 | Faite |
-| **10** | Contenus, relecture, articles, profils publics des doulas et avis | E1, E5, E11 | **Faite, à valider** |
+| 10 | Contenus, relecture, articles, profils publics des doulas et avis | E1, E5, E11 | Faite |
 | 10B | Rémunération des doulas | E11 | À faire |
-| **11** | Mon carnet : plan de naissance, plan pour l'après, rendez-vous médicaux, partage avec la doula, impression | N1, N2 | **Faite, à valider** |
-| 12 | Tests complets et sécurité | | À faire |
+| 11 | Mon carnet : plan de naissance, plan pour l'après, rendez-vous médicaux, partage avec la doula, impression | N1, N2 | Faite |
+| **12** | Vérification complète, audit de sécurité, guide de tests, état avant déploiement | | **Faite, à valider** |
 | 13 | Déploiement et vrai service vidéo, Bunny Stream : version 1.0 | | À faire |
 | 14 | Version 1.1 : cercle, 3 h du matin, bien-être, cadeaux, anglais | N3 à N6 | À faire |
 
@@ -41,4 +41,7 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 - **11, à valider :** les questions des deux plans et les idées de questions par un soignant ; l'accord « Mon carnet » et la durée de conservation par un juriste.
 - **11 :** toutes les notifications disent maintenant « Vous avez un rappel dans YourFavoriteDoula », message de la semaine compris : le téléphone ne révèle pas laquelle est arrivée.
 - **13 :** Bunny Stream, retenu dans [comparaison-video.md](comparaison-video.md). L'envoi direct (« tus ») s'ajoute dans `server/utils/media/` et `useUpload()`. Mettre `FILES_DIR` dans la sauvegarde. Le fournisseur local refuse de démarrer sur un vrai site.
-- **12 :** les leurres de la réservation, à réexaminer ([securite.md](securite.md)).
+- **12, à décider :** confirmer l'e-mail avant de compter un appel. C'est la seule façon de fermer deux limites connues ([securite.md](securite.md), partie 4).
+- **12, à décider :** montrer le relecteur et la date sous le message de la semaine et les questions du carnet ([verification-v1.md](verification-v1.md)).
+- **12, à valider par un juriste :** une pause courte ou répétée ne recule les échéances que de sa durée exacte.
+- **13 :** tout ce qui bloque est dans [pret-pour-deploiement.md](pret-pour-deploiement.md).

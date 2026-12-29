@@ -123,7 +123,10 @@ Ne changez pas `MESSAGE_KEY` à la main : les messages ne se liraient plus. La m
 une date dans « Mon compte », puis le jour d'aujourd'hui et le prochain moment : 9 h, 12 h 30 ou 18 h. Les notifications demandent `PUSH_KEY`.
 Le service worker ne tourne pas avec `pnpm dev` : utiliser `pnpm build` puis `pnpm start`.
 
-Tout ce qui est à essayer à la main est dans [docs/tests-manuels.md](docs/tests-manuels.md).
+### Tests à la main, sans toucher à votre base
+
+`pnpm essai` ouvre le site et le worker sur une base à part, `yourfavouritedoula_essai`. `pnpm essai --neuf` efface cette base et la refait ; votre base habituelle
+n'est jamais ouverte. Les séances, une par une, sont dans [docs/tests-manuels.md](docs/tests-manuels.md).
 
 ### Activer la double authentification sans téléphone
 

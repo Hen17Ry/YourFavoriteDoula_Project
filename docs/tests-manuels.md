@@ -1,152 +1,261 @@
-# Tests à faire soi-même
+# Guide de tests manuels
 
-Liste à cocher de ce que tu dois essayer toi-même, depuis l'étape 3. Prévue pour l'étape 12, elle se complète à chaque étape. Les tests automatiques ne remplacent pas ton œil.
+Pour une personne seule, sur cet ordinateur, sans téléphone. Onze séances de 20 à 30 minutes, dans l'ordre d'une vraie histoire.
+Les tests automatiques vérifient déjà les règles, les droits et les calculs. Ici, on vérifie ce que seul un œil humain peut juger : **est-ce clair, juste et doux ?**
+
+- **Indispensables :** séances 1 à 11. **Facultatifs :** séance F.
+- **À part :** Stripe (séance S) et ce qui demande un vrai téléphone (séance T, étape 13).
 
 ## Avant de commencer
 
-1. `pnpm services:up`, `pnpm db:migrate`, `pnpm db:seed`, puis `pnpm local`.
-2. Site : http://127.0.0.1:3000. E-mails : http://127.0.0.1:8025. Dans Chrome ou Firefox : Safari refuse la connexion en http local.
-3. Se connecter : écrire l'adresse du compte, puis ouvrir le lien reçu dans la boîte de test.
+### Démarrer
 
-| Compte | Qui |
+Dans un terminal, dans le dossier du projet :
+
+1. `pnpm services:up` : démarre la base, Redis et la boîte e-mail de test.
+2. `pnpm essai` : ouvre le site sur une **base d'essai à part**. Votre base habituelle n'est jamais ouverte.
+3. Attendre « Ready », puis ouvrir les adresses ci-dessous.
+
+| Quoi | Adresse |
 | --- | --- |
-| `claire@example.com` | Mère enceinte, dans le groupe d'Awa |
-| `ines@example.com` | Mère après la naissance, cinq rendez-vous avec Awa |
-| `julie@example.com` | Mère en pause, dans le groupe d'Awa |
-| `camille@example.com` | Mère au Québec, sans date, avec Maëlle |
-| `lina@example.com` | Mère à La Réunion, sans date, avec Noor |
+| Le site | http://127.0.0.1:3000 |
+| Tous les e-mails envoyés (Mailpit) | http://127.0.0.1:8025 |
+
+Pour arrêter : `Ctrl+C`. La prochaine fois, `pnpm essai` reprend où vous en étiez.
+
+### Repartir de données propres
+
+`Ctrl+C`, puis `pnpm essai --neuf`. Seule la base d'essai est effacée et refaite. `pnpm local` rouvre votre base habituelle, intacte.
+
+### Les comptes
+
+Aucun mot de passe. Sur `/connexion`, écrire l'adresse, puis ouvrir le lien reçu dans Mailpit.
+
+| Adresse | Qui |
+| --- | --- |
+| `zoe@example.com`, `lea@example.com`, `nina@example.com` | Elles ont eu un appel hier avec Awa. Pas encore de compte |
+| `claire@example.com` | Enceinte, dans le groupe d'Awa |
+| `ines@example.com` | Après la naissance, cinq rendez-vous avec Awa |
+| `julie@example.com` | En pause |
+| `camille@example.com`, `lina@example.com` | Au Québec et à La Réunion |
 | `doula@example.com` | Awa, doula |
-| `maelle@example.com`, `noor@example.com` | Doulas de Camille et de Lina |
-| `admin@example.com` | Administrateur |
+| `maelle@example.com`, `noor@example.com` | Deux autres doulas, à installer |
+| `admin@example.com` | Sofia, administratrice |
 
-La doula et l'administrateur doivent activer la double authentification : voir le README, « sans téléphone ».
+### Deux conseils
 
-## Site public (étapes 3B à 4)
+- **Deux personnes à la fois :** Firefox pour la mère, Chrome pour l'équipe. Safari n'existe pas sur cet ordinateur.
+- **Codes de la doula et de l'administratrice :** utiliser KeePassXC, sans téléphone. Marche à suivre dans le [README](../README.md), « Activer la double authentification sans téléphone ». Après `--neuf`, il faut réactiver les codes.
 
-- [ ] `/`, sans compte : faire défiler lentement jusqu'en bas. **Attendu :** le récit suit le doigt, sans saccade, et chaque texte se lit.
-- [ ] `/`, sur un vrai téléphone : même chose. **Attendu :** le téléphone ne chauffe pas, rien ne dépasse.
-- [ ] `/`, animations réduites dans les réglages de l'appareil. **Attendu :** images fixes, tous les textes présents.
-- [ ] `/signes-alerte` : choisir chaque pays et toucher un numéro. **Attendu :** le bon numéro s'ouvre dans le téléphone. Ne pas appeler les urgences pour essayer.
-- [ ] Pied de page : ouvrir chaque lien. **Attendu :** les pages légales s'ouvrent, avec leurs « À VALIDER ».
+### Signaler un problème
 
-## Connexion et compte (3E, 3F)
+Copier ces quatre lignes :
 
-- [ ] `/connexion`, `claire@example.com` : ouvrir le lien reçu. **Attendu :** son espace s'ouvre. Le même lien ne marche pas deux fois.
-- [ ] `/connexion`, même compte : écrire le code au lieu du lien. **Attendu :** même résultat.
-- [ ] `/connexion`, adresse inconnue. **Attendu :** même message que pour un vrai compte, aucun e-mail.
-- [ ] `/espace/compte`, Claire : changer le prénom, le pays et le fuseau. **Attendu :** « C'est enregistré », les heures suivent.
-- [ ] `/espace/compte`, Claire : ajouter une date, puis retirer l'accord. **Attendu :** la case n'est pas cochée d'avance, la date disparaît.
-- [ ] `/espace/compte`, Claire : activer la double authentification avec une vraie application. **Attendu :** le code est demandé ensuite.
-- [ ] `/espace/compte`, Lina : télécharger ses données, puis supprimer son compte. **Attendu :** le fichier se lit, puis plus rien ne permet d'entrer.
+```
+Numéro du test :
+Ce que j'ai fait :
+Ce que j'ai vu :
+Capture d'écran :
+```
 
-## Appel découverte (5)
+**Jamais de clé, de code à six chiffres, de code de secours ni de QR code** dans un message ou une capture. Un lien de connexion non plus.
 
-- [ ] `/reserver`, sans compte : réserver en visio, puis par téléphone. **Attendu :** l'heure est juste, l'e-mail arrive avec un fichier calendrier neutre.
-- [ ] Lien de l'e-mail : déplacer, puis annuler. **Attendu :** chaque changement donne un seul e-mail.
-- [ ] `/doula/appels`, `doula@example.com` : noter l'appel « fait ». **Attendu :** « Proposer une offre » apparaît.
-- [ ] `/doula/disponibilites`, Awa : fermer une journée. **Attendu :** ce jour disparaît de `/reserver`.
+---
 
-## Administrateur et doulas (5B)
+## Séance 1. La visiteuse (20 min)
 
-- [ ] `/admin/doulas`, administrateur : inviter une nouvelle adresse, puis suivre l'e-mail jusqu'au bout. **Attendu :** la nouvelle doula arrive dans son espace.
-- [ ] `/admin/doulas`, administrateur : désactiver Noor en confiant ses clientes. **Attendu :** elle ne peut plus entrer, le journal le montre.
-- [ ] `/admin/reglages`, administrateur : lire chaque ligne. **Attendu :** chaque réglage se comprend seul.
+Firefox, sans compte.
 
-## Vente, sans argent (6A)
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 1.1 | Ouvrir le site et descendre lentement jusqu'en bas | L'histoire suit le défilement, sans saccade. Chaque texte se lit | |
+| 1.2 | Chercher le prix du programme | Trouvé en deux clics au plus | |
+| 1.3 | Dire à voix haute ce que propose le site | Une phrase suffit, sans hésiter | |
+| 1.4 | Ouvrir « Signes d'alerte », choisir la Belgique, puis le Canada | Les numéros changent. La page dit clairement quoi faire | |
+| 1.5 | Rétrécir la fenêtre au maximum | Rien ne dépasse, rien ne se chevauche | |
+| 1.6 | Ouvrir une adresse au hasard, comme `/bonjour` | Un message simple, et un chemin pour revenir | |
 
-- [ ] `/doula/appels`, Awa : envoyer une proposition en trois fois. **Attendu :** le prix n'est jamais modifiable.
-- [ ] Lien de l'e-mail, comme la mère : payer sur la page de test. **Attendu :** l'espace s'ouvre, un seul reçu.
-- [ ] La même chose, en faisant échouer la carte. **Attendu :** rien n'est ouvert, le message ne culpabilise pas.
-- [ ] `/espace/achats`, cette mère. **Attendu :** les trois échéances et leurs dates.
-- [ ] `/admin/ventes`, administrateur : rembourser une partie, puis exporter. **Attendu :** le montant est juste, aucun nom dans le fichier.
+## Séance 2. L'appel découverte (20 min)
 
-## Vente avec Stripe, en bac à sable (6B)
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 2.1 | Réserver un appel en visio, avec `lucie@example.com` | Moins d'une minute, sans créer de compte | |
+| 2.2 | Lire l'e-mail dans Mailpit | L'heure est juste. L'objet ne parle ni de grossesse, ni de bébé, ni de doula | |
+| 2.3 | Avec le lien de l'e-mail, déplacer l'appel | La nouvelle heure s'affiche, un seul e-mail part | |
+| 2.4 | Annuler l'appel | Aucun reproche, on peut réserver à nouveau | |
+| 2.5 | Réserver un appel par téléphone | On comprend qui appelle qui | |
 
-Suivre d'abord « Lancer en local » dans [stripe.md](stripe.md). **Seulement les cartes de test de ce document, jamais une vraie.**
+## Séance 3. Awa, la doula (30 min)
 
-- [ ] Lien de l'e-mail, en trois fois : lire la case sur la carte. **Attendu :** montants, dates et total se comprennent du premier coup.
-- [ ] Chaque écran où l'on paie. **Attendu :** « Mode test : aucun argent réel » se voit tout de suite.
-- [ ] Page de Stripe, sur téléphone : payer avec la carte qui réussit. **Attendu :** le libellé ne dit rien d'une grossesse, le retour confirme.
-- [ ] La même chose avec la carte qui demande une validation. **Attendu :** on comprend ce que la banque demande.
-- [ ] `/espace/achats`, cette mère : « Changer de carte ». **Attendu :** rien n'est débité, un message le confirme.
-- [ ] `/admin/ventes`, administrateur : tout rembourser. **Attendu :** l'accès se ferme après la confirmation, l'e-mail arrive.
-- [ ] Payer avec la carte qui conteste, puis ouvrir la vente. **Attendu :** la date limite est claire, on sait où répondre.
-- [ ] **La contestation jusqu'à l'alerte :** `pnpm local` et l'écoute de Stripe lancés, avec le droit « Disputes, lecture ». Payer avec la carte qui conteste. **Attendu :** l'e-mail d'alerte arrive, l'accès reste ouvert, aucune autre échéance ne part. Perdue : l'administrateur peut fermer l'accès, avec un code.
-- [ ] **L'achat au clavier sur WebKit (Safari) :** du lien de l'e-mail au retour, sans souris. **Attendu :** on voit toujours où l'on est, page de Stripe comprise.
+Chrome, `doula@example.com`.
 
-## Programme (7)
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 3.1 | Se connecter et activer les codes avec KeePassXC | Chaque étape se comprend sans aide | |
+| 3.2 | Regarder l'accueil | On sait tout de suite qui attend une réponse | |
+| 3.3 | « Mes appels », « Voir » à côté de Zoé, « Fait ». Puis « Voir » à nouveau | « C'est noté. », puis « Proposer une offre » apparaît | |
+| 3.4 | Proposer à Zoé l'accompagnement individuel, en trois fois | Le prix ne peut pas être changé. Les trois montants sont clairs | |
+| 3.5 | Même chose pour Léa, en une fois, puis pour Nina, dans le groupe | Trois e-mails dans Mailpit | |
+| 3.6 | « Disponibilités » : fermer une journée, puis regarder `/reserver` dans Firefox | Ce jour a disparu | |
 
-- [ ] `/espace/programme`, Claire : ouvrir un module, regarder, écouter, lire. **Attendu :** la place est gardée en changeant de format.
-- [ ] Le même module, sur un vrai téléphone : écran verrouillé pendant l'écoute. **Attendu :** le son continue, le titre affiché est neutre.
-- [ ] « Mode nuit ». **Attendu :** tout se lit dans le noir, sans éblouir.
+## Séance 4. Le paiement (30 min)
 
-## Rendez-vous et messages (8)
+Firefox. Le paiement est simulé : aucune carte n'est demandée.
 
-- [ ] `/espace/rendez-vous`, `ines@example.com` : réserver, déplacer, annuler. **Attendu :** le nombre restant est juste.
-- [ ] Même page, 15 minutes avant. **Attendu :** le bouton de la visio apparaît, et pas avant.
-- [ ] `/espace/messages`, Claire, puis `/doula/messages`, Awa : se répondre depuis deux navigateurs. **Attendu :** le message arrive en moins de 20 secondes, jamais « vu ».
-- [ ] `/doula/messages`, Awa : lire « Inquiète pour une cliente ? ». **Attendu :** la marche à suivre est claire, même un jour difficile.
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 4.1 | Ouvrir l'e-mail de Zoé, puis le lien de la proposition | Offre, prix, dates et doula se comprennent d'un coup d'œil | |
+| 4.2 | Essayer de payer sans cocher les cases | On voit ce qui manque | |
+| 4.3 | Payer, puis « Faire refuser la carte » | Rien n'est ouvert. Le message ne culpabilise pas | |
+| 4.4 | Recommencer, puis « Réussir le paiement » | « C'est confirmé », et un reçu par e-mail | |
+| 4.5 | « Me connecter » avec `zoe@example.com`, puis « Mes achats » | Trois échéances, la première payée | |
+| 4.6 | **L'achat au clavier :** ouvrir la proposition de Léa et payer sans toucher la souris (`Tab`, `Espace`, `Entrée`) | On voit toujours où l'on est. Rien n'est impossible | |
+| 4.7 | Lire la case sur la carte gardée (Zoé) | On sait combien, et quand | |
 
-## « Ma situation a changé » (9)
+## Séance 5. Le programme (20 min)
 
-À lire lentement, en imaginant que tu viens de perdre ton bébé.
+Firefox, `ines@example.com`.
 
-- [ ] `/espace`, Claire : trouver « Ma situation a changé » en bas de page. **Attendu :** facile à trouver, sans attirer l'œil. Deux gestes en tout.
-- [ ] `/espace/pause`, Claire : lire sans confirmer. **Attendu :** tout est clair, aucune question, aucune phrase qui fait mal.
-- [ ] Même page : cocher la case, puis confirmer. **Attendu :** l'espace devient lilas et calme : ni image, ni module, ni semaine, ni bébé.
-- [ ] `/espace`, en pause : ouvrir « Après une perte ». **Attendu :** des numéros du bon pays, avec « À VALIDER ».
-- [ ] `/espace/rendez-vous`, `/espace/messages`, `/espace/achats`, `/espace/compte`, en pause. **Attendu :** le même calme partout.
-- [ ] `/espace`, en pause : effacer les dates. **Attendu :** un seul geste, le compte reste.
-- [ ] `/doula/clientes`, Awa, puis la fiche de Claire. **Attendu :** « En pause » et une courte aide, sans raison.
-- [ ] Mettre aussi en pause la mère de la vente en trois fois, puis `/admin/ventes`, administrateur. **Attendu :** « Compte en pause, ne pas relancer » sur sa vente, sans raison. Ses échéances sont « Suspendu » dans ses achats.
-- [ ] `/espace`, en pause : reprendre. **Attendu :** ce qui va revenir est annoncé avant, puis les dates sont demandées à nouveau, vides.
-- [ ] `/espace`, `julie@example.com`. **Attendu :** déjà en pause dès la connexion.
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 5.1 | Ouvrir « Programme », puis un module | On sait quoi faire en premier | |
+| 5.2 | Regarder un peu, passer à l'écoute, puis au texte | Simple. Chaque format garde sa place | |
+| 5.3 | Fermer l'onglet, revenir | « Reprendre » ramène au même endroit | |
+| 5.4 | « Mode nuit », dans une pièce sombre | Tout se lit, sans éblouir | |
+| 5.5 | Marquer le module terminé, puis le rouvrir | Aucun retard, aucun reproche | |
 
-## Message de la semaine (9)
+## Séance 6. Rendez-vous et messages (30 min)
 
-- [ ] `/espace/compte?ouvrir=semaine`, Claire : choisir l'e-mail, le jour d'aujourd'hui et le prochain moment. **Attendu :** un seul message dans la boîte de test, dans les deux heures.
-- [ ] Cet e-mail, sur un vrai téléphone. **Attendu :** court, agréable, objet et aperçu neutres.
-- [ ] Lien « Les arrêter », sans être connectée. **Attendu :** ouvrir la page n'arrête rien ; le bouton, oui.
-- [ ] `/espace`, Camille, sans date. **Attendu :** une phrase explique pourquoi rien ne part.
+Inès dans Firefox, Awa dans Chrome.
 
-## Application et notifications (9, puis à refaire en ligne à l'étape 13)
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 6.1 | Inès réserve un rendez-vous, le déplace, puis l'annule | Le nombre restant est juste à chaque fois | |
+| 6.2 | Inès réserve à nouveau. Awa regarde ses rendez-vous | Même heure des deux côtés | |
+| 6.3 | Inès écrit un message. Lire la phrase au-dessus du champ | On comprend que ce n'est pas un service d'urgence | |
+| 6.4 | Awa répond | Le message arrive en moins de 20 secondes, sans recharger | |
+| 6.5 | Awa ouvre « Inquiète pour une cliente ? » | La marche à suivre est claire, même un jour difficile | |
+| 6.6 | Claire regarde ses six séances | Dates et heures se lisent bien | |
 
-Demande une adresse en https, sauf sur l'ordinateur lui-même.
+## Séance 7. Le carnet (30 min)
 
-- [ ] iPhone, Safari : la phrase d'aide s'affiche une fois, puis plus jamais. L'ajouter à l'écran d'accueil. **Attendu :** la bonne icône, une ouverture plein écran.
-- [ ] iPhone, depuis cette icône : choisir « Par notification ». **Attendu :** la demande arrive après « Enregistrer », jamais avant.
-- [ ] Android et ordinateur : « Installer » dans « Mon compte ». **Attendu :** l'application s'ouvre dans sa fenêtre.
-- [ ] Notification reçue, écran verrouillé. **Attendu :** « Vous avez un rappel dans YourFavoriteDoula », rien d'autre.
-- [ ] Mode avion, puis ouvrir l'application. **Attendu :** les numéros d'urgence du pays, rien de privé.
-- [ ] Se déconnecter, puis attendre le message suivant. **Attendu :** aucune notification sur cet appareil.
+Firefox, `claire@example.com`.
 
-## Contenus et relecture (10)
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 7.1 | « Mon carnet » : lire l'accord, puis commencer | L'accord se comprend du premier coup | |
+| 7.2 | Remplir le plan de naissance | Moins de 15 minutes. Tout peut se passer | |
+| 7.3 | Relire en imaginant une césarienne prévue, puis un biberon choisi | Aucun choix ne semble meilleur | |
+| 7.4 | **Impression dans Firefox :** « Voir la feuille à imprimer », puis imprimer ou « Enregistrer en PDF », en A4 | Lisible à bout de bras, rien de coupé, une à deux pages | |
+| 7.5 | Ajouter un rendez-vous médical et une question | Moins de 10 secondes pour la question | |
+| 7.6 | Partager le plan avec Awa. Awa ouvre la fiche de Claire | Awa voit ce plan, et rien d'autre du carnet | |
+| 7.7 | Arrêter le partage. Awa recharge | Awa ne voit plus rien | |
+| 7.8 | « Effacer tout mon carnet », **sans confirmer** | Une copie est proposée avant. On mesure ce qu'on va perdre | |
 
-Le mode d'emploi complet : [guide-administrateur.md](guide-administrateur.md).
+## Séance 8. « Ma situation a changé » (30 min)
 
-- [ ] `/admin/publication`, administrateur. **Attendu :** tu sais quoi faire, et qui doit le faire, sans aide.
-- [ ] `/admin/contenus`, administrateur : écrire un vrai message de la semaine, puis ouvrir l'aperçu. **Attendu :** facile, sans développeur. L'aperçu suit chaque enregistrement.
-- [ ] Même texte : couper le wifi en écrivant, puis le remettre. **Attendu :** rien n'est perdu.
-- [ ] Même texte, ouvert par deux administrateurs. **Attendu :** le second est prévenu et choisit.
-- [ ] `/admin/relecteurs`, administrateur : inviter une adresse de test, puis suivre l'e-mail. **Attendu :** cette personne ne voit que les textes de son domaine.
-- [ ] `/relecture`, cette personne : commenter un passage, demander une correction. **Attendu :** l'administrateur voit la remarque au bon endroit.
-- [ ] Approuver, attendre un jour, mettre en ligne, puis changer une virgule. **Attendu :** l'ancienne version reste sur le site.
-- [ ] `/doula/profil`, Awa : ajouter une photo de ton téléphone, prise dehors. **Attendu :** l'envoi montre sa progression. Le portrait est net.
-- [ ] `/doula/profil`, Awa : retirer l'accord pour la photo. **Attendu :** elle disparaît de l'accueil aussitôt.
-- [ ] Vidéo d'un vrai téléphone, dans un module. **Attendu :** elle se lit dans l'aperçu.
-- [ ] `/espace/compte?ouvrir=dates`, `camille@example.com`. **Attendu :** recevoir par e-mail et ne rien recevoir se voient autant l'un que l'autre.
-- [ ] `/espace`, `julie@example.com` : reprendre. **Attendu :** la nouvelle date de fin est claire.
+À lire lentement, en imaginant que vous venez de perdre votre bébé. Firefox, `claire@example.com`.
 
-## Mon carnet (11)
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 8.1 | Trouver « Ma situation a changé » | Facile à trouver, sans attirer l'œil | |
+| 8.2 | Lire la page sans confirmer | Aucune question, aucune phrase qui fait mal | |
+| 8.3 | Tout mettre en pause | L'espace devient calme : ni image, ni semaine, ni bébé | |
+| 8.4 | Visiter messages, rendez-vous, achats et compte | Le même calme partout | |
+| 8.5 | Ouvrir les lieux d'écoute | Ils sont bien ceux du pays, et marqués « À VALIDER » | |
+| 8.6 | Awa ouvre la fiche de Claire | « En pause », sans raison, avec une aide pour elle | |
+| 8.7 | Claire reprend | Ce qui revient est annoncé avant. Les dates sont redemandées, vides | |
 
-- [ ] `/espace/carnet`, Claire : remplir un plan de naissance d'une main, sur téléphone. **Attendu :** moins de 15 minutes, aucune question ne met mal à l'aise, tout peut se passer.
-- [ ] Relire les questions en imaginant une césarienne prévue, puis un biberon choisi. **Attendu :** aucun choix ne semble meilleur.
-- [ ] « Voir la feuille à imprimer » : imprimer en A4, puis en Letter. **Attendu :** lisible à bout de bras, rien de coupé. Montrer la feuille à une sage-femme.
-- [ ] La même chose depuis un iPhone et un Android, « Enregistrer en PDF ». **Attendu :** le nom du fichier ne dit rien.
-- [ ] Mode avion en écrivant, puis retour du réseau. **Attendu :** l'écran dit la vérité à chaque moment.
-- [ ] `/espace/carnet/rendez-vous` : ajouter une question en marchant. **Attendu :** moins de 10 secondes. On ne confond pas avec les rendez-vous de la doula.
-- [ ] Choisir un rappel, par e-mail puis par notification. **Attendu :** un seul, à l'heure, sans rien révéler.
-- [ ] Télécharger le fichier calendrier et l'ouvrir sur iPhone et Android. **Attendu :** la bonne heure, le titre « Rendez-vous ».
-- [ ] Partager un plan, ouvrir `/doula/clientes` avec Awa, puis arrêter. **Attendu :** Awa ne voit plus rien dès qu'elle recharge.
-- [ ] VoiceOver ou TalkBack : répondre à deux questions, déplacer une question d'un rendez-vous. **Attendu :** chaque changement est annoncé.
-- [ ] En pause, `/espace`. **Attendu :** aucune mention du carnet sur l'accueil. Il se retrouve dans « Compte ».
+## Séance 9. L'administratrice (30 min)
+
+Chrome, `admin@example.com`.
+
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 9.1 | Lire l'accueil | On sait quoi faire aujourd'hui | |
+| 9.2 | « Avant de publier » | On sait ce qui manque et qui doit agir | |
+| 9.3 | Écrire un message de la semaine, puis l'aperçu | Facile, sans aide | |
+| 9.4 | Inviter une doula, `awa2@example.com`, et suivre son e-mail dans Firefox | Elle arrive jusqu'à son espace | |
+| 9.5 | « Réglages » : lire chaque ligne | Chaque réglage se comprend seul | |
+| 9.6 | Chercher un message ou une date de Claire | Introuvable, partout | |
+
+## Séance 10. Le relecteur (20 min)
+
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 10.1 | Administratrice : « Relecteurs », inviter `soignant@example.com` pour la santé | L'e-mail arrive | |
+| 10.2 | Administratrice : envoyer en relecture le texte de 9.3 | L'état change | |
+| 10.3 | Relecteur, dans Firefox : ouvrir ce texte, commenter un passage, demander une correction | Il ne voit que des textes de santé | |
+| 10.4 | Administratrice : lire la remarque et corriger | La remarque est au bon endroit | |
+| 10.5 | Relecteur : approuver | Son nom et la date sont gardés. Une approbation de moins d'un jour doit attendre | |
+
+Ce sont des essais : sur le vrai site, seule une vraie personne qualifiée approuve.
+
+## Séance 11. Le remboursement (20 min)
+
+Administratrice dans Chrome, Zoé dans Firefox.
+
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 11.1 | « Ventes », ouvrir la vente de Zoé | Tout se lit : payé, prévu, remboursé | |
+| 11.2 | Rembourser 20 € | Un code est demandé. L'accès de Zoé reste ouvert | |
+| 11.3 | Rembourser le reste | Les autres échéances s'arrêtent, l'accès se ferme | |
+| 11.4 | Zoé ouvre ses achats et son e-mail | Elle comprend ce qui s'est passé | |
+| 11.5 | « Comptabilité », télécharger le relevé | Les montants sont justes, sans nom ni e-mail | |
+
+---
+
+## Séance F. Facultatif
+
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| F.1 | `lina@example.com` : télécharger ses données et ouvrir le fichier | On s'y retrouve | |
+| F.2 | Lina : supprimer son compte | On comprend ce qui est effacé et ce qui reste | |
+| F.3 | `/espace/compte`, Claire : changer le pays et le fuseau | Les heures suivent | |
+| F.4 | Awa : écrire son profil, puis retirer l'accord pour la photo | Le ton des questions donne envie d'écrire | |
+| F.5 | Couper le Wi-Fi en écrivant un plan, puis le remettre | L'écran dit la vérité à chaque moment | |
+| F.6 | Animations réduites dans les réglages de l'ordinateur, puis l'accueil | Images fixes, tous les textes présents | |
+| F.7 | Administratrice : arrêter Noor et confier ses clientes | On sait à qui va chaque cliente | |
+| F.8 | Zoom du navigateur à 200 % dans chaque espace | Tout reste utilisable | |
+
+## Séance S. La contestation Stripe, jusqu'à l'alerte
+
+À faire avant tout argent réel. **C'est vous, et vous seul(e), qui manipulez les clés.** Ne les collez jamais dans une conversation.
+
+**Ce qu'il faut :** Internet, la commande `stripe` et une clé de test avec le droit **« Disputes, lecture »**. La clé donnée par un bac à sable sans compte **n'a pas ce droit**.
+
+1. **Le bac à sable de 7 jours a expiré ?** Dans votre terminal : `stripe sandbox create --email votre-adresse`.
+2. Le rattacher à un compte, avant 7 jours : `stripe sandbox claim`.
+3. Dans l'espace Stripe de ce bac à sable, créer une clé restreinte. Droits : la liste « Clé restreinte » de [stripe.md](stripe.md), avec « Disputes » et « Events » en lecture.
+4. Dans `.env` seulement : `PAYMENT_PROVIDER=stripe` et `STRIPE_SECRET_KEY=`. La clé doit contenir `_test_`.
+5. Second terminal : `stripe listen --forward-to http://localhost:3000/api/payments/notification`. Copier le secret affiché dans `STRIPE_WEBHOOK_SECRET=`.
+6. Lancer `pnpm essai --neuf --stripe`.
+
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| S.1 | Awa envoie une proposition à Zoé, en trois fois. Payer avec 4000 0000 0000 0259 | L'accès s'ouvre. « Mode test » est bien visible | |
+| S.2 | Attendre deux minutes, regarder Mailpit | L'administratrice reçoit l'alerte, avec la date limite | |
+| S.3 | Ouvrir la vente | On sait quoi faire et où répondre | |
+| S.4 | Entrer comme Zoé | Son accès est toujours ouvert | |
+| S.5 | Dans Stripe, accepter la contestation (donc la perdre) | La vente le dit, et propose de fermer l'accès, avec un code | |
+| S.6 | L'achat au clavier jusqu'au bout, page de Stripe comprise | Possible sans souris | |
+
+Ensuite, retirer `PAYMENT_PROVIDER=stripe` de `.env`. Autres cartes de test : [stripe.md](stripe.md). **Jamais une vraie carte.**
+
+## Séance T. À faire en préproduction, à l'étape 13
+
+Demande un vrai téléphone, Safari, un lecteur d'écran ou une adresse en https. Rien à faire maintenant.
+
+- [ ] Accueil sur un vrai iPhone et un vrai Android : fluide, le téléphone ne chauffe pas.
+- [ ] Toucher un numéro d'alerte : le bon numéro s'affiche. Ne pas appeler les urgences pour essayer.
+- [ ] Un achat complet dans Safari, puis au clavier sur Mac.
+- [ ] Écouter un module, écran verrouillé : le son continue, le titre est neutre.
+- [ ] Ajouter le site à l'écran d'accueil, sur iPhone puis Android.
+- [ ] Recevoir une notification, écran verrouillé : rien d'intime.
+- [ ] Mode avion : seulement les numéros d'urgence.
+- [ ] Imprimer un plan depuis un iPhone et un Android.
+- [ ] Ouvrir le fichier calendrier sur les deux.
+- [ ] VoiceOver, TalkBack et NVDA : réserver, payer, répondre au plan, écrire un message.
+- [ ] Envoyer une vidéo et une photo prises avec un téléphone.
+- [ ] Un e-mail reçu dans une vraie boîte Gmail et une vraie boîte Outlook, bouton « Se désabonner » compris.
+- [ ] Cinq femmes de la cible réservent et paient seules.

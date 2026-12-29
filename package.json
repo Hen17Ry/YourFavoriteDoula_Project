@@ -5,6 +5,7 @@
     "dev": "nuxt dev",
     "worker": "tsx worker/index.ts",
     "local": "tsx scripts/start-local.ts",
+    "essai": "tsx scripts/start-trial.ts",
     "build": "BUILD_DIR=.nuxt-build nuxt build",
     "start": "node --env-file=.env .output/server/index.mjs",
     "lint": "eslint .",
