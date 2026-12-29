@@ -817,6 +817,7 @@
       "cancelled": "La séance est annulée. Les inscrites sont prévenues.",
       "taken": "La doula est déjà prise à ce moment-là. Rien n’a changé.",
       "past": "Choisis une date à venir. Une séance déjà commencée ne change plus.",
+      "date": "Cette date est dans plus d’un an. Vérifie l’année.",
       "off": "Annulée"
     },
     "messages": {

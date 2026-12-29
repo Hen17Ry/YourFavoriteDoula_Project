@@ -6,6 +6,7 @@ const valid = {
   DATABASE_URL: 'postgresql://user:motdepasse@127.0.0.1:5433/base',
   REDIS_URL: 'redis://127.0.0.1:6380',
   APP_URL: 'https://exemple.fr',
+  TRUSTED_PROXIES: '127.0.0.1',
   MAIL_URL: 'smtp://127.0.0.1:1025',
   MAIL_FROM: 'YourFavoriteDoula <bonjour@example.com>',
   AUTH_KEY: key(1),
@@ -15,8 +16,13 @@ const valid = {
 
 describe('parseEnv', () => {
   it('accepte une configuration complète', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: [], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none', REAL_PAYMENTS: false })
+    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: ['127.0.0.1'], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none', REAL_PAYMENTS: false })
     expect(parseEnv({ ...valid, TRUSTED_PROXIES: '127.0.0.1, ::1' }).TRUSTED_PROXIES).toEqual(['127.0.0.1', '::1'])
+  })
+
+  it('un vrai site sans proxy déclaré ne démarre pas : toutes les visiteuses partageraient les mêmes limites', () => {
+    for (const TRUSTED_PROXIES of ['', ' , ', undefined]) expect(() => parseEnv({ ...valid, TRUSTED_PROXIES }), String(TRUSTED_PROXIES)).toThrow('TRUSTED_PROXIES')
+    expect(parseEnv({ ...valid, APP_URL: 'http://localhost:3000', TRUSTED_PROXIES: '' }).TRUSTED_PROXIES).toEqual([])
   })
 
   it('le paiement simulé n\'existe que sur cette machine, même demandé exprès', () => {

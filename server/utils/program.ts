@@ -1,6 +1,7 @@
 import { isSafeHref } from '../../shared/utils/blocks'
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { MODULE_SLUGS } from '../../shared/utils/program'
+import { isPaused } from './pause'
 import type { Format, LockReason, ModuleSlug, ProgramState, RoomState } from '../../shared/utils/program'
 import type { Role } from '../../shared/utils/paths'
 import { getModuleOpening, getSessionOf, listLeads, SESSION_DATES } from './module-openings'
@@ -22,7 +23,7 @@ const ENROLLMENT = {
 } satisfies Prisma.EnrollmentSelect
 
 interface Access {
-  status: 'open' | 'suspended' | 'ended' | 'none'
+  status: 'open' | 'suspended' | 'ended' | 'none' | 'paused'
   zone: string
   /** Tout est ouvert dès l'achat, dans un ordre conseillé. */
   isSolo: boolean
@@ -33,10 +34,12 @@ interface Access {
 
 async function readAccess(db: PrismaClient, { userId, role }: Reader, now: Date): Promise<Access> {
   const { timezone: zone } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } })
-  const closed = (status: 'suspended' | 'ended' | 'none', endsAt: Date | null = null): Access => ({ status, zone, isSolo: false, endsAt, getOpening: () => null })
+  const closed = (status: 'suspended' | 'ended' | 'none' | 'paused', endsAt: Date | null = null): Access => ({ status, zone, isSolo: false, endsAt, getOpening: () => null })
   // L'équipe lit tout, pour connaître et présenter les modules
   if (role !== 'MOTHER') return { status: 'open', zone, isSolo: true, endsAt: null, getOpening: () => new Date(0) }
 
+  // Les pages le disent déjà. Une route demandée sans elles répond pareil
+  if (await isPaused(db, userId)) return closed('paused')
   const enrollments = await db.enrollment.findMany({
     where: { userId, offer: { includesProgram: true }, OR: [{ orderId: null }, { order: { status: { not: 'CANCELLED' } } }] },
     orderBy: { endsAt: 'desc' }, select: ENROLLMENT,
@@ -142,7 +145,7 @@ export async function openModule(db: PrismaClient, reader: Reader, slug: string,
   const access = await readAccess(db, reader, now)
   const { room, opensAt } = getRoom(access, row, options, now), [content] = row.translations
   if (room === 'open') return { status: 'open', id: row.id, slug: row.slug as ModuleSlug, position: row.position, content: content!, isDraft: getContentState(row, now) === 'draft', zone: access.zone }
-  const reason = room === 'closed' ? access.status as 'suspended' | 'ended' | 'none' : room
+  const reason = room === 'closed' ? access.status as 'suspended' | 'ended' | 'none' | 'paused' : room
   return { status: 'locked', reason, position: row.position, title: content?.title ?? '', opensAt, zone: access.zone }
 }
 

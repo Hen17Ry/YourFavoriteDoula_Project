@@ -9,7 +9,9 @@ import { findBusyRange } from './slots'
 
 /** La doula du groupe, ou un administrateur. */
 export interface SessionActor { userId: string, role: 'DOULA' | 'ADMIN' }
-export type SessionResult = 'done' | 'unknown' | 'past' | 'taken'
+export type SessionResult = 'done' | 'unknown' | 'past' | 'taken' | 'date'
+/** L'accès des inscrites suit la séance et ne raccourcit jamais : une faute dans l'année ne se rattraperait pas. */
+const LATEST = 366 * 24 * 60 * 60_000
 
 const ROW = { include: { cohort: { select: { id: true, doulaId: true, startsAt: true, endsAt: true } } } } satisfies Prisma.CohortSessionDefaultArgs
 type Row = Prisma.CohortSessionGetPayload<typeof ROW>
@@ -46,6 +48,7 @@ export async function moveSession(db: PrismaClient, actor: SessionActor, id: str
   const startsAt = new Date(fromLocal(day, minute, timezone))
   return withSession(db, actor, id, async (tx, row) => {
     if (startsAt <= now || (row.status === 'SCHEDULED' && row.startsAt <= now)) return 'past'
+    if (startsAt.getTime() > now.getTime() + LATEST) return 'date'
     if (row.status === 'SCHEDULED' && row.startsAt.getTime() === startsAt.getTime()) return 'done'
     const endsAt = new Date(startsAt.getTime() + row.endsAt.getTime() - row.startsAt.getTime())
     if (await findBusyRange(tx, row.cohort.doulaId, [{ startsAt, endsAt }], { sessionId: id }) !== -1) return 'taken'

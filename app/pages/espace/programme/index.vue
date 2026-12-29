@@ -9,6 +9,7 @@ const program = useKept(data, error)
 const lead = computed(() => {
   const { state, isSolo, endsAt, zone } = program.value
   if (state === 'suspended' || state === 'ended') return t(`program.now.${state}`, { day: endsAt ? formatDate(Date.parse(endsAt), zone) : '' })
+  if (state === 'paused') return t('program.locked.paused')
   return state === 'none' ? t('program.now.none') : isSolo ? t('program.solo') : t('program.all')
 })
 </script>

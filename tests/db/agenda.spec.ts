@@ -100,6 +100,15 @@ describe('déplacer ou annuler une séance', () => {
     expect(await read()).toEqual(longer)
   })
 
+  it('une date écrite avec une mauvaise année n\'ouvre pas l\'accès pour des dizaines d\'années', async () => {
+    const { sessions, actor, enrollment } = await group(), admin = await createUser('ADMIN')
+    for (const who of [actor, { userId: admin.id, role: 'ADMIN' as const }]) {
+      for (const day of ['2099-12-31', local(after(367 * DAY), 600).day]) expect(await moveSession(db, who, sessions[5]!.id, { day, minute: 600 }, now), day).toBe('date')
+    }
+    expect((await db.enrollment.findUniqueOrThrow({ where: { id: enrollment.id } })).endsAt).toEqual(enrollment.endsAt)
+    expect(await moveSession(db, actor, sessions[5]!.id, local(after(360 * DAY), 600), now)).toBe('done')
+  })
+
   it('refuse un conflit, une heure passée, et la doula d\'un autre groupe ; l\'administrateur peut', async () => {
     const { sessions, actor, doula, cohort } = await group(), other = await createCallDoula(), admin = await createUser('ADMIN')
     const { put } = await solo(doula.id)

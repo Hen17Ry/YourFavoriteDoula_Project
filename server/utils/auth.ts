@@ -5,7 +5,7 @@ import { keyedHash, randomToken } from './crypto'
 import { getEnv } from './env'
 import { usePrisma } from './prisma'
 import { REQUEST_TTL } from './login-requests'
-import { hitLimit } from './rate-limit'
+import { giveBack, hitLimit } from './rate-limit'
 import type { LIMITS } from './rate-limit'
 import { useRedis } from './redis'
 import { getLogPath } from './safe-error'
@@ -193,6 +193,8 @@ export const getIpMark = (event: H3Event) => getIpHash(event).slice(0, 12)
 export function enforceLimit(event: H3Event, name: keyof typeof LIMITS, userId?: string): Promise<void> {
   return enforceSubjectLimit(event, name, userId ?? getIpHash(event), userId)
 }
+
+export const giveBackLimit = (event: H3Event, name: keyof typeof LIMITS, subject = getIpHash(event)): Promise<void> => giveBack(useRedis(), name, subject)
 
 /** La même chose pour ce qui n'est pas un compte : empreinte d'un e-mail, numéro d'un appel. */
 export async function enforceSubjectLimit(event: H3Event, name: keyof typeof LIMITS, subject: string, userId?: string): Promise<void> {

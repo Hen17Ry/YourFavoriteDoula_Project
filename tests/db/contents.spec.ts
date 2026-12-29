@@ -403,7 +403,11 @@ describe('fichiers', () => {
     expect(await readPreview(db, doula, id)).toBeNull()
     await submit(admin, id)
     expect(await findPreview(db, reviewer, file, 480)).not.toBeNull()
-    // Un relecteur lit la version envoyée, pas le brouillon d'après
+    // Un relecteur lit la version envoyée, pas le brouillon d'après, ni l'image qu'on vient d'y ajouter
+    const { result } = await upload(admin, id, 'IMAGE', await photo(1200, 800))
+    if (result.status !== 'ready') throw new Error(result.status)
+    expect(await findPreview(db, admin, result.file.id, 480)).not.toBeNull()
+    expect(await findPreview(db, reviewer, result.file.id, 480), 'jamais envoyée en relecture').toBeNull()
     await write(admin, id, { excerpt: 'Écrit après l\'envoi.' })
     expect((await readPreview(db, admin, id))!.article!.excerpt).toBe('Écrit après l\'envoi.')
     expect((await readPreview(db, reviewer, id))!.article!.excerpt).toBe('Deux phrases de test.')

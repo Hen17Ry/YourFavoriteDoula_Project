@@ -76,9 +76,9 @@ test('robot qui insiste : limite par adresse IP, par e-mail, puis plafond du jou
   expect(statuses.slice(0, 10)).not.toContain(429)
   expect(statuses.slice(-1)).toEqual([429])
 
-  const email = unknownEmail()
+  const email = unknownEmail(), home = new Client()
   const byEmail = []
-  for (let i = 0; i < 8; i++) byEmail.push((await book(body(at(slots[0]!, i), { email }))).status)
+  for (let i = 0; i < 8; i++) byEmail.push((await book(body(at(slots[0]!, i), { email }), home)).status)
   expect(byEmail.at(-1)).toBe(429)
 
   // Une adresse IP et un e-mail neufs à chaque fois
@@ -91,6 +91,31 @@ test('robot qui insiste : limite par adresse IP, par e-mail, puis plafond du jou
   expect(text).toContain(`${MAX_NEW_CALLS} réservations`)
   expect(text).toContain('Annuler cet appel')
   await dropMails(doula.email)
+})
+
+test('une même personne ne reçoit pas des dizaines d\'e-mails, même de plusieurs adresses IP', async ({ doula }) => {
+  const slots = await doula.slots(), email = unknownEmail(), statuses = []
+  for (const slot of slots.slice(0, 11)) statuses.push((await book(body(slot, { email }))).status)
+  expect(statuses).toEqual([...Array(10).fill(200), 429])
+})
+
+test('une seule adresse IP ne remplit pas la journée d\'une doula, et ne bloque pas l\'adresse d\'une autre', async ({ doula }) => {
+  const slots = await doula.slots(), robot = new Client()
+  const statuses = []
+  for (const slot of slots.slice(0, 7)) statuses.push((await book(body(slot), robot)).status)
+  expect(statuses).toEqual([200, 200, 200, 200, 200, 429, 429])
+  expect((await new Client().send('GET', '/api/calls/slots')).data.slots).not.toEqual([])
+
+  // Six essais avec l'e-mail d'une inconnue : elle réserve quand même, depuis chez elle
+  const email = unknownEmail(), other = new Client()
+  for (let i = 0; i < 8; i++) await book(body(at(slots[0]!, i), { email }), other)
+  expect((await book(body(at(slots[0]!, 9), { email }), other)).status).toBe(429)
+  expect((await book(body(slots[8]!, { email }))).status).toBe(200)
+
+  // Un créneau déjà pris n'use pas les cinq réservations du jour
+  const unlucky = new Client()
+  for (let i = 0; i < 6; i++) expect((await book(body(slots[0]!), unlucky)).status).toBe(409)
+  expect((await book(body(slots[9]!), unlucky)).status).toBe(200)
 })
 const at = (slot: string, minutes: number) => new Date(Date.parse(slot) + (minutes + 1) * 60_000).toISOString()
 

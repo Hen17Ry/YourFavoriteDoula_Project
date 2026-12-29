@@ -944,7 +944,8 @@
       "preparing": "Ce module est en préparation. Il ouvrira ici.",
       "suspended": "Ton programme est suspendu : un paiement n’est pas passé. Ta place est gardée.",
       "ended": "Ton accès au programme est terminé.",
-      "none": "Ce module fait partie du programme. Il s’ouvre après l’achat."
+      "none": "Ce module fait partie du programme. Il s’ouvre après l’achat.",
+      "paused": "Ton parcours est en pause. Tout revient si tu le reprends."
     },
     "backList": "Programme",
     "stuck": "La connexion est coupée. Reste sur cette page : tout ce qui est écrit ici est encore lisible, et ta place est gardée.",

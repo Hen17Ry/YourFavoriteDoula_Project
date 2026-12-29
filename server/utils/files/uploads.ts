@@ -116,7 +116,12 @@ export async function findPreview(db: PrismaClient, actor: Writer, id: string, w
   const isReviewer = actor.role === 'REVIEWER'
   const file = isReviewer ? await db.contentFile.findUnique({ where: { id } }) : await findFile(db, actor, id, canRead)
   if (file?.state !== 'READY') return null
-  if (isReviewer && !await db.content.count({ where: { id: file.contentId, ...readable((await readReviewer(db, actor.userId)).domains) } })) return null
+  if (isReviewer) {
+    const body = { select: { body: true } }
+    const content = await db.content.findFirst({ where: { id: file.contentId, ...readable((await readReviewer(db, actor.userId)).domains) }, select: { submitted: body, published: body } })
+    // Un fichier ajouté au brouillon après l'envoi n'a pas été donné à relire
+    if (!JSON.stringify([content?.submitted?.body, content?.published?.body]).includes(id)) return null
+  }
   if (file.kind !== 'IMAGE') return await useLocalMedia()?.find(file.kind.toLowerCase() as 'video', file.assetId) ?? null
   const path = imagePath(file.assetId, width), size = (await stat(path).catch(() => null))?.size
   return size ? { path, size, type: 'image/webp' } : null

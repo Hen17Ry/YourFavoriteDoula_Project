@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { orUnavailable, requireRole } from '../../../utils/auth'
+import { enforceLimit, orUnavailable, requireRole } from '../../../utils/auth'
 import { readQuery } from '../../../utils/input'
 import { readPlan } from '../../../utils/notebook'
 import { planKind } from '../../../utils/notebook-input'
@@ -11,5 +11,8 @@ const schema = z.strictObject({ type: planKind })
 export default defineEventHandler(async (event) => {
   const { userId } = await requireRole(event, 'MOTHER')
   const { type } = readQuery(event, schema)
-  return orUnavailable(() => readPlan(usePrisma(), userId, type))
+  return orUnavailable(async () => {
+    await enforceLimit(event, 'notebookReadsByUser', userId)
+    return readPlan(usePrisma(), userId, type)
+  })
 })

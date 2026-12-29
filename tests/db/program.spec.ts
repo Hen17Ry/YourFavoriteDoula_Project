@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deleteAccount } from '../../server/utils/accounts'
 import { buildExport } from '../../server/utils/export'
 import { listCohortOpenings, readLeadDays, saveLeadDays } from '../../server/utils/module-openings'
+import { pauseJourney, resumeJourney } from '../../server/utils/pause'
 import { markModule, openModule, readModule, readProgram, savePosition } from '../../server/utils/program'
 import { readTotals } from '../../server/utils/program-totals'
 import { MODULE_SLUGS } from '../../shared/utils/program'
@@ -38,6 +39,17 @@ describe('accès au programme', () => {
       if (expected !== 'open') expect(await rooms(id)).toEqual(Array(6).fill('closed'))
     }
     expect(await look(none.id, 'inconnu')).toBeNull()
+  })
+
+  it('en pause : aucun module ne s\'ouvre, même demandé sans passer par la page ; tout revient à la reprise', async () => {
+    const { id } = await createUser()
+    await giveProgram(id)
+    await pauseJourney(db, id, true)
+    expect(await look(id)).toBe('paused')
+    expect(await readProgram(db, reader(id), DRAFTS)).toMatchObject({ state: 'paused', today: null })
+    expect(await rooms(id)).toEqual(Array(6).fill('closed'))
+    await resumeJourney(db, id)
+    expect(await look(id)).toBe('open')
   })
 
   it('une suspension se voit à la demande suivante, et se répare de la même façon', async () => {

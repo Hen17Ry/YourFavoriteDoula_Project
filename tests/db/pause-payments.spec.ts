@@ -95,6 +95,41 @@ describe('pause et paiements', () => {
     expect([await count(orderId, 'REMINDER_ONE'), await count(orderId, 'REMINDER_TWO'), await count(orderId, 'SUSPENDED')]).toEqual([1, 1, 0])
   }, 90_000)
 
+  it('une pause éclair, autant de fois qu\'elle veut, ne repousse ni un prélèvement, ni une suspension', async () => {
+    const good = await buy(), late = await buy({ next: 'refused' })
+    for (let day = 26; day <= 40; day++) {
+      // Le worker passe entre deux pauses, et ses e-mails partent
+      await runSales(db, provider, later(day * DAY + 12 * HOUR))
+      await db.saleNotice.updateMany({ where: { orderId: { in: [good.orderId, late.orderId] }, sentAt: null, cancelledAt: null }, data: { sentAt: later(day * DAY + 12 * HOUR) } })
+      // Une pause couvre aussi l'heure exacte de l'échéance
+      for (const { userId } of [good, late]) {
+        await pauseJourney(db, userId, true, later(day * DAY + 20 * HOUR))
+        await resumeJourney(db, userId, later(day * DAY + 30 * HOUR))
+      }
+    }
+    expect(await states(good.orderId)).toEqual(['PAID', 'PAID', 'PENDING'])
+    expect(await states(late.orderId)).toEqual(['PAID', 'FAILED', 'PENDING'])
+    expect(await count(late.orderId, 'SUSPENDED')).toBe(1)
+    expect((await db.enrollment.findUniqueOrThrow({ where: { orderId: late.orderId } })).status).toBe('SUSPENDED')
+  }, 90_000)
+
+  it('une annonce coupée par une pause éclair repart : jamais de prélèvement sans annonce envoyée', async () => {
+    const { orderId, userId } = await buy()
+    await live(27, 27)
+    const [soon] = await db.saleNotice.findMany({ where: { orderId, kind: 'INSTALLMENT_SOON' } })
+    expect(soon).toMatchObject({ sentAt: null })
+    await pauseJourney(db, userId, true, later(27 * DAY + HOUR))
+    await resumeJourney(db, userId, later(27 * DAY + 2 * HOUR))
+    await runSales(db, provider, later(27 * DAY + 3 * HOUR))
+    const waiting = await db.saleNotice.findMany({ where: { orderId, kind: 'INSTALLMENT_SOON' } })
+    expect(waiting).toHaveLength(1)
+    expect(waiting[0]).toMatchObject({ cancelledAt: null, sentAt: null })
+    await runSales(db, provider, later(29 * DAY + HOUR))
+    expect(await states(orderId)).toEqual(['PAID', 'PENDING', 'PENDING'])
+    // Les autres tests avancent la même horloge : cette vente n'y prend plus part
+    await pauseJourney(db, userId, true, later(29 * DAY + HOUR))
+  }, 60_000)
+
   it('pause entre la préparation d\'un prélèvement et son départ : rien ne part', async () => {
     const { orderId, userId } = await buy()
     await live(27, 29)

@@ -42,12 +42,18 @@ export const LIMITS = {
   /** Heures libres lues, puis rendez-vous réservés, déplacés ou annulés. */
   agendaSlotsByUser: { free: 240, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   agendaByUser: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
-  /** « Mon carnet » : chaque réponse s'enregistre toute seule, puis partages, reports et suppressions. */
+  /** « Mon carnet » : chaque réponse s'enregistre toute seule, puis partages, reports et suppressions. Chaque lecture déchiffre tout. */
   notebookByUser: { free: 1200, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
+  notebookReadsByUser: { free: 600, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   helpByUser: { free: 5, wait: 5 * MINUTE, max: HOUR, window: HOUR },
-  /** Réserver un appel : par adresse IP, puis par e-mail. Un essai compte même si le créneau est pris. */
+  /**
+   * Réserver un appel : par adresse IP, puis par e-mail depuis une même adresse IP, sinon un inconnu bloquerait la réservation
+   * de quelqu'un d'autre. Un essai compte même si le créneau est pris, sauf pour les appels réellement pris dans la journée.
+   */
   callByIp: { free: 10, wait: 10 * MINUTE, max: HOUR, window: HOUR },
   callByEmail: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },
+  bookedByEmail: { free: 10, wait: 24 * HOUR, max: 24 * HOUR, window: 24 * HOUR },
+  bookedByIp: { free: 5, wait: 24 * HOUR, max: 24 * HOUR, window: 24 * HOUR },
   callSlotsByIp: { free: 240, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   /** Lien personnel d'un appel : liens essayés par une adresse IP, puis déplacements d'un même appel. */
   callLinkByIp: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
@@ -79,6 +85,11 @@ return 0`
 export async function hitLimit(redis: Redis, name: keyof typeof LIMITS, subject: string): Promise<number> {
   const { free, wait, max, window } = LIMITS[name]
   return Number(await redis.eval(HIT, 1, `limit:${name}:${subject}`, free, wait, max, window))
+}
+
+/** Rend un essai compté d'avance, quand rien n'a été fait. */
+export async function giveBack(redis: Redis, name: keyof typeof LIMITS, subject: string): Promise<void> {
+  await redis.multi().hincrby(`limit:${name}:${subject}`, 'count', -1).hdel(`limit:${name}:${subject}`, 'until').exec()
 }
 
 export async function clearLimit(redis: Redis, name: keyof typeof LIMITS, subject: string): Promise<void> {

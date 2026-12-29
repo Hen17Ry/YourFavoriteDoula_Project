@@ -21,11 +21,11 @@ export type TextBlock = { kind: 'text', text: string } | { kind: 'list', items: 
 export interface TextPart { title: string | null, minutes: number, blocks: TextBlock[] }
 
 /** Où en est la mère. Jamais un pourcentage ni un retard. */
-export type ProgramState = 'none' | 'waiting' | 'active' | 'rest' | 'done' | 'suspended' | 'ended'
+export type ProgramState = 'none' | 'waiting' | 'active' | 'rest' | 'done' | 'suspended' | 'ended' | 'paused'
 /** `soon` : une date est connue. `preparing` : le contenu n'est pas encore relu. `closed` : accès coupé. */
 export type RoomState = 'open' | 'soon' | 'preparing' | 'closed'
 /** Pourquoi un module ne s'ouvre pas. */
-export type LockReason = 'soon' | 'preparing' | 'suspended' | 'ended' | 'none'
+export type LockReason = 'soon' | 'preparing' | 'suspended' | 'ended' | 'none' | 'paused'
 
 export interface MediaSource { src: string, type: string, height: number | null }
 export type Quality = 'auto' | number

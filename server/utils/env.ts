@@ -45,6 +45,8 @@ const envSchema = z.object({
   .refine(env => ![env.AUTH_KEY, env.TOTP_KEY].includes(env.MESSAGE_KEY), { path: ['MESSAGE_KEY'] })
   .refine(env => !env.PUSH_KEY || ![env.AUTH_KEY, env.TOTP_KEY, env.MESSAGE_KEY].includes(env.PUSH_KEY), { path: ['PUSH_KEY'] })
   .refine(env => env.MESSAGE_KEY_OLD !== env.MESSAGE_KEY, { path: ['MESSAGE_KEY_OLD'] })
+  // Derrière un proxy non déclaré, toutes les visiteuses auraient la même adresse : une seule personne bloquerait la connexion de toutes
+  .refine(env => env.TRUSTED_PROXIES.length > 0 || isLocalSite(env.APP_URL), { path: ['TRUSTED_PROXIES'] })
   // Le faux prestataire ne démarre jamais sur un vrai site : il donnerait des accès sans argent
   .refine(env => env.PAYMENT_PROVIDER !== 'simulated' || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
   // Une vraie clé sans le réglage, ou le réglage sans vraie clé : rien ne démarre, même si Stripe n'est pas choisi

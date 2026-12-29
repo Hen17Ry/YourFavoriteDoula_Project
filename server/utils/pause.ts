@@ -82,7 +82,9 @@ export function resumeJourney(db: PrismaClient, userId: string, now = new Date()
     if (!journey?.pausedAt) return { accessEnds: null }
     await extendAccess(tx, userId, journey, now)
     await dropWaiting(tx, userId, email, now, journey.contactWanted)
-    await restartPayments(tx, userId, now.getTime() - journey.pausedAt.getTime(), now)
+    const length = now.getTime() - journey.pausedAt.getTime()
+    if (length >= DAY) await restartPayments(tx, userId, length, now)
+    else await repeatNotices(tx, userId)
     await tx.weeklyMessageDelivery.deleteMany({ where: { userId } })
     await tx.journey.update({ where: { userId }, data: { pausedAt: null, contactWanted: true, resumedAt: now, dueDate: null, birthDate: null } })
     return { accessEnds: (await findCare(tx, userId, now))?.endsAt ?? null }
@@ -122,6 +124,14 @@ async function restartPayments(tx: Prisma.TransactionClient, userId: string, len
     await lockSale(tx, { proposalId, orderId })
     await delayInstallments(tx, orderId, length, now)
   }
+}
+
+/**
+ * Moins d'un jour de pause ne change aucune date : sinon, une pause d'une minute avant chaque échéance suffirait à ne jamais
+ * payer. Seuls les messages coupés par la pause repartent, et le délai après une annonce se compte à nouveau.
+ */
+async function repeatNotices(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  await tx.saleNotice.deleteMany({ where: { order: { userId }, sentAt: null, kind: { in: ['INSTALLMENT_SOON', 'REMINDER_ONE', 'REMINDER_TWO'] } } })
 }
 
 /** Les échéances d'une vente reculent ensemble, après une pause ou une contestation : jamais deux débits d'un coup, jamais sans annonce. */
