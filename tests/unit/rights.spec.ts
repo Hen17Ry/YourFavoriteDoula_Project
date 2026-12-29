@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
+import { OBJECTS, TAKES_AN_ID } from '../objects'
 import { buildRightsTable, LOGIN_STEPS, RIGHTS } from '../rights'
 import { listApiRoutes } from '../routes'
 
@@ -11,6 +12,18 @@ describe('tableau des droits', () => {
 
   it('docs/securite.md contient exactement ce tableau', async () => {
     expect(await readFile('docs/securite.md', 'utf8')).toContain(buildRightsTable())
+  })
+})
+
+describe('l\'identifiant d\'une autre', () => {
+  it('chaque route qui reçoit un identifiant a son attaque écrite, ou la raison de ne pas en avoir', async () => {
+    const asked: string[] = []
+    for (const { route, file } of await listApiRoutes()) {
+      // L'administration entière : aucune donnée n'y appartient à un administrateur plutôt qu'à un autre
+      if (!file.startsWith('server/api/admin/') && TAKES_AN_ID.test(await readFile(file, 'utf8'))) asked.push(route)
+    }
+    expect(asked.length).toBeGreaterThan(60)
+    expect(Object.keys(OBJECTS).sort()).toEqual(asked.sort())
   })
 })
 

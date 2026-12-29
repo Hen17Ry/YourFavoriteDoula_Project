@@ -10,7 +10,7 @@ import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 
 const DAY = 86_400_000
 const bodyOf = (method: string) => method === 'GET' ? undefined : {}
-const login = async () => [new Client(), (await loginMother()).client, (await loginDoula()).client, (await loginDoula('ADMIN')).client, (await loginReviewer()).client] as const
+const login = async () => [new Client(), (await loginMother()).client, (await loginDoula()).client, (await loginDoula('ADMIN')).client, (await loginReviewer()).client, (await loginReviewer('LEGAL')).client] as const
 
 plain('chaque case du tableau des droits', async () => {
   plain.setTimeout(120_000)
@@ -20,9 +20,10 @@ plain('chaque case du tableau des droits', async () => {
     const clients = routes.includes('POST /api/auth/logout') ? await login() : people
     for (const route of routes) {
       const [method, path] = route.split(' ') as [string, string]
-      for (const [i, right] of who.entries()) {
+      // Le relecteur juridique a les mêmes droits que celui de la santé, dans son propre domaine : voir objects.api.spec.ts
+      for (const [i, right] of [...who, who[4]].entries()) {
         const { status, data } = await clients[i]!.send(method, path, bodyOf(method))
-        const label = `${what} : ${route}, ${PEOPLE[i]} (${JSON.stringify(data).slice(0, 80)})`
+        const label = `${what} : ${route}, ${PEOPLE[i] ?? 'Relecteur juridique'} (${JSON.stringify(data).slice(0, 80)})`
         if (route === 'POST /api/auth/logout' && !i) expect(status, label).toBe(401)
         else if (route === 'POST /api/auth/logout-all' && i) expect(status, `${label}, déjà sortie`).toBe(401)
         else if (right === 'non') expect(status, label).toBe(i ? 403 : 401)
@@ -43,9 +44,10 @@ plain('chaque page ne s\'ouvre qu\'à son rôle', async () => {
     for (const [i, client] of people.entries()) {
       const { status, data } = await client.send('GET', path)
       // Un identifiant deviné répond 404, même au bon rôle
-      if (i === role) expect(path.includes(id) ? [404] : [200, 302], `${path}, ${PEOPLE[i]}`).toContain(status)
+      const isMine = i === role || (role === 4 && i === 5)
+      if (isMine) expect(path.includes(id) ? [404] : [200, 302], `${path}, ${PEOPLE[i]}`).toContain(status)
       else expect(status, `${path}, ${PEOPLE[i]}`).toBe(i ? 404 : 302)
-      if (i !== role) expect(JSON.stringify(data), path).not.toContain('"firstName"')
+      if (!isMine) expect(JSON.stringify(data), path).not.toContain('"firstName"')
     }
   }
 })
