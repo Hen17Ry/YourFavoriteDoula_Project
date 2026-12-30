@@ -1,71 +1,93 @@
 import { randomUUID } from 'node:crypto'
-import { createError } from 'h3'
+import type { H3Event } from 'h3'
+import { createError, setResponseHeader } from 'h3'
 import { z } from 'zod'
 import { firstNameSchema, phoneSchema, zoneSchema } from '../../../shared/utils/calls'
-import { enforceLimit, enforceSubjectLimit, getAuth, getIpMark, giveBackLimit, orUnavailable } from '../../utils/auth'
-import { bookCall, getOpenSlots, MAX_NEW_CALLS } from '../../utils/calls'
-import { buildLimitMail } from '../../utils/call-mails'
-import { wakeWorker } from '../../utils/call-queue'
+import { enforceLimit, enforceSubjectLimit, ensureLoginBrowser, getAuth, getIpMark, orUnavailable } from '../../utils/auth'
+import { announceBooked } from '../../utils/call-booked'
+import { bookCall, getOpenSlots, holdCall } from '../../utils/calls'
+import { askConfirmation } from '../../utils/confirm-address'
 import { keyedHash } from '../../utils/crypto'
-import { getEnv } from '../../utils/env'
+import { CALL_HOLD_MINUTES } from '../../utils/holds'
 import { emailSchema, readInput } from '../../utils/input'
-import { sendLater } from '../../utils/notify'
 import { usePrisma } from '../../utils/prisma'
 import { useRedis } from '../../utils/redis'
 import { logSecurity } from '../../utils/security-log'
 
-const schema = z.strictObject({
+const choice = z.strictObject({
   startsAt: z.iso.datetime({ precision: 3 }),
   /** La doula montrée sur la page. Le serveur revérifie qu'elle est réservable et libre. */
   doulaId: z.uuid(),
-  firstName: firstNameSchema,
-  email: emailSchema,
   phone: phoneSchema.nullable(),
   timezone: zoneSchema,
+})
+const visit = choice.extend({
+  firstName: firstNameSchema,
+  email: emailSchema,
+  /** La charte, acceptée en cochant la case : la confirmation ouvre aussi un compte gratuit. */
+  terms: z.literal(true),
   /** Champ piège, invisible : seul un robot le remplit. */
   website: z.string().max(500),
 })
 
-/** Écrire un appel prend quelques millisecondes de plus que d'en retrouver un : la réponse attend le palier suivant, pour que sa durée ne dise rien. */
+/** La réponse attend le palier suivant : sa durée ne dit rien de ce qui a été lu ou écrit. Ne pas retirer cette attente. */
 const STEP = 300
 const waitStep = (start: number) => new Promise(resolve => setTimeout(resolve, STEP - (performance.now() - start) % STEP))
 
-/** La réponse est la même pour une adresse qui a déjà un appel : c'est l'e-mail qui le dit, à elle seule. */
+/** Même heure avec une autre doula : proposé, jamais choisi à la place de la mère. */
+async function refuse(startsAt: string, code: 'taken' | 'full') {
+  const { doulas, slots } = await getOpenSlots(usePrisma(), useRedis())
+  const other = slots.find(({ at }) => at === startsAt)?.doulas[0]
+  return createError({ statusCode: 409, statusMessage: 'Conflict', data: other === undefined ? { code } : { code: 'other', doula: doulas[other] } })
+}
+
+/** Une mère connectée a déjà confirmé son adresse : l'appel existe tout de suite. */
+async function book(event: H3Event, userId: string) {
+  const { startsAt, doulaId, phone, timezone } = await readInput(event, choice)
+  return orUnavailable(async () => {
+    await enforceLimit(event, 'agendaByUser', userId)
+    const db = usePrisma()
+    const { email, firstName } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, firstName: true } })
+    const result = await bookCall(db, useRedis(), doulaId, { userId, email, firstName, phone, channel: phone ? 'PHONE' : 'VIDEO', timezone, startsAt: new Date(startsAt) })
+    if (result.status === 'existing') throw createError({ statusCode: 409, statusMessage: 'Conflict', data: { code: 'already' } })
+    if (result.status !== 'booked') throw await refuse(startsAt, result.status)
+    await announceBooked(event, doulaId, result.count)
+    return { status: 'booked' as const, until: null }
+  })
+}
+
+/**
+ * Sans compte, l'heure est seulement gardée : l'appel naît quand l'adresse est confirmée. Rien ici ne regarde si elle a déjà un
+ * compte ou un appel. La réponse est donc la même pour tout le monde.
+ */
 export default defineEventHandler(async (event) => {
-  const { website, email, phone, startsAt, doulaId, ...data } = await readInput(event, schema)
+  const auth = await getAuth(event)
+  if (auth?.stage === 'full' && auth.role === 'MOTHER') return book(event, auth.userId)
+
+  const { website, email, phone, startsAt, doulaId, terms: _, ...data } = await readInput(event, visit)
   const start = performance.now()
   return orUnavailable(async () => {
     await enforceLimit(event, 'callByIp')
-    const id = randomUUID()
+    const browser = ensureLoginBrowser(event)
     if (website) {
       logSecurity('call_trap', { ip: getIpMark(event) })
-      return { id }
+      await waitStep(start)
+      return { status: 'held' as const, until: new Date(Date.now() + CALL_HOLD_MINUTES * 60_000) }
     }
     await enforceSubjectLimit(event, 'callByEmail', keyedHash('email', `${getIpMark(event)}:${email}`))
-    // Compté avant : des demandes au même moment ne passent pas entre les deux
-    await enforceLimit(event, 'bookedByIp')
-
-    const auth = await getAuth(event)
-    const userId = auth?.stage === 'full' && auth.role === 'MOTHER' ? auth.userId : null
-    const db = usePrisma()
-    const result = await bookCall(db, useRedis(), doulaId, { ...data, id, email, phone, channel: phone ? 'PHONE' : 'VIDEO', userId, startsAt: new Date(startsAt) })
-    if (result.status !== 'booked') {
-      await giveBackLimit(event, 'bookedByIp')
-      // Même heure avec une autre doula : proposé, jamais choisi à la place de la mère
-      const { doulas, slots } = await getOpenSlots(db, useRedis())
-      const other = slots.find(({ at }) => at === startsAt)?.doulas[0]
-      throw createError({ statusCode: 409, statusMessage: 'Conflict', data: other === undefined ? { code: result.status } : { code: 'other', doula: doulas[other] } })
+    const result = await holdCall(usePrisma(), useRedis(), {
+      id: randomUUID(), doulaId, startsAt: new Date(startsAt), email: keyedHash('email', email), ip: keyedHash('hold', getIpMark(event)), browser: keyedHash('hold', browser),
+    })
+    if (result.status === 'busy') {
+      logSecurity('limit_reached', { ip: getIpMark(event), reason: 'heldByIp' })
+      const seconds = Math.max(1, Math.ceil((result.until.getTime() - Date.now()) / 1000))
+      setResponseHeader(event, 'Retry-After', seconds)
+      throw createError({ statusCode: 429, statusMessage: 'Too Many Requests', data: { code: 'too-many', retryAfter: seconds } })
     }
-    wakeWorker(event)
-    logSecurity('call_booked', { ip: getIpMark(event) })
-
-    // Plafond atteint : la doula le sait, une fois par jour
-    if (result.count >= MAX_NEW_CALLS && await useRedis().set(`call-cap:${doulaId}`, '1', 'EX', 86_400, 'NX')) {
-      logSecurity('call_cap_reached', { count: result.count })
-      const doula = await db.user.findUniqueOrThrow({ where: { id: doulaId }, select: { email: true, firstName: true } })
-      sendLater(event, 'call-limit', doulaId, buildLimitMail({ to: doula.email, firstName: doula.firstName, siteUrl: getEnv().APP_URL, max: MAX_NEW_CALLS }))
-    }
+    if (result.status !== 'held') throw await refuse(startsAt, result.status)
+    logSecurity('call_held', { ip: getIpMark(event) })
+    await askConfirmation(event, { ...data, email }, { holdId: result.id, doulaId, startsAt, phone })
     await waitStep(start)
-    return { id }
+    return { status: 'held' as const, until: result.until }
   })
 })

@@ -13,8 +13,7 @@ const MOTHER = ['non', 'le sien', 'non', 'non', 'non'] as const, SELF = ['non', 
 const ALL = ['oui', 'oui', 'oui', 'oui', 'oui'] as const, WRITERS = ['non', 'non', 'le sien', 'oui', 'non'] as const, PROGRAM = ['non', 'le sien', 'le sien', 'le sien', 'non'] as const
 
 export const RIGHTS: Line[] = [
-  { what: 'Voir les heures libres et réserver un appel', who: ALL, routes: ['GET /api/calls/slots', 'POST /api/calls/book'] },
-  { what: 'Ouvrir, déplacer ou annuler un appel avec son lien personnel', who: ALL, routes: ['POST /api/calls/open', 'POST /api/calls/move', 'POST /api/calls/cancel'] },
+  { what: 'Voir les heures libres, et garder une heure 15 minutes le temps de confirmer son adresse', who: ALL, routes: ['GET /api/calls/slots', 'POST /api/calls/book'] },
   { what: 'Accepter une invitation avec son lien personnel', who: ALL, routes: ['POST /api/invitations/accept'] },
   { what: 'Se connecter, lire les prix et l\'adresse de contact, savoir si le site marche', who: ALL, routes: ['POST /api/auth/start', 'POST /api/auth/signup', 'POST /api/auth/code', 'POST /api/auth/link', 'GET /api/session', 'GET /api/site', 'GET /api/health'] },
   { what: 'Ouvrir, payer ou redemander une proposition avec son lien personnel', who: ALL, routes: ['POST /api/sales/open', 'POST /api/sales/start', 'POST /api/sales/renew'] },
@@ -26,7 +25,8 @@ export const RIGHTS: Line[] = [
   { what: 'Retirer sa double authentification', who: MOTHER, routes: ['POST /api/mfa/disable'] },
   { what: 'Le menu de son espace : son prénom et combien de choses l\'attendent', who: SELF, routes: ['GET /api/space'] },
   { what: 'Sa liste « Pour commencer », et la masquer', who: PROGRAM, routes: ['GET /api/guide', 'POST /api/guide/hide'] },
-  { what: 'Ouvrir son propre appel ou sa propre proposition depuis son accueil', who: MOTHER, routes: ['POST /api/mother/open'] },
+  { what: 'Voir, déplacer ou annuler son propre appel découverte', who: MOTHER, routes: ['GET /api/mother/call', 'POST /api/mother/call/move', 'POST /api/mother/call/cancel'] },
+  { what: 'Ouvrir sa propre proposition depuis son accueil', who: MOTHER, routes: ['POST /api/mother/open'] },
   { what: 'Son accueil, ses dates de grossesse et ses accords', who: MOTHER, routes: ['GET /api/mother/overview', 'PUT /api/account/journey', 'DELETE /api/account/journey', 'PUT /api/account/marketing'] },
   { what: 'Mettre son parcours en pause, choisir d\'être contactée ou non, et reprendre', who: MOTHER, routes: ['GET /api/mother/pause', 'POST /api/mother/pause', 'DELETE /api/mother/pause'] },
   { what: 'Choisir comment et quand recevoir le message de la semaine', who: MOTHER, routes: ['PUT /api/mother/weekly', 'POST /api/mother/weekly/device'] },

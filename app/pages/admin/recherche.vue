@@ -24,8 +24,9 @@ const lines = computed(() => {
   if (!found.value) return []
   const { users, calls, cohorts, contents } = found.value
   const ROLE_TO: Record<string, string> = { DOULA: '/admin/doulas/', REVIEWER: '/admin/doulas/relecteurs' }
+  const LOOK = { MOTHER: { icon: 'heart', tint: 'rose' }, DOULA: { icon: 'clients', tint: 'lilas' }, REVIEWER: { icon: 'publication', tint: 'brume' }, ADMIN: { icon: 'settings', tint: 'abricot' } } as const
   return [
-    ...users.map(({ id, firstName, role, doula, saleId }) => ({ id, title: firstName, text: doula ? t('admin.search.with', { role: t(`admin.search.roles.${role}`), doula }) : t(`admin.search.roles.${role}`), icon: 'heart', tint: 'rose' as const, to: role === 'MOTHER' ? saleId ? `/admin/ventes/${saleId}` : undefined : role === 'DOULA' ? ROLE_TO.DOULA + id : ROLE_TO[role] })),
+    ...users.map(({ id, firstName, role, doula, saleId }) => ({ id, title: firstName, text: doula ? t('admin.search.with', { role: t(`admin.search.roles.${role}`), doula }) : t(`admin.search.roles.${role}`), ...LOOK[role], to: role === 'MOTHER' ? saleId ? `/admin/ventes/${saleId}` : undefined : role === 'DOULA' ? ROLE_TO.DOULA + id : ROLE_TO[role] })),
     ...calls.map(({ id, firstName, startsAt, doula }) => ({ id, title: t('admin.search.call', { name: firstName }), text: `${formatMoment(Date.parse(startsAt), zone)}, ${t('admin.calls.with', { name: doula.firstName })}`, icon: 'phone', tint: 'brume' as const, to: Date.parse(startsAt) > Date.now() ? '/admin/appels' : '/admin/appels?periode=past' })),
     ...cohorts.map(({ id, name }) => ({ id, title: name, text: t('admin.search.cohort'), icon: 'cohorts', tint: 'lilas' as const, to: '/admin/groupes' })),
     ...contents.map(({ id, name }) => ({ id, title: name, text: t('admin.search.content'), icon: 'contents', tint: 'sauge' as const, to: `/admin/contenus/${id}` })),

@@ -5,7 +5,7 @@ import type { Candidate, Fit } from './calls'
 import { handOverCall, listCallCandidates, lockAgendas, takenOnOverlap } from './calls'
 import { planNotices } from './call-notices'
 import { handOverClient, handOverCohort } from './cohorts'
-import { BOOKABLE, currentCohort, currentEnrollment, listBookableDoulas } from './doulas'
+import { BOOKABLE, currentCohort, currentEnrollment, listBookableDoulas, tellApart } from './doulas'
 import { recordEvent } from './journal'
 import { cancelAllLogins } from './login-requests'
 import { closeAllSessions } from './sessions'
@@ -42,7 +42,7 @@ async function rate(tx: Tx, doulas: { id: string, firstName: string }[], session
 export async function readDeparture(db: PrismaClient, doulaId: string, now = new Date()) {
   const doula = await db.user.findFirst({ where: { id: doulaId, role: 'DOULA', staffStatus: 'ACTIVE' }, select: { id: true, firstName: true } })
   if (!doula) return null
-  const others = (await listBookableDoulas(db)).filter(({ id }) => id !== doulaId)
+  const others = await tellApart(db, (await listBookableDoulas(db)).filter(({ id }) => id !== doulaId))
   const calls = []
   for (const call of await readCalls(db, doulaId, now)) calls.push({ id: call.id, startsAt: call.startsAt, firstName: call.firstName, options: await listCallCandidates(db, call, now) })
   const cohorts = []
@@ -138,7 +138,7 @@ export async function reassignClient(db: PrismaClient, redis: Redis, actorId: st
 /** Groupes et clientes en cours dont la doula n'a plus d'accès. */
 export async function listOrphans(db: PrismaClient, now = new Date()) {
   const doula = { is: { staffStatus: { not: 'ACTIVE' as const } } }
-  const others = await listBookableDoulas(db)
+  const others = await tellApart(db, await listBookableDoulas(db))
   const clients = []
   for (const row of await db.enrollment.findMany({
     where: { cohortId: null, doula, ...currentEnrollment(now) }, orderBy: { startsAt: 'asc' },

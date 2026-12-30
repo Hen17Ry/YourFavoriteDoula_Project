@@ -43,7 +43,12 @@
       "resendIn": "Renvoyer un e-mail dans {n} s",
       "resent": "C’est demandé. Vous avez déjà un e-mail récent ? Son lien marche encore.",
       "change": "Changer d’adresse",
-      "textNew": "Un message vient de partir à {email}. Ouvrez son lien, ou écrivez son code ici."
+      "textNew": "Un message vient de partir à {email}. Ouvrez son lien, ou écrivez son code ici.",
+      "titleHeld": "Confirmez votre adresse",
+      "held": "Cette heure est gardée pour vous jusqu’à {time}. Un message vient de partir à {email} : ouvrez son lien, ou écrivez son code ici.",
+      "submitHeld": "Confirmer mon appel",
+      "changeHeld": "Changer d’heure ou d’adresse",
+      "lost": "Cette heure n’est plus gardée, et quelqu’un l’a prise. Choisissez-en une autre."
     },
     "link": {
       "title": "Vous voilà",
@@ -369,6 +374,7 @@
       "on": "Active",
       "off": "Pas active",
       "required": "Activez. Elle est obligatoire pour votre rôle.",
+      "requiredOn": "Active. Elle est obligatoire pour votre rôle.",
       "offText": "Un code en plus de votre e-mail, pour mieux protéger votre compte. C’est vous qui choisissez.",
       "codesLeft": "Il ne vous reste plus de code de secours. | Il vous reste 1 code de secours. | Il vous reste {n} codes de secours.",
       "enable": "Activer",
@@ -697,8 +703,8 @@
     "back": "Revenir à l’accueil",
     "booking": {
       "title": "Choisissez l’heure de votre appel",
-      "description": "Réservez votre appel découverte : {n} minutes, gratuit, en visio ou par téléphone, sans créer de compte.",
-      "lead": "{n} minutes, gratuit, sans créer de compte.",
+      "description": "Réservez votre appel découverte : {n} minutes, gratuit, en vidéo ou par téléphone.",
+      "lead": "{n} minutes, gratuit.",
       "loading": "On cherche les heures libres…",
       "day": "Le jour",
       "hour": "L’heure",
@@ -711,7 +717,7 @@
       "email": "Votre e-mail",
       "emailError": "Vérifiez votre adresse. Elle ressemble à prenom{'@'}exemple.fr.",
       "channel": "On s’appelle comment ?",
-      "video": "En visio",
+      "video": "En vidéo",
       "phoneChoice": "Par téléphone",
       "phone": "Votre numéro, avec l’indicatif du pays",
       "phoneHelp": "+33 6 12 34 56 78",
@@ -723,7 +729,6 @@
       "pick": "Choisissez d’abord une heure.",
       "taken": "Cette heure vient d’être prise. Rien n’est perdu : choisissez-en une autre, le reste est déjà rempli.",
       "privacy": "On garde seulement ce que vous écrivez ici, pour l’appel.",
-      "privacyLink": "Vos données",
       "none": {
         "title": "Aucune heure libre pour le moment",
         "text": "Revenez dans un jour ou deux : une heure peut se libérer.",
@@ -735,23 +740,6 @@
       },
       "failed": "Les heures libres ne s’affichent pas. Vérifiez votre connexion, puis réessayez.",
       "noscript": "Cette page a besoin de JavaScript pour montrer les heures libres. Activez-le dans votre navigateur, puis rechargez la page.",
-      "done": {
-        "title": "C’est réservé, {name}",
-        "lead": "{when}, heure de {city}.",
-        "mail": "Un e-mail est en route vers {email}. Il confirme l’heure de votre appel. S’il n’arrive pas dans quelques minutes, regardez dans les courriers indésirables.",
-        "next": "Et maintenant ?",
-        "steps": {
-          "video": "À l’heure dite, ouvrez le lien de visio. Il est dans l’e-mail.",
-          "phone": "À l’heure dite, gardez votre téléphone près de vous. La doula vous appelle.",
-          "talk": "Vous racontez où vous en êtes et vous posez vos questions. Rien à préparer.",
-          "after": "Vous décidez ensuite, sans vous presser.",
-          "phoneWith": "À l’heure dite, gardez votre téléphone près de vous. {doula} vous appelle."
-        },
-        "remind": "On vous envoie un rappel la veille, puis une heure avant.",
-        "change": "Pour changer d’heure ou annuler, utilisez le lien dans l’e-mail.",
-        "calendar": "Ajouter à mon calendrier",
-        "home": "Revenir à l’accueil"
-      },
       "periods": {
         "morning": "Matin",
         "afternoon": "Après-midi",
@@ -765,7 +753,12 @@
       "with": "Avec {doula}.",
       "other": "{doula} vient d’être prise à cette heure. {other} est libre au même moment.",
       "otherHour": "Choisir une autre heure",
-      "submitWith": "Réserver avec {doula}"
+      "submitWith": "Réserver avec {doula}",
+      "next": "Un code arrive par e-mail. Votre heure est gardée 15 minutes, le temps de le recopier. Il ouvre aussi votre espace gratuit.",
+      "known": "Réservé pour {firstName}, {email}",
+      "termsError": "Cochez la case pour réserver : la confirmation ouvre aussi votre espace.",
+      "already": "Vous avez déjà un appel prévu.",
+      "alreadyLink": "Le voir ou changer d’heure"
     },
     "legal": {
       "draft": "Projet de texte, à valider par un juriste. Il peut encore changer.",
@@ -807,13 +800,9 @@
     }
   },
   "call": {
-    "event": "Appel",
-    "eventVideo": "Appel de {n} minutes en visio.",
-    "eventPhone": "Appel de {n} minutes par téléphone.",
     "title": "Votre appel",
-    "loading": "On ouvre votre appel…",
     "when": "{when}, heure de {city}.",
-    "video": "{n} minutes, en visio avec {doula}. Le lien est dans votre e-mail.",
+    "video": "{n} minutes, en vidéo avec {doula}. Vous entrez dans l’appel depuis votre espace, 10 minutes avant l’heure.",
     "phone": "{n} minutes, par téléphone. {doula} vous appelle.",
     "move": "Changer d’heure",
     "cancel": "Annuler l’appel",
@@ -822,20 +811,31 @@
     "moveText": "Votre heure actuelle reste réservée jusqu’à votre choix.",
     "moveSubmit": "Déplacer à {when}",
     "moveEmpty": "Déplacer l’appel",
-    "noSlots": "Aucune autre heure n’est libre pour le moment. Vous pouvez garder la tienne, ou revenir plus tard avec le même lien.",
+    "noSlots": "Aucune autre heure n’est libre pour le moment. Vous pouvez garder la vôtre, ou revenir plus tard.",
     "cancelTitle": "Annuler cet appel ?",
     "cancelText": "L’heure sera libre pour quelqu’un d’autre. Vous pourrez réserver à nouveau quand vous voulez.",
     "cancelSubmit": "Oui, annuler",
-    "moved": "C’est déplacé",
-    "movedText": "{when}, heure de {city}, avec {doula}. Un nouvel e-mail est en route.",
-    "cancelled": "L’appel est annulé",
-    "cancelledText": "Un e-mail le confirme. Vous pouvez réserver une autre heure quand vous voulez.",
+    "moved": "C’est déplacé. Un e-mail le confirme.",
+    "cancelled": "L’appel est annulé. Un e-mail le confirme.",
     "again": "Choisir une autre heure",
     "started": "Cet appel a déjà commencé. Il ne peut plus être changé ici.",
-    "expired": "Ce lien ne marche plus",
-    "expiredText": "L’appel est passé, ou le lien est incomplet. Ouvrez le dernier e-mail reçu, ou réservez une autre heure.",
-    "home": "Revenir à l’accueil",
-    "other": "{doula} n’a plus d’autre heure libre. Voici celles d’une autre doula. Vous pouvez aussi garder votre heure."
+    "other": "{doula} n’a plus d’autre heure libre. Voici celles d’une autre doula. Vous pouvez aussi garder votre heure.",
+    "newTitle": "C’est réservé",
+    "already": "Vous aviez déjà cet appel : il ne change pas. L’heure que vous venez de choisir n’est pas réservée. Vous pouvez changer d’heure ici.",
+    "lost": "L’heure choisie vient d’être prise. Votre espace est ouvert : choisissez-en une autre, vous n’avez plus rien à remplir.",
+    "none": "Aucun appel prévu",
+    "noneText": "Vous pouvez réserver un appel gratuit quand vous voulez.",
+    "next": "Et maintenant ?",
+    "steps": {
+      "mail": "Un e-mail confirme l’heure. Un rappel part la veille, puis un autre le jour même.",
+      "video": "À l’heure dite, entrez dans l’appel depuis cette page. {doula} vous y retrouve.",
+      "phone": "À l’heure dite, gardez votre téléphone près de vous. {doula} vous appelle.",
+      "after": "Vous racontez où vous en êtes, et vous décidez ensuite, sans vous presser."
+    },
+    "oldTitle": "Votre appel est dans votre espace",
+    "oldText": "Les anciens liens ne servent plus. Connectez-vous avec l’adresse qui a reçu l’e-mail pour voir votre appel, changer d’heure ou l’annuler.",
+    "oldAction": "Me connecter",
+    "oldNone": "Pas encore de compte ? Prenez la même adresse : votre appel vous y attend."
   },
   "invitation": {
     "title": "Bienvenue dans l’équipe",
@@ -1119,6 +1119,7 @@
       "done": "Terminée",
       "started": "Commencée",
       "open": "Ouverte",
+      "draft": "Brouillon, pas encore en ligne",
       "soon": "Ouvre {day}",
       "preparing": "En préparation",
       "closed": "Fermée"

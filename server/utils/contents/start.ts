@@ -40,6 +40,24 @@ const listTexts = (value: unknown): string[] => typeof value === 'string' ? [val
 /** Textes qui restent dans le code. Une phrase changée par un développeur demande une nouvelle relecture, toute seule. */
 export const FIXED_TEXTS: Record<string, string[]> = { 'fixed:pause': listTexts(pauseTexts), 'fixed:comptes': listTexts(locale.account) }
 
+/** Ce qui se touche. Le reste, titres compris, se lit seulement. */
+const BUTTON = /^(?:submit|confirm|back|write|allow|refuse|add|change|see|retry|resend|enable|disable|closeOne|closeOthers|useBrowser|delete|datesErase|agendaLink|resumeOpen|resumedNext|resumeBack|loginLink)$|(?:Action|Submit)$/
+const WARNING = /Error$|^(?:wrong|expired|emailSame)$/
+export type LineKind = 'button' | 'warning'
+const KINDS = new Map<string, LineKind>()
+/** Seulement pour aider à lire : une phrase déjà rangée garde son premier rôle. */
+function noteKinds(value: unknown, name = ''): void {
+  if (typeof value === 'string') {
+    const kind = BUTTON.test(name) ? 'button' : WARNING.test(name) ? 'warning' : null
+    if (kind && !KINDS.has(value)) KINDS.set(value, kind)
+  }
+  else if (value && typeof value === 'object') for (const [key, part] of Object.entries(value)) noteKinds(part, key)
+}
+noteKinds(pauseTexts)
+noteKinds(locale.account)
+/** Bouton ou message d'erreur : un relecteur doit savoir où la phrase apparaît. */
+export const getLineKinds = (lines: string[]): Record<string, LineKind> => Object.fromEntries(lines.flatMap(line => KINDS.has(line) ? [[line, KINDS.get(line)!]] : []))
+
 /** Les phrases d'une version, rangées par écran. Une phrase qui n'est plus dans le code, ou qui sert partout, reste à la fin, sans titre. */
 export function groupFixed(key: string, lines: string[]): { title: string | null, lines: string[] }[] {
   const left = new Set(lines), groups: { title: string | null, lines: string[] }[] = []

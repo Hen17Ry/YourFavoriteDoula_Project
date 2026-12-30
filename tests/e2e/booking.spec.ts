@@ -1,10 +1,11 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import fr from '../texts'
 import { formatMoment, formatTime } from '../../shared/utils/zones'
 import { createCallDoula, db } from '../db/factories'
-import { BASE, Client, dropMails, loginMother, unknownEmail } from './client'
-import { test, waitMail } from './agenda'
+import { BASE, Client, dropMails, loginMother, readMail, unknownEmail } from './client'
+import { askCall, test, waitMail } from './agenda'
 import { checkScreen } from './screen'
 import { expect } from './test'
 
@@ -18,6 +19,14 @@ const check = (page: Page, name: string) => checkScreen(page, `${captures}/${nam
 const when = (slot: string) => formatMoment(Date.parse(slot), MONTREAL)
 const hours = (page: Page) => page.locator('.hour')
 const submit = (page: Page) => page.locator('.who .btn')
+/** Le code reçu par e-mail, recopié à l'écran. L'appel n'existe qu'après. */
+async function confirm(page: Page, email: string) {
+  await expect(page.getByRole('heading', { level: 1, name: fr.auth.code.titleHeld })).toBeVisible()
+  expect(await db.discoveryCall.count({ where: { email } })).toBe(0)
+  await page.getByLabel(fr.auth.code.label).fill((await readMail(email, 60, mails.booking.subject))!.code)
+  await page.getByRole('button', { name: fr.auth.code.submitHeld }).click()
+  await expect(page.getByRole('heading', { level: 1, name: fr.call.newTitle })).toBeVisible()
+}
 
 test('réserver, déplacer, puis annuler, en moins d\'une minute', { tag: '@lourd' }, async ({ page, doula }) => {
   const errors: string[] = []
@@ -32,48 +41,45 @@ test('réserver, déplacer, puis annuler, en moins d\'une minute', { tag: '@lour
   await hours(page).filter({ hasText: new RegExp(`^${formatTime(Date.parse(slot!), MONTREAL)}$`) }).click()
   await page.getByLabel(t.firstName).pressSequentially('Nina')
   await page.getByLabel(t.email).pressSequentially(email)
+  await page.getByRole('checkbox', { name: fr.auth.signup.terms }).check()
   await page.getByRole('button', { name: t.submit.replace('{when}', when(slot!)) }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'C’est réservé, Nina' })).toBeFocused()
+  await expect(page.getByText(when(slot!))).toBeVisible()
+  await check(page, '02-confirmer')
+  await confirm(page, email)
   const seconds = (Date.now() - start) / 1000
   console.log(`Parcours de réservation : ${seconds.toFixed(1)} s`)
   expect(seconds).toBeLessThan(60)
   await expect(page.getByText(`${when(slot!)}, heure de Toronto.`)).toBeVisible()
-  expect(page.url()).toBe(`${BASE}/reserver`)
-  await check(page, '02-confirme')
+  await check(page, '03-reserve')
 
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: t.done.calendar }).click()])
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: fr.agenda.calendar }).click()])
   const file = await readFile(await download.path(), 'utf8')
   expect(file).toContain(`DTSTART:${slot!.replace(/[-:]|\.000/g, '')}`)
   expect(file).not.toMatch(/doula|grossesse|bébé/i)
-
-  // Le lien de l'e-mail : l'ouvrir ne change rien
   const mail = await waitMail(email, 'Votre appel')
   expect(mail.subject).toBe(`Votre appel : ${when(slot!)}`)
   expect(mail.files[0]).toContain(`UID:${file.match(/UID:(\S+)/)![1]}`)
-  await page.goto(`/mon-appel#${mail.token}`)
-  await expect(page.getByText(`${when(slot!)}, heure de Toronto.`)).toBeVisible()
-  expect(page.url()).toBe(`${BASE}/mon-appel`)
-  await check(page, '03-mon-appel')
-  expect((await db.discoveryCall.findFirstOrThrow({ where: { email } })).status).toBe('BOOKED')
 
   await page.getByRole('button', { name: fr.call.move }).click()
   await expect(page.getByRole('heading', { level: 1, name: fr.call.moveTitle })).toBeFocused()
   await page.locator('.day').nth(1).click()
   await hours(page).first().click()
   await check(page, '04-deplacer')
-  await page.locator('form .btn').click()
-  await expect(page.getByRole('heading', { level: 1, name: fr.call.moved })).toBeVisible()
+  await page.locator('main form .btn').click()
+  await expect(page.getByText(fr.call.moved)).toBeVisible()
   const moved = await db.discoveryCall.findFirstOrThrow({ where: { email } })
   expect(moved.startsAt.toISOString()).not.toBe(slot)
   expect(await doula.slots()).toContain(slot)
 
+  // Le lien de l'e-mail mène à son espace : l'ouvrir ne change rien
   await page.goto('about:blank')
-  await page.goto(`/mon-appel#${(await waitMail(email, 'Nouvelle heure')).token}`)
+  const link = (await waitMail(email, 'Nouvelle heure')).text.match(/https:\S+\/rendez-vous\/appel/)![0]
+  await page.goto(link)
   await page.getByRole('button', { name: fr.call.cancel }).click()
   await check(page, '05-annuler')
   expect((await db.discoveryCall.findFirstOrThrow({ where: { email } })).status).toBe('BOOKED')
   await page.getByRole('button', { name: fr.call.cancelSubmit }).click()
-  await expect(page.getByRole('heading', { level: 1, name: fr.call.cancelled })).toBeVisible()
+  await expect(page.getByText(fr.call.cancelled)).toBeVisible()
   await waitMail(email, 'Appel annulé')
   await waitMail(doula.email, 'Appel annulé')
   expect(errors).toEqual([])
@@ -112,8 +118,13 @@ test('au clavier seulement, avec le téléphone et un autre fuseau', async ({ pa
   await expect(page.getByText(t.phoneError)).toBeVisible()
   await check(page, '06-telephone')
   await page.keyboard.type('+229 01 97 00 00 00')
+  // Oubli de la case : dit, et tout le reste est gardé
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { level: 1, name: 'C’est réservé, Aïcha' })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: fr.auth.signup.terms })).toBeFocused()
+  await expect(page.getByText(t.termsError)).toBeVisible()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Enter')
+  await confirm(page, email)
   expect(await db.discoveryCall.findFirstOrThrow({ where: { email } })).toMatchObject({ channel: 'PHONE', phone: '+2290197000000', timezone: 'Africa/Porto-Novo', doulaId: doula.id })
   await waitMail(email, 'Votre appel')
   await dropMails(email)
@@ -127,7 +138,8 @@ test('créneau pris entre-temps : rien n\'est perdu, une autre heure suffit', as
   await hours(page).filter({ hasText: new RegExp(`^${formatTime(Date.parse(slot!), MONTREAL)}$`) }).click()
   await page.getByLabel(t.firstName).fill('Nina')
   await page.getByLabel(t.email).fill(email)
-  expect((await new Client().send('POST', '/api/calls/book', { startsAt: slot, doulaId: doula.id, firstName: 'Zoé', email: other, phone: null, timezone: MONTREAL, website: '' })).status).toBe(200)
+  await page.getByRole('checkbox', { name: fr.auth.signup.terms }).check()
+  expect((await askCall(new Client(), slot!, doula.id, { email: other })).status).toBe(200)
   await submit(page).click()
   await expect(page.getByText(t.taken)).toBeVisible()
   await expect(page.locator('.picker legend').first()).toBeFocused()
@@ -136,7 +148,7 @@ test('créneau pris entre-temps : rien n\'est perdu, une autre heure suffit', as
   await check(page, '07-prise')
   await hours(page).first().click()
   await submit(page).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'C’est réservé, Nina' })).toBeVisible()
+  await confirm(page, email)
   for (const to of [email, other, doula.email]) await dropMails(to)
 })
 
@@ -150,27 +162,32 @@ test('aucune heure libre : la page le dit et propose une suite', async ({ page, 
   await expect(page).toHaveURL(/#programme$/)
 })
 
-test('lien incomplet ou inconnu : une explication et une suite', async ({ page, doula }) => {
+test('ancien lien d\'un e-mail : il n\'ouvre plus rien, et mène à la connexion', async ({ page, doula }) => {
   expect(doula.id).toBeTruthy()
-  for (const hash of ['', '#abc', `#${'a'.repeat(43)}`]) {
-    await page.goto('about:blank')
-    await page.goto(`/mon-appel${hash}`)
-    await expect(page.getByRole('heading', { level: 1, name: fr.call.expired }), hash).toBeVisible()
-  }
-  await check(page, '09-expire')
+  await page.goto(`/mon-appel#${'a'.repeat(43)}`)
+  await expect(page.getByRole('heading', { level: 1, name: fr.call.oldTitle })).toBeVisible()
+  await expect(page).toHaveURL(`${BASE}/mon-appel`)
+  await check(page, '09-ancien-lien')
+  await page.getByRole('link', { name: fr.call.oldAction }).click()
+  await expect(page).toHaveURL(/\/connexion\?retour=/)
 })
 
-test('une mère connectée retrouve son prénom et son e-mail', async ({ page, doula }) => {
+test('une mère connectée réserve sans rien confirmer, et ne peut pas prendre un second appel', async ({ page, doula }) => {
   const { client, user } = await loginMother()
   await db.user.update({ where: { id: user.id }, data: { firstName: 'Claire' } })
   await page.context().addCookies([{ name: '__Host-session', value: client.session!, url: BASE, secure: true, httpOnly: true, sameSite: 'Lax' }])
   await page.goto('/reserver', { waitUntil: 'networkidle' })
-  await expect(page.getByLabel(t.firstName)).toHaveValue('Claire')
-  await expect(page.getByLabel(t.email)).toHaveValue(user.email)
+  await expect(page.getByText(`Réservé pour Claire, ${user.email}`)).toBeVisible()
+  await expect(page.getByLabel(t.email)).toHaveCount(0)
+  await check(page, '10-connectee')
   await hours(page).first().click()
   await submit(page).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'C’est réservé, Claire' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: fr.call.newTitle })).toBeVisible()
   expect((await db.discoveryCall.findFirstOrThrow({ where: { email: user.email } })).userId).toBe(user.id)
+  await page.goto('/reserver', { waitUntil: 'networkidle' })
+  await hours(page).first().click()
+  await submit(page).click()
+  await expect(page.getByText(t.already)).toBeVisible()
   for (const to of [user.email, doula.email]) await dropMails(to)
 })
 
@@ -179,7 +196,7 @@ test('plusieurs doulas : l\'heure d\'abord, la doula si on veut, une autre si el
   await db.user.update({ where: { id: doula.id }, data: { firstName: 'Awa' } })
   await db.user.update({ where: { id: other.id }, data: { firstName: 'Noor' } })
   const [slot] = await doula.slots()
-  const book = (doulaId: string) => new Client().send('POST', '/api/calls/book', { startsAt: slot, doulaId, firstName: 'Zoé', email: unknownEmail(), phone: null, timezone: MONTREAL, website: '' })
+  const book = (doulaId: string) => askCall(new Client(), slot!, doulaId)
   const hour = hours(page).filter({ hasText: new RegExp(`^${formatTime(Date.parse(slot!), MONTREAL)}$`) })
   const email = unknownEmail()
 
@@ -194,32 +211,31 @@ test('plusieurs doulas : l\'heure d\'abord, la doula si on veut, une autre si el
   await expect(page.locator('.with')).toHaveText('Avec Awa.')
   await page.getByLabel(t.firstName).fill('Nina')
   await page.getByLabel(t.email).fill(email)
-  await check(page, '10-deux-doulas')
+  await page.getByRole('checkbox', { name: fr.auth.signup.terms }).check()
+  await check(page, '11-deux-doulas')
 
   expect((await book(doula.id)).status).toBe(200)
   await submit(page).click()
   await expect(page.getByText(t.other.replace('{doula}', 'Awa').replace('{other}', 'Noor'))).toBeVisible()
   // Rien n'est réservé sans son accord
   expect(await db.discoveryCall.count({ where: { email } })).toBe(0)
-  await check(page, '11-une-autre')
+  await check(page, '12-une-autre')
   await page.getByRole('button', { name: t.submitWith.replace('{doula}', 'Noor') }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'C’est réservé, Nina' })).toBeVisible()
-  await expect(page.getByText('Avec Noor.')).toBeVisible()
+  await confirm(page, email)
+  await expect(page.getByText(/en vidéo avec Noor/)).toBeVisible()
   const call = await db.discoveryCall.findFirstOrThrow({ where: { email } })
   expect([call.doulaId, call.startsAt.toISOString()]).toEqual([other.id, slot])
 
-  // Noor n'a plus aucune place : le lien personnel propose clairement une autre doula
+  // Noor n'a plus aucune place : l'écran propose clairement une autre doula
   await db.availabilityHours.deleteMany({ where: { doulaId: other.id } })
-  const { token } = await waitMail(email, 'Votre appel')
-  await page.goto(`/mon-appel#${token}`)
-  await expect(page.getByText(/en visio avec Noor/)).toBeVisible()
+  await page.goto('/espace/rendez-vous/appel')
   await page.getByRole('button', { name: fr.call.move }).click()
   await expect(page.getByText(fr.call.other.replace('{doula}', 'Noor'))).toBeVisible()
   await hours(page).first().click()
   await expect(page.locator('.with')).toHaveText('Avec Awa.')
-  await check(page, '12-deplacer-ailleurs')
-  await page.locator('form .btn').click()
-  await expect(page.getByRole('heading', { level: 1, name: fr.call.moved })).toBeVisible()
+  await check(page, '13-deplacer-ailleurs')
+  await page.locator('main form .btn').click()
+  await expect(page.getByText(fr.call.moved)).toBeVisible()
   expect((await db.discoveryCall.findFirstOrThrow({ where: { email } })).doulaId).toBe(doula.id)
   for (const to of [email, doula.email, other.email]) await dropMails(to)
 })

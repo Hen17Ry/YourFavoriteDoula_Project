@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../../prisma/generated/client'
 import { Redis } from 'ioredis'
+import type { NewCall } from '../../server/utils/calls'
 import { sealMessage, sealNote } from '../../server/utils/message-crypto'
 import { SAMPLE } from '../../prisma/seed-modules'
 import { MODULE_SLUGS } from '../../shared/utils/program'
@@ -153,4 +154,10 @@ export async function giveProgram(userId: string, { type = 'INDIVIDUAL', firstSe
     : null
   const enrollment = await db.enrollment.create({ data: { userId, offerId: offer.id, doulaId: id, cohortId: cohort?.id, status, startsAt, endsAt } })
   return { enrollment, cohort, offer, doulaId: id }
+}
+
+/** Un appel réservé par une mère dont l'adresse est confirmée. `email` : le sien, sauf si le test en choisit un autre. */
+export async function newCall(startsAt: Date, data: Partial<NewCall> = {}): Promise<NewCall> {
+  const mother = data.userId ? await db.user.findUniqueOrThrow({ where: { id: data.userId } }) : await createUser()
+  return { firstName: 'Nina', email: mother.email, channel: 'VIDEO', phone: null, timezone: 'America/Toronto', userId: mother.id, startsAt, ...data }
 }

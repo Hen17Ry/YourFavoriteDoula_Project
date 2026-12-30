@@ -48,8 +48,8 @@ describe('fichier calendrier', () => {
 
 describe('e-mails', () => {
   const call = { id: 'x', firstName: 'Nina', email: 'nina@example.com', channel: 'VIDEO', phone: null, timezone: 'America/Toronto', doulaId: 'd', userId: null, startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), status: 'BOOKED', moves: 0, notSuitableAt: null, createdAt: new Date(), updatedAt: new Date(), doula: { email: 'doula@example.com', firstName: 'Awa', timezone: 'Europe/Paris', calendar: { meetingUrl: 'https://visio.example.com/appel' } } } satisfies CallMail['call']
-  const base = { note: null, forStart: call.startsAt, reader: call.doula, siteUrl: 'https://site.example', token: 'jeton' }
-  const kinds = ['BOOKED', 'MOVED', 'CANCELLED', 'EXISTING', 'DAY_BEFORE', 'HOUR_BEFORE', 'REASSIGNED', 'HANDED_OVER'] as const
+  const base = { note: null, forStart: call.startsAt, reader: call.doula, siteUrl: 'https://site.example' }
+  const kinds = ['BOOKED', 'MOVED', 'CANCELLED', 'DAY_BEFORE', 'HOUR_BEFORE', 'REASSIGNED', 'HANDED_OVER'] as const
 
   it('chacune lit l\'heure de son fuseau', () => {
     const guest = buildCallMail({ ...base, call, kind: 'BOOKED', party: 'GUEST' })
@@ -58,14 +58,14 @@ describe('e-mails', () => {
     const doula = buildCallMail({ ...base, call, kind: 'BOOKED', party: 'DOULA' })
     expect(doula.subject).toBe('Nouvel appel : lundi 15 mars à 15 h')
     expect(doula.text).toContain('Chez elle, ce sera lundi 15 mars à 10 h')
-    expect(doula.text).not.toMatch(/nina@example.com|jeton/)
+    expect(doula.text).not.toMatch(/nina@example.com/)
   })
 
   it('l\'objet et le calendrier ne parlent ni de grossesse, ni de bébé, ni de doula', () => {
     for (const kind of kinds) {
       for (const party of ['GUEST', 'DOULA'] as const) {
         // Chaque message n'a qu'un seul lecteur possible
-        if (kind === (party === 'DOULA' ? 'EXISTING' : 'HANDED_OVER') || (party === 'DOULA' && kind === 'REASSIGNED')) continue
+        if ((party === 'GUEST' && kind === 'HANDED_OVER') || (party === 'DOULA' && kind === 'REASSIGNED')) continue
         const { subject, calendar = '' } = buildCallMail({ ...base, call, kind, party })
         expect(subject + calendar, kind).not.toMatch(/doula|grossesse|enceinte|bébé|bebe|naissance|accouch|mère|maman/i)
         expect(subject, kind).not.toMatch(/undefined|\{|Nina/)
@@ -73,10 +73,9 @@ describe('e-mails', () => {
     }
   })
 
-  it('l\'annulation porte le mot de la doula, échappé, et aucun lien personnel', () => {
+  it('l\'annulation porte le mot de la doula, échappé', () => {
     const mail = buildCallMail({ ...base, call, kind: 'CANCELLED', party: 'GUEST', note: 'Je suis "malade" & désolée' })
     expect(mail.html).toContain('&#34;malade&#34; &#38;')
-    expect(mail.text).not.toContain('jeton')
     expect(mail.calendar).toBeUndefined()
   })
 })

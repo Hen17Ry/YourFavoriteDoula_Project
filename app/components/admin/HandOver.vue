@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Confie un appel à une autre doula. */
-const { id, options } = defineProps<{ id: string, label: string, options: { id: string, firstName: string, fit: 'free' | 'outside' | 'busy' }[] }>()
+const { id, options } = defineProps<{ id: string, label: string, options: { id: string, firstName: string, twin?: string, fit: 'free' | 'outside' | 'busy' }[] }>()
 const emit = defineEmits<{ done: [], stale: [] }>()
 const { t } = useI18n()
 const doulaId = ref('')

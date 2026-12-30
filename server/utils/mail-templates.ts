@@ -62,6 +62,12 @@ export function buildSignupMail({ to, firstName, link, code, known }: { to: stri
   return buildMail(to, own.subject, [hello(firstName), own.text, { link, button: own.button }, mails.login.code, { code }, mails.login.expires, { note: mails.login.secret }, own.ignore])
 }
 
+/** Confirme l'adresse et réserve l'heure gardée. L'heure n'est pas écrite : elle peut encore changer avant la confirmation. */
+export function buildBookingMail({ to, firstName, link, code, known }: { to: string, firstName: string, link: string, code: string, known: boolean }): Mail {
+  const t = mails.booking
+  return buildMail(to, t.subject, [hello(firstName), known ? t.textKnown : t.text, { link, button: t.button }, mails.login.code, { code }, mails.login.expires, { note: mails.login.secret }, t.ignore])
+}
+
 /** Code pour confirmer son identité dans « Mon compte ». */
 export function buildIdentityMail({ to, firstName, code }: { to: string, firstName: string, code: string }): Mail {
   const t = mails.identity

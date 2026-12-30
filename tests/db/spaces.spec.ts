@@ -6,7 +6,7 @@ import { planNotices } from '../../server/utils/call-notices'
 import { checkMailText, mails as current, saveMailText } from '../../server/utils/mail-texts'
 import { listMothers, readService, searchAll } from '../../server/utils/people'
 import { openAccount, packSignup } from '../../server/utils/signup'
-import { openOwn, readSituation } from '../../server/utils/situation'
+import { openOwnProposal, readSituation } from '../../server/utils/situation'
 import { hideGuide, readGuide } from '../../server/utils/space'
 import { createCallDoula, createDoneCall, createSoloOffer, createUser, db, disconnect, giveProgram } from './factories'
 
@@ -75,9 +75,8 @@ describe('accueil selon la situation', () => {
     await bookFor(doula.id, { userId: other.id })
     await propose((await createDoneCall(doula.id, { email: other.email })).id, doula.id)
     expect(await readSituation(db, mother.id)).toEqual({ state: 'free' })
-    expect([await openOwn(db, mother.id, 'call'), await openOwn(db, mother.id, 'proposal')]).toEqual([null, null])
-    expect(await openOwn(db, other.id, 'call')).toMatch(/^\/mon-appel#[\w-]{43}$/)
-    expect(await openOwn(db, other.id, 'proposal')).toMatch(/^\/proposition#[\w-]{43}$/)
+    expect(await openOwnProposal(db, mother.id)).toBeNull()
+    expect(await openOwnProposal(db, other.id)).toMatch(/^\/proposition#[\w-]{43}$/)
   })
 })
 

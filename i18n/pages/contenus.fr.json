@@ -127,9 +127,9 @@
     "solo": "accompagnement individuel",
     "contact": "Adresse e-mail de contact manquante ou fictive",
     "prepare": "La base ne contient pas encore tous les contenus. Sur le serveur : pnpm contents:prepare",
-    "payment": "Le paiement est en mode test : aucun argent n’arrive. Suivre la liste « Passer en réel » de docs/stripe.md",
-    "firstSale": "Faire un petit achat réel, puis le rembourser : dernière ligne de la liste « Passer en réel »",
-    "media": "Les vidéos viennent de cette machine. Le vrai service vient à l’étape 13",
+    "payment": "Le paiement est en mode test : aucun argent n’arrive. À faire avec votre développeur, avant l’ouverture",
+    "firstSale": "Faire un petit achat réel, puis le rembourser, avec votre développeur",
+    "media": "Le service de vidéos n’est pas encore branché. À faire par votre développeur, à la mise en ligne",
     "code": "Texte à compléter dans le code : {where}",
     "names": { "contact": "Contact", "price": "Prix", "payment": "Paiement", "media": "Vidéos et audios", "code": "Textes du code", "prepare": "Contenus du site", "doulas": "Doulas" },
     "who": { "admin": "Administrateur", "doula": "Doulas", "health": "Soignant", "legal": "Juriste" }

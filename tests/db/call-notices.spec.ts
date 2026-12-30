@@ -5,10 +5,10 @@ import { countOldCalls, purgeCalls } from '../../server/utils/call-retention'
 import { randomToken, sha256 } from '../../server/utils/crypto'
 import { findProposalByToken, readProposal, sendProposal } from '../../server/utils/proposals'
 import { deliverSaleNotice } from '../../server/utils/sale-notices'
-import { bookCall, cancelCall, findCallByToken, moveCall } from '../../server/utils/calls'
+import { bookCall, cancelCall, moveCall } from '../../server/utils/calls'
 import type { Mail } from '../../server/utils/mail'
 import { fromLocal } from '../../shared/utils/zones'
-import { createCallDoula, createDoneCall, createOrder, createSoloOffer, createUser, db, disconnect, redis } from './factories'
+import { createCallDoula, createDoneCall, createOrder, createSoloOffer, createUser, db, disconnect, newCall, redis } from './factories'
 
 afterAll(disconnect)
 
@@ -20,12 +20,11 @@ const paris = (days: number, hour: number) => new Date(fromLocal(new Date(now.ge
 const SITE = 'https://site.example'
 
 async function booked(startsAt = paris(3, 9)) {
-  const doula = await createCallDoula()
-  const id = randomUUID()
-  const email = `${id}@example.com`
-  const { status } = await bookCall(db, redis, doula.id, { id, firstName: 'Nina', email, channel: 'VIDEO', phone: null, timezone: 'America/Toronto', userId: null, startsAt }, now)
-  expect(status).toBe('booked')
-  return { doula, id, email, call: await db.discoveryCall.findUniqueOrThrow({ where: { id } }) }
+  const doula = await createCallDoula(), mother = await createUser()
+  const booking = await bookCall(db, redis, doula.id, await newCall(startsAt, { userId: mother.id }), now)
+  if (booking.status !== 'booked') throw new Error(booking.status)
+  const { id } = booking
+  return { doula, id, email: mother.email, call: await db.discoveryCall.findUniqueOrThrow({ where: { id } }) }
 }
 
 /** Ce que ferait le processus d'envoi à ce moment, pour un seul appel : les tests tournent en parallèle. */
@@ -58,12 +57,11 @@ describe('messages', () => {
     expect(await runAt(id, before(call, HOUR - MINUTE))).toEqual([])
   })
 
-  it('le lien personnel marche, et l\'empreinte seule est en base', async () => {
+  it('l\'e-mail mène à son espace, où il faut être connectée : aucun lien secret', async () => {
     const { id, email } = await booked()
     const mail = (await runAt(id, now)).find(({ to }) => to === email)!
-    const token = mail.text.match(/mon-appel#([\w-]{43})/)![1]!
-    expect((await findCallByToken(db, token, now))!.id).toBe(id)
-    expect(JSON.stringify([await db.callLink.findMany({ where: { callId: id } }), await db.callNotice.findMany({ where: { callId: id } })])).not.toContain(token)
+    expect(mail.text).toContain(`${SITE}/espace/rendez-vous/appel`)
+    expect(mail.text).not.toMatch(/#[\w-]{20}/)
   })
 
   it('après une annulation : les deux avis, et aucun rappel', async () => {
@@ -131,7 +129,6 @@ describe('messages', () => {
       throw Object.assign(new Error('nina@example.com'), error)
     }
     await runAt(id, now, fail({ code: 'ESOCKET', syscall: 'connect' }))
-    expect(await db.callLink.count({ where: { callId: id } })).toBe(0)
     expect(await runAt(id, new Date(now.getTime() + MINUTE))).toHaveLength(2)
     const time = before(call, DAY)
     await runAt(id, time, fail({ code: 'ETIMEDOUT', timeoutType: 'SOCKET_TIMEOUT' }))

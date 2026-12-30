@@ -48,7 +48,7 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Appel :** prénom, e-mail, façon de s'appeler, numéro si l'appel est par téléphone, fuseau horaire, date, heure et état
   (prévu, annulé, fait, absente). Aucune question de santé, aucun champ libre pour la mère. La doula de l'appel les voit. L'administrateur ne voit que le prénom, l'heure et l'état.
 - **Messages :** type et date de chaque e-mail. Le mot de la doula, écrit en annulant, est effacé de la base une fois envoyé.
-- **Lien personnel :** seule l'empreinte du jeton est gardée. Il ne marche plus après l'appel.
+- **Avant la confirmation de l'adresse :** rien dans la base. Le prénom, l'adresse et le numéro attendent dix minutes dans Redis, puis disparaissent.
 - **Redis :** empreinte de l'e-mail et de l'adresse IP pour les limites, 25 heures au plus ; heures déjà bloquées, sans nom ni e-mail.
 - **Journal du serveur :** réservation, déplacement et annulation, avec l'empreinte raccourcie de l'adresse IP. Ni nom, ni e-mail, ni numéro.
 - **Compte :** l'export contient les appels pris avec la même adresse. Supprimer le compte les efface ; un appel à venir est annulé

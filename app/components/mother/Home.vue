@@ -44,7 +44,7 @@ const state = computed<Banner | null>(() => {
   const say = (key: string, values = {}) => t(`mother.state.${situation.state}.${key}`, values)
   if (situation.state === 'care') return null
   if (situation.state === 'proposal') return { title: say('title'), text: say('text', { offer: situation.offer, doula: situation.doula, day: formatDate(Date.parse(situation.expiresAt), zone.value) }), action: say('action') }
-  if (situation.state === 'call') return { title: say('title', { doula: situation.doula, when: formatMoment(Date.parse(situation.startsAt), situation.timezone) }), text: say(situation.channel === 'VIDEO' ? 'video' : 'phone', { doula: situation.doula }), action: say('action') }
+  if (situation.state === 'call') return { title: say('title', { doula: situation.doula, when: formatMoment(Date.parse(situation.startsAt), situation.timezone) }), text: say(situation.channel === 'VIDEO' ? 'video' : 'phone', { doula: situation.doula }), action: say('action'), to: '/espace/rendez-vous/appel' }
   if (situation.state === 'ended') return { title: say('title'), text: say('text', { day: formatDate(Date.parse(situation.endedAt), zone.value) }), action: say('action'), to: '/espace/carnet' }
   return { title: say('title'), text: say('text', { n: callMinutes.value, doula: situation.state === 'called' ? situation.doula : '' }), action: say('action'), to: '/reserver' }
 })
@@ -66,9 +66,8 @@ const lines = computed<Line[]>(() => {
 })
 
 const { pending, problem, minutes, send } = useAuthRequest()
-async function openOwn() {
-  const { state } = home.value.situation
-  const answer = await send<{ to: string }>('/api/mother/open', { what: state === 'call' ? 'call' : 'proposal' })
+async function openProposal() {
+  const answer = await send<{ to: string }>('/api/mother/open')
   if (answer) await openPage(answer.to)
   else if (problem.value === 'expired') await refresh()
 }
@@ -135,7 +134,7 @@ const addToCalendar = () => {
           type="button"
           :aria-disabled="pending"
           :aria-busy="pending"
-          @click="openOwn"
+          @click="openProposal"
         >
           {{ banner.action }}
         </button>

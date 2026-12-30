@@ -92,6 +92,7 @@ async function download() {
                 :attention="sale.attention"
                 :received="sale.receivedCents"
                 :refunded="sale.refundedCents"
+                :total="sale.totalCents"
               />
               <span
                 v-if="sale.isPaused"

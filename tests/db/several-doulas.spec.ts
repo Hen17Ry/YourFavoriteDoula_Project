@@ -3,14 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { deliverAccountNotice } from '../../server/utils/account-notices'
 import { deliverNotice } from '../../server/utils/call-notices'
 import type { NewCall } from '../../server/utils/calls'
-import { bookCall, cancelCall, findCallByToken, getCallMoveSlots, getOpenSlots, isUpcoming, listAllCalls, listCallCandidates, moveCall, reassignCall } from '../../server/utils/calls'
+import { bookCall, cancelCall, findOwnCall, getCallMoveSlots, getOpenSlots, isUpcoming, listAllCalls, listCallCandidates, moveCall, reassignCall } from '../../server/utils/calls'
 import { createCohort as openCohort, deleteCohort, updateCohort } from '../../server/utils/cohorts'
 import type { CohortData } from '../../server/utils/cohorts'
 import { disableDoula, listOrphans, readDeparture, reassignClient } from '../../server/utils/departure'
 import type { Mail } from '../../server/utils/mail'
 import { createSession, readSession } from '../../server/utils/sessions'
 import { fromLocal } from '../../shared/utils/zones'
-import { at, createCallDoula, createEnrollment, createMessage, createOffer, createPlan, createUser, db, disconnect, redis } from './factories'
+import { at, createCallDoula, createEnrollment, createMessage, createOffer, createPlan, createUser, db, disconnect, newCall, redis } from './factories'
 
 afterAll(disconnect)
 // Ce fichier passe seul : les doulas des autres ne servent plus, et chaque calcul les lirait toutes
@@ -19,9 +19,8 @@ beforeAll(() => db.doulaCalendar.updateMany({ data: { meetingUrl: null } }))
 const DAY = 24 * 60 * 60_000
 const now = new Date()
 const paris = (days: number, hour: number) => new Date(fromLocal(new Date(now.getTime() + days * DAY).toISOString().slice(0, 10), hour * 60, 'Europe/Paris'))
-const guest = (startsAt: Date, data: Partial<NewCall> = {}): NewCall => ({ id: randomUUID(), firstName: 'Nina', email: `${randomUUID()}@example.com`, channel: 'VIDEO', phone: null, timezone: 'Europe/Paris', userId: null, startsAt, ...data })
 const book = async (doulaId: string, startsAt: Date, data: Partial<NewCall> = {}) => {
-  const call = guest(startsAt, data)
+  const call = await newCall(startsAt, { timezone: 'Europe/Paris', ...data })
   return { ...await bookCall(db, redis, doulaId, call, now), email: call.email }
 }
 const find = (email: string) => db.discoveryCall.findFirstOrThrow({ where: { email } })
@@ -54,15 +53,11 @@ describe('réserver avec plusieurs doulas', () => {
     expect(one.map(({ status }) => status).sort()).toEqual(['booked', 'taken'])
   })
 
-  it('la même adresse, au même moment chez deux doulas : un seul vrai appel, et la même réponse', async () => {
-    const a = await createCallDoula(), b = await createCallDoula()
-    const email = `${randomUUID()}@example.com`
-    const results = await Promise.all([book(a.id, paris(3, 9), { email }), book(b.id, paris(4, 9), { email })])
-    expect(results.map(({ status }) => status)).toEqual(['booked', 'booked'])
-    expect(await db.discoveryCall.count({ where: { email } })).toBe(1)
-    // Les deux heures ont disparu : rien ne dit laquelle est la vraie
-    expect(await offered(paris(3, 9), a.id)).toEqual([])
-    expect(await offered(paris(4, 9), b.id)).toEqual([])
+  it('la même mère, au même moment chez deux doulas : un seul appel', async () => {
+    const a = await createCallDoula(), b = await createCallDoula(), mother = await createUser()
+    const results = await Promise.all([book(a.id, paris(3, 9), { userId: mother.id }), book(b.id, paris(4, 9), { userId: mother.id })])
+    expect(results.map(({ status }) => status).sort()).toEqual(['booked', 'existing'])
+    expect(await db.discoveryCall.count({ where: { userId: mother.id } })).toBe(1)
   })
 
   it('une doula invitée, désactivée, sans installation ou sans lien n\'est jamais proposée ni réservable', async () => {
@@ -132,9 +127,8 @@ describe('changer la doula d\'un appel', () => {
     expect(to(call.email)).toEqual([expect.stringMatching(/^Votre appel est maintenu/)])
     expect(to(a.email)).toEqual([expect.stringMatching(/^Cet appel n’est plus dans votre agenda/)])
     expect(to(c.email)).toEqual([expect.stringMatching(/^Nouvel appel/)])
-    // Le lien personnel de la mère ouvre toujours son appel
-    const token = mails.find(mail => mail.to === call.email)!.text.match(/#([\w-]{43})/)![1]!
-    expect(await findCallByToken(db, token)).toMatchObject({ id: call.id, doulaId: c.id })
+    // La mère retrouve toujours son appel dans son espace
+    expect(await findOwnCall(db, call.userId!)).toMatchObject({ id: call.id, doulaId: c.id })
     expect(await db.adminEvent.findFirst({ where: { targetId: call.id } })).toMatchObject({ action: 'call_reassigned', details: { doulaId: c.id, startsAt: call.startsAt.toISOString() } })
   })
 

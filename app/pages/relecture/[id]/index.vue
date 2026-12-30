@@ -17,10 +17,17 @@ const status = ref(''), hasDiff = ref(false)
 const day = (date: string) => formatLongDay(date, localeProperties.value.language)
 
 /** Le dernier passage sélectionné, avec son champ : appuyer sur « Commenter » efface parfois la sélection. */
-const picked = { field: '', quote: '' }
+const picked = reactive({ field: '', quote: '' })
+let timer: ReturnType<typeof setTimeout> | undefined
 function notePassage() {
   const selection = document.getSelection(), quote = selection?.toString().replace(/\s+/g, ' ').trim() ?? ''
-  if (!quote) return
+  if (!quote) {
+    // Le doigt posé sur le bouton efface la sélection : elle reste citée un instant
+    clearTimeout(timer)
+    timer = setTimeout(() => Object.assign(picked, { field: '', quote: '' }), 1500)
+    return
+  }
+  clearTimeout(timer)
   const parent = selection!.anchorNode?.parentElement?.closest<HTMLElement>('[data-field]'), end = selection!.focusNode?.parentElement?.closest<HTMLElement>('[data-field]')
   picked.field = parent && parent === end ? parent.dataset.field! : ''
   picked.quote = picked.field ? quote.slice(0, 600) : ''
@@ -34,6 +41,7 @@ async function comment(field: string) {
   writing.value = field
   quote.value = picked.field === field ? picked.quote : ''
   remark.value = ''
+  picked.quote = ''
   await nextTick()
   document.querySelector<HTMLTextAreaElement>('#remark')?.focus()
 }
@@ -123,6 +131,7 @@ async function openPreview() {
           :fields="fields"
           :body="review.version.body"
           :groups="review.groups"
+          :kinds="review.kinds"
         >
           <template #default="{ field }">
             <ul
@@ -273,6 +282,14 @@ async function openPreview() {
           </li>
         </ul>
       </aside>
+      <button
+        v-if="picked.quote && !writing && review.state === 'TO_REVIEW'"
+        class="btn here"
+        type="button"
+        @click="comment(picked.field)"
+      >
+        {{ words.commentHere }}
+      </button>
       <AccountIdentity ref="check" />
     </div>
   </SpaceShell>
@@ -295,6 +312,8 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .wrong { font-weight: 500; color: var(--alerte); }
 .wrong:empty, .said:empty { display: none; }
 .said { width: fit-content; padding: .375rem .75rem; background: var(--sauge); border-radius: 10px; font-weight: 500; }
+.here { position: fixed; z-index: 4; left: 50%; bottom: calc(5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); }
+@media (min-width: 48rem) { .here { bottom: 1.5rem; } }
 .said:focus { outline: none; }
 @media (min-width: 64rem) {
   .desk { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 2.5rem; align-items: start; }

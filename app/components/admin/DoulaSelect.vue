@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Choisir une doula. Celle qui est occupée à la même heure reste visible, mais ne peut pas être choisie. */
-defineProps<{ label: string, options: { id: string, firstName: string, fit?: 'free' | 'outside' | 'busy', clashes?: number }[], none?: string }>()
+defineProps<{ label: string, /** Message d'erreur à lire avec la liste. */ wrong?: boolean, options: { id: string, firstName: string, twin?: string, fit?: 'free' | 'outside' | 'busy', clashes?: number }[], none?: string }>()
 const model = defineModel<string>({ required: true })
 const { t } = useI18n()
 const id = useId()
@@ -12,6 +12,7 @@ const id = useId()
     <select
       :id="id"
       v-model="model"
+      :aria-invalid="wrong || undefined"
     >
       <option value="">
         {{ none ?? t('admin.pick') }}
@@ -22,7 +23,7 @@ const id = useId()
         :value="option.id"
         :disabled="option.fit === 'busy'"
       >
-        {{ option.fit && option.fit !== 'free' ? t(`admin.fit.${option.fit}`, { name: option.firstName }) : option.clashes ? t('admin.fit.clashes', { name: option.firstName, n: option.clashes }, option.clashes) : option.firstName }}
+        {{ option.fit && option.fit !== 'free' ? t(`admin.fit.${option.fit}`, { name: getDoulaName(option) }) : option.clashes ? t('admin.fit.clashes', { name: getDoulaName(option), n: option.clashes }, option.clashes) : getDoulaName(option) }}
       </option>
     </select>
   </div>

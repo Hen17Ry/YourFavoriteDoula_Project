@@ -1,5 +1,4 @@
 import type { CallNoticeKind, CallParty, DiscoveryCall, Prisma, PrismaClient } from '../../prisma/generated/client'
-import { randomToken, sha256 } from './crypto'
 import { buildCallMail } from './call-mails'
 import type { SealedMail } from './mail'
 import { maySend, seal } from './may-send'
@@ -36,7 +35,7 @@ const soon = (start: number, now: Date) => new Date(Math.min(start, now.getTime(
  * Le processus d'envoi (worker/) les lit ensuite ici, et jamais dans Redis.
  */
 export async function planNotices(tx: Prisma.TransactionClient, call: Call, kind: CallNoticeKind, parties: CallParty[], now: Date, note?: string): Promise<void> {
-  if (kind !== 'EXISTING') await dropPending(tx, call.id, now)
+  await dropPending(tx, call.id, now)
   const start = call.startsAt.getTime()
   const base = parties.map(party => addressTo(call, party))
   const planned: Prisma.CallNoticeCreateManyInput[] = base.map(item => ({ ...item, kind, sendAt: now, expiresAt: kind === 'CANCELLED' ? new Date(now.getTime() + DAY) : soon(start, now), note }))
@@ -63,14 +62,12 @@ export async function planHandover(tx: Prisma.TransactionClient, previous: Call,
 }
 
 /**
- * La personne a changé d'adresse : les liens envoyés à l'ancienne ne marchent plus, et la nouvelle reçoit une
- * confirmation avec un lien neuf. Un appel pris exprès avec une autre adresse ne change pas. Les rappels, eux, lisent l'adresse au moment de partir.
+ * La personne a changé d'adresse : la nouvelle reçoit une confirmation. Un appel pris exprès avec une autre adresse ne change pas. Les rappels, eux, lisent l'adresse au moment de partir.
  */
 export async function moveCallsToEmail(tx: Prisma.TransactionClient, userId: string, previous: string, email: string, now = new Date()): Promise<void> {
   const calls = await tx.discoveryCall.findMany({ where: { userId, email: previous, status: 'BOOKED', startsAt: { gt: now } } })
   for (const { id, startsAt } of calls) {
     await tx.discoveryCall.update({ where: { id }, data: { email } })
-    await tx.callLink.deleteMany({ where: { callId: id } })
     await tx.callNotice.create({ data: { callId: id, kind: 'BOOKED', party: 'GUEST', forStart: startsAt, sendAt: now, expiresAt: new Date(Math.min(startsAt.getTime(), now.getTime() + DAY)) } })
   }
 }
@@ -124,11 +121,8 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: S
     return 'skipped'
   }
 
-  // Un jeton neuf par e-mail : la base n'en garde que l'empreinte, et ne pourrait pas redonner l'ancien.
-  const token = notice.party === 'GUEST' && notice.kind !== 'CANCELLED' ? randomToken() : undefined
-  if (token) await db.callLink.create({ data: { tokenHash: sha256(token), callId: call.id } })
   try {
-    await send(seal(buildCallMail({ ...notice, call, reader: reader ?? call.doula, token, siteUrl }), permit, siteUrl))
+    await send(seal(buildCallMail({ ...notice, call, reader: reader ?? call.doula, siteUrl }), permit, siteUrl))
   }
   catch (error) {
     const code = (error as { code?: unknown } | null)?.code
@@ -136,7 +130,6 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: S
     logSecurity('call_mail_failed', { reason: `${typeof code === 'string' && /^\w+$/.test(code) ? code : 'error'}${again ? '' : ' uncertain'}` })
     if (isRefused(error)) await db.callNotice.update({ where: { id }, data: { cancelledAt: now, note: null } })
     if (!again) return 'skipped'
-    if (token) await db.callLink.deleteMany({ where: { tokenHash: sha256(token) } })
     await db.callNotice.updateMany({ where: { id, claimedAt }, data: { claimedAt: null, tries: { decrement: 1 } } })
     // Sans la cause : la file garde le message d'erreur dans Redis, et il peut contenir une adresse
     // eslint-disable-next-line preserve-caught-error

@@ -1,24 +1,38 @@
 import { randomUUID } from 'node:crypto'
 import { getFreeSlots } from '../../server/utils/slots'
+import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { createCallDoula, db, redis } from '../db/factories'
+import { Client, readMail, unknownEmail } from './client'
 import { test as base } from './test'
 
 const MAILPIT = `http://127.0.0.1:${process.env.MAILPIT_PORT ?? 8025}/api/v1`
 const LOCK = 'e2e:agenda'
 
 /** Attend un e-mail dont l'objet commence ainsi, et le lit. */
-export async function waitMail(to: string, subject: string): Promise<{ subject: string, text: string, token: string, files: string[] }> {
+export async function waitMail(to: string, subject: string): Promise<{ subject: string, text: string, files: string[] }> {
   for (let i = 0; i < 150; i++) {
     const { messages } = await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json() as { messages: { ID: string, Subject: string }[] }
     const found = messages.find(message => message.Subject.startsWith(subject))
     if (found) {
       const mail = await (await fetch(`${MAILPIT}/message/${found.ID}`)).json() as { Text: string, Attachments: { FileName: string, PartID: string }[] }
       const files = await Promise.all(mail.Attachments.map(async file => (await fetch(`${MAILPIT}/message/${found.ID}/part/${file.PartID}`)).text()))
-      return { subject: found.Subject, text: mail.Text, token: mail.Text.match(/mon-appel#([\w-]{43})/)?.[1] ?? '', files }
+      return { subject: found.Subject, text: mail.Text, files }
     }
     await new Promise(resolve => setTimeout(resolve, 100))
   }
   throw new Error(`Aucun e-mail « ${subject} »`)
+}
+/** Une visiteuse demande une heure. Rien n'est réservé tant qu'elle n'a pas confirmé son adresse. */
+export const askCall = (client: Client, startsAt: string, doulaId: string, data: object = {}) =>
+  client.send('POST', '/api/calls/book', { startsAt, doulaId, firstName: 'Nina', email: unknownEmail(), phone: null, timezone: 'America/Toronto', terms: true, website: '', ...data })
+
+/** Puis elle écrit le code reçu. Son compte s'ouvre, et l'appel existe. */
+export async function bookCall(startsAt: string, doulaId: string, email = unknownEmail(), client = new Client(), data: object = {}) {
+  const { status } = await askCall(client, startsAt, doulaId, { email, ...data })
+  const mail = await readMail(email, 60, mails.booking.subject)
+  if (!mail) throw new Error(`Aucun e-mail reçu, la demande a répondu ${status}`)
+  const { data: { next } } = await client.code(mail.code)
+  return { client, email, next: next as string, call: await db.discoveryCall.findFirstOrThrow({ where: { email } }) }
 }
 export const countMails = async (to: string) => ((await (await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json()) as { messages: unknown[] }).messages.length
 

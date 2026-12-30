@@ -12,10 +12,6 @@ export const PUBLIC_API = [
   'POST /api/auth/link',
   'GET /api/calls/slots',
   'POST /api/calls/book',
-  // Protégées par le jeton du lien personnel : requireCallLink()
-  'POST /api/calls/open',
-  'POST /api/calls/move',
-  'POST /api/calls/cancel',
   // Protégée par le jeton de l'invitation, valable une seule fois
   'POST /api/invitations/accept',
   // Protégées par le jeton du lien personnel : requireProposalLink()

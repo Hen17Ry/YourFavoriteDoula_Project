@@ -4,7 +4,7 @@ import type { Body, Field, FileValue, ImageValue } from '#shared/utils/content-f
 import text from '~~/i18n/pages/editeur.fr.json'
 
 /** Un contenu à lire, champ par champ : pour un relecteur, et pour l'administrateur qui vérifie un profil. */
-const { fields, body, groups = null } = defineProps<{ fields: readonly Field[], body: Body, /** Phrases du site rangées par écran. */ groups?: { title: string | null, lines: string[] }[] | null }>()
+const { fields, body, groups = null, kinds = {} } = defineProps<{ fields: readonly Field[], body: Body, /** Phrases du site rangées par écran. */ groups?: { title: string | null, lines: string[] }[] | null, /** Ce qu'est une phrase à l'écran : bouton, ou message d'erreur. */ kinds?: Record<string, 'button' | 'warning'> }>()
 defineSlots<{ default: (props: { field: Field }) => unknown }>()
 /** « {doula} » se remplit à l'envoi : ici, le mot dit ce qui viendra. */
 const fill = (line: string) => line.replace(/\{(\w+)\}/g, (found, name) => name in text.slots ? `[${text.slots[name as 'doula']}]` : found)
@@ -74,7 +74,10 @@ const rowsOf = (field: Field) => body[field.name] as Body[]
               v-for="line in group.lines"
               :key="line"
             >
-              {{ fill(line) }}
+              {{ fill(line) }}<span
+                v-if="kinds[line]"
+                class="s"
+              >{{ text.lineKinds[kinds[line]!] }}</span>
             </li>
           </ul>
         </div>
@@ -127,6 +130,7 @@ section + section { border-top: 1px solid var(--trait); }
 h4 { margin: 0 0 .375rem; font-size: 1rem; font-weight: 600; }
 .screen ul { padding: 0; list-style: none; }
 .screen li { padding: .5rem 0; }
+.screen .s { display: block; font-size: .875rem; color: var(--gris); }
 .screen li + li { border-top: 1px solid var(--trait); }
 figure { margin: 0; }
 img, video { display: block; width: min(100%, 32rem); height: auto; }

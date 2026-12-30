@@ -48,7 +48,7 @@ async function invited() {
         <UiRow
           v-for="doula in list.doulas"
           :key="doula.id"
-          :title="doula.firstName"
+          :title="getDoulaName(doula)"
           :text="doula.missing ? t(`admin.missing.${doula.missing}`) : doula.status === 'ACTIVE' ? t('admin.doulas.activity', { calls: doula.upcomingCalls, clients: doula.clients, cohorts: doula.cohorts }) : null"
           :initial="doula.firstName"
           tint="rose"

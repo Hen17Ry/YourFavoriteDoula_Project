@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import { formatTime } from '#shared/utils/zones'
+
 definePageMeta({ access: 'guest' })
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('auth.code.title')} · ${t('home.title')}`, robots: 'noindex' })
 
 const { query } = useRoute()
-const email = useLoginEmail(), signup = useSignup()
-const again = { path: signup.value ? '/inscription' : '/connexion', query }
+const email = useLoginEmail(), signup = useSignup(), held = useHeldCall()
+const again = held.value ? '/reserver' : { path: signup.value ? '/inscription' : '/connexion', query }
+// Une autre connexion, plus tard dans la même visite, ne parle plus de cette heure
+onBeforeRouteLeave(() => {
+  held.value = null
+})
+const until = computed(() => held.value && formatTime(Date.parse(held.value.until), getBrowserZone()))
 const field = useTemplateRef('field')
 const error = ref('')
 const { pending, problem, minutes, send } = useAuthRequest()
@@ -37,7 +44,12 @@ onBeforeUnmount(() => clearInterval(timer))
 async function resend() {
   if (wait.value > 0) return
   resent.value = false
-  if (!await (signup.value ? send('/api/auth/signup', { ...signup.value }) : send('/api/auth/start', { email: email.value }))) return
+  if (held.value) {
+    const result = await send<{ until: string }>('/api/calls/book', held.value.body)
+    if (!result) return
+    held.value = { ...held.value, until: result.until }
+  }
+  else if (!await (signup.value ? send('/api/auth/signup', { ...signup.value }) : send('/api/auth/start', { email: email.value }))) return
   wait.value = 30
   resent.value = true
 }
@@ -60,8 +72,14 @@ async function resend() {
       @action="navigateTo(again)"
     />
     <template v-else>
-      <h1>{{ t('auth.code.title') }}</h1>
-      <p>{{ signup ? t('auth.code.textNew', { email }) : email ? t('auth.code.textFor', { email }) : t('auth.code.text') }}</p>
+      <h1>{{ t(held ? 'auth.code.titleHeld' : 'auth.code.title') }}</h1>
+      <template v-if="held">
+        <p><strong>{{ held.when }}</strong></p>
+        <p>{{ t('auth.code.held', { time: until ?? '', email }) }}</p>
+      </template>
+      <p v-else>
+        {{ signup ? t('auth.code.textNew', { email }) : email ? t('auth.code.textFor', { email }) : t('auth.code.text') }}
+      </p>
       <form
         method="post"
         novalidate
@@ -77,22 +95,22 @@ async function resend() {
           @input="error = ''"
         />
         <p
-          v-if="problem === 'unavailable'"
+          v-if="problem === 'unavailable' || problem === 'taken' || problem === 'full' || problem === 'other'"
           class="notice bad"
           role="alert"
         >
-          {{ t('auth.unavailable') }}
+          {{ t(problem === 'unavailable' ? 'auth.unavailable' : 'auth.code.lost') }}
         </p>
         <button
           class="btn"
           :aria-busy="pending"
         >
-          {{ t('auth.code.submit') }}
+          {{ t(held ? 'auth.code.submitHeld' : 'auth.code.submit') }}
         </button>
       </form>
     </template>
     <template
-      v-if="!problem || problem === 'wrong' || problem === 'unavailable'"
+      v-if="!problem || ['wrong', 'unavailable', 'taken', 'full', 'other'].includes(problem)"
       #after
     >
       <p role="status">
@@ -111,7 +129,7 @@ async function resend() {
         <NuxtLink
           class="lien"
           :to="again"
-        >{{ t('auth.code.change') }}</NuxtLink>
+        >{{ t(held ? 'auth.code.changeHeld' : 'auth.code.change') }}</NuxtLink>
       </p>
     </template>
   </AuthWindow>

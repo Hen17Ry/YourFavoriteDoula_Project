@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { buildCalendar, firstNameSchema, phoneSchema } from '#shared/utils/calls'
-import { formatMoment, getZoneCity } from '#shared/utils/zones'
+import { firstNameSchema, phoneSchema } from '#shared/utils/calls'
+import { formatMoment } from '#shared/utils/zones'
 
 definePageMeta({ access: 'public' })
 const { t } = useI18n()
 const { contact, callMinutes } = useSite()
 usePublicPage({ title: () => `${t('site.booking.title')} · ${t('home.title')}`, description: () => t('site.booking.description', { n: callMinutes.value }) })
 
-// Une mère connectée retrouve son prénom et son adresse. Une panne ici ne bloque personne.
+// Une mère connectée a déjà confirmé son adresse : on ne lui redemande ni prénom, ni e-mail.
 const request = useRequestFetch()
 const { data: known } = await useAsyncData('booking-known', async () => {
   const { stage, role } = await getStatus().catch(() => ({ stage: null, role: null }))
@@ -54,41 +54,42 @@ onMounted(() => {
 })
 
 const { pending, problem, minutes, details, send } = useAuthRequest()
+const held = useHeldCall(), address = useLoginEmail()
 /** Heure prise entre-temps, encore libre chez une autre : on le propose, la mère décide. */
 const other = shallowRef<{ id: string, firstName: string } | null>(null)
 const offer = useTemplateRef('offer')
 watch([slot, wanted], () => {
   other.value = null
 })
-const errors = reactive({ slot: '', firstName: '', email: '', phone: '' })
-const picker = useTemplateRef('picker'), firstName = useTemplateRef('firstName'), email = useTemplateRef('email'), phone = useTemplateRef('phone'), trap = useTemplateRef('trap')
-const page = useTemplateRef('page')
-const done = shallowRef<{ id: string, firstName: string, email: string, startsAt: string, zone: string, channel: 'VIDEO' | 'PHONE', doula: string, isTeam: boolean } | null>(null)
+const errors = reactive({ slot: '', firstName: '', email: '', phone: '', terms: '' })
+const picker = useTemplateRef('picker'), firstName = useTemplateRef('firstName'), email = useTemplateRef('email'), phone = useTemplateRef('phone'), trap = useTemplateRef('trap'), terms = useTemplateRef('terms')
 
 async function submit() {
   if (pending.value) return
-  const values = { firstName: firstName.value!.read(), email: email.value!.read(), phone: phone.value?.read() ?? '' }
+  const values = { firstName: firstName.value?.read() ?? '', email: email.value?.read() ?? '', phone: phone.value?.read() ?? '' }
   errors.slot = slot.value ? '' : t('site.booking.pick')
-  errors.firstName = firstNameSchema.safeParse(values.firstName).success ? '' : t('site.booking.firstNameError')
-  errors.email = /^\S+@\S+\.\S+$/.test(values.email) ? '' : t('site.booking.emailError')
+  errors.firstName = known.value || firstNameSchema.safeParse(values.firstName).success ? '' : t('site.booking.firstNameError')
+  errors.email = known.value || /^\S+@\S+\.\S+$/.test(values.email) ? '' : t('site.booking.emailError')
   errors.phone = channel.value === 'VIDEO' || (phoneSchema.safeParse(values.phone).success && /^\+|^00/.test(values.phone)) ? '' : t('site.booking.phoneError')
+  errors.terms = known.value || terms.value!.checked ? '' : t('site.booking.termsError')
   if (errors.slot) return picker.value?.focus()
   if (errors.firstName) return firstName.value!.focus()
   if (errors.email) return email.value!.focus()
   if (errors.phone) return phone.value!.focus()
+  if (errors.terms) return terms.value!.focus()
 
   const taker = other.value ?? doula.value!
-  const chosen = { startsAt: slot.value, zone: zone.value, channel: channel.value, doula: taker.firstName, isTeam: isTeam.value }
-  const result = await send<{ id: string }>('/api/calls/book', {
-    startsAt: chosen.startsAt, doulaId: taker.id, firstName: values.firstName, email: values.email, timezone: chosen.zone,
-    phone: chosen.channel === 'PHONE' ? values.phone.replace(/^00/, '+') : null, website: trap.value!.value,
-  })
+  const choice = { startsAt: slot.value, doulaId: taker.id, timezone: zone.value, phone: channel.value === 'PHONE' ? values.phone.replace(/^00/, '+') : null }
+  const body = known.value ? choice : { ...choice, firstName: values.firstName, email: values.email, terms: true, website: trap.value!.value }
+  const result = await send<{ status: 'booked' | 'held', until: string | null }>('/api/calls/book', body)
+  if (result?.status === 'booked') return openPage('/espace/rendez-vous/appel?etat=nouveau')
   if (result) {
-    done.value = { ...chosen, id: result.id, firstName: values.firstName, email: values.email }
-    await nextTick()
-    page.value?.focusTitle()
+    // L'heure est gardée : il reste à confirmer l'adresse
+    held.value = { body, until: result.until!, when: formatMoment(Date.parse(slot.value), zone.value) }
+    address.value = values.email
+    return navigateTo('/connexion/code')
   }
-  else if (problem.value === 'other') {
+  if (problem.value === 'other') {
     other.value = details.value.doula ?? null
     await nextTick()
     offer.value?.focus()
@@ -109,55 +110,15 @@ async function pickAgain() {
   await nextTick()
   picker.value?.focus()
 }
-
-const doneWhen = computed(() => done.value ? { when: formatMoment(Date.parse(done.value.startsAt), done.value.zone), city: getZoneCity(done.value.zone) } : { when: '', city: '' })
-function addToCalendar() {
-  const { id, startsAt, channel } = done.value!
-  const start = new Date(startsAt)
-  const file = buildCalendar({ uid: id, startsAt: start, endsAt: new Date(start.getTime() + callMinutes.value * 60_000), title: t('call.event'), description: t(channel === 'PHONE' ? 'call.eventPhone' : 'call.eventVideo', { n: callMinutes.value }) })
-  const url = URL.createObjectURL(new Blob([file], { type: 'text/calendar;charset=utf-8' }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: 'appel.ics' })
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
 </script>
 
 <template>
   <PublicPage
-    ref="page"
-    :title="done ? t('site.booking.done.title', { name: done.firstName }) : t('site.booking.title')"
-    :lead="done ? t('site.booking.done.lead', doneWhen) : t('site.booking.lead', { n: callMinutes })"
+    :title="t('site.booking.title')"
+    :lead="t('site.booking.lead', { n: callMinutes })"
   >
-    <div
-      v-if="done"
-      class="done"
-    >
-      <div>
-        <p v-if="done.isTeam">
-          <strong>{{ t('site.booking.with', { doula: done.doula }) }}</strong>
-        </p>
-        <p>{{ t('site.booking.done.mail', { email: done.email }) }}</p>
-        <button
-          class="btn"
-          type="button"
-          @click="addToCalendar"
-        >
-          {{ t('site.booking.done.calendar') }}
-        </button>
-        <p>{{ t('site.booking.done.remind') }} {{ t('site.booking.done.change') }}</p>
-      </div>
-      <div class="next">
-        <h2>{{ t('site.booking.done.next') }}</h2>
-        <ol>
-          <li>{{ done.channel === 'VIDEO' ? t('site.booking.done.steps.video') : done.isTeam ? t('site.booking.done.steps.phoneWith', { doula: done.doula }) : t('site.booking.done.steps.phone') }}</li>
-          <li>{{ t('site.booking.done.steps.talk') }}</li>
-          <li>{{ t('site.booking.done.steps.after') }}</li>
-        </ol>
-      </div>
-    </div>
     <!-- Un vrai formulaire : la touche Entrée réserve, et le navigateur propose ce qu'il connaît. -->
     <form
-      v-else
       class="book"
       novalidate
       @submit.prevent="submit"
@@ -273,24 +234,30 @@ function addToCalendar() {
         class="who"
       >
         <h2>{{ t('site.booking.you') }}</h2>
+        <p
+          v-if="known"
+          class="known"
+        >
+          {{ t('site.booking.known', known) }}
+        </p>
         <FormField
+          v-if="!known"
           ref="firstName"
           kind="text"
           name="firstName"
           autocomplete="given-name"
           required
           :label="t('site.booking.firstName')"
-          :initial="known?.firstName"
           :error="errors.firstName"
           @input="errors.firstName = ''"
         />
         <FormField
+          v-if="!known"
           ref="email"
           kind="email"
           name="email"
           required
           :label="t('site.booking.email')"
-          :initial="known?.email"
           :error="errors.email"
           @input="errors.email = ''"
         />
@@ -320,8 +287,42 @@ function addToCalendar() {
           :error="errors.phone"
           @input="errors.phone = ''"
         />
+        <template v-if="!known">
+          <label class="check">
+            <input
+              ref="terms"
+              type="checkbox"
+              name="terms"
+              required
+              :aria-invalid="errors.terms ? 'true' : undefined"
+              aria-describedby="terms-error"
+              @change="errors.terms = ''"
+            >
+            <span>{{ t('auth.signup.terms') }}</span>
+          </label>
+          <p
+            id="terms-error"
+            class="error"
+            role="alert"
+          >
+            {{ errors.terms }}
+          </p>
+          <p class="read">
+            <a
+              class="lien"
+              href="/charte"
+              target="_blank"
+            >{{ t('auth.signup.charter') }}</a>
+            <a
+              class="lien"
+              href="/confidentialite"
+              target="_blank"
+            >{{ t('auth.signup.privacy') }}</a>
+          </p>
+        </template>
         <!-- Invisible pour tout le monde, lecteurs d'écran compris : seul un robot le remplit. -->
         <div
+          v-if="!known"
           class="trap"
           aria-hidden="true"
         >
@@ -335,7 +336,18 @@ function addToCalendar() {
             autocomplete="off"
           >
         </div>
+        <p
+          v-if="problem === 'already'"
+          class="notice"
+          role="alert"
+        >
+          {{ t('site.booking.already') }} <NuxtLink
+            class="lien"
+            to="/espace/rendez-vous/appel"
+          >{{ t('site.booking.alreadyLink') }}</NuxtLink>
+        </p>
         <AccountNotice
+          v-else
           :problem="problem"
           :minutes="minutes"
         />
@@ -369,11 +381,7 @@ function addToCalendar() {
           {{ pending ? t('site.booking.sending') : other ? t('site.booking.submitWith', { doula: other.firstName }) : when ? t('site.booking.submit', { when }) : t('site.booking.submitEmpty') }}
         </button>
         <p class="privacy">
-          {{ t('site.booking.privacy') }}
-          <a
-            class="lien"
-            href="/confidentialite"
-          >{{ t('site.booking.privacyLink') }}</a>
+          {{ t(known ? 'site.booking.privacy' : 'site.booking.next') }}
         </p>
       </div>
     </form>
@@ -381,7 +389,7 @@ function addToCalendar() {
 </template>
 
 <style scoped>
-.when, .who, .done > div { padding: 2rem 1.25rem; }
+.when, .who { padding: 2rem 1.25rem; }
 .when { padding-bottom: .5rem; }
 .error { min-height: 1.75rem; padding-top: .375rem; font-weight: 600; }
 .wait { min-height: 24rem; font-weight: 600; }
@@ -402,14 +410,12 @@ fieldset input:focus-visible + span { outline: 3px solid var(--encre); outline-o
 .with { margin-bottom: 1rem; font-size: 1.1875rem; font-weight: 600; }
 .who .notice { outline: none; }
 .privacy { margin-top: 1rem; }
-.done > div:first-child { display: grid; gap: 1.5rem; justify-items: start; align-content: start; font-size: 1.1875rem; }
-.next { background: var(--sauge); }
-ol { margin: 0; padding: 0; list-style: none; counter-reset: etape; }
-li { display: grid; grid-template-columns: 2.25rem 1fr; padding: .875rem 0; border-top: 2px solid var(--craie); font-size: 1.1875rem; font-weight: 500; counter-increment: etape; }
-li::before { content: counter(etape); font-weight: 700; }
-@media (min-width: 40rem) { .when, .who, .done > div { padding-inline: 3rem; } }
+.known { margin-bottom: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
+.check + .error { min-height: 0; padding: 0; }
+.read { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-bottom: 1.25rem; padding-left: 2.125rem; }
+@media (min-width: 40rem) { .when, .who { padding-inline: 3rem; } }
 @media (min-width: 64rem) {
-  .book, .done { display: grid; grid-template-columns: 7fr 5fr; }
-  .when, .who, .done > div { padding: 3.5rem 3.5rem 4rem; }
+  .book { display: grid; grid-template-columns: 7fr 5fr; }
+  .when, .who { padding: 3.5rem 3.5rem 4rem; }
 }
 </style>

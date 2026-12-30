@@ -1,5 +1,6 @@
 {
   "admin": {
+    "codesNone": "Pour en avoir de nouveaux, demandez à un autre administrateur ou à votre développeur de réinitialiser votre double authentification.",
     "title": "Administration",
     "doula": "Doula",
     "pick": "Choisir…",
@@ -427,7 +428,8 @@
         "refunded": "Remboursée",
         "expired": "Expirée",
         "cancelled": "Annulée",
-        "part": "Remboursée en partie"
+        "part": "Remboursée en partie",
+        "partPaid": "Payée en partie"
       },
       "none": "Aucune vente ici.",
       "gone": "Compte supprimé",
@@ -515,6 +517,7 @@
       "refunded": "Remboursement de l’échéance {n}",
       "history": "Historique",
       "historyText": "Personne ne peut le modifier. Heures de {city}.",
+      "historyNone": "Rien pour le moment.",
       "actors": {
         "MOTHER": "Par la maman",
         "DOULA": "Par la doula",
@@ -653,6 +656,7 @@
       "up": "Fonctionne.",
       "down": "Ne répond pas.",
       "late": "1 e-mail attend depuis plus de dix minutes. | 1 e-mail attend depuis plus de dix minutes. | {n} e-mails attendent depuis plus de dix minutes.",
+      "lateHelp": "Regardez à nouveau dans quelques minutes. Si le nombre ne baisse pas, prévenez votre développeur : le service d’envoi est peut-être arrêté.",
       "lastMail": "Dernier envoi {when}.",
       "noMail": "Aucun envoi pour le moment.",
       "later": "Pas encore en place",

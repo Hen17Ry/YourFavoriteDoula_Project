@@ -18,8 +18,6 @@ export interface CallMail {
   call: DiscoveryCall & { doula: Doula }
   /** La doula qui lit ce message, si c'est une doula. */
   reader: Doula
-  /** Lien personnel de cet e-mail, pour la mère seulement. */
-  token?: string
   siteUrl: string
 }
 
@@ -30,12 +28,12 @@ export function buildCallMail(mail: CallMail): Mail {
 
 const moment = (date: Date, zone: string) => ({ when: formatMoment(date.getTime(), zone), time: formatTime(date.getTime(), zone), city: getZoneCity(zone) })
 
-function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
+function buildGuestMail({ kind, note, call, siteUrl }: CallMail): Mail {
   const t = mails.call
-  if (kind === 'HANDED_OVER') throw new Error('Message pour une doula seulement')
+  if (kind === 'HANDED_OVER' || kind === 'EXISTING') throw new Error('Message pour une doula seulement')
   const at = { ...moment(call.startsAt, call.timezone), doula: call.doula.firstName }
   const url = call.doula.calendar?.meetingUrl ?? undefined
-  const blocks: MailBlock[] = [hello(call.firstName), fill(t.text[kind], { ...at, n: String(Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000)) })]
+  const blocks: MailBlock[] = [hello(call.firstName), fill(t.text[kind as keyof typeof t.text], { ...at, n: String(Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000)) })]
   if (kind === 'CANCELLED') {
     if (note) blocks.push(fill(t.note, at), { note })
     blocks.push(t.removeEvent, { link: `${siteUrl}/reserver`, button: t.again })
@@ -45,12 +43,11 @@ function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
   if (kind !== 'REASSIGNED') blocks.push(fill(t.with, at))
   if (call.channel === 'PHONE') blocks.push(fill(t.phone, { ...at, phone: call.phone! }))
   else if (url) blocks.push(t.video, { link: url, button: t.join })
-  // Après « # » : le navigateur n'envoie jamais cette partie à un serveur
-  blocks.push(t.manage, { link: `${siteUrl}/mon-appel#${token}`, button: t.manageButton }, { note: t.secret })
-  if (kind === 'BOOKED' || kind === 'EXISTING') blocks.push(t.notYou)
+  // L'ouvrir ne change rien, et demande d'être connectée
+  blocks.push(t.manage, { link: `${siteUrl}/espace/rendez-vous/appel`, button: t.manageButton })
   const calendar = buildCalendar({
-    uid: call.id, startsAt: call.startsAt, endsAt: call.endsAt, title: fr.call.event, sequence: call.moves,
-    description: call.channel === 'PHONE' ? fr.call.eventPhone : fr.call.eventVideo, url: call.channel === 'VIDEO' ? url : undefined,
+    uid: call.id, startsAt: call.startsAt, endsAt: call.endsAt, title: fr.agenda.event, sequence: call.moves,
+    description: fr.agenda.eventText, url: call.channel === 'VIDEO' ? url : undefined,
   })
   return { ...buildMail(call.email, fill(t.subject[kind], at), blocks), calendar }
 }

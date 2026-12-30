@@ -10,6 +10,7 @@ import type { LIMITS } from './rate-limit'
 import { useRedis } from './redis'
 import { getLogPath } from './safe-error'
 import { logSecurity } from './security-log'
+import { bookHeld } from './call-confirmed'
 import { isSignup, openAccount } from './signup'
 import { closeSession, createSession, getSessionId, getDevice, readSession } from './sessions'
 import { getNextPath } from '../../shared/utils/paths'
@@ -32,6 +33,7 @@ export interface Auth {
 
 declare module 'h3' {
   interface H3EventContext {
+    loginBrowser?: string
     auth?: Promise<Auth | null>
     /** Pour les pages, qui ne peuvent pas importer le code du serveur. */
     getAuth?: () => Promise<Auth | null>
@@ -144,12 +146,20 @@ export async function requireOwned<T>(event: H3Event, find: (userId: string) => 
   return row
 }
 
+/** L'écran de son appel découverte. */
+export const OWN_CALL = '/espace/rendez-vous/appel'
+
 /** Après un lien ou un code. Une demande de compte gratuit ouvre d'abord le compte : l'adresse vient d'être confirmée. */
 export async function openConfirmed(event: H3Event, value: string, method: 'link' | 'code', returnTo?: string): Promise<string | null> {
   if (!isSignup(value)) return openSession(event, value, method, returnTo)
   const account = await openAccount(usePrisma(), value)
   if (account?.isNew) logSecurity('account_created', { userId: account.userId, ip: getIpMark(event) })
-  return account && openSession(event, account.userId, method, returnTo)
+  if (!account) return null
+  // L'heure gardée devient un appel seulement maintenant. L'écran suivant dit ce qui s'est passé.
+  const state = await bookHeld(event, value, account.userId)
+  if (!state) return openSession(event, account.userId, method, returnTo)
+  const next = await openSession(event, account.userId, method, OWN_CALL)
+  return next === OWN_CALL ? `${next}?etat=${state}` : next
 }
 
 /** Ouvre une session et renvoie la page suivante. Null si le compte n'existe plus, ou n'a plus d'accès. */
@@ -185,7 +195,8 @@ export function getLoginBrowser(event: H3Event): string | undefined {
 }
 
 export function ensureLoginBrowser(event: H3Event): string {
-  const id = getLoginBrowser(event) ?? randomToken()
+  // Appelée deux fois dans la même demande, elle doit donner le même numéro
+  const id = event.context.loginBrowser ??= getLoginBrowser(event) ?? randomToken()
   setCookie(event, LOGIN_COOKIE, id, cookieOptions(REQUEST_TTL / 1000))
   return id
 }

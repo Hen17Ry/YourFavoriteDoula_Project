@@ -63,8 +63,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 
 | Action | Sans compte | Mère | Doula | Administrateur | Relecteur |
 | --- | --- | --- | --- | --- | --- |
-| Voir les heures libres et réserver un appel | oui | oui | oui | oui | oui |
-| Ouvrir, déplacer ou annuler un appel avec son lien personnel | oui | oui | oui | oui | oui |
+| Voir les heures libres, et garder une heure 15 minutes le temps de confirmer son adresse | oui | oui | oui | oui | oui |
 | Accepter une invitation avec son lien personnel | oui | oui | oui | oui | oui |
 | Se connecter, lire les prix et l'adresse de contact, savoir si le site marche | oui | oui | oui | oui | oui |
 | Ouvrir, payer ou redemander une proposition avec son lien personnel | oui | oui | oui | oui | oui |
@@ -76,7 +75,8 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Retirer sa double authentification | non | le sien | non | non | non |
 | Le menu de son espace : son prénom et combien de choses l'attendent | non | le sien | le sien | le sien | le sien |
 | Sa liste « Pour commencer », et la masquer | non | le sien | le sien | le sien | non |
-| Ouvrir son propre appel ou sa propre proposition depuis son accueil | non | le sien | non | non | non |
+| Voir, déplacer ou annuler son propre appel découverte | non | le sien | non | non | non |
+| Ouvrir sa propre proposition depuis son accueil | non | le sien | non | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non | non |
 | Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non | non |
 | Choisir comment et quand recevoir le message de la semaine | non | le sien | non | non | non |
@@ -410,15 +410,18 @@ Code : `usePublicPage.ts`, `server/utils/robots.ts`, `shared/utils/public-pages.
 - `/signes-alerte` n'a qu'un petit script, avec nonce. Le pays choisi n'est ni envoyé ni enregistré.
 
 ### Appel découverte
-Code : `server/utils/calls.ts`, `slots.ts`, `call-link.ts`, `call-notices.ts`, `worker/`.
+Code : `server/utils/calls.ts`, `holds.ts`, `confirm-address.ts`, `call-confirmed.ts`, `slots.ts`, `call-notices.ts`, `worker/`.
 
 - L'API publique ne renvoie que des heures libres. L'heure reçue du navigateur doit être un des créneaux recalculés au moment de réserver.
 - Deux réservations au même moment : un verrou par doula, puis une contrainte de la base, commune aux appels, aux rendez-vous et aux séances.
-- Un seul appel à venir par adresse e-mail. La réponse est la même dans les deux cas, et l'heure demandée disparaît aussi : un « leurre »
-  l'occupe dans Redis jusqu'à son heure. Seul l'e-mail renvoie vers l'appel existant.
-- Lien personnel : jeton de 32 octets, après le `#` de l'adresse, donc jamais envoyé au serveur dans une adresse. La page l'efface
-  aussitôt. Seule son empreinte est en base. Il ne marche plus après l'appel, ni après un changement d'e-mail du compte.
-- Ouvrir le lien ne montre ni e-mail, ni numéro, ni prénom, et ne change rien.
+- **L'appel n'existe qu'une fois l'adresse confirmée** (étape 12C), par un code ou un lien. Avant, l'heure est seulement gardée 15 minutes dans
+  Redis, avec des empreintes : ni prénom, ni adresse, rien chez la doula ni chez l'administrateur, et aucun message en attente.
+- Garder une heure ne lit aucun compte. La réponse, sa durée et l'heure qui disparaît sont donc les mêmes pour une inconnue, une mère, une
+  doula ou un compte arrêté. Seul l'e-mail reçu dit la vérité, à la propriétaire de la boîte.
+- La confirmation ouvre aussi le compte gratuit, avec la version des textes acceptés. Une mère connectée ne confirme pas une seconde fois.
+- Un seul appel à venir par mère. Elle ne l'apprend qu'une fois connectée.
+- Voir, déplacer ou annuler demande d'être connectée. Aucun identifiant n'est reçu : le serveur trouve l'appel de la session. Les liens à jeton
+  des anciens e-mails n'ouvrent plus rien.
 - Objets d'e-mail et fichier calendrier : ni grossesse, ni bébé, ni le mot « doula » dans l'objet.
 - Le lien visio de la doula est une adresse https valide. Il part par e-mail, jamais par l'API publique.
 - Redis ne contient que l'identifiant d'un message. Une erreur d'envoi y est remplacée par un texte fixe.
@@ -426,15 +429,13 @@ Code : `server/utils/calls.ts`, `slots.ts`, `call-link.ts`, `call-notices.ts`, `
 | Limite | Valeur |
 | --- | --- |
 | Demandes de réservation par adresse IP | 10 par heure |
-| Appels vraiment réservés par adresse IP | 5 en 24 heures |
+| Heures gardées en même temps | 5 par adresse IP, 2 par adresse e-mail (la plus ancienne s'en va), 1 par navigateur et par adresse |
+| Durée d'une heure gardée | 15 minutes, jamais prolongée par un nouvel e-mail |
 | Demandes par e-mail, depuis une même adresse IP | 6 en 24 heures |
-| E-mails « tu as déjà un appel » | 5 en 24 heures par appel. La réservation, elle, n'est jamais refusée pour cela |
-| Durée de la réponse | Toujours un palier de 300 ms : elle ne dit pas si l'adresse a déjà un appel |
-| Réservations par doula | 12 en 24 heures, annulées comprises. La doula est prévenue par e-mail |
-| Heures bloquées par des leurres | 12 à la fois, par doula |
+| Durée de la réponse | Toujours un palier de 300 ms |
+| Réservations par doula | 12 en 24 heures, annulées et heures gardées comprises. La doula est prévenue par e-mail |
 | Lecture des heures libres, par IP | 240 par heure |
-| Ouverture d'un lien personnel, par IP | 60 par heure |
-| Déplacements d'un même appel | 6 en 24 heures |
+| Réservations, déplacements et annulations d'une mère connectée | 20 par heure |
 
 ### Administrateur et doulas
 Fiches : Authorization, Multifactor Authentication, Logging. Code : `server/api/admin/`, `server/utils/doulas.ts`, `departure.ts`, `cohorts.ts`,
@@ -883,17 +884,12 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
   verrait les jetons.
 - Durées comparées sur la machine locale, avec 100 comptes. Pas de mesure sur le vrai réseau.
 
-- **Un robot décidé peut fermer les réservations d'une doula pour la journée** : 12 fausses réservations, depuis trois adresses IP au moins. La doula est prévenue
-  et peut annuler les faux appels. Sans CAPTCHA ni confirmation de l'e-mail, il n'y a pas de meilleure réponse.
-- Un inconnu peut réserver avec l'e-mail d'une autre personne. Elle reçoit la confirmation et peut annuler, mais ne pourra pas prendre un
-  second appel d'ici là. Au plus, 6 e-mails par jour partent vers elle.
-- **Savoir qu'une adresse a déjà un appel reste possible, avec beaucoup d'efforts.** Il faut remplir exprès les 12 leurres pour que le plus
-  ancien libère son heure : plus d'une journée, plusieurs adresses ayant déjà un appel, et la doula est prévenue. Même effet si Redis est vidé.
-  Ce n'est pas anodin : un appel chez une doula peut révéler une grossesse. Choix accepté le 25 décembre 2026, car l'autre solution
-  laisserait un robot fermer les réservations. Réexaminé à l'étape 12 : voir plus bas.
+- **Un robot décidé peut bloquer des heures, quinze minutes à la fois.** Il lui faut trois adresses IP au moins pour fermer l'agenda d'une doula, et
+  recommencer sans cesse. Il ne crée plus de faux appels : la doula ne voit rien, et les heures se libèrent seules.
+- Quelqu'un peut faire partir un e-mail de confirmation vers l'adresse d'une autre personne. Mêmes délais que la connexion. Sans son geste, rien n'est réservé.
+- **Savoir qu'une adresse a déjà un appel :** corrigé à l'étape 12C. Les anciens leurres ont disparu.
 - Un e-mail coupé au milieu de l'envoi n'est pas renvoyé si c'est un rappel : mieux vaut un rappel manquant que deux.
 - Le nom de l'expéditeur, « YourFavoriteDoula », se voit dans la boîte e-mail, même si l'objet reste neutre.
-- Qui reçoit le lien personnel, même transféré par erreur, peut déplacer ou annuler l'appel.
 
 - **Compte de doula volé, session et application de codes comprises :** l'intrus lit le prénom, l'e-mail et le numéro de ses mères, annule ses appels
   et change son lien visio. Le journal montre le changement de lien. Réponse : arrêter l'accès, pas seulement réinitialiser les codes. Avec la boîte
@@ -956,10 +952,8 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - **Connexion :** réponse, durée et écran identiques, compte connu ou non.
 - **Réservation :** même réponse et même durée. Mesure du 29 décembre 2026 : avant, une seule demande chronométrée suffisait à deviner juste dans 92 % des
   cas ; après, 53 %, presque le hasard.
-- **Par les heures libres :** toujours possible, avec beaucoup d'efforts. Il faut remplir les 12 leurres d'une doula. Chaque adresse IP étant limitée à dix demandes par
-  heure, il faut attendre ou en changer. Garder plus de leurres laisserait un robot fermer l'agenda.
-- **Seule vraie solution : ne compter l'appel qu'une fois l'e-mail confirmé.** Elle fermerait aussi la porte aux fausses réservations, au prix d'un geste de plus pour la mère.
-  **Décision à prendre.**
+- **Par les heures libres :** fermé à l'étape 12C. L'heure demandée disparaît quinze minutes, que l'adresse soit connue ou non, puis l'appel n'existe
+  qu'après la confirmation.
 - L'e-mail reçu, lui, dit la vérité : c'est voulu, seule la propriétaire de la boîte le lit.
 
 ### Autres limites

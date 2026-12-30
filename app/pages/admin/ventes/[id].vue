@@ -102,6 +102,7 @@ async function refund() {
         :attention="sale.attention"
         :received="sale.receivedCents"
         :refunded="sale.refundedCents"
+        :total="sale.totalCents"
       />
       <p
         v-if="sale.attention"
@@ -388,7 +389,10 @@ async function refund() {
       </AccountPanel>
       <AccountPanel :title="t('admin.sales.history')">
         <p>{{ t('admin.sales.historyText', { city: getZoneCity(zone) }) }}</p>
-        <ol>
+        <p v-if="!sale.events.length">
+          {{ t('admin.sales.historyNone') }}
+        </p>
+        <ol v-else>
           <li
             v-for="event in sale.events"
             :key="event.id"

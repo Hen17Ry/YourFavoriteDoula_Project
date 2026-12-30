@@ -52,7 +52,6 @@
       "BOOKED": "Votre appel : {when}",
       "MOVED": "Nouvelle heure pour votre appel : {when}",
       "CANCELLED": "Appel annulé : {when}",
-      "EXISTING": "Votre appel : {when}",
       "DAY_BEFORE": "Rappel, votre appel : {when}",
       "HOUR_BEFORE": "Rappel, votre appel est à {time}",
       "REASSIGNED": "Votre appel est maintenu : {when}"
@@ -61,7 +60,6 @@
       "BOOKED": "Votre appel de {n} minutes est réservé : {when}.",
       "MOVED": "Votre appel a changé d’heure. C’est maintenant : {when}.",
       "CANCELLED": "Votre appel prévu {when} est annulé.",
-      "EXISTING": "Vous avez déjà un appel prévu : {when}. On garde celui-ci, et l’heure que vous venez de choisir n’est pas réservée. Pour en changer, utilisez le lien plus bas.",
       "DAY_BEFORE": "On se parle bientôt : {when}.",
       "HOUR_BEFORE": "On se parle aujourd’hui, à {time}.",
       "REASSIGNED": "Votre appel garde la même heure : {when}. Un seul changement : c’est maintenant {doula} qui sera avec vous."
@@ -70,10 +68,8 @@
     "phone": "{doula} vous appelle au {phone}.",
     "video": "À l’heure dite, ouvrez ce lien :",
     "join": "Ouvrir la visio",
-    "manage": "Un empêchement ? Vous pouvez changer d’heure ou annuler :",
+    "manage": "Un empêchement ? Vous pouvez changer d’heure ou annuler depuis votre espace :",
     "manageButton": "Changer ou annuler",
-    "secret": "Ce lien est personnel. Ne le donnez à personne.",
-    "notYou": "Vous n’avez rien demandé ? Annulez avec ce lien, ou oubliez ce message.",
     "note": "Un mot de {doula} :",
     "removeEvent": "Si vous l’aviez ajouté à votre calendrier, pensez à le retirer. Vous pouvez choisir une autre heure quand vous voulez :",
     "again": "Choisir une autre heure",
@@ -106,7 +102,7 @@
     "text": "{n} réservations sont arrivées en 24 heures. C’est le maximum. La page n’en accepte plus pour le moment. Elle rouvrira toute seule, dans la journée ou demain.",
     "check": "Que faire ? Ouvrez « Mes appels ». Si tout vous paraît normal, vous n’avez rien à faire.",
     "fake": "Vous voyez des prénoms étranges, ou beaucoup d’appels arrivés d’un coup ? C’est peut-être un robot. Ouvrez chaque appel qui vous paraît faux et choisissez « Annuler cet appel ». L’heure redevient libre.",
-    "hidden": "Certaines heures peuvent manquer sur la page de réservation sans qu’un appel s’affiche chez vous. C’est une protection. Elles se libèrent toutes seules.",
+    "hidden": "Une heure peut manquer quelques minutes sur la page de réservation sans qu’un appel s’affiche chez vous : quelqu’un est en train de confirmer son adresse. Elle se libère toute seule.",
     "again": "Si ce message revient plusieurs jours de suite, prévenez la personne qui s’occupe du site."
   },
   "callFreed": {
@@ -337,5 +333,12 @@
       "button": "Me connecter",
       "ignore": "Vous n’avez rien demandé ? Vous pouvez oublier ce message. Personne ne peut entrer sans lui."
     }
+  },
+  "booking": {
+    "subject": "Votre code pour confirmer votre rendez-vous",
+    "text": "Il reste à confirmer votre adresse. Votre heure est gardée 15 minutes : ouvrez ce lien, ou écrivez le code plus bas.",
+    "textKnown": "Il reste à confirmer que c’est bien vous. Votre heure est gardée 15 minutes : ouvrez ce lien, ou écrivez le code plus bas. Il vous connecte aussi à votre espace.",
+    "button": "Confirmer mon rendez-vous",
+    "ignore": "Vous n’avez rien demandé ? Oubliez ce message : rien ne sera réservé, et aucun compte ne sera créé."
   }
 }

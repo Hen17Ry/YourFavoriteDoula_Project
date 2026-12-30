@@ -51,15 +51,12 @@ export const LIMITS = {
   notebookReadsByUser: { free: 600, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   helpByUser: { free: 5, wait: 5 * MINUTE, max: HOUR, window: HOUR },
   /**
-   * Réserver un appel : par adresse IP, puis par e-mail depuis une même adresse IP, sinon un inconnu bloquerait la réservation
-   * de quelqu'un d'autre. Un essai compte même si le créneau est pris, sauf pour les appels réellement pris dans la journée.
+   * Demander une heure sans compte : par adresse IP, puis par e-mail depuis une même adresse IP, sinon un inconnu bloquerait la
+   * réservation de quelqu'un d'autre. Un essai compte même si le créneau est pris. Heures gardées en même temps : holds.ts.
    */
   callByIp: { free: 10, wait: 10 * MINUTE, max: HOUR, window: HOUR },
   callByEmail: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },
-  bookedByIp: { free: 5, wait: 24 * HOUR, max: 24 * HOUR, window: 24 * HOUR },
   callSlotsByIp: { free: 240, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
-  /** Lien personnel d'un appel : liens essayés par une adresse IP, puis déplacements d'un même appel. */
-  callLinkByIp: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
   /** Invitations essayées par une adresse IP, et envoyées par un administrateur. */
   invitationByIp: { free: 20, wait: MINUTE, max: HOUR, window: HOUR },
   inviteByUser: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
@@ -67,7 +64,6 @@ export const LIMITS = {
   saleLinkByIp: { free: 240, wait: MINUTE, max: HOUR, window: HOUR },
   saleStarts: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
   badNotificationByIp: { free: 20, wait: MINUTE, max: HOUR, window: HOUR },
-  callMoves: { free: 6, wait: HOUR, max: 24 * HOUR, window: 24 * HOUR },
 } satisfies Record<string, Limit>
 
 // Compter et bloquer en une seule opération : des essais simultanés ne passent pas entre les deux.

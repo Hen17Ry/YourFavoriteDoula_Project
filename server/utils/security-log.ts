@@ -7,7 +7,7 @@ export type SecurityEvent
     | 'doula_invited' | 'invitation_cancelled' | 'invitation_accepted' | 'invitation_failed' | 'doula_disabled' | 'reviewer_invited' | 'reviewer_disabled' | 'content_published' | 'content_unpublished' | 'content_reviewed' | 'settings_changed'
     | 'payment_notification_refused' | 'payment_attention' | 'payment_check_failed' | 'payment_event_unknown' | 'payment_event_missed' | 'refund_requested' | 'sales_exported'
     | 'admin_created' | 'admin_disabled'
-    | 'call_booked' | 'call_moved' | 'call_cancelled' | 'call_reassigned' | 'call_trap' | 'call_cap_reached' | 'call_mail_failed' | 'calls_purged'
+    | 'call_booked' | 'call_held' | 'call_moved' | 'call_cancelled' | 'call_reassigned' | 'call_trap' | 'call_cap_reached' | 'call_mail_failed' | 'calls_purged'
     | 'appointment_booked' | 'appointment_moved' | 'appointment_cancelled' | 'session_moved' | 'session_cancelled' | 'messages_shared' | 'messages_unshared' | 'messages_purged' | 'help_asked' | 'notebook_shared' | 'notebook_unshared' | 'notebook_erased'
 
 interface Details {

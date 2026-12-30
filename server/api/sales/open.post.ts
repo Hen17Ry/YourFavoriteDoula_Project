@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { orUnavailable } from '../../utils/auth'
-import { tokenSchema } from '../../utils/call-link'
+import { tokenSchema } from '../../utils/link-token'
 import { readTermsVersions } from '../../utils/contents/published'
 import { readInput } from '../../utils/input'
 import { isLivePayment } from '../../utils/payments'

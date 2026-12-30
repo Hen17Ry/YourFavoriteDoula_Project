@@ -8,7 +8,7 @@ export const randomToken = () => randomBytes(32).toString('base64url')
 export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
 
 /** Pour une valeur devinable (code, e-mail, adresse IP) : inutilisable sans AUTH_KEY. */
-export function keyedHash(purpose: 'code' | 'email' | 'ip', value: string): string {
+export function keyedHash(purpose: 'code' | 'email' | 'ip' | 'hold', value: string): string {
   return createHmac('sha256', Buffer.from(getEnv().AUTH_KEY, 'base64')).update(`${purpose}\0${value}`).digest('hex')
 }
 

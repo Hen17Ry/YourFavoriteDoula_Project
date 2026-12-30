@@ -9,3 +9,8 @@ export const useLoginEmail = () => email
 export interface SignupDetails { firstName: string, email: string, timezone: string, terms: true, website: string }
 const signup = shallowRef<SignupDetails | null>(null)
 export const useSignup = () => signup
+
+/** Heure gardée pendant qu'elle confirme son adresse. `body` : la même demande, pour renvoyer l'e-mail. */
+export interface HeldCall { body: Record<string, unknown>, until: string, when: string }
+const held = shallowRef<HeldCall | null>(null)
+export const useHeldCall = () => held

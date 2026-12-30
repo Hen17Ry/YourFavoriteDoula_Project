@@ -27,6 +27,7 @@ const show = (n: number | null) => n === null ? t('program.totals.few', { n: min
         :modules="program.modules"
         :zone="program.zone"
         base="/admin/programme"
+        team
       />
       <section aria-labelledby="totals">
         <h2 id="totals">

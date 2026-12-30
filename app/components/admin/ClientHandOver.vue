@@ -3,7 +3,7 @@ import type { InternalApi } from 'nitropack/types'
 import { formatDay, formatMoment, formatTime, getLocalDay } from '#shared/utils/zones'
 
 /** Confie une cliente à une autre doula. Chacun de ses rendez-vous à venir est gardé, déplacé ou annulé, avant de confirmer. */
-const { id, options } = defineProps<{ id: string, label: string, options: { id: string, firstName: string, fit: 'free' | 'outside' | 'busy', clashes: number }[] }>()
+const { id, options } = defineProps<{ id: string, label: string, options: { id: string, firstName: string, twin?: string, fit: 'free' | 'outside' | 'busy', clashes: number }[] }>()
 const emit = defineEmits<{ done: [], stale: [] }>()
 const { t } = useI18n()
 const field = useId()

@@ -2,15 +2,15 @@
 import type { SaleState } from '#shared/utils/sales'
 
 /** L'état d'une vente, écrit : la couleur seule ne dit rien. */
-const { state, attention, received, refunded } = defineProps<{ state: SaleState, attention: string | null, received: number, refunded: number }>()
+const { state, attention, received, refunded, total } = defineProps<{ state: SaleState, attention: string | null, received: number, refunded: number, total: number }>()
 const { t } = useI18n()
-const label = computed(() => attention ? 'todo' : state === 'refunded' && refunded < received ? 'part' : state)
+const label = computed(() => attention ? 'todo' : state === 'refunded' && refunded < received ? 'part' : state === 'paid' && received < total ? 'partPaid' : state)
 </script>
 
 <template>
   <p
     class="tag"
-    :class="attention ? 'todo' : state"
+    :class="attention ? 'todo' : label === 'partPaid' ? 'sent' : state"
   >
     {{ t(`admin.sales.state.${label}`) }}
   </p>

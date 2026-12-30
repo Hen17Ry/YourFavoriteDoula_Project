@@ -47,6 +47,12 @@ const lines = computed(() => {
             :tint="line.ok ? 'sauge' : 'beurre'"
           />
         </div>
+        <p
+          v-if="service.lateMails"
+          class="quiet"
+        >
+          {{ t('admin.service.lateHelp') }}
+        </p>
       </section>
       <section aria-labelledby="later">
         <h2 id="later">

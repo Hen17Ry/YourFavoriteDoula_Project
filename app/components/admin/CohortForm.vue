@@ -93,6 +93,7 @@ async function submit() {
           v-model="draft.doulaId"
           :label="t('admin.doula')"
           :options="doulas"
+          :wrong="Boolean(errors.doula)"
           @update:model-value="errors.doula = ''"
         />
         <p
@@ -218,6 +219,7 @@ async function submit() {
               v-model="date.day"
               type="date"
               required
+              :aria-invalid="errors.dates && !date.day ? 'true' : undefined"
               @change="change(index)"
             >
           </div>
@@ -271,5 +273,7 @@ ol { margin: 0; padding-left: 1.5rem; }
 .date .field :is(input, select) { padding-inline: .5rem; }
 .problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
+/* Très petit écran : le jour et l'heure l'un sous l'autre, sinon la date est coupée. */
+@media (max-width: 22.99rem) { .date { grid-template-columns: 1.25rem minmax(0, 1fr); } .date .field + .field { grid-column: 2; } .date strong { align-self: start; padding-top: 2.25rem; } }
 @media (min-width: 48rem) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

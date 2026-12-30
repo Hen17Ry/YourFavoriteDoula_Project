@@ -3,7 +3,7 @@ import { SESSION_COUNT } from '../../shared/utils/admin'
 import { planAccountNotices } from './account-notices'
 import { handOverAppointments } from './appointments'
 import { lockAgendas, takenOnOverlap } from './calls'
-import { currentEnrollment, isBookable, listBookableDoulas } from './doulas'
+import { currentEnrollment, isBookable, listBookableDoulas, tellApart } from './doulas'
 import { getChanges, recordEvent } from './journal'
 import { countTaken } from './cohort-places'
 import { recordSale } from './sale-journal'
@@ -141,7 +141,7 @@ export async function listCohorts(db: PrismaClient, now = new Date()) {
   })
   return {
     cohorts: cohorts.map(({ _count, ...cohort }) => ({ ...cohort, enrolled: _count.enrollments, isLinked: _count.enrollments + _count.orders + _count.proposals > 0, isOver: cohort.endsAt <= now })),
-    doulas: await listBookableDoulas(db),
+    doulas: await tellApart(db, await listBookableDoulas(db)),
     offers: await db.offer.findMany({ where: { type: 'GROUP' }, orderBy: { createdAt: 'asc' }, select: { id: true, translations: { where: { locale: 'FR' }, select: { name: true } } } })
       .then(offers => offers.map(({ id, translations }) => ({ id, name: translations[0]?.name ?? '' }))),
   }

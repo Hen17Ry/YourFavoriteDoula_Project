@@ -2,8 +2,9 @@ import type { Redis } from 'ioredis'
 import type { AppointmentStatus, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { APPOINTMENT_MINUTES, canChange } from '../../shared/utils/agenda'
 import { planAgendaNotices } from './agenda-notices'
-import { lockAgendas, readDecoys, takenOnOverlap } from './calls'
+import { lockAgendas, takenOnOverlap } from './calls'
 import { currentEnrollment, isBookable } from './doulas'
+import { readHeld } from './holds'
 import { recordEvent } from './journal'
 import { findBusyRange, getFreeSlots } from './slots'
 
@@ -52,10 +53,10 @@ export async function getBookingState(db: Db, access: Access): Promise<BookingSt
   return (await getAppointmentBalance(db, access.id)).bookable > 0 ? 'open' : 'none'
 }
 
-/** Heures libres de sa doula, jusqu'à la fin de son accès. Les leurres des appels comptent aussi : ils ne se voient donc pas d'ici. */
+/** Heures libres de sa doula, jusqu'à la fin de son accès. Une heure gardée pour un appel n'est pas libre. */
 export async function getAppointmentSlots(db: Db, redis: Redis, { doulaId, endsAt }: Pick<Access, 'doulaId' | 'endsAt'>, now: Date, ignoreAppointmentId?: string): Promise<number[]> {
   if (!await isBookable(db, doulaId)) return []
-  const { busy: extraBusy } = await readDecoys(redis, doulaId, now)
+  const extraBusy = await readHeld(redis, doulaId, now)
   const slots = await getFreeSlots(db, doulaId, now, { purpose: 'APPOINTMENTS', minutes: APPOINTMENT_MINUTES, ignoreAppointmentId, extraBusy })
   return slots.filter(slot => slot + LENGTH <= endsAt.getTime())
 }

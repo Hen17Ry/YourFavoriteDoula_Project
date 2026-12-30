@@ -237,7 +237,7 @@ test('doula arrêtée pendant sa session, et pendant une réservation', async ({
   await db.doulaCalendar.update({ where: { doulaId: victim.user.id }, data: { meetingUrl: 'https://visio.example.com/v', hours: { create: [1, 2, 3, 4, 5, 6, 7].map(weekday => ({ weekday, startMinute: 540, endMinute: 720 })) } } })
   const [slot] = await doula.slots()
   const email = unknownEmail()
-  const book = (doulaId: string) => new Client().send('POST', '/api/calls/book', { startsAt: slot, doulaId, firstName: 'Nina', email, phone: null, timezone: 'Europe/Paris', website: '' })
+  const book = (doulaId: string) => new Client().send('POST', '/api/calls/book', { startsAt: slot, doulaId, firstName: 'Nina', email, phone: null, timezone: 'Europe/Paris', terms: true, website: '' })
   // La page est restée ouverte ; entre-temps, l'administrateur arrête l'accès
   const nothing = { calls: [], cohorts: [], clients: [] }
   expect((await admin.client.send('POST', '/api/admin/doulas/disable', { id: victim.user.id, ...nothing })).status).toBe(200)
@@ -252,7 +252,7 @@ test('doula arrêtée pendant sa session, et pendant une réservation', async ({
   expect((await book(victim.user.id)).data.data).toEqual({ code: 'other', doula: { id: doula.id, firstName: 'Test' } })
   expect(await db.discoveryCall.count({ where: { email } })).toBe(0)
   expect((await book(doula.id)).status).toBe(200)
-  await waitMail(email, 'Votre appel')
+  await waitMail(email, 'Votre code')
   // Même coupée directement en base, sans passer par le site
   const quiet = await loginDoula()
   expect(await disableDoula(db, redis, admin.user.id, quiet.user.id, { calls: [], cohorts: [], clients: [] })).toBe('done')

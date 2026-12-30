@@ -19,6 +19,18 @@ export const INVITATION_TTL = 48 * 60 * 60_000
 export const BOOKABLE = { role: 'DOULA', staffStatus: 'ACTIVE', calendar: { is: { readyAt: { not: null }, meetingUrl: { not: null } } } } satisfies Prisma.UserWhereInput
 
 export const listBookableDoulas = (db: Db) => db.user.findMany({ where: BOOKABLE, orderBy: { id: 'asc' }, select: { id: true, firstName: true } })
+/**
+ * Deux doulas au même prénom : `twin` donne l'adresse qui les distingue. Pour l'administrateur seulement, jamais pour une page
+ * publique ni pour une mère.
+ */
+export async function tellApart<T extends { id: string, firstName: string }>(db: Db, rows: T[]): Promise<(T & { twin?: string })[]> {
+  const team = await db.user.findMany({ where: { role: 'DOULA' }, select: { id: true, firstName: true, email: true } })
+  const count = (name: string) => team.filter(({ firstName }) => firstName.trim().toLowerCase() === name.trim().toLowerCase()).length
+  return rows.map((row) => {
+    const twin = count(row.firstName) > 1 ? team.find(({ id }) => id === row.id)?.email : undefined
+    return twin ? { ...row, twin } : row
+  })
+}
 export const isBookable = async (db: Db, id: string) => await db.user.count({ where: { ...BOOKABLE, id } }) === 1
 
 /** Un seul lien à la fois : le précédent ne marche plus. Renvoie le jeton, dont seule l'empreinte est gardée. */

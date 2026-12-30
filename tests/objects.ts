@@ -98,10 +98,8 @@ export const OBJECTS: Record<string, keyof typeof NO_OWNER | Attack[]> = {
   'POST /api/reviewer/decide': [reviewer(o => ({ id: o.article, versionId: o.articleVersion, decision: 'APPROVED', note: '' }))],
 
   'POST /api/auth/link': 'token',
-  'POST /api/calls/open': 'token',
-  'POST /api/calls/move': 'token',
-  'POST /api/calls/cancel': 'token',
   'POST /api/calls/book': 'public',
+  'POST /api/mother/call/move': 'public',
   'GET /api/content/article': 'public',
   'POST /api/invitations/accept': 'token',
   'POST /api/messages/unsubscribe': 'token',

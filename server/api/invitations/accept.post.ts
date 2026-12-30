@@ -1,7 +1,7 @@
 import { createError } from 'h3'
 import { z } from 'zod'
 import { enforceLimit, getIpMark, openSession, orUnavailable } from '../../utils/auth'
-import { tokenSchema } from '../../utils/call-link'
+import { tokenSchema } from '../../utils/link-token'
 import { acceptInvitation } from '../../utils/doulas'
 import { readInput } from '../../utils/input'
 import { usePrisma } from '../../utils/prisma'

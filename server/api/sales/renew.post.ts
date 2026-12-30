@@ -1,7 +1,7 @@
 import { createError } from 'h3'
 import { z } from 'zod'
 import { enforceSubjectLimit, orUnavailable } from '../../utils/auth'
-import { tokenSchema } from '../../utils/call-link'
+import { tokenSchema } from '../../utils/link-token'
 import { wakeWorker } from '../../utils/call-queue'
 import { readInput } from '../../utils/input'
 import { usePrisma } from '../../utils/prisma'

@@ -34,9 +34,13 @@ const EXTRA: Record<Home, Link[]> = {
 }
 const isShown = ([path]: Link) => !(isMother && paused.value && (path === '/programme' || path === '/aide'))
 const { path } = useRoute()
+/** Les onglets d'une même page ont leur propre adresse : l'entrée du menu reste allumée. */
+const INSIDE: Record<string, string[]> = { '/admin/contenus': ['/admin/avis', '/admin/publication'], '/relecture': ['/relecture/'] }
+const OUTSIDE = ['/relecture/compte', '/relecture/aide']
+const isInside = (entry: string) => !OUTSIDE.includes(path) && (INSIDE[entry] ?? []).some(start => path.startsWith(start))
 const describe = ([to, key, icon, short]: Link) => ({
   key, icon, to: home + to, label: t(`space.${isMother && paused.value && key === 'home' ? 'calmHome' : key}`), short: t(`space.${short ?? key}`),
-  on: to === '' ? path === home : path === home + to || path.startsWith(`${home + to}/`),
+  on: to === '' ? path === home || isInside(home) : path === home + to || path.startsWith(`${home + to}/`) || isInside(home + to),
 })
 const groups = computed(() => MENU[home].map(({ label, links }) => ({ label, links: links.filter(isShown).map(describe) })))
 const all = computed(() => groups.value.flatMap(({ links }) => links))
@@ -332,7 +336,11 @@ em { font-style: normal; font-weight: 600; font-size: .75rem; line-height: 1.125
 /* Assez de hauteur : seul le menu glisse, « Mon compte » et la déconnexion restent en bas. */
 @media (min-width: 48rem) and (min-height: 44rem) {
   .rail { overflow: hidden; }
-  .menu { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .menu { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin;
+    /* Une ombre douce en haut et en bas : la liste continue. Elle disparaît au bout. */
+    background: linear-gradient(var(--voile) 40%, transparent) top / 100% 3rem, linear-gradient(transparent, var(--voile) 60%) bottom / 100% 3rem,
+      linear-gradient(var(--rose-clair), transparent) top / 100% .75rem, linear-gradient(transparent, var(--rose-clair)) bottom / 100% .75rem;
+    background-repeat: no-repeat; background-attachment: local, local, scroll, scroll; }
   .sheet { border-top: 1px solid var(--trait); }
 }
 @media (min-width: 67.5rem) {

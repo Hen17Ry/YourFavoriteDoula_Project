@@ -310,6 +310,10 @@
     "agreed": "C’est noté. Vous pouvez changer d’avis quand vous voulez.",
     "withdrawn": "Votre accord est retiré. Votre profil n’est plus sur le site."
   },
+  "lineKinds": {
+    "button": "Bouton ou lien",
+    "warning": "Message d’erreur"
+  },
   "review": {
     "title": "Textes à relire",
     "lead": "Vous voyez seulement les textes de votre domaine, une fois envoyés.",
@@ -337,6 +341,7 @@
     "comment": "Commenter",
     "commentOn": "Commenter « {field} »",
     "commentHelp": "Sélectionnez d’abord un passage pour le citer.",
+    "commentHere": "Commenter ce passage",
     "commentText": "Votre remarque",
     "commentSend": "Ajouter la remarque",
     "commentRemove": "Effacer la remarque",

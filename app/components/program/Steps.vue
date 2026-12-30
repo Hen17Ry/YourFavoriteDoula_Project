@@ -3,13 +3,15 @@ import type { ModuleSlug, RoomState } from '#shared/utils/program'
 import { formatDay } from '#shared/utils/zones'
 
 /** Les six étapes, reliées par un fil. Seules celles qui sont ouvertes s'ouvrent. Jamais de retard ni de pourcentage. */
-interface Item { slug: ModuleSlug, title: string, room: RoomState, opensAt: string | null, isDone: boolean, isStarted: boolean }
-const { modules, base, zone, current = null } = defineProps<{ modules: Item[], base: string, zone: string, current?: string | null }>()
+interface Item { slug: ModuleSlug, title: string, room: RoomState, opensAt: string | null, isDone: boolean, isStarted: boolean, isDraft?: boolean }
+const { modules, base, zone, current = null, team = false } = defineProps<{ /** Pour l'équipe : dit ce qui n'est pas encore en ligne. */ team?: boolean, modules: Item[], base: string, zone: string, current?: string | null }>()
 const { t } = useI18n()
 const link = resolveComponent('NuxtLink')
-const getNote = ({ room, opensAt, isDone, isStarted }: Item) => room === 'soon'
-  ? t('program.steps.soon', { day: formatDay(Date.parse(opensAt!), zone) })
-  : room === 'open' ? t(`program.steps.${isDone ? 'done' : isStarted ? 'started' : 'open'}`) : t(`program.steps.${room}`)
+const getNote = ({ room, opensAt, isDone, isStarted, isDraft }: Item) => team && isDraft
+  ? t('program.steps.draft')
+  : room === 'soon'
+    ? t('program.steps.soon', { day: formatDay(Date.parse(opensAt!), zone) })
+    : room === 'open' ? t(`program.steps.${isDone ? 'done' : isStarted ? 'started' : 'open'}`) : t(`program.steps.${room}`)
 </script>
 
 <template>

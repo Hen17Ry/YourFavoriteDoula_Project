@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const { t, locale } = useI18n()
+/** L'administrateur ne peut pas se le demander à lui-même. */
+const isAdmin = useRoute().path.startsWith('/admin')
 const { account, refresh, open, confirmIdentity } = useAccount()
 const { pending, problem, minutes, send } = useAuthRequest()
 const status = useStatus()
@@ -113,7 +115,7 @@ async function closeSession(id?: string) {
     <AccountRow
       :name="factor.enabled ? 'disable' : 'enable'"
       :label="t('account.security.factor')"
-      :value="factor.required ? t('account.security.required') : t(factor.enabled ? 'account.security.on' : 'account.security.off')"
+      :value="factor.required ? t(factor.enabled ? 'account.security.requiredOn' : 'account.security.required') : t(factor.enabled ? 'account.security.on' : 'account.security.off')"
       :action="factor.required ? '' : t(factor.enabled ? 'account.security.disable' : 'account.security.enable')"
     >
       <template
@@ -122,7 +124,7 @@ async function closeSession(id?: string) {
       >
         <p>{{ t('account.security.codesLeft', { n: factor.recoveryCodes }, factor.recoveryCodes) }}</p>
         <p v-if="factor.required && !factor.recoveryCodes">
-          {{ t('account.security.codesNone') }}
+          {{ t(isAdmin ? 'admin.codesNone' : 'account.security.codesNone') }}
         </p>
       </template>
       <TwoFactorSetup

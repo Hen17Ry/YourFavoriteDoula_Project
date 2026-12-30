@@ -64,6 +64,13 @@ if redis.call('EXISTS', 'login:request:' .. ARGV[1]) == 0 then return 0 end
 redis.call('HSET', 'login:request:' .. ARGV[1], 'user', ARGV[2])
 return 1`
 
+/** Le dernier choix fait dans ce navigateur remplace le précédent. Les demandes d'un autre navigateur ne bougent pas. */
+const RETARGET = `
+for _, id in ipairs(redis.call('ZRANGE', 'login:active:' .. ARGV[1], 0, -1)) do
+  local request = 'login:request:' .. id
+  if redis.call('HGET', request, 'browser') == ARGV[2] then redis.call('HSET', request, 'user', ARGV[3]) end
+end`
+
 const CANCEL = `
 local request = 'login:request:' .. ARGV[1]
 local email, link = redis.call('HGET', request, 'email'), redis.call('HGET', request, 'link')
@@ -129,6 +136,10 @@ export async function startLogin(redis: Redis, email: string, browserId: string)
 /** Relie la demande à son compte. Renvoie false si elle a expiré entre-temps. */
 export async function attachLoginUser(redis: Redis, id: string, userId: string): Promise<boolean> {
   return await redis.eval(ATTACH, 0, id, userId) === 1
+}
+
+export async function retargetLogin(redis: Redis, email: string, browserId: string, value: string): Promise<void> {
+  await redis.eval(RETARGET, 0, keyedHash('email', email), sha256(browserId), value)
 }
 
 /** Si l'e-mail n'est pas parti : la demande ne doit pas compter. */

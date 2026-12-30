@@ -155,7 +155,9 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - La base refuse deux événements de la doula au même moment, toutes tables comprises (`refuse_agenda_overlap`).
 - `call_notices` dit quels e-mails partent et quand. Redis ne fait que réveiller le worker : ne rien y stocker qui manquerait s'il est vidé.
 - Objets d'e-mail et fichier calendrier : jamais « doula », « grossesse » ni « bébé ».
-- Une adresse qui a déjà un appel reçoit la même réponse à l'écran. Toute différence visible est une fuite.
+- **L'appel n'existe qu'après la confirmation de l'adresse.** Avant : `holdCall()` garde l'heure 15 minutes dans Redis (`holds.ts`), sans rien écrire en base. Après : `bookHeld()` ouvre le compte et réserve. Garder une heure ne lit aucun compte : même réponse pour toutes.
+- La mère voit, déplace ou annule son appel dans `/espace/rendez-vous/appel`, connectée. Plus de lien à jeton.
+- `twin` (`tellApart()`) distingue deux doulas au même prénom par leur adresse : administrateur seulement, jamais une page publique.
 - Suppression automatique des anciens appels : durée relue par un juriste **et** activation séparée dans « Réglages » (`switchRetention()`).
 
 ### Compte gratuit et accueils

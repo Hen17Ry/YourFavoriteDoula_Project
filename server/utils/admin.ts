@@ -5,7 +5,7 @@ import { listHelp } from './help'
 import { readMessageTotals } from './message-totals'
 import { countSales, listSales } from './sales'
 import { listContents } from './contents/tasks'
-import { currentCohort, currentEnrollment, listBookableDoulas, listDoulas } from './doulas'
+import { currentCohort, currentEnrollment, listBookableDoulas, listDoulas, tellApart } from './doulas'
 
 /** Fuseau de l'administrateur : toutes les heures de son espace s'y lisent. */
 export const readZone = async (db: PrismaClient | Prisma.TransactionClient, userId: string) => (await db.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true } })).timezone
@@ -16,12 +16,12 @@ export async function readOverview(db: PrismaClient, userId: string, now = new D
   const today = getLocalDay(now.getTime(), timezone)
   const tomorrow = new Date(fromLocal(addDays(today, 1), 0, timezone))
   const nextWeek = new Date(fromLocal(addDays(today, 7), 0, timezone))
-  const doulas = await listDoulas(db, now)
+  const doulas = await tellApart(db, await listDoulas(db, now))
   const booked = (until: Date) => db.discoveryCall.count({ where: { status: 'BOOKED', startsAt: { gt: now, lt: until } } })
   const open = await db.cohort.findMany({ where: { status: 'OPEN', startsAt: { gt: now } }, select: { capacity: true, _count: { select: { enrollments: { where: { status: { not: 'ENDED' } } } } } } })
   const monthStart = new Date(fromLocal(`${today.slice(0, 7)}-01`, 0, timezone)), month = new Date(now.getTime() - 30 * 86_400_000)
   const received = await db.payment.groupBy({ by: ['currency'], where: { status: 'PAID', paidAt: { gte: monthStart } }, _sum: { amountCents: true } })
-  const pick = ({ id, firstName }: { id: string, firstName: string }) => ({ id, firstName })
+  const pick = ({ id, firstName, twin }: { id: string, firstName: string, twin?: string }) => ({ id, firstName, twin })
   return {
     timezone, now,
     sales: await countSales(db, now),
@@ -29,7 +29,7 @@ export async function readOverview(db: PrismaClient, userId: string, now = new D
     toSolve: (await listSales(db, { state: 'todo', page: 0 }, now)).sales.slice(0, 5).map(({ id, client, attention, isPaused }) => ({ id, client, attention, isPaused })),
     /** Relus et approuvés, pas encore en ligne. */
     toPublish: (await listContents(db)).filter(({ state, isOnline, hasChanges }) => state === 'APPROVED' && (!isOnline || hasChanges)).slice(0, 5).map(({ id, name }) => ({ id, name })),
-    team: doulas.filter(({ status }) => status === 'ACTIVE').map(({ id, firstName, clients, cohorts, upcomingCalls, missing }) => ({ id, firstName, clients, cohorts, upcomingCalls, missing })),
+    team: doulas.filter(({ status }) => status === 'ACTIVE').map(({ id, firstName, twin, clients, cohorts, upcomingCalls, missing }) => ({ id, firstName, twin, clients, cohorts, upcomingCalls, missing })),
     received: received.map(({ currency, _sum }) => ({ currency, amount: _sum.amountCents ?? 0 })),
     /** Trente derniers jours : de l'appel à l'inscription. */
     funnel: {

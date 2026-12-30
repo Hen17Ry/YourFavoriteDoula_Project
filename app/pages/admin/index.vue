@@ -232,7 +232,7 @@ const funnel = computed(() => {
           </template>
         </UiRow>
         <UiRow
-          v-for="doula in [...overview.invitations.map(row => ({ ...row, why: t('admin.home.invitation', { name: row.firstName }) })), ...overview.unready.map(row => ({ ...row, why: `${row.firstName} ${t(`admin.missing.${row.missing}`)}` }))]"
+          v-for="doula in [...overview.invitations.map(row => ({ ...row, why: t('admin.home.invitation', { name: getDoulaName(row) }) })), ...overview.unready.map(row => ({ ...row, why: `${getDoulaName(row)} ${t(`admin.missing.${row.missing}`)}` }))]"
           :key="doula.id"
           :title="doula.why"
           icon="profile"
@@ -295,7 +295,7 @@ const funnel = computed(() => {
                   class="lien"
                   :to="`/admin/doulas/${doula.id}`"
                 >
-                  {{ doula.firstName }}
+                  {{ getDoulaName(doula) }}
                 </NuxtLink>
               </th>
               <td :data-label="t('admin.home.columns.clients')">

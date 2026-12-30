@@ -15,7 +15,8 @@ de lire. Le menu de chaque espace est écrit dans `app/components/SpaceShell.vue
 | `/connexion/activation` | Protéger un accès de l'équipe | Activer |
 | `/invitation` | Accepter une invitation | Créer mon accès |
 | `/nouvelle-adresse` | Confirmer un changement d'e-mail | Confirmer |
-| `/mon-appel`, `/proposition` | Suivre un appel, répondre à une proposition | Déplacer l'appel, payer |
+| `/proposition` | Répondre à une proposition | Payer |
+| `/mon-appel` | Adresse des anciens e-mails | Se connecter |
 | `/arret-messages` | Arrêter un e-mail, sans se connecter | Arrêter |
 
 Les pages publiques (`/`, `/reserver`, `/doulas`, `/articles`, `/signes-alerte`, `/numeros`, pages juridiques) n'ont pas changé.
