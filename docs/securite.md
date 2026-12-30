@@ -614,6 +614,8 @@ Fiches : NPM Security, Vulnerable Dependency Management.
   demandée : retirer ces lignes dès que Nuxt suit.
 - Le 29 décembre 2026, l'audit signalait 7 failles, dont 2 hautes, dans `node-forge`, utilisé seulement par le serveur de développement et absent du
   serveur de production. Fixé à la 1.5.0, la plus ancienne version corrigée.
+- Le 30 décembre 2026, l'audit signalait 2 failles, une moyenne dans `minimatch` et une basse dans `tar`, deux outils de construction. Relevés à
+  11.0.30 et 8.2.3 par `overrides`.
 
 ### Secrets
 Fiche : Secrets Management.
