@@ -3,7 +3,8 @@ import { addDays, fromLocal, getLocalDay } from '../../shared/utils/zones'
 import { listOrphans } from './departure'
 import { listHelp } from './help'
 import { readMessageTotals } from './message-totals'
-import { countSales } from './sales'
+import { countSales, listSales } from './sales'
+import { listContents } from './contents/tasks'
 import { currentCohort, currentEnrollment, listBookableDoulas, listDoulas } from './doulas'
 
 /** Fuseau de l'administrateur : toutes les heures de son espace s'y lisent. */
@@ -18,10 +19,24 @@ export async function readOverview(db: PrismaClient, userId: string, now = new D
   const doulas = await listDoulas(db, now)
   const booked = (until: Date) => db.discoveryCall.count({ where: { status: 'BOOKED', startsAt: { gt: now, lt: until } } })
   const open = await db.cohort.findMany({ where: { status: 'OPEN', startsAt: { gt: now } }, select: { capacity: true, _count: { select: { enrollments: { where: { status: { not: 'ENDED' } } } } } } })
+  const monthStart = new Date(fromLocal(`${today.slice(0, 7)}-01`, 0, timezone)), month = new Date(now.getTime() - 30 * 86_400_000)
+  const received = await db.payment.groupBy({ by: ['currency'], where: { status: 'PAID', paidAt: { gte: monthStart } }, _sum: { amountCents: true } })
   const pick = ({ id, firstName }: { id: string, firstName: string }) => ({ id, firstName })
   return {
     timezone, now,
     sales: await countSales(db, now),
+    /** Les ventes à régler, une par une : le prénom et le problème, comme dans « Ventes ». */
+    toSolve: (await listSales(db, { state: 'todo', page: 0 }, now)).sales.slice(0, 5).map(({ id, client, attention, isPaused }) => ({ id, client, attention, isPaused })),
+    /** Relus et approuvés, pas encore en ligne. */
+    toPublish: (await listContents(db)).filter(({ state, isOnline, hasChanges }) => state === 'APPROVED' && (!isOnline || hasChanges)).slice(0, 5).map(({ id, name }) => ({ id, name })),
+    team: doulas.filter(({ status }) => status === 'ACTIVE').map(({ id, firstName, clients, cohorts, upcomingCalls, missing }) => ({ id, firstName, clients, cohorts, upcomingCalls, missing })),
+    received: received.map(({ currency, _sum }) => ({ currency, amount: _sum.amountCents ?? 0 })),
+    /** Trente derniers jours : de l'appel à l'inscription. */
+    funnel: {
+      calls: await db.discoveryCall.count({ where: { status: 'COMPLETED', startsAt: { gt: month, lte: now } } }),
+      proposals: await db.proposal.count({ where: { createdAt: { gt: month } } }),
+      enrollments: await db.enrollment.count({ where: { createdAt: { gt: month }, orderId: { not: null } } }),
+    },
     /** Des doulas demandent de l'aide. Ni la cliente, ni le sujet. */
     help: await listHelp(db),
     /** Un nombre et une durée, jamais un texte ni un prénom. */

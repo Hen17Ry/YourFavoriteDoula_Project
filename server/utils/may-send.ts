@@ -1,11 +1,11 @@
 import type { AccountNoticeKind, AgendaNoticeKind, CallNoticeKind, PrismaClient, SaleNoticeKind } from '../../prisma/generated/client'
-import mails from '../../i18n/mails/fr.json' with { type: 'json' }
+import { mails } from './mail-texts'
 import type { Mail, SealedMail } from './mail'
 import { addFooter } from './mail-templates'
 import { checkWeekly } from './weekly-rules'
 
 export type SendType
-  = | 'login' | 'identity' | 'email-change' | 'security-notice' | 'invitation' | 'access-ended' | 'call-limit' | 'hour-freed'
+  = | 'login' | 'signup' | 'identity' | 'email-change' | 'security-notice' | 'invitation' | 'access-ended' | 'call-limit' | 'hour-freed'
     | `call:${CallNoticeKind}` | `account:${AccountNoticeKind}` | `sale:${SaleNoticeKind}`
     | `appointment:${AgendaNoticeKind}` | `session:${AgendaNoticeKind}` | 'weekly' | 'visit-reminder'
 
@@ -25,7 +25,7 @@ const stop: SendRule = { pause: 'stop', automatic: true }
  * cette liste au tableau de docs/securite.md, et tests/db/pause.spec.ts essaie chaque ligne pendant une pause.
  */
 export const SENDS: Record<SendType, SendRule> = {
-  'login': keep, 'identity': keep, 'email-change': keep, 'security-notice': keep,
+  'login': keep, 'signup': keep, 'identity': keep, 'email-change': keep, 'security-notice': keep,
   // Vers une doula ou un administrateur seulement
   'invitation': keep, 'access-ended': keep, 'call-limit': keep, 'hour-freed': keep,
   'call:BOOKED': fact, 'call:MOVED': fact, 'call:CANCELLED': fact, 'call:EXISTING': fact, 'call:REASSIGNED': fact, 'call:HANDED_OVER': keep,

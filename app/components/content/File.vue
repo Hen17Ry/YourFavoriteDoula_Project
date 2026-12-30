@@ -186,12 +186,12 @@ async function choose(event: Event) {
 .now .lien { margin-right: 1.25rem; }
 .alt { width: 100%; }
 small, .small { display: block; margin-top: .25rem; font-size: 1rem; }
-.pick { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; font-weight: 600; border: 2px solid var(--action); border-radius: 2px; background: var(--craie); cursor: pointer; }
-.pick:hover { background: var(--rose-clair); }
+.pick { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; font-weight: 600; border: 1.5px solid var(--bord-doux); border-radius: 12px; background: var(--craie); cursor: pointer; }
+.pick:hover { background: var(--rose-peche); }
 input:focus-visible + .pick { outline: 3px solid var(--encre); outline-offset: 3px; }
 .sending { width: 100%; }
-progress { display: block; width: 100%; height: .75rem; appearance: none; border: 0; background: var(--rose-clair); accent-color: var(--action); }
-progress::-webkit-progress-bar { background: var(--rose-clair); }
+progress { display: block; width: 100%; height: .75rem; appearance: none; border: 0; background: var(--rose-peche); accent-color: var(--action); }
+progress::-webkit-progress-bar { background: var(--rose-peche); }
 progress::-webkit-progress-value { background: var(--action); }
 progress::-moz-progress-bar { background: var(--action); }
 .sending p { margin-top: .5rem; font-variant-numeric: tabular-nums; }

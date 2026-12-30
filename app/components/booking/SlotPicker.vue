@@ -127,24 +127,25 @@ defineExpose({ focus: () => first.value?.focus() })
 
 <style scoped>
 .picker { display: grid; gap: 1.5rem; container-type: inline-size; }
-.zone { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+.zone { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
 .zone .field { width: 100%; margin-top: .5rem; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-legend { padding: 0; font-size: 1.375rem; font-weight: 600; outline: none; }
+legend { padding: 0; font-size: 1.125rem; font-weight: 600; outline: none; }
 label { position: relative; cursor: pointer; }
-/* Le vrai bouton radio couvre toute la fenêtre : clavier, doigt et lecteur d'écran s'en servent */
+/* Le vrai bouton radio couvre toute la case : clavier, doigt et lecteur d'écran s'en servent */
 input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-/* Chaque jour est une fenêtre de la façade ; celle qu'on choisit s'allume en prune */
-.days { display: flex; gap: .625rem; margin: .5rem -1.25rem 0; padding: .375rem 1.25rem 1rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 1.25rem; }
+.days { display: flex; gap: .5rem; margin: .5rem -1.125rem 0; padding: .375rem 1.125rem .75rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 1.125rem; }
 .day { flex: none; scroll-snap-align: start; }
-.day > span { display: grid; place-content: center; min-width: 5.25rem; min-height: 5.25rem; padding: .5rem .625rem; text-align: center; line-height: 1.25; background: linear-gradient(var(--aube), var(--craie)); border: 2px solid var(--action); border-bottom: 0; border-radius: 50% 50% 0 0 / .9rem .9rem 0 0; box-shadow: 0 6px 0 var(--rose); }
-.day strong { font-size: 1.1875rem; white-space: nowrap; }
-.hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: .625rem; margin-top: .75rem; }
-.hours p { grid-column: 1 / -1; margin-bottom: -.25rem; }
-.hour > span { display: grid; place-content: center; min-height: 3.25rem; padding: .25rem .5rem; font-weight: 600; text-align: center; background: var(--craie); border: 2px solid var(--action); border-radius: 2px; }
-label:hover > span { background: var(--rose-peche); }
-input:checked + span { background: var(--action); color: var(--craie); }
-input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 3px; }
-/* Selon la place du choix, pas celle de l'écran : dans une fenêtre étroite, les jours défilent, et l'heure reste visible */
-@container (min-width: 36rem) { .days { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; row-gap: 1.125rem; overflow: visible; } }
+label > span { display: grid; place-content: center; text-align: center; line-height: 1.25; background: var(--craie, #fff); border: 1.5px solid var(--bord-doux, #cdbfd2); border-radius: 13px; }
+.day > span { min-width: 5rem; min-height: 4.25rem; padding: .5rem .625rem; }
+.day > span > span { font-size: .875rem; }
+.day strong { font-size: 1.0625rem; font-weight: 600; white-space: nowrap; }
+.hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: .5rem; margin-top: .625rem; }
+.hours p { grid-column: 1 / -1; font-size: .9375rem; color: var(--gris, var(--prune)); }
+.hour > span { min-height: 2.875rem; padding: .25rem .5rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+label:hover > span { border-color: var(--encre); }
+input:checked + span { background: var(--action); border-color: var(--action); color: var(--craie, #fff); }
+input:focus-visible + span { outline: 3px solid var(--encre); outline-offset: 2px; }
+/* Selon la place du choix, pas celle de l'écran : dans une colonne étroite, les jours défilent, et l'heure reste visible */
+@container (min-width: 36rem) { .days { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; } }
 </style>

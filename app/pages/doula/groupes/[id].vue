@@ -8,6 +8,8 @@ const { data, error, refresh } = await useFetch('/api/doula/cohorts/detail', { q
 const cohort = useKept(data, error)
 useSeoMeta({ title: () => `${cohort.value.name} · ${t('home.title')}`, robots: 'noindex' })
 const now = Date.now()
+/** Un seul bouton : la prochaine séance. Les autres disent seulement où elles en sont. */
+const next = computed(() => cohort.value.sessions.find(({ status, endsAt }) => status === 'SCHEDULED' && Date.parse(endsAt) > now)?.id)
 const status = ref('')
 async function changed(message: string) {
   await refresh()
@@ -16,90 +18,103 @@ async function changed(message: string) {
 </script>
 
 <template>
-  <SpaceHome
-    home="/doula"
-    :title="cohort.name"
-    :text="t('doula.clients.enrolled', { n: cohort.clients.length, max: cohort.capacity })"
-  >
-    <h2>{{ t('doula.clients.sessions') }}</h2>
-    <p
-      class="status"
-      role="status"
-    >
-      {{ status }}
-    </p>
-    <ol>
-      <li
-        v-for="session in cohort.sessions"
-        :key="session.id"
-      >
-        <strong>{{ t('admin.cohorts.session', { n: session.position }) }}</strong>
-        <span>{{ formatMoment(Date.parse(session.startsAt), cohort.zone) }}<em v-if="session.status === 'CANCELLED'">{{ t('doula.session.off') }}</em></span>
-        <a
-          v-if="session.meetingUrl && session.status === 'SCHEDULED'"
-          class="lien"
-          :href="session.meetingUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-          :aria-label="`${t('doula.calls.join')} : ${t('admin.cohorts.session', { n: session.position })}`"
-        >{{ t('doula.calls.join') }}</a>
-        <AgendaSession
-          v-if="Date.parse(session.startsAt) > now || session.status === 'CANCELLED'"
-          :key="session.startsAt + session.status"
-          class="edit"
-          :session="session"
-          :zone="cohort.zone"
-          side="doula"
-          @done="changed"
-        />
-      </li>
-    </ol>
-    <h2>{{ t('program.title') }}</h2>
-    <ul class="modules">
-      <li
-        v-for="item in cohort.modules"
-        :key="item.slug"
-      >
-        <NuxtLink
-          class="lien"
-          :to="`/doula/programme/${item.slug}`"
-        >{{ item.title }}</NuxtLink>
-        <span>{{ t(item.isOpen ? 'program.openForGroup' : 'program.opens', { day: formatDay(Date.parse(item.opensAt), cohort.zone) }) }}</span>
-      </li>
-    </ul>
-    <p>{{ t('program.private') }}</p>
-    <h2>{{ t('doula.clients.followed') }}</h2>
-    <p v-if="!cohort.clients.length">
-      {{ t('doula.clients.nobody') }}
-    </p>
-    <ul v-else>
-      <li
-        v-for="client in cohort.clients"
-        :key="client.id"
-      >
-        <NuxtLink
-          class="lien"
-          :to="`/doula/clientes/${client.id}`"
-        >{{ client.firstName }}</NuxtLink>
-        <strong v-if="client.isPaused">{{ t('doula.clients.paused') }}</strong>
-      </li>
-    </ul>
-    <NuxtLink
-      class="lien"
-      to="/doula/clientes"
-    >{{ t('doula.clients.back') }}</NuxtLink>
-  </SpaceHome>
+  <SpaceShell home="/doula">
+    <UiTop
+      :title="cohort.name"
+      :text="t('doula.clients.enrolled', { n: cohort.clients.length, max: cohort.capacity })"
+      :back="{ to: '/doula/groupes', label: t('doula.clients.cohorts') }"
+    />
+    <div class="cols">
+      <section>
+        <h2>{{ t('doula.clients.sessions') }}</h2>
+        <p
+          class="status"
+          role="status"
+        >
+          {{ status }}
+        </p>
+        <ol>
+          <li
+            v-for="session in cohort.sessions"
+            :key="session.id"
+          >
+            <strong>{{ t('admin.cohorts.session', { n: session.position }) }}</strong>
+            <span>{{ formatMoment(Date.parse(session.startsAt), cohort.zone) }}<em v-if="session.status === 'CANCELLED'">{{ t('doula.session.off') }}</em><em
+              v-else-if="Date.parse(session.endsAt) <= now"
+              class="past"
+            >{{ t('doula.session.over') }}</em></span>
+            <a
+              v-if="session.meetingUrl && session.id === next"
+              class="btn small"
+              :href="session.meetingUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="`${t('doula.calls.join')} : ${t('admin.cohorts.session', { n: session.position })}`"
+            >{{ t('doula.calls.join') }}</a>
+            <AgendaSession
+              v-if="Date.parse(session.startsAt) > now || session.status === 'CANCELLED'"
+              :key="session.startsAt + session.status"
+              class="edit"
+              :session="session"
+              :zone="cohort.zone"
+              side="doula"
+              @done="changed"
+            />
+          </li>
+        </ol>
+      </section>
+      <div class="stack-l">
+        <section>
+          <h2>{{ t('doula.clients.inGroup') }}</h2>
+          <p
+            v-if="!cohort.clients.length"
+            class="quiet"
+          >
+            {{ t('doula.clients.nobody') }}
+          </p>
+          <div class="rows">
+            <UiRow
+              v-for="client in cohort.clients"
+              :key="client.id"
+              :title="client.firstName"
+              :text="client.isPaused ? t('doula.clients.paused') : null"
+              :initial="client.firstName"
+              tint="rose"
+              :to="`/doula/mamans/${client.id}`"
+            />
+          </div>
+        </section>
+        <section>
+          <h2>{{ t('space.steps') }}</h2>
+          <p class="quiet">
+            {{ t('program.private') }}
+          </p>
+          <div class="rows">
+            <UiRow
+              v-for="item in cohort.modules"
+              :key="item.slug"
+              :title="item.title"
+              :text="t(item.isOpen ? 'program.openForGroup' : 'program.opens', { day: formatDay(Date.parse(item.opensAt), cohort.zone) })"
+              :to="`/doula/programme/${item.slug}`"
+            />
+          </div>
+        </section>
+      </div>
+    </div>
+  </SpaceShell>
 </template>
 
 <style scoped>
-h2 { margin: 2rem 0 .75rem; font-size: 1.5rem; }
-ol { margin: 0; padding: 0; list-style: none; }
-ol li { display: grid; padding: .625rem 0; border-top: 2px solid var(--rose-clair); }
-ol .lien { width: fit-content; }
-em { display: inline-block; margin-left: .75rem; padding: 0 .5rem; font-style: normal; font-weight: 600; background: var(--beurre); }
-.status:not(:empty) { width: fit-content; margin-bottom: .75rem; padding: .25rem .625rem; background: var(--sauge); font-weight: 600; }
-ul { margin-bottom: 1rem; }
-.modules li { display: grid; padding: .5rem 0; border-top: 2px solid var(--rose-clair); }
-.modules .lien { width: fit-content; }
-@media (min-width: 48rem) { ol li { grid-template-columns: 9rem 1fr auto; align-items: center; } ol .edit { grid-column: 2 / -1; } }
+.cols { margin-top: 0; }
+ol { margin: .25rem 0 0; padding: 0; list-style: none; }
+.facade ol li { display: grid; gap: .125rem 1rem; max-width: none; padding: .875rem 0; }
+ol li + li { border-top: 1px solid var(--trait); }
+strong { font-weight: 600; }
+li > span::first-letter { text-transform: uppercase; }
+ol .btn { width: fit-content; }
+.past { background: var(--trait); }
+em { display: inline-block; margin-left: .75rem; padding: 0 .625rem; font-style: normal; font-size: .875rem; font-weight: 600; background: var(--beurre); border-radius: 8px; }
+.status:not(:empty) { width: fit-content; margin: .5rem 0; padding: .375rem .75rem; background: var(--sauge); border-radius: 10px; font-weight: 500; }
+.quiet { margin-top: .375rem; color: var(--gris); }
+@media (min-width: 48rem) { .facade ol li { grid-template-columns: 6rem minmax(0, 1fr) auto; align-items: center; } ol .edit { grid-column: 2 / -1; } }
 </style>

@@ -1,5 +1,5 @@
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
-import mails from '../../i18n/mails/fr.json' with { type: 'json' }
+import { mails } from './mail-texts'
 import { formatMoment, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
 
@@ -56,6 +56,12 @@ export function buildLoginMail({ to, firstName, link, code }: { to: string, firs
   return buildMail(to, t.subject, [hello(firstName), t.link, { link, button: t.button }, t.code, { code }, t.expires, { note: t.secret }, t.ignore])
 }
 
+/** Confirme l'adresse d'un compte gratuit. `known` : elle a déjà un compte, et ce message lui propose d'y entrer. L'écran, lui, ne le dit jamais. */
+export function buildSignupMail({ to, firstName, link, code, known }: { to: string, firstName: string, link: string, code: string, known: boolean }): Mail {
+  const t = mails.signup, own = known ? t.known : t.fresh
+  return buildMail(to, own.subject, [hello(firstName), own.text, { link, button: own.button }, mails.login.code, { code }, mails.login.expires, { note: mails.login.secret }, own.ignore])
+}
+
 /** Code pour confirmer son identité dans « Mon compte ». */
 export function buildIdentityMail({ to, firstName, code }: { to: string, firstName: string, code: string }): Mail {
   const t = mails.identity
@@ -90,7 +96,7 @@ export function buildDoulaChangedMail({ to, firstName, siteUrl }: { to: string, 
 
 /** Relecture des contenus. Le texte n'est jamais nommé : le détail se lit dans l'espace, après la connexion. */
 export function buildReviewMail(kind: 'REVIEW_ASKED' | 'REVIEW_DONE' | 'REVIEW_OLD' | 'REVIEWER_ADDED', { to, firstName, role, siteUrl }: { to: string, firstName: string, role: string, siteUrl: string }): Mail {
-  const t = mails.review[kind], path = kind === 'REVIEWER_ADDED' ? '/admin/relecteurs' : { REVIEWER: '/relecture', DOULA: '/doula/profil' }[role] ?? '/admin/publication'
+  const t = mails.review[kind], path = kind === 'REVIEWER_ADDED' ? '/admin/doulas/relecteurs' : { REVIEWER: '/relecture', DOULA: '/doula/profil' }[role] ?? '/admin/publication'
   return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}${path}`, button: t.button }])
 }
 export function buildReviewerInvitationMail({ to, firstName, link }: { to: string, firstName: string, link: string }): Mail {
@@ -101,19 +107,19 @@ export function buildReviewerInvitationMail({ to, firstName, link }: { to: strin
 /** À une doula : une cliente a mis son parcours en pause. Ni qui, ni pourquoi : la suite se lit dans son espace. */
 export function buildClientPausedMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
   const t = mails.clientPaused
-  return buildMail(to, t.subject, [hello(firstName), ...t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
+  return buildMail(to, t.subject, [hello(firstName), ...t.text, { link: `${siteUrl}/doula/mamans`, button: t.button }])
 }
 
 /** À une doula : un groupe ou une cliente lui est confié. Le détail se lit dans son espace. */
 export function buildWorkGivenMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
   const t = mails.workGiven
-  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/mamans`, button: t.button }])
 }
 
 /** À une doula : un groupe ou une cliente ne lui est plus confié. */
 export function buildWorkTakenMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
   const t = mails.workTaken
-  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/clientes`, button: t.button }])
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/doula/mamans`, button: t.button }])
 }
 
 /** À un administrateur : une vente demande une décision. Sans détail : le message ne nomme personne. */

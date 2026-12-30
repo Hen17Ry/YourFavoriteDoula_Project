@@ -53,7 +53,7 @@ describe('le message de la semaine', () => {
     const { mails, run } = await mother()
     await run(tuesday)
     const { subject, html, text, headers } = mails[0]!
-    expect(subject).toBe('Ton message de la semaine')
+    expect(subject).toBe('Votre message de la semaine')
     const preview = html.match(/<div style="display:none[^>]*>([^&]*)/)![1]!
     expect(`${subject} ${preview}`).not.toMatch(/grossesse|bébé|naissance|enceinte|semaine \d/i)
     expect(headers!['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click')
@@ -80,7 +80,7 @@ describe('le message de la semaine', () => {
   it('date prévue passée : une seule invitation, sans félicitation, puis plus rien', async () => {
     const { mails, run, user } = await mother({ dueDate: day(-3) })
     expect(await run(tuesday)).toBe('sent')
-    expect(mails[0]!.text).toContain('La date que tu avais indiquée est passée.')
+    expect(mails[0]!.text).toContain('La date que vous aviez indiquée est passée.')
     expect(mails[0]!.text).not.toMatch(/félicit|bébé|naissance|né\b/i)
     for (const week of [1, 2, 3, 10]) expect(await run(after(week * 7 * DAY))).toBe('skipped')
     expect(await db.weeklyMessageDelivery.count({ where: { userId: user.id } })).toBe(1)

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { enforceLimit, getIpMark, getLoginBrowser, openSession, orUnavailable } from '../../utils/auth'
+import { enforceLimit, getIpMark, getLoginBrowser, openConfirmed, orUnavailable } from '../../utils/auth'
 import { codeSchema, readInput, returnSchema } from '../../utils/input'
 import type { CodeResult } from '../../utils/login-requests'
 import { consumeCode } from '../../utils/login-requests'
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     await enforceLimit(event, 'checkByIp')
     const browser = getLoginBrowser(event)
     const result: CodeResult = browser ? await consumeCode(useRedis(), browser, code) : { status: 'expired' }
-    const next = result.status === 'ok' && await openSession(event, result.userId, 'code', returnTo)
+    const next = result.status === 'ok' && await openConfirmed(event, result.userId, 'code', returnTo)
     if (next) return { next }
 
     const reason = result.status === 'ok' ? 'expired' : result.status

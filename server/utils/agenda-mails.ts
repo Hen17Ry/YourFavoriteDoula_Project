@@ -1,5 +1,5 @@
 import type { AgendaNoticeKind } from '../../prisma/generated/client'
-import mails from '../../i18n/mails/fr.json' with { type: 'json' }
+import { mails } from './mail-texts'
 import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
 import { buildMail, fill } from './mail-templates'
@@ -13,7 +13,7 @@ export function buildAgendaMail({ kind, to, zone, startsAt, isGroup, isDoula, si
   const at = { when: formatMoment(startsAt.getTime(), zone), time: formatTime(startsAt.getTime(), zone), city: getZoneCity(zone) }
   const blocks: MailBlock[] = [{ title: t.hello }, fill(isGroup ? t.group[kind as keyof typeof t.group] : t.solo[kind], at), fill(t.zone, at)]
   if (kind !== 'CANCELLED') blocks.push(t.join)
-  blocks.push({ link: `${siteUrl}${isDoula ? '/doula/rendez-vous' : '/espace/rendez-vous'}`, button: t.button })
+  blocks.push({ link: `${siteUrl}${isDoula ? '/doula/agenda' : '/espace/rendez-vous'}`, button: t.button })
   return buildMail(to, fill(t.subject[kind], at), blocks)
 }
 

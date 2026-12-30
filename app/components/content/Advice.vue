@@ -29,5 +29,5 @@ const short = (sentence: string) => sentence.length > 90 ? `${sentence.slice(0, 
 
 <style scoped>
 .advice { margin-top: .375rem; font-size: 1rem; }
-p + p { margin-top: .125rem; padding-left: .75rem; border-left: 4px solid var(--rose-clair); }
+p + p { margin-top: .125rem; padding-left: .75rem; border-left: 4px solid var(--rose-peche); }
 </style>

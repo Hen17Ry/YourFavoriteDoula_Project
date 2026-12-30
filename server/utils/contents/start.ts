@@ -40,6 +40,17 @@ const listTexts = (value: unknown): string[] => typeof value === 'string' ? [val
 /** Textes qui restent dans le code. Une phrase changée par un développeur demande une nouvelle relecture, toute seule. */
 export const FIXED_TEXTS: Record<string, string[]> = { 'fixed:pause': listTexts(pauseTexts), 'fixed:comptes': listTexts(locale.account) }
 
+/** Les phrases d'une version, rangées par écran. Une phrase qui n'est plus dans le code, ou qui sert partout, reste à la fin, sans titre. */
+export function groupFixed(key: string, lines: string[]): { title: string | null, lines: string[] }[] {
+  const left = new Set(lines), groups: { title: string | null, lines: string[] }[] = []
+  for (const part of Object.values(key === 'fixed:pause' ? pauseTexts : locale.account)) {
+    if (typeof part === 'string') continue
+    const found = listTexts(part).filter(line => left.delete(line)), title = 'title' in part ? part.title : null
+    if (found.length) groups.push({ title, lines: found.filter(line => line !== title) })
+  }
+  return left.size ? [...groups, { title: null, lines: [...left] }] : groups
+}
+
 const ask = (key: keyof typeof questions, answer: string | null) => ({ question: questions[key].q.replace('{price}', '{prix}'), answer: answer ?? '' })
 const { replyTemplates: { value: templates }, doulaRole: { value: role } } = given
 const SITE: Record<string, Body> = {

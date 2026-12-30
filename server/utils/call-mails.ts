@@ -1,6 +1,6 @@
 import type { CallNoticeKind, CallParty, DiscoveryCall } from '../../prisma/generated/client'
 import fr from '../../i18n/locales/fr.json' with { type: 'json' }
-import mails from '../../i18n/mails/fr.json' with { type: 'json' }
+import { mails } from './mail-texts'
 import { buildCalendar } from '../../shared/utils/calls'
 import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
@@ -35,7 +35,7 @@ function buildGuestMail({ kind, note, call, token, siteUrl }: CallMail): Mail {
   if (kind === 'HANDED_OVER') throw new Error('Message pour une doula seulement')
   const at = { ...moment(call.startsAt, call.timezone), doula: call.doula.firstName }
   const url = call.doula.calendar?.meetingUrl ?? undefined
-  const blocks: MailBlock[] = [hello(call.firstName), fill(t.text[kind], at)]
+  const blocks: MailBlock[] = [hello(call.firstName), fill(t.text[kind], { ...at, n: String(Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000)) })]
   if (kind === 'CANCELLED') {
     if (note) blocks.push(fill(t.note, at), { note })
     blocks.push(t.removeEvent, { link: `${siteUrl}/reserver`, button: t.again })
@@ -63,14 +63,14 @@ function buildDoulaMail({ kind, call, reader, forStart, siteUrl }: CallMail): Ma
   const blocks: MailBlock[] = [hello(reader.firstName), fill(t.text[kind as keyof typeof t.text], { ...at, name: call.firstName })]
   if (!isGone) blocks.push(call.channel === 'PHONE' ? t.phone : t.video)
   if (!isGone && call.timezone !== reader.timezone) blocks.push(fill(t.theirs, theirs))
-  blocks.push({ link: `${siteUrl}/doula/appels`, button: t.button })
+  blocks.push({ link: `${siteUrl}/doula/agenda/appels`, button: t.button })
   return buildMail(reader.email, fill(t.subject[kind as keyof typeof t.subject], at), blocks)
 }
 
 /** Le plafond de réservations est atteint : peut-être un robot. */
 export function buildLimitMail({ to, firstName, siteUrl, max }: { to: string, firstName: string, siteUrl: string, max: number }): Mail {
   const t = mails.callLimit
-  return buildMail(to, t.subject, [hello(firstName), fill(t.text, { n: String(max) }), t.check, t.fake, { link: `${siteUrl}/doula/appels`, button: mails.callDoula.button }, t.hidden, t.again])
+  return buildMail(to, t.subject, [hello(firstName), fill(t.text, { n: String(max) }), t.check, t.fake, { link: `${siteUrl}/doula/agenda/appels`, button: mails.callDoula.button }, t.hidden, t.again])
 }
 
 /** Un compte supprimé emporte ses appels et ses rendez-vous : la doula apprend seulement que l'heure est libre. */

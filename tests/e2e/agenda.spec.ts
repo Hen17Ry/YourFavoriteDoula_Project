@@ -5,7 +5,7 @@ import { createOffer, createUser, db, giveProgram } from '../db/factories'
 import type { Client } from './client'
 import { BASE, dropMails, loginDoula, loginMother } from './client'
 import { test, waitMail } from './agenda'
-import { checkScreen } from './screen'
+import { checkScreen, openMenu } from './screen'
 import { expect } from './test'
 
 const captures = 'design/captures/etape8'
@@ -66,9 +66,9 @@ test('séances : le lien n\'existe que quinze minutes avant, et la séance devie
   const first = await db.cohortSession.findFirstOrThrow({ where: { cohortId: cohort!.id, position: 1 } })
   await db.cohortSession.update({ where: { id: first.id }, data: { startsAt: after(10 * MINUTE), endsAt: after(70 * MINUTE) } })
   await page.goto('/espace', { waitUntil: 'networkidle' })
-  await expect(page.locator('.today h2')).toHaveText(fr.mother.soon.session)
-  await expect(page.locator('.today .btn')).toHaveCount(1)
-  await expect(page.locator('.today').getByRole('link', { name: a.join })).toHaveAttribute('href', 'https://visio.example.com/secret')
+  // La séance passe en premier, avec un seul bouton plein : la rejoindre
+  await expect(page.locator('.day .btn:not(.line)')).toHaveCount(1)
+  await expect(page.locator('.day').getByRole('link', { name: fr.mother.event.joinsession })).toHaveAttribute('href', 'https://visio.example.com/secret')
   await check(page, '02-mere-accueil-seance')
   await page.goto('/espace/rendez-vous', { waitUntil: 'networkidle' })
   await expect(page.getByRole('link', { name: starts(a.join) })).toHaveAttribute('rel', 'noopener noreferrer')
@@ -110,7 +110,7 @@ test('la doula déplace puis annule une séance ; la mère est prévenue et voit
 test('rendez-vous : réserver, déplacer, annuler, au clavier ; et l\'heure prise entre-temps', async ({ page, doula }) => {
   const { client, user } = await loginMother(), access = await follow(user.id, doula.id)
   await enter(page, client, '/espace/rendez-vous')
-  await expect(page.getByText('Il te reste 5 rendez-vous à réserver, sur 5.')).toBeVisible()
+  await expect(page.getByText('Il vous reste 5 rendez-vous à réserver, sur 5.')).toBeVisible()
   await check(page, '05-mere-rien-de-prevu')
   await button(page, a.book).focus()
   await page.keyboard.press('Enter')
@@ -127,7 +127,7 @@ test('rendez-vous : réserver, déplacer, annuler, au clavier ; et l\'heure pris
   await button(page, starts('Réserver \\S+ \\d')).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByText(a.booked)).toBeVisible()
-  await expect(page.getByText('Il te reste 4 rendez-vous à réserver, sur 5.')).toBeVisible()
+  await expect(page.getByText('Il vous reste 4 rendez-vous à réserver, sur 5.')).toBeVisible()
   await waitMail(user.email, 'C’est réservé')
   await waitMail(doula.email, 'C’est réservé')
   await check(page, '07-mere-reserve')
@@ -155,7 +155,7 @@ test('rendez-vous : réserver, déplacer, annuler, au clavier ; et l\'heure pris
   await check(page, '09-mere-annuler')
   await button(page, a.cancelSubmit).click()
   await expect(page.getByText(a.cancelled)).toBeVisible()
-  await expect(page.getByText('Il te reste 5 rendez-vous à réserver, sur 5.')).toBeVisible()
+  await expect(page.getByText('Il vous reste 5 rendez-vous à réserver, sur 5.')).toBeVisible()
   await waitMail(user.email, 'Annulé')
   await Promise.all([dropMails(user.email), dropMails(doula.email)])
 })
@@ -175,7 +175,7 @@ test('moins de 24 heures, deux absences, programme suspendu, aucun suivi : chaqu
     for (const n of [3, 5]) await put(access, doula.id, after(-n * DAY), 'NO_SHOW')
   }, a.absences)
   await expect(button(page, a.book)).toHaveCount(0)
-  await see('14-mere-suspendue', async id => db.enrollment.update({ where: { id: (await follow(id, doula.id)).id }, data: { status: 'SUSPENDED' } }), 'Ton programme est suspendu')
+  await see('14-mere-suspendue', async id => db.enrollment.update({ where: { id: (await follow(id, doula.id)).id }, data: { status: 'SUSPENDED' } }), 'Votre programme est suspendu')
   await expect(button(page, a.book)).toHaveCount(0)
   await see('15-mere-sans-suivi', async () => {}, a.none)
 })
@@ -187,9 +187,9 @@ test('la doula : noter, rouvrir, déplacer, remettre en prévu', async ({ page, 
   const past = await put(access.id, doula.id, after(-3 * DAY)), cancelled = await put(access.id, doula.id, after(9 * DAY), 'CANCELLED')
   const soon = await put(access.id, doula.id, after(3 * DAY))
   await enter(page, client, '/doula')
-  await expect(page.getByText(fr.doula.next)).toBeVisible()
+  await expect(page.locator('.next h2')).toContainText('Claire')
   await check(page, '20-doula-accueil')
-  await page.goto('/doula/rendez-vous', { waitUntil: 'networkidle' })
+  await page.goto('/doula/agenda', { waitUntil: 'networkidle' })
   await check(page, '21-doula-rendez-vous')
   await button(page, d.absent).click()
   await expect(page.getByText(d.marked)).toBeVisible()
@@ -224,12 +224,14 @@ test('nuit et navigation au pouce', async ({ page }) => {
   await giveProgram(user.id, { type: 'GROUP', firstSession: after(2 * DAY) })
   await enter(page, client, '/espace')
   await check(page, '30-mere-accueil')
-  for (const [name, path] of [[fr.space.program, '/espace/programme'], [fr.space.agenda, '/espace/rendez-vous'], [fr.space.messages, '/espace/messages']] as const) {
-    await page.getByRole('navigation').getByRole('link', { name: new RegExp(name) }).first().click()
+  for (const path of ['/espace/programme', '/espace/rendez-vous', '/espace/messages', '/espace/carnet']) {
+    // Les cinq entrées tiennent en bas du téléphone, sans passer par « Plus »
+    await page.getByRole('navigation').locator(`a[href="${path}"]`).click()
     await expect(page).toHaveURL(new RegExp(`${path}$`))
     await page.waitForLoadState('networkidle')
   }
   await page.goto('/espace/rendez-vous', { waitUntil: 'networkidle' })
+  await openMenu(page)
   await button(page, fr.program.night).click()
   await expect(page.locator('.shell')).toHaveClass(/light-night/)
   await check(page, '31-mere-nuit')

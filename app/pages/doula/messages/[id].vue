@@ -52,11 +52,18 @@ onMounted(toEnd)
 
 <template>
   <SpaceShell home="/doula">
-    <NuxtLink
-      class="lien"
-      :to="isOld ? `/doula/messages/${id}` : '/doula/messages'"
-    >{{ t(isOld ? 'doula.messages.oldBack' : 'doula.messages.back') }}</NuxtLink>
-    <h1>{{ isOld ? t('doula.messages.oldTitle') : t('doula.messages.with', { name: thread.firstName }) }}</h1>
+    <DoulaClientTop
+      v-if="!isOld"
+      :id="id"
+      :name="thread.firstName"
+      current="messages"
+    />
+    <UiTop
+      v-else
+      :title="t('doula.messages.oldTitle')"
+      :text="t('doula.messages.oldText')"
+      :back="{ to: `/doula/messages/${id}`, label: t('doula.messages.oldBack') }"
+    />
     <p
       v-if="isGone"
       class="notice"
@@ -65,161 +72,155 @@ onMounted(toEnd)
       {{ t(isOld ? 'doula.messages.oldClosed' : 'doula.messages.closed') }}
     </p>
     <template v-else>
-      <p>{{ t(isOld ? 'doula.messages.oldText' : 'doula.messages.private') }}</p>
       <DoulaPause
         v-if="thread.pause && !isOld"
         :pause="thread.pause"
       />
-      <p
-        v-if="!isOld"
-        class="links"
-      >
-        <NuxtLink
-          class="lien"
-          :to="`/doula/clientes/${id}`"
-        >{{ t('doula.messages.client') }}</NuxtLink>
-        <NuxtLink
-          v-if="thread.hasOld"
-          class="lien"
-          :to="`/doula/messages/${id}?avant=1`"
-        >{{ t('doula.messages.old') }}</NuxtLink>
-      </p>
-      <div class="talk">
-        <button
-          v-if="hasMore"
-          class="lien"
-          type="button"
-          @click="showOlder"
-        >
-          {{ t('messages.older') }}
-        </button>
-        <p
-          v-if="!messages.length"
-          class="empty"
-        >
-          {{ t(isOld || thread.pause ? 'messages.noneOld' : 'doula.messages.empty') }}
-        </p>
-        <MessageList
-          :messages="messages"
-          :zone="thread.timezone"
-          side="doula"
-          :name="thread.firstName"
-          :now="0"
-        />
-        <div role="status">
-          <p
-            v-if="arrived"
-            :key="arrived"
-            class="cache"
+      <div class="cols">
+        <div class="talk">
+          <button
+            v-if="hasMore"
+            class="lien"
+            type="button"
+            @click="showOlder"
           >
-            {{ t('messages.new') }}
-          </p>
+            {{ t('messages.older') }}
+          </button>
           <p
-            v-if="trouble === 'offline'"
-            class="notice"
+            v-if="!messages.length"
+            class="empty"
           >
-            {{ t('messages.offline') }}
+            {{ t(isOld || thread.pause ? 'messages.noneOld' : 'doula.messages.empty') }}
           </p>
+          <MessageList
+            :messages="messages"
+            :zone="thread.timezone"
+            side="doula"
+            :name="thread.firstName"
+            :now="0"
+          />
+          <div role="status">
+            <p
+              v-if="arrived"
+              :key="arrived"
+              class="cache"
+            >
+              {{ t('messages.new') }}
+            </p>
+            <p
+              v-if="trouble === 'offline'"
+              class="notice"
+            >
+              {{ t('messages.offline') }}
+            </p>
+          </div>
+          <AccountNotice
+            v-if="trouble === 'login' && problem !== 'login'"
+            problem="login"
+            :minutes="1"
+          />
+          <div
+            v-if="!isOld"
+            ref="frame"
+          >
+            <MessageComposer
+              ref="composer"
+              :draft-key="`${thread.owner}:${id}`"
+              :label="t('doula.messages.label')"
+              :arrived="messages.map(({ sendId }) => sendId)"
+              :pending="pending"
+              :problem="problem"
+              :minutes="minutes"
+              :post="post"
+              :refusals="{ expired: t('doula.messages.closed') }"
+            >
+              <p
+                v-if="thread.waitingSince"
+                class="delay"
+              >
+                {{ t('doula.messages.reply', { n: thread.replyHours }) }}
+                <button
+                  class="lien"
+                  type="button"
+                  :aria-disabled="other.pending.value"
+                  @click="settle"
+                >
+                  {{ t('doula.messages.settle') }}
+                </button>
+              </p>
+              <div
+                v-if="templates?.templates.length"
+                class="field"
+              >
+                <label for="template">{{ t('doula.messages.template') }}</label>
+                <select
+                  id="template"
+                  v-model="chosen"
+                >
+                  <option value="">
+                    {{ t('doula.messages.pick') }}
+                  </option>
+                  <option
+                    v-for="item in templates.templates"
+                    :key="item.id"
+                    :value="item.id"
+                  >
+                    {{ item.title }}
+                  </option>
+                </select>
+                <button
+                  v-if="chosen"
+                  class="lien"
+                  type="button"
+                  @click="insert"
+                >
+                  {{ t('doula.messages.insert') }}
+                </button>
+              </div>
+              <p
+                class="done"
+                role="status"
+              >
+                {{ status }}
+              </p>
+            </MessageComposer>
+          </div>
         </div>
-        <AccountNotice
-          v-if="trouble === 'login' && problem !== 'login'"
-          problem="login"
-          :minutes="1"
-        />
         <div
           v-if="!isOld"
-          ref="frame"
+          class="stack-l aside"
         >
-          <MessageComposer
-            ref="composer"
-            :draft-key="`${thread.owner}:${id}`"
-            :label="t('doula.messages.label')"
-            :arrived="messages.map(({ sendId }) => sendId)"
-            :pending="pending"
-            :problem="problem"
-            :minutes="minutes"
-            :post="post"
-            :refusals="{ expired: t('doula.messages.closed') }"
-          >
-            <p
-              v-if="thread.waitingSince"
-              class="delay"
-            >
-              {{ t('doula.messages.reply', { n: thread.replyHours }) }}
-              <button
-                class="lien"
-                type="button"
-                :aria-disabled="other.pending.value"
-                @click="settle"
-              >
-                {{ t('doula.messages.settle') }}
-              </button>
+          <section>
+            <h2>{{ t('doula.messages.privateTitle') }}</h2>
+            <p class="quiet">
+              {{ t('doula.messages.private') }}
             </p>
-            <div
-              v-if="templates?.templates.length"
-              class="field"
-            >
-              <label for="template">{{ t('doula.messages.template') }}</label>
-              <select
-                id="template"
-                v-model="chosen"
-              >
-                <option value="">
-                  {{ t('doula.messages.pick') }}
-                </option>
-                <option
-                  v-for="item in templates.templates"
-                  :key="item.id"
-                  :value="item.id"
-                >
-                  {{ item.title }}
-                </option>
-              </select>
-              <button
-                v-if="chosen"
-                class="lien"
-                type="button"
-                @click="insert"
-              >
-                {{ t('doula.messages.insert') }}
-              </button>
-            </div>
-            <p
-              class="done"
-              role="status"
-            >
-              {{ status }}
-            </p>
-          </MessageComposer>
+            <NuxtLink
+              v-if="thread.hasOld"
+              class="lien"
+              :to="`/doula/messages/${id}?avant=1`"
+            >{{ t('doula.messages.old') }}</NuxtLink>
+          </section>
+          <MessageHelp
+            :asked="thread.help?.createdAt ?? null"
+            :zone="thread.timezone"
+            @done="refresh()"
+          />
         </div>
-      </div>
-      <div
-        v-if="!isOld"
-        class="help"
-      >
-        <MessageHelp
-          :asked="thread.help?.createdAt ?? null"
-          :zone="thread.timezone"
-          @done="refresh()"
-        />
       </div>
     </template>
   </SpaceShell>
 </template>
 
 <style scoped>
-h1 { margin-top: .25rem; font-size: 1.75rem; }
-h1 + p { margin-top: .5rem; }
-.links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.talk { display: grid; gap: 1rem; max-width: 52rem; margin-top: 1rem; }
+.cols { margin-top: 0; }
+.talk { display: grid; gap: 1.25rem; align-content: start; }
 .talk > .lien { justify-self: center; }
-.empty { padding: 1.5rem 1.25rem; background: var(--aube); border-left: 6px solid var(--rose); }
-.composer { margin: .5rem -1.25rem 0; }
+.aside { align-content: start; }
+.empty, .quiet { color: var(--gris); }
 .delay { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; font-weight: 500; }
 .field { max-width: 26rem; }
 .done { font-weight: 600; }
-.done:empty { margin-top: -.875rem; }
+.done:empty { display: none; }
 .notice { margin: 0; }
-.help { max-width: 52rem; margin-top: 2rem; }
-@media (min-width: 48rem) { h1 { font-size: 2.25rem; } .composer { margin-inline: 0; padding: 1.25rem 1.5rem 1.5rem; } }
 </style>

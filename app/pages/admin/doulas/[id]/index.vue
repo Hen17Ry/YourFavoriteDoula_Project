@@ -54,6 +54,7 @@ async function resetFactor() {
   <AdminPage
     ref="page"
     :title="name"
+    :back="{ to: '/admin/doulas', label: t('space.team') }"
     two
   >
     <AccountPanel :title="t('admin.doulas.state')">
@@ -184,12 +185,13 @@ async function resetFactor() {
 
 <style scoped>
 dl { margin: .5rem 0 1rem; }
-dl > div { padding: .625rem 0; }
-dl > div + div { border-top: 2px solid var(--rose-clair); }
-dt, h3 { font-size: inherit; font-weight: 600; }
-dd { margin: 0; overflow-wrap: anywhere; }
+dl > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1.5rem; padding: .625rem 0; }
+dl > div + div { border-top: 1px solid var(--trait); }
+dt { color: var(--gris); }
+h3 { font-size: inherit; font-weight: 600; }
+dd { grid-column: 2; margin: 0; text-align: right; overflow-wrap: anywhere; }
 form { display: grid; gap: 1rem; }
 .stop { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4rem; padding: .625rem 0; }
-.row + .stop { border-top: 2px solid var(--rose-clair); }
+.row + .stop { border-top: 1px solid var(--trait); }
 .stop .lien { flex: none; }
 </style>

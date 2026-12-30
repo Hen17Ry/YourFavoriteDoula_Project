@@ -52,7 +52,7 @@ function details({ action, doula, details: { changes = {}, fields = [], startsAt
     :title="t('admin.journal.title')"
     :lead="t('admin.journal.lead', { city: getZoneCity(first.timezone) })"
   >
-    <AccountPanel :title="t('admin.journal.list')">
+    <section :aria-label="t('admin.journal.list')">
       <p v-if="!events.length">
         {{ t('admin.journal.none') }}
       </p>
@@ -83,24 +83,25 @@ function details({ action, doula, details: { changes = {}, fields = [], startsAt
       </p>
       <button
         v-if="next"
-        class="lien"
+        class="btn line"
         type="button"
         :aria-disabled="pending"
+        :aria-busy="pending"
         @click="more"
       >
         {{ t('admin.journal.more') }}
       </button>
-    </AccountPanel>
+    </section>
   </AdminPage>
 </template>
 
 <style scoped>
-ol { margin: 0; padding: 0 0 .5rem; list-style: none; }
-li { display: grid; gap: .125rem 2rem; padding: .875rem 0; }
-li + li { border-top: 2px solid var(--rose-clair); }
+ol { margin: 0; padding: 0 0 1.25rem; list-style: none; }
+.facade li { max-width: none; }
+li { display: grid; gap: .125rem 2rem; padding: .875rem 0; border-bottom: 1px solid var(--trait); }
 strong { font-weight: 600; }
+time, li > span, li p { color: var(--gris); }
 time::first-letter { text-transform: uppercase; }
 .notice { margin: .5rem 0; }
-.lien { margin-bottom: .75rem; }
-@media (min-width: 64rem) { li { grid-template-columns: 17rem 1fr 11rem; } }
+@media (min-width: 64rem) { li { grid-template-columns: 16rem minmax(0, 1fr) 10rem; } }
 </style>

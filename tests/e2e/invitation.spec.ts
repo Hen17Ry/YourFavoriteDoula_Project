@@ -74,7 +74,7 @@ test('de l\'e-mail au premier créneau : invitation, double authentification, in
   expect((await new Client().send('GET', '/api/calls/slots')).data.doulas).toMatchObject([{ firstName: 'Maëlle' }])
   await page.goto('/doula/installation')
   await expect(page).toHaveURL('/doula')
-  await page.goto('/doula/clientes', { waitUntil: 'networkidle' })
+  await page.goto('/doula/mamans', { waitUntil: 'networkidle' })
   await check(page, '04-clientes')
   expect(errors).toEqual([])
 

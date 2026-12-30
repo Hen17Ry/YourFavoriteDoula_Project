@@ -85,7 +85,7 @@ test('la progression ne sort que pour sa mère', async () => {
     expect((data as unknown as { modules: { isStarted: boolean, isDone: boolean }[] }).modules.some(({ isStarted, isDone }) => isStarted || isDone)).toBe(false)
     expect((await person.client.send('PUT', '/api/mother/program/progress', { slug: first, kind: 'video', position: 7, age: 0 })).status).toBe(403)
   }
-  for (const [person, path] of [[doula, `/api/doula/clients/detail?id=${enrollment.id}`], [doula, `/api/doula/cohorts/detail?id=${cohort!.id}`], [doula, `/doula/clientes/${enrollment.id}`], [admin, '/api/admin/overview'], [admin, '/api/admin/program']] as const) {
+  for (const [person, path] of [[doula, `/api/doula/clients/detail?id=${enrollment.id}`], [doula, `/api/doula/cohorts/detail?id=${cohort!.id}`], [doula, `/doula/mamans/${enrollment.id}`], [admin, '/api/admin/overview'], [admin, '/api/admin/program']] as const) {
     const { status, data } = await get(person, path)
     expect(status, path).toBe(200)
     expect(JSON.stringify(data), path).not.toMatch(/videoPosition|textPart|completedAt|isDone|isStarted/)

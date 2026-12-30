@@ -5,7 +5,7 @@ import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { createDoneCall, createOpenCohort, createUser, db, ensureModules } from '../db/factories'
 import { waitMail } from './agenda'
 import { BASE, Client, dropMails, forgetLastTotp, loginDoula, totpNow, unknownEmail } from './client'
-import { checkScreen } from './screen'
+import { checkScreen, openFromMenu } from './screen'
 import { expect, test } from './test'
 
 const captures = 'design/captures/vente'
@@ -55,8 +55,8 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await createDoneCall(doula.user.id, { email })
 
   // La doula propose, sans jamais écrire un prix
-  await enter(page, doula, '/doula/appels')
-  await page.locator('.row').filter({ hasText: 'Nina' }).getByRole('button').click()
+  await enter(page, doula, '/doula/agenda/appels')
+  await page.locator('.entry').filter({ hasText: 'Nina' }).getByRole('button').click()
   await button(page, p.action).click()
   await button(page, p.submit).click()
   await expect(page.getByText(p.pickOffer)).toBeVisible()
@@ -91,7 +91,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await check(page, '04-cases')
   await page.locator('input[name="terms"]').check()
   await page.locator('input[name="charter"]').check()
-  await expect(page.getByText(/débitée de 49,67.* puis de 49,66.*Total, avec le paiement d’aujourd’hui : 149/)).toBeVisible()
+  await expect(page.getByText(/débitée de 49,67.* puis de 49,66.*Total, avec le paiement d’aujourd’hui\s: 149/)).toBeVisible()
   await page.locator('input[name="card"]').check()
   await pay.click()
 
@@ -108,7 +108,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await check(page, '06-abandon')
   await page.locator('input[name="terms"]').check()
   await page.locator('input[name="charter"]').check()
-  await expect(page.getByText(/débitée de 49,67.* puis de 49,66.*Total, avec le paiement d’aujourd’hui : 149/)).toBeVisible()
+  await expect(page.getByText(/débitée de 49,67.* puis de 49,66.*Total, avec le paiement d’aujourd’hui\s: 149/)).toBeVisible()
   await page.locator('input[name="card"]').check()
   await pay.click()
   await button(page, fr.testPay.withBank).click()
@@ -130,11 +130,10 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   const mother = new Client()
   await mother.login(email)
   await enter(page, { client: mother }, '/espace')
-  await expect(page.getByRole('link', { name: 'Écrire à Maëlle' })).toBeVisible()
+  await expect(page.getByLabel('Votre message à Maëlle')).toBeVisible()
   await check(page, '09-espace')
-  // Les achats se rejoignent depuis « Compte » : la navigation garde cinq liens
-  await page.getByRole('navigation').getByRole('link', { name: fr.space.short, exact: true }).click()
-  await page.getByRole('main').locator('a[href="/espace/achats"]').click()
+  // Les achats sont dans « Plus » : la barre du téléphone garde cinq entrées
+  await openFromMenu(page, '/espace/achats')
   await title(page, fr.purchases.title)
   await expect(page.locator('.payment')).toHaveText([/49,67.*Payé.*reçu YFD/, /49,67.*Prévu/, /49,66.*Prévu/])
   await check(page, '10-achats')
@@ -151,7 +150,7 @@ test('vente complète : proposition, paiement en trois fois, espace de la mère,
   await button(page, `${a.refundAction} : ${a.refund}`).click()
   await page.getByLabel(/^Montant/).fill('49,68')
   await button(page, /^Rembourser 49,68/).click()
-  await expect(page.getByText(/^Écris un montant jusqu’à 49,67/)).toBeVisible()
+  await expect(page.getByText(/^Écrivez un montant jusqu’à 49,67/)).toBeVisible()
   await page.getByLabel(/^Montant/).fill('10')
   await button(page, /^Rembourser 10/).click()
   await expect(page.getByText(a.reasonError)).toBeVisible()

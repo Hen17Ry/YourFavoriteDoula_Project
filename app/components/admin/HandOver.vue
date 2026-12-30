@@ -50,6 +50,6 @@ async function submit() {
 <style scoped>
 form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1.25rem; }
 .field { flex: 1 1 14rem; max-width: 24rem; }
-.problem { width: 100%; font-weight: 600; }
+.problem { width: 100%; font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

@@ -39,12 +39,9 @@ const rows = computed(() => [...list.value.templates.map(item => ({ ...item, key
 
 <template>
   <AccountPanel
-    :title="t('doula.templates.title')"
+    :title="t('doula.templates.list')"
     :status="status"
   >
-    <p class="lead">
-      {{ t('doula.templates.text') }}
-    </p>
     <AccountRow
       v-for="item in rows"
       :key="item.key"
@@ -112,10 +109,9 @@ const rows = computed(() => [...list.value.templates.map(item => ({ ...item, key
 </template>
 
 <style scoped>
-.lead { margin: .5rem 0; }
 form { display: grid; gap: 1rem; }
 form > .lien { justify-self: start; }
 .notice { margin: 0; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

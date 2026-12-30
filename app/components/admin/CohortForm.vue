@@ -266,10 +266,10 @@ fieldset { display: grid; gap: .75rem; min-width: 0; margin: 0; padding: 0; bord
 legend { padding: 0; font-size: 1.1875rem; font-weight: 600; }
 ol { margin: 0; padding-left: 1.5rem; }
 .length { max-width: 14rem; }
-.date { display: grid; grid-template-columns: 1.25rem minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; gap: .5rem .75rem; max-width: 34rem; padding-top: .5rem; border-top: 2px solid var(--rose-clair); }
+.date { display: grid; grid-template-columns: 1.25rem minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; gap: .5rem .75rem; max-width: 34rem; padding-top: .5rem; border-top: 1px solid var(--trait); }
 .date strong { padding-bottom: .75rem; font-size: 1.1875rem; }
 .date .field :is(input, select) { padding-inline: .5rem; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 @media (min-width: 48rem) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

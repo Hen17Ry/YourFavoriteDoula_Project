@@ -35,7 +35,7 @@ plain('doula A devant les messages, les rendez-vous et les séances de la doula 
     ['GET', `agenda/slots?id=${appointment.id}`, undefined],
   ] as const) expect((await a.client.send(method, `/api/doula/${path}`, body)).status, path).toBe(404)
   expect((await a.client.send('GET', `/doula/messages/${access.id}`)).status).toBe(404)
-  for (const path of ['/api/doula/messages', '/api/doula/agenda', '/api/doula/overview', '/doula/messages', '/doula/rendez-vous']) {
+  for (const path of ['/api/doula/messages', '/api/doula/agenda', '/api/doula/overview', '/doula/messages', '/doula/agenda']) {
     expect(JSON.stringify((await a.client.send('GET', path)).data), path).not.toMatch(new RegExp(`CONFIDENCE|${access.id}|${appointment.id}`))
   }
   expect((await a.client.send('POST', '/api/doula/messages', { id: access.id, sendId: randomUUID(), text: 'x', doulaId: b.user.id })).status).toBe(400)

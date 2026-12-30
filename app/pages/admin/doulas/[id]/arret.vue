@@ -40,6 +40,7 @@ async function submit() {
     ref="page"
     :title="t('admin.stop.title', { name })"
     :lead="t('admin.stop.lead')"
+    :back="{ to: `/admin/doulas/${id}`, label: name }"
   >
     <form @submit.prevent="submit">
       <AccountPanel
@@ -125,7 +126,7 @@ async function submit() {
         />
         <div class="end">
           <button
-            class="btn"
+            class="btn danger"
             :aria-disabled="pending"
           >
             {{ pending ? t('account.saving') : t('admin.stop.submit', { name }) }}
@@ -143,7 +144,7 @@ async function submit() {
 <style scoped>
 form { display: grid; gap: 1.5rem; }
 .item { display: grid; gap: .75rem; padding: 1rem 0; }
-.item + .item { border-top: 2px solid var(--rose-clair); }
+.item + .item { border-top: 1px solid var(--trait); }
 .item strong { display: block; font-weight: 600; }
 .item strong::first-letter { text-transform: uppercase; }
 ul { margin-bottom: 1rem; }

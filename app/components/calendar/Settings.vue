@@ -148,6 +148,6 @@ async function save() {
 .url { overflow-wrap: anywhere; font-size: 1rem; }
 li { margin-top: .25rem; }
 form { display: grid; gap: 1.25rem; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

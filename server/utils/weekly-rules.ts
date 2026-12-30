@@ -23,6 +23,8 @@ export function addMonths(day: string, months: number): string {
   return new Date(Date.UTC(year, month - 1 + months, Math.min(date, last))).toISOString().slice(0, 10)
 }
 
+const toDay = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) ?? null
+
 export type WeeklyStage = { kind: 'message', stage: 'PREGNANCY' | 'POSTPARTUM', week: number } | { kind: 'passed' } | { kind: 'none' }
 /**
  * L'étape d'aujourd'hui. Une date prévue passée ne dit jamais que le bébé est né : elle arrête tout. Seule une date de
@@ -35,6 +37,23 @@ export function getStage({ dueDate, birthDate }: { dueDate: string | null, birth
   if (today > dueDate) return { kind: 'passed' }
   const week = Math.floor((280 - daysBetween(today, dueDate)) / 7)
   return week >= 1 ? { kind: 'message', stage: 'PREGNANCY', week } : { kind: 'none' }
+}
+
+/** Jours montrés sur son chemin : vingt semaines avant la date prévue, trois mois après la naissance. */
+const PATH = { before: 140, after: 91 }
+/**
+ * Son chemin, de la grossesse aux trois mois. Des semaines entières avant la date qu'elle a donnée, ou depuis la naissance : jamais un
+ * numéro de semaine de grossesse, que seul un soignant peut valider. Date prévue passée, ou aucune date : rien n'est compté.
+ */
+export function readPath(journey: { dueDate: Date | null, birthDate: Date | null, pausedAt: Date | null } | null, zone: string, now: Date) {
+  if (!journey || journey.pausedAt) return null
+  const today = getLocalDay(now.getTime(), zone), due = toDay(journey.dueDate), birth = toDay(journey.birthDate)
+  if (birth) {
+    const days = daysBetween(birth, today)
+    return days < 0 || today >= addMonths(birth, 3) ? null : { stage: 'after' as const, weeks: Math.floor(days / 7), at: 0.5 + Math.min(days / PATH.after, 1) / 2 }
+  }
+  const left = due ? daysBetween(today, due) : -1
+  return left < 0 ? null : { stage: 'before' as const, weeks: Math.round(left / 7), at: 0.5 - Math.min(left / PATH.before, 1) / 2 }
 }
 
 /** Jour, semaine et minute sur l'horloge de la mère. */
@@ -59,8 +78,6 @@ export interface WeeklyPlan {
   /** Null : l'invitation, une seule fois, après la date prévue. */
   message: { id: string, content: WeeklyContent } | null
 }
-
-const toDay = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) ?? null
 
 /**
  * Le message de la semaine peut-il partir maintenant, et lequel ? Toutes les conditions, relues en base.

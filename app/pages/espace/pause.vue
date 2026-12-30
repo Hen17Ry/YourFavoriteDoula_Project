@@ -85,12 +85,10 @@ async function confirm() {
 </template>
 
 <style scoped>
-.quiet { display: grid; justify-items: start; gap: 1.25rem; max-width: 42rem; font-size: 1.1875rem; line-height: 1.6; }
-h1 { font-size: 2rem; }
-h2 { margin-top: .75rem; font-size: 1.375rem; }
-.lead { font-size: 1.375rem; line-height: 1.45; }
-ul { display: grid; gap: .875rem; }
-li { padding-left: 1.125rem; border-left: 4px solid var(--rose-clair); }
-.btn { width: 100%; max-width: 24rem; margin-top: .5rem; transition: none; }
-@media (min-width: 48rem) { .quiet { font-size: 1.25rem; } h1 { font-size: 2.75rem; } .lead { font-size: 1.5rem; } }
+.quiet { display: grid; justify-items: start; gap: 1.125rem; max-width: 44rem; font-size: 1.0625rem; line-height: 1.6; }
+h2 { margin-top: .5rem; }
+.lead { font-size: 1.1875rem; }
+ul { display: grid; gap: .625rem; margin: 0; padding-left: 1.25rem; list-style: disc; }
+li::marker { color: var(--bord); }
+.btn { margin-top: .5rem; transition: none; }
 </style>

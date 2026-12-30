@@ -1,5 +1,5 @@
 export type SecurityEvent
-  = | 'login_requested' | 'login_email_failed' | 'login_succeeded' | 'login_failed' | 'login_blocked'
+  = | 'signup_requested' | 'account_created' | 'login_requested' | 'login_email_failed' | 'login_succeeded' | 'login_failed' | 'login_blocked'
     | 'two_factor_succeeded' | 'two_factor_failed' | 'two_factor_blocked' | 'two_factor_enabled' | 'two_factor_reset'
     | 'two_factor_disabled' | 'recovery_code_used' | 'identity_confirmed' | 'identity_failed'
     | 'email_change_requested' | 'email_changed' | 'session_closed' | 'data_exported' | 'account_deleted'

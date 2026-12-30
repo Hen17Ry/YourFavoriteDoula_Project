@@ -16,7 +16,7 @@ async function finish() {
 
 <template>
   <AdminPage
-    :title="t('admin.offers.title')"
+    :title="t('space.offers')"
     :lead="t('admin.offers.lead')"
   >
     <AccountPanel
@@ -53,6 +53,6 @@ async function finish() {
 </template>
 
 <style scoped>
-.tag { width: fit-content; margin-top: .25rem; padding: 0 .5rem; font-weight: 600; background: var(--rose-peche); }
+.tag { margin-top: .25rem; background: var(--trait); }
 .tag.on { background: var(--sauge); }
 </style>

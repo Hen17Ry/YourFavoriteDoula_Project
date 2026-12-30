@@ -21,7 +21,16 @@ export default defineNuxtConfig({
   // package.json et vitest.config.ts : deux écritures simultanées cassent le serveur.
   buildDir: process.env.BUILD_DIR || '.nuxt',
   ignore: ['.nuxt-*/**'],
-  routeRules: { '/signes-alerte': { noScripts: true } },
+  routeRules: {
+    '/signes-alerte': { noScripts: true },
+    // Anciennes adresses : des e-mails déjà partis et des favoris y mènent encore
+    '/espace/carnet/rendez-vous/**': { redirect: '/espace/rendez-vous/medicaux/**' },
+    '/doula/appels': { redirect: '/doula/agenda/appels' },
+    '/doula/rendez-vous': { redirect: '/doula/agenda' },
+    '/doula/disponibilites': { redirect: '/doula/agenda/horaires' },
+    '/doula/clientes/**': { redirect: '/doula/mamans/**' },
+    '/admin/relecteurs': { redirect: '/admin/doulas/relecteurs' },
+  },
   // Lisible même avec une connexion très lente : aucun JavaScript, sauf quelques lignes écrites dans la page.
   // speculationRules : sinon Nuxt écrit la liste de toutes les adresses dans la page, et ouvre d'avance les liens survolés.
   experimental: { speculationRules: false },

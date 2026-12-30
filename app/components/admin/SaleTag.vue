@@ -17,7 +17,7 @@ const label = computed(() => attention ? 'todo' : state === 'refunded' && refund
 </template>
 
 <style scoped>
-.tag { width: fit-content; margin-top: .375rem; padding: 0 .5rem; font-weight: 600; background: var(--rose-peche); }
+.tag { margin-top: .25rem; background: var(--trait); }
 .paid { background: var(--sauge); }
 .sent { background: var(--brume); }
 .late, .todo { background: var(--beurre); border-left: 4px solid var(--action); }

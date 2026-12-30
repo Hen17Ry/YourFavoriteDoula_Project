@@ -57,8 +57,7 @@ async function accept() {
 </template>
 
 <style scoped>
-.consent { display: grid; justify-items: start; gap: .75rem; }
-h2 { font-size: 1.5rem; }
-.error { font-weight: 600; }
+.consent { display: grid; justify-items: start; gap: .75rem; padding: 1.375rem; background: var(--voile); border-radius: 20px; }
+.error { font-weight: 500; color: var(--alerte); }
 .error:empty { display: none; }
 </style>

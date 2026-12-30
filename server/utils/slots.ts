@@ -1,5 +1,4 @@
 import type { ExceptionKind, Prisma, PrismaClient } from '../../prisma/generated/client'
-import { CALL_MINUTES } from '../../shared/utils/calls'
 import { addDays, fromLocal, getLocalDay, getWeekday } from '../../shared/utils/zones'
 import { readSettings } from './settings'
 
@@ -16,6 +15,8 @@ export interface Agenda {
   openDays: number
   breakMinutes: number
   maxPerDay: number
+  /** Durée d'un appel, choisie par l'administrateur. */
+  callMinutes: number
   hours: { weekday: number, startMinute: number, endMinute: number }[]
   /** Jours écrits « 2027-03-28 », le dernier compris. */
   exceptions: { kind: ExceptionKind, firstDay: string, lastDay: string, startMinute: number, endMinute: number }[]
@@ -53,7 +54,7 @@ export function isInsideHours(agenda: Agenda, startsAt: Date, endsAt: Date): boo
  * Seul calcul des créneaux libres, pour l'affichage comme pour la réservation, des appels comme des
  * rendez-vous. Renvoie des moments en millisecondes, dans l'ordre.
  */
-export function computeSlots(agenda: Agenda, now: Date, minutes = CALL_MINUTES): number[] {
+export function computeSlots(agenda: Agenda, now: Date, minutes = agenda.callMinutes): number[] {
   const { timezone, minNoticeHours, openDays, breakMinutes, maxPerDay } = agenda
   const first = now.getTime() + minNoticeHours * HOUR
   const last = now.getTime() + openDays * DAY
@@ -107,7 +108,7 @@ export async function readAgenda(db: Db, doulaId: string, now: Date, { purpose =
   const sessions = await db.cohortSession.findMany({ where: { cohort: { doulaId }, status: 'SCHEDULED', ...near }, select })
   const toDay = (date: Date) => date.toISOString().slice(0, 10)
   return {
-    timezone: doula.timezone, minNoticeHours, openDays, breakMinutes, maxPerDay, hours,
+    timezone: doula.timezone, minNoticeHours, openDays, breakMinutes, maxPerDay, callMinutes: company.callMinutes, hours,
     exceptions: exceptions.map(e => ({ ...e, firstDay: toDay(e.firstDay), lastDay: toDay(e.lastDay) })),
     busy: [...calls.map(call => ({ ...call, isCall: true })), ...[...appointments, ...sessions].map(item => ({ ...item, isCall: false }))],
   }

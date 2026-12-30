@@ -83,12 +83,9 @@ async function refund() {
     :title="sale.client ?? t('admin.sales.gone')"
     :lead="`${sale.offer}, ${price(sale.totalCents)}`"
     two
+    :back="{ to: '/admin/ventes', label: t('admin.sales.back') }"
   >
     <template #before>
-      <NuxtLink
-        class="lien"
-        to="/admin/ventes"
-      >{{ t('admin.sales.back') }}</NuxtLink>
       <p
         v-if="sale.isPaused"
         class="notice"
@@ -407,17 +404,18 @@ async function refund() {
 </template>
 
 <style scoped>
-.column { display: grid; gap: 1.5rem; }
+.column { display: grid; gap: 2.5rem; }
+.facade li { max-width: none; }
+.notice { margin: 0 0 1.5rem; }
 .why { margin-top: .75rem; font-weight: 600; }
 dl { margin: 1rem 0 0; }
 dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: .5rem 0; }
 dd { margin: 0; font-weight: 600; }
-.row, dl > div + div { border-top: 2px solid var(--rose-clair); }
+dl > div + div { border-top: 1px solid var(--trait); }
 form { display: grid; gap: 1rem; }
 ul, ol { margin: .5rem 0 0; padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; padding: .75rem 0; }
-li + li { border-top: 2px solid var(--rose-clair); }
+li + li { border-top: 1px solid var(--trait); }
 li span:last-child, ol strong { grid-column: 1 / -1; }
 ol span::first-letter, .when::first-letter { text-transform: uppercase; }
-@media (min-width: 75rem) { .column { gap: 2.5rem; } }
 </style>

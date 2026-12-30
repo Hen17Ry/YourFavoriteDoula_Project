@@ -40,20 +40,25 @@ enum Locale {
 }
 
 model User {
-  id          String       @id @default(uuid(7)) @db.Uuid
+  id              String       @id @default(uuid(7)) @db.Uuid
   /// Toujours en minuscules.
-  email       String       @unique
-  firstName   String       @map("first_name")
-  role        UserRole     @default(MOTHER)
+  email           String       @unique
+  firstName       String       @map("first_name")
+  role            UserRole     @default(MOTHER)
   /// Obligatoire pour une doula et un administrateur, interdit pour une mère.
-  staffStatus StaffStatus? @map("staff_status")
-  locale      Locale       @default(FR)
+  staffStatus     StaffStatus? @map("staff_status")
+  locale          Locale       @default(FR)
   /// Code ISO à deux lettres majuscules.
-  country     String       @db.Char(2)
+  country         String       @db.Char(2)
   /// Fuseau IANA, validé par le serveur.
-  timezone    String
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  timezone        String
+  /// Compte gratuit créé par la personne : version des conditions acceptées, et quand. Vide pour un compte ouvert par un achat ou une invitation.
+  termsVersion    String?      @map("terms_version")
+  termsAcceptedAt DateTime?    @map("terms_accepted_at") @db.Timestamptz(3)
+  /// La liste « Pour commencer » est masquée depuis ce moment.
+  guideHiddenAt   DateTime?    @map("guide_hidden_at") @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   journey             Journey?
   consents            Consent[]
@@ -191,6 +196,11 @@ model Setting {
   retentionReviewedOn        DateTime? @map("retention_reviewed_on") @db.Date
   /// Suppression activée par une confirmation séparée. Vide : rien n'est effacé.
   retentionEnabledAt         DateTime? @map("retention_enabled_at") @db.Timestamptz(3)
+  /// Durée d'un appel découverte. Un appel déjà réservé garde la sienne.
+  callMinutes                Int       @default(20) @map("call_minutes")
+  /// Rappels des appels, séances et rendez-vous : le premier en heures avant, le second en minutes avant.
+  firstReminderHours         Int       @default(24) @map("first_reminder_hours")
+  lastReminderMinutes        Int       @default(60) @map("last_reminder_minutes")
   /// Délai de réponse affiché aux mères, en heures ouvrées. « À VALIDER ».
   replyHours                 Int       @default(24) @map("reply_hours")
   /// Après ce nombre d'absences, la doula rouvre la réservation. Décidé : deux.
@@ -208,6 +218,16 @@ model Setting {
 }
 
 /// Double authentification active. Une ligne n'existe qu'après un premier code juste.
+/// Un texte d'e-mail changé par l'administrateur. Sans ligne, le texte livré avec le site part. Règles : server/utils/mail-texts.ts.
+model MailText {
+  /// Sa place dans i18n/mails/fr.json : « call.text.BOOKED ».
+  key       String   @id
+  text      String
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("mail_texts")
+}
+
 model TwoFactor {
   userId          String   @id @map("user_id") @db.Uuid
   /// Chiffré avec TOTP_KEY par server/utils/crypto.ts.
@@ -305,24 +325,26 @@ enum CallChannel {
 
 /// Possible sans compte. Sans aucune question sur la santé ou la grossesse.
 model DiscoveryCall {
-  id        String              @id @default(uuid(7)) @db.Uuid
-  firstName String              @map("first_name")
+  id            String              @id @default(uuid(7)) @db.Uuid
+  firstName     String              @map("first_name")
   /// Toujours en minuscules.
-  email     String
-  channel   CallChannel         @default(VIDEO)
+  email         String
+  channel       CallChannel         @default(VIDEO)
   /// Seulement pour un appel par téléphone : « + » et chiffres.
-  phone     String?
+  phone         String?
   /// Fuseau IANA de la personne, pour ses e-mails.
-  timezone  String
-  doulaId   String              @map("doula_id") @db.Uuid
-  userId    String?             @map("user_id") @db.Uuid
-  startsAt  DateTime            @map("starts_at") @db.Timestamptz(3)
-  endsAt    DateTime            @map("ends_at") @db.Timestamptz(3)
-  status    DiscoveryCallStatus @default(BOOKED)
+  timezone      String
+  doulaId       String              @map("doula_id") @db.Uuid
+  userId        String?             @map("user_id") @db.Uuid
+  startsAt      DateTime            @map("starts_at") @db.Timestamptz(3)
+  endsAt        DateTime            @map("ends_at") @db.Timestamptz(3)
+  status        DiscoveryCallStatus @default(BOOKED)
   /// Augmente à chaque déplacement : un calendrier remplace alors l'ancienne heure.
-  moves     Int                 @default(0)
-  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  moves         Int                 @default(0)
+  /// La doula a conclu que ce n'est pas adapté. Aucune raison n'est demandée ni gardée.
+  notSuitableAt DateTime?           @map("not_suitable_at") @db.Timestamptz(3)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   doula     User         @relation("CallDoula", fields: [doulaId], references: [id], onDelete: Restrict)
   user      User?        @relation("CallGuest", fields: [userId], references: [id], onDelete: Cascade)
@@ -1156,6 +1178,7 @@ model Appointment {
   enrollment Enrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
   doula      User           @relation(fields: [doulaId], references: [id], onDelete: Restrict)
   notices    AgendaNotice[]
+  summaries  Message[]
 
   @@index([enrollmentId])
   @@index([doulaId, startsAt])
@@ -1201,26 +1224,31 @@ model AgendaNotice {
 
 /// Une nouvelle doula ne lit jamais les messages échangés avec une autre sans l'accord de la mère : voir MessageShare.
 model Message {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  motherId  String    @map("mother_id") @db.Uuid
+  id            String    @id @default(uuid(7)) @db.Uuid
+  motherId      String    @map("mother_id") @db.Uuid
   /// La doula de cet échange, même quand c'est la mère qui écrit. Ne change jamais.
-  doulaId   String    @map("doula_id") @db.Uuid
-  senderId  String?   @map("sender_id") @db.Uuid
+  doulaId       String    @map("doula_id") @db.Uuid
+  senderId      String?   @map("sender_id") @db.Uuid
   /// Choisi par le navigateur : le même envoi, répété par le réseau, ne donne qu'un message.
-  sendId    String    @map("send_id") @db.Uuid
+  sendId        String    @map("send_id") @db.Uuid
   /// Toujours chiffré : server/utils/message-crypto.ts est le seul à l'ouvrir.
-  sealed    String
+  sealed        String
   /// Quelle clé ouvre ce message.
-  keyId     String    @map("key_id") @db.Char(8)
-  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
-  editedAt  DateTime? @map("edited_at") @db.Timestamptz(3)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  keyId         String    @map("key_id") @db.Char(8)
+  /// Résumé écrit par la doula après ce rendez-vous.
+  appointmentId String?   @map("appointment_id") @db.Uuid
+  readAt        DateTime? @map("read_at") @db.Timestamptz(3)
+  editedAt      DateTime? @map("edited_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   mother User  @relation("Conversation", fields: [motherId], references: [id], onDelete: Cascade)
   doula  User  @relation("MessageDoula", fields: [doulaId], references: [id], onDelete: Restrict)
   sender User? @relation("Sender", fields: [senderId], references: [id], onDelete: SetNull)
 
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
   @@unique([senderId, sendId])
+  @@index([appointmentId])
   @@index([motherId, doulaId, createdAt])
   @@index([keyId])
   @@map("messages")

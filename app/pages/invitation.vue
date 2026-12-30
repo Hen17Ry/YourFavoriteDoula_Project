@@ -47,7 +47,7 @@ async function submit() {
       <noscript>{{ t('auth.link.noscript') }}</noscript>
       <p
         v-if="problem"
-        class="notice"
+        class="notice bad"
         role="alert"
       >
         {{ t('auth.unavailable') }}
@@ -55,7 +55,8 @@ async function submit() {
       <button
         class="btn"
         type="button"
-        :aria-disabled="pending || !read"
+        :aria-busy="pending"
+        :aria-disabled="!read"
         @click="read && submit()"
       >
         {{ t('invitation.submit') }}
@@ -66,8 +67,8 @@ async function submit() {
 
 <style scoped>
 ol { margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: etape; }
-li { display: grid; grid-template-columns: 2rem 1fr; padding: .625rem 0; border-top: 2px solid var(--rose-clair); counter-increment: etape; }
-li::before { content: counter(etape); font-weight: 700; }
+li { display: grid; grid-template-columns: 2rem 1fr; padding: .625rem 0; border-top: 1px solid var(--trait); counter-increment: etape; }
+li::before { content: counter(etape); font-weight: 600; }
 .btn { width: 100%; margin-top: 1.5rem; }
 .notice { margin: 1.5rem 0 0; }
 </style>

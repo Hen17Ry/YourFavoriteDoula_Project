@@ -3,13 +3,14 @@ import '~/assets/css/facade.css'
 
 definePageMeta({ access: 'public' })
 const { t } = useI18n()
-usePublicPage({ title: () => t('home.seoTitle'), description: () => t('home.description') })
+const { callMinutes } = useSite()
+usePublicPage({ title: () => t('home.seoTitle'), description: () => t('home.description', { n: callMinutes.value }) })
 // Seulement ce qui est vrai et visible : le nom, l'adresse, la langue et la description du site.
 const site = useState('site-url', () => '')
 useHead({
   script: [{
     type: 'application/ld+json',
-    innerHTML: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', 'name': t('home.title'), 'url': `${site.value}/`, 'inLanguage': 'fr', 'description': t('home.description') }),
+    innerHTML: JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', 'name': t('home.title'), 'url': `${site.value}/`, 'inLanguage': 'fr', 'description': t('home.description', { n: callMinutes.value }) }),
   }],
   link: [
     { rel: 'preload', as: 'image', href: '/facade/images/scene-1-haut.webp', media: '(max-aspect-ratio: 19/20)', fetchpriority: 'high' },
@@ -63,7 +64,7 @@ const { enScene, qualite } = useRecit3D(page, canvas)
               >{{ t('landing.recit.nuit.skip') }}</a>
             </p>
             <p class="petit">
-              {{ t('landing.recit.nuit.call') }}
+              {{ t('landing.recit.nuit.call', { n: callMinutes }) }}
             </p>
             <p class="defiler">
               {{ t('landing.recit.nuit.scroll') }}
@@ -105,7 +106,7 @@ const { enScene, qualite } = useRecit3D(page, canvas)
               >{{ t('landing.recit.book') }}</NuxtLink>
             </p>
             <p class="petit">
-              {{ t('landing.recit.nuit.call') }}
+              {{ t('landing.recit.nuit.call', { n: callMinutes }) }}
             </p>
           </template>
         </FacadeScene>

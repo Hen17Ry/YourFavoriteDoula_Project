@@ -305,14 +305,14 @@ h3 { margin-top: 1.5rem; font-size: 1.125rem; font-weight: 600; }
 .two p { margin-top: .375rem; }
 .two .with { margin-top: 1rem; font-weight: 600; }
 .plain { margin: 0; padding: 0; list-style: none; }
-.plain li { padding: .5rem 0; border-top: 2px solid var(--rose-clair); }
+.plain li { padding: .75rem 0; border-top: 1px solid var(--trait); }
 h3 + .plain li:first-child { border: 0; }
 .days { margin-top: .375rem; }
 .days li::first-letter, dt::first-letter { text-transform: uppercase; }
-.pay { padding: 1.5rem 1.25rem; margin-inline: -1.25rem; background: var(--rose-peche); }
+.pay { padding: 1.5rem 1.25rem; margin-inline: -1.25rem; background: var(--rose-peche); border-radius: 20px; }
 .price { font-size: 3.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
 dl { margin: .375rem 0 0; }
-dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 2px solid var(--craie); }
+dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--craie); }
 dl > div:first-child { border: 0; }
 dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 form { margin-top: 1.5rem; }

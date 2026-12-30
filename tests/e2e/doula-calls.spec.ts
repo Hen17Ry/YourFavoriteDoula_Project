@@ -5,7 +5,7 @@ import fr from '../texts'
 import { db } from '../db/factories'
 import { age, forgetLastTotp, totpNow, BASE, dropMails, loginDoula, unknownEmail } from './client'
 import { test, waitMail } from './agenda'
-import { checkScreen } from './screen'
+import { checkScreen, openFromMenu } from './screen'
 import { expect } from './test'
 
 const captures = 'design/captures/doula'
@@ -92,12 +92,12 @@ test('la doula voit un conflit, annule un appel et note le précédent', async (
   const call = { doulaId: user.id, timezone: 'America/Toronto' }
   await db.discoveryCall.create({ data: { ...call, id: randomUUID(), firstName: 'Nina', email, channel: 'PHONE', phone: '+15145550123', ...time(night) } })
   await db.discoveryCall.create({ data: { ...call, id: randomUUID(), firstName: 'Inès', email: unknownEmail(), ...time(Date.now() - 40 * MINUTE) } })
-  await page.goto('/doula/disponibilites', { waitUntil: 'networkidle' })
-  await expect(page.getByText('Un appel déjà pris ne tient plus dans tes horaires.')).toBeVisible()
+  await page.goto('/doula/agenda/horaires', { waitUntil: 'networkidle' })
+  await expect(page.getByText('Un appel déjà pris ne tient plus dans vos horaires.')).toBeVisible()
   await check(page, '05-disponibilites')
   await page.getByRole('link', { name: h.seeConflicts }).click()
   await expect(page.getByText(c.conflict)).toBeVisible()
-  await page.locator('.row').filter({ hasText: 'Nina' }).getByRole('button').click()
+  await page.locator('.entry').filter({ hasText: 'Nina' }).getByRole('button').click()
   await expect(page.getByRole('link', { name: '+15145550123' })).toHaveAttribute('href', 'tel:+15145550123')
   await expect(page.getByText(/^Chez elle/)).toBeVisible()
   await button(c.cancel).click()
@@ -113,16 +113,17 @@ test('la doula voit un conflit, annule un appel et note le précédent', async (
   expect(mail.text).toContain('Je suis désolée, choisis une autre heure.')
   await dropMails(email)
 
-  await page.locator('.row').filter({ hasText: 'Inès' }).getByRole('button').click()
+  await page.locator('.entry').filter({ hasText: 'Inès' }).getByRole('button').click()
   await button(c.absent).click()
   await expect(page.getByRole('status').filter({ hasText: c.marked })).toBeVisible()
   await check(page, '07-appels')
 
-  await page.getByRole('link', { name: fr.space.home, exact: true }).click()
-  await expect(page.getByText(fr.doula.none)).toBeVisible()
+  await openFromMenu(page, '/doula')
+  await expect(page.locator('main h1')).toBeVisible()
+  await expect(page.locator('.next')).toHaveCount(0)
   await db.discoveryCall.create({ data: { ...call, id: randomUUID(), firstName: 'Zoé', email: unknownEmail(), ...time(night) } })
   await page.reload({ waitUntil: 'networkidle' })
-  await expect(page.getByText('Appel découverte, Zoé')).toBeVisible()
+  await expect(page.locator('.next h2')).toHaveText(fr.doula.nextWith.call.replace('{name}', 'Zoé'))
   await check(page, '08-accueil')
   expect(errors).toEqual([])
 })

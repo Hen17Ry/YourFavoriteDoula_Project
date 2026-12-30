@@ -167,6 +167,6 @@ async function switchPurge(on: boolean) {
 .count { font-weight: 600; }
 form { display: grid; gap: 1.25rem; }
 .field { max-width: 26rem; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

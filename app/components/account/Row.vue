@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Une ligne : ce qui est enregistré, et un bouton qui ouvre le détail dessous. Sans `action`, rien ne s'ouvre. */
-const { name, action = '' } = defineProps<{ name: string, label?: string, value?: string, action?: string }>()
+const { name, action = '' } = defineProps<{ name: string, label?: string, value?: string, action?: string, /** L'action principale de l'écran, « Inviter » ou « Créer » : un vrai bouton. */ main?: boolean }>()
 const { t } = useI18n()
 const open = inject(openRowKey)!
 const isOpen = computed(() => open.value === name)
@@ -14,7 +14,7 @@ watch(isOpen, async (value) => {
 </script>
 
 <template>
-  <div class="row">
+  <div class="entry">
     <div class="line">
       <div>
         <p
@@ -31,7 +31,7 @@ watch(isOpen, async (value) => {
       <button
         v-if="action"
         ref="button"
-        class="lien"
+        :class="main && !isOpen ? 'btn small' : 'lien'"
         type="button"
         :aria-expanded="isOpen"
         :aria-label="label ? `${isOpen ? t('account.close') : action} : ${label}` : undefined"
@@ -50,12 +50,13 @@ watch(isOpen, async (value) => {
 </template>
 
 <style scoped>
-.row + .row { border-top: 2px solid var(--rose-clair); }
-.line { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4rem; padding: .625rem 0; }
-.line > div { min-width: 0; }
+.entry + .entry { border-top: 1px solid var(--trait); }
+.line { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.75rem; padding: .625rem 0; }
+.line > div { min-width: 0; overflow-wrap: anywhere; }
 .line button { flex: none; }
 .label { font-weight: 600; }
+.label + p { color: var(--gris); }
 .label::first-letter { text-transform: uppercase; }
-.detail { padding: .5rem 0 1.5rem; }
+.detail { margin-bottom: 1.25rem; padding: 1.25rem; background: var(--voile); border-radius: 18px; }
 .detail :slotted(p + p), .detail :slotted(form) { margin-top: 1rem; }
 </style>

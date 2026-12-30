@@ -125,5 +125,5 @@ export async function readWeekly(db: PrismaClient, userId: string, siteUrl: stri
   })
   const content = last?.weeklyMessage?.translations[0]
   if (!content || !(isWeeklyReady(content, now) || isLocalSite(siteUrl))) return null
-  return { state: 'message' as const, title: content.title, body: content.body, action: content.action, link: content.link }
+  return { state: 'message' as const, title: content.title, body: content.body, action: content.action, link: content.link, review: isWeeklyReady(content, now) ? { name: content.reviewerName!, at: content.reviewedAt! } : null }
 }

@@ -1,189 +1,231 @@
 <script setup lang="ts">
 import { HOUR } from '#shared/utils/agenda'
-import { formatDate, formatDay, formatMoment } from '#shared/utils/zones'
+import { formatDate, formatDay, formatMoment, formatTime, getLocalDay } from '#shared/utils/zones'
 
-/** Accueil de la mère, hors pause. */
-const { t } = useI18n()
-
+/** Accueil de la mère, hors pause : sa prochaine étape, trois choses au plus pour la semaine, sa doula. Il change avec sa situation. */
+const { t, te } = useI18n()
+const { hasDoulas, hasArticles, callMinutes } = useSite()
 const [{ data, error, refresh }, { data: rooms, error: failed }] = await Promise.all([useFetch('/api/mother/overview'), useFetch('/api/program')])
 const home = useKept(data, error), program = useKept(rooms, failed)
 const next = computed(() => home.value.current?.next ?? null)
 const clock = useAgendaClock(() => home.value.now, () => next.value ? [next.value] : [], refresh)
-/** Une séance ou un rendez-vous dans moins de trois heures passe devant le module. */
-const isSoon = computed(() => next.value !== null && Date.parse(next.value.startsAt) - clock.value < 3 * HOUR)
-const when = computed(() => next.value ? formatMoment(Date.parse(next.value.startsAt), home.value.timezone) : '')
+const zone = computed(() => home.value.timezone)
+/** Aujourd'hui, ou dans moins de trois heures : le rendez-vous passe devant le programme. */
+const isEvent = computed(() => next.value !== null && (Date.parse(next.value.startsAt) - clock.value < 3 * HOUR || getLocalDay(Date.parse(next.value.startsAt), zone.value) === getLocalDay(clock.value, zone.value)))
+const getLength = (from: string, to: string) => {
+  const n = (Date.parse(to) - Date.parse(from)) / 60_000
+  return te(`agenda.length.${n}`) ? t(`agenda.length.${n}`) : t('agenda.minutes', { n })
+}
+
+interface Banner { title: string, text: string, to?: string, action?: string }
+const lead = computed(() => {
+  const { path } = home.value
+  return !path ? t('mother.lead') : path.stage === 'after' ? t('mother.path.after', { n: path.weeks }, path.weeks) : path.weeks ? t('mother.path.before', { n: path.weeks }, path.weeks) : t('mother.path.beforeNone')
+})
+const event = computed<Banner | null>(() => {
+  if (!isEvent.value) return null
+  const { kind, theme, doula, startsAt, endsAt } = next.value!
+  const length = getLength(startsAt, endsAt), at = Date.parse(startsAt)
+  const text = kind === 'session' ? theme ? t('mother.event.sessionTheme', { theme, length }) : t('mother.event.session', { length }) : t('mother.event.appointment', { length })
+  return { title: at <= clock.value ? t('mother.event.now', { doula }) : t('mother.event.today', { doula, time: formatTime(at, zone.value) }), text: next.value!.joinUrl ? text : `${text} ${t('mother.event.soon')}` }
+})
 /** Où elle en est dans le programme : une phrase et un seul bouton. */
-const module = computed(() => {
+const module = computed<Banner>(() => {
   const { state, today, next, zone, endsAt } = program.value
   const day = next ? formatDay(Date.parse(next.opensAt), zone) : '', end = endsAt ? formatDate(Date.parse(endsAt), zone) : ''
-  if (state === 'active') return { slug: today!.slug, title: today!.title, text: today!.summary ?? '', to: `/espace/programme/${today!.slug}`, action: t(today!.isStarted ? 'program.resume' : 'program.start') }
-  const slug = (next && state !== 'done' ? program.value.modules.find(({ title }) => title === next.title)?.slug : null) ?? 'preparer-l-apres'
+  if (state === 'active') return { title: today!.title, text: today!.summary ?? '', to: `/espace/programme/${today!.slug}`, action: t(today!.isStarted ? 'program.resume' : 'program.start') }
   const text = state === 'waiting'
     ? next ? t('program.now.waiting', { day }) : t('program.now.preparing')
-    : state === 'rest'
-      ? next ? t('program.now.rest', { module: next.title, day }) : t('program.now.restNoDate')
-      : state === 'none' ? t('program.now.none') : t(`program.now.${state}`, { day: end })
-  const link = state === 'none' ? { to: '/reserver', action: t('program.now.call') } : state === 'suspended' ? { to: '/espace/achats', action: t('mother.see') } : { to: '', action: '' }
-  return { slug, title: t(`program.now.${state}Title`), text, ...link }
+    : state === 'rest' ? next ? t('program.now.rest', { module: next.title, day }) : t('program.now.restNoDate') : t(`program.now.${state}`, { day: end, n: callMinutes.value })
+  return { title: t(`program.now.${state}Title`), text, ...state === 'suspended' ? { to: '/espace/achats', action: t('mother.see') } : state === 'none' ? { to: '/reserver', action: t('program.now.call') } : { to: '/espace/programme', action: t('mother.seeProgram') } }
 })
-/** Son carnet : une seule idée à la fois, choisie par le serveur. */
-const notebookPath = computed(() => {
-  const { kind, id } = home.value.notebook ?? {}
-  return kind === 'visit' ? `/espace/carnet/rendez-vous/${id}` : kind === 'birth' ? '/espace/carnet/naissance' : kind === 'after' ? '/espace/carnet/apres' : '/espace/carnet'
+const state = computed<Banner | null>(() => {
+  const { situation } = home.value
+  const say = (key: string, values = {}) => t(`mother.state.${situation.state}.${key}`, values)
+  if (situation.state === 'care') return null
+  if (situation.state === 'proposal') return { title: say('title'), text: say('text', { offer: situation.offer, doula: situation.doula, day: formatDate(Date.parse(situation.expiresAt), zone.value) }), action: say('action') }
+  if (situation.state === 'call') return { title: say('title', { doula: situation.doula, when: formatMoment(Date.parse(situation.startsAt), situation.timezone) }), text: say(situation.channel === 'VIDEO' ? 'video' : 'phone', { doula: situation.doula }), action: say('action') }
+  if (situation.state === 'ended') return { title: say('title'), text: say('text', { day: formatDate(Date.parse(situation.endedAt), zone.value) }), action: say('action'), to: '/espace/carnet' }
+  return { title: say('title'), text: say('text', { n: callMinutes.value, doula: situation.state === 'called' ? situation.doula : '' }), action: say('action'), to: '/reserver' }
 })
-/** Une seule action principale : le moment qui approche, sinon le module. */
-const now = computed(() => {
-  if (!isSoon.value) return { ...module.value, joinUrl: null }
-  const { kind, theme, doula, startsAt, joinUrl } = next.value!
-  const slug = program.value.modules.find(({ title }) => title === theme)?.slug ?? 'preparer-l-apres'
-  const text = [theme ? `${theme}.` : '', t('mother.soonText', { when: when.value.replace(/^./, first => first.toUpperCase()), doula }), joinUrl ? '' : t('agenda.joinSoon')].filter(Boolean).join(' ')
-  return { slug, title: t(`mother.${Date.parse(startsAt) > clock.value ? 'soon' : 'nowOn'}.${kind}`), text, joinUrl, to: '/espace/rendez-vous', action: t('mother.seeAgenda') }
+const banner = computed(() => state.value ?? event.value ?? module.value)
+
+/** Trois choses au plus, dans l'ordre du temps : ce qui a une heure d'abord. */
+interface Line { key: string, title: string, text: string, to: string, icon: string, tint: 'rose' | 'lilas' | 'brume' | 'abricot' | 'sauge' | 'beurre' }
+const lines = computed<Line[]>(() => {
+  const { current, notebook, weekly } = home.value
+  const list: (Line | false | null)[] = [
+    !isEvent.value && next.value && { key: 'event', title: t(`mother.rows.${next.value.kind}`, { doula: next.value.doula }), text: formatMoment(Date.parse(next.value.startsAt), zone.value), to: '/espace/rendez-vous', icon: 'camera', tint: 'rose' },
+    isEvent.value && program.value.state === 'active' && { key: 'module', title: t(program.value.today!.isStarted ? 'mother.rows.module' : 'mother.rows.moduleNew', { title: module.value.title }), text: module.value.text, to: module.value.to!, icon: 'path', tint: 'lilas' },
+    notebook?.kind === 'visit' && { key: 'visit', title: t('mother.rows.visit'), text: formatMoment(Date.parse(notebook.startsAt!), notebook.timezone!), to: `/espace/rendez-vous/medicaux/${notebook.id}`, icon: 'calendar-check', tint: 'sauge' },
+    current !== null && current.toBook > 0 && { key: 'book', title: t('mother.rows.book', { doula: current.doula }), text: t('mother.rows.bookText', { n: current.toBook }, current.toBook), to: '/espace/rendez-vous', icon: 'calendar', tint: 'beurre' },
+    (notebook?.kind === 'birth' || notebook?.kind === 'after') && { key: 'plan', title: t(`mother.rows.${notebook.kind}`), text: t(`mother.rows.${notebook.kind}Text`), to: `/espace/carnet/${notebook.kind === 'birth' ? 'naissance' : 'apres'}`, icon: 'notebook', tint: 'abricot' },
+    weekly !== null && weekly.state !== 'message' && { key: 'weekly', title: t(`mother.rows.${weekly.state}`), text: t(`mother.rows.${weekly.state}Text`), to: `/espace/compte?ouvrir=${weekly.state === 'date' ? 'dates' : 'semaine'}`, icon: 'mail', tint: 'brume' },
+  ]
+  return list.filter(line => !!line).slice(0, 3)
 })
+
+const { pending, problem, minutes, send } = useAuthRequest()
+async function openOwn() {
+  const { state } = home.value.situation
+  const answer = await send<{ to: string }>('/api/mother/open', { what: state === 'call' ? 'call' : 'proposal' })
+  if (answer) await openPage(answer.to)
+  else if (problem.value === 'expired') await refresh()
+}
+const addToCalendar = () => {
+  const { id, moves, startsAt, endsAt } = next.value!
+  downloadEvent({ id, moves, startsAt, endsAt, title: t('agenda.event'), description: t('agenda.eventText') })
+}
 </script>
 
 <template>
   <div>
-    <div class="hello">
-      <h1>{{ t('mother.hello', { name: home.firstName }) }}</h1>
-      <ProgramLightSwitch />
-    </div>
-    <div class="layout">
-      <section
-        class="today"
-        aria-labelledby="today"
-      >
-        <ProgramRoom
-          :key="now.slug"
-          class="picture"
-          :slug="(now.slug as 'nourrir-bebe')"
-          :closed="!isSoon && program.state !== 'active' && program.state !== 'done'"
-          eager
-        />
-        <div class="words">
-          <h2 id="today">
-            {{ now.title }}
-          </h2>
-          <p>{{ now.text }}</p>
+    <UiTop
+      :title="t('mother.hello', { name: home.firstName })"
+      :text="lead"
+    />
+    <p
+      v-if="home.isLate && program.state !== 'suspended'"
+      class="notice late"
+    >
+      {{ t('mother.late') }} <NuxtLink
+        class="lien"
+        to="/espace/achats"
+      >{{ t('mother.see') }}</NuxtLink>
+    </p>
+    <MotherBanner
+      :title="banner.title"
+      :text="banner.text"
+      :at="home.path?.at"
+    >
+      <div class="actions">
+        <template v-if="event && !state">
           <a
-            v-if="now.joinUrl"
+            v-if="next!.joinUrl"
             class="btn"
-            :href="now.joinUrl"
+            :href="next!.joinUrl"
             target="_blank"
             rel="noopener noreferrer"
-          >{{ t('agenda.join') }}</a>
+          ><span
+            class="icon icon-camera"
+            aria-hidden="true"
+          />{{ t(`mother.event.join${next!.kind}`) }}</a>
           <NuxtLink
-            v-else-if="now.to"
+            v-else
             class="btn"
-            :to="now.to"
-          >{{ now.action }}</NuxtLink>
-        </div>
-      </section>
-      <div class="side">
-        <p
-          v-if="home.isLate && program.state !== 'suspended'"
-          class="notice"
-        >
-          {{ t('mother.late') }} <NuxtLink
-            class="lien"
-            to="/espace/achats"
-          >{{ t('mother.see') }}</NuxtLink>
-        </p>
-        <section
-          v-if="next && !isSoon"
-          class="line"
-        >
-          <h2>{{ t('mother.next') }}</h2>
-          <AgendaMoment
-            :key="next.id + next.startsAt"
-            :starts-at="next.startsAt"
-            :ends-at="next.endsAt"
-            :zone="home.timezone"
-            :title="next.theme ?? t('agenda.with', { doula: next.doula })"
-            :note="next.theme ? t('agenda.withLow', { doula: next.doula }) : undefined"
+            to="/espace/rendez-vous"
+          >{{ t('mother.seeAgenda') }}</NuxtLink>
+          <button
+            class="btn line"
+            type="button"
+            @click="addToCalendar"
           >
-            <NuxtLink
-              class="lien"
-              to="/espace/rendez-vous"
-            >{{ t('mother.seeAgenda') }}</NuxtLink>
-          </AgendaMoment>
-        </section>
-        <section
-          v-if="home.notebook"
-          class="line"
+            {{ t('mother.event.calendar') }}
+          </button>
+        </template>
+        <NuxtLink
+          v-else-if="banner.to"
+          class="btn"
+          :class="{ line: home.situation.state === 'called' }"
+          :to="banner.to"
+        >{{ banner.action }}</NuxtLink>
+        <button
+          v-else
+          class="btn"
+          type="button"
+          :aria-disabled="pending"
+          :aria-busy="pending"
+          @click="openOwn"
         >
-          <h2>{{ t('mother.notebook.title') }}</h2>
-          <p>{{ t(`mother.notebook.${home.notebook.kind}`, { when: home.notebook.startsAt ? formatMoment(Date.parse(home.notebook.startsAt), home.notebook.timezone!) : '' }) }}</p>
-          <NuxtLink
-            class="lien"
-            :to="notebookPath"
-          >{{ t(`mother.notebook.${home.notebook.kind}Link`) }}</NuxtLink>
+          {{ banner.action }}
+        </button>
+      </div>
+      <AccountNotice
+        :problem="problem === 'expired' ? null : problem"
+        :minutes="minutes"
+      />
+    </MotherBanner>
+    <UiSteps class="steps" />
+    <div class="cols">
+      <div class="stack-l">
+        <section aria-labelledby="semaine">
+          <h2 id="semaine">
+            {{ t(home.current ? 'mother.week' : home.situation.state === 'ended' ? 'mother.afterwards' : 'mother.meantime') }}
+          </h2>
+          <div class="rows">
+            <template v-if="home.current">
+              <UiRow
+                v-for="{ key, ...line } in lines"
+                :key="key"
+                v-bind="line"
+              />
+              <p v-if="!lines.length">
+                {{ t('mother.weekNone') }}
+              </p>
+            </template>
+            <template v-else>
+              <UiRow
+                v-if="home.situation.state === 'ended'"
+                :title="t('mother.state.ended.again')"
+                :text="t('mother.againText', { n: callMinutes })"
+                to="/reserver"
+                icon="phone"
+                tint="rose"
+              />
+              <UiRow
+                :title="t('mother.how')"
+                :text="t('mother.howText')"
+                to="/espace/aide"
+                icon="path"
+                tint="lilas"
+              />
+              <UiRow
+                v-if="hasDoulas"
+                :title="t('mother.doulas')"
+                :text="t('mother.doulasText')"
+                to="/doulas"
+                icon="clients"
+                tint="abricot"
+              />
+              <UiRow
+                v-if="hasArticles && home.situation.state !== 'ended'"
+                :title="t('mother.articles')"
+                :text="t('mother.articlesText')"
+                to="/articles"
+                icon="contents"
+                tint="sauge"
+              />
+            </template>
+          </div>
         </section>
         <MotherWeekly
-          v-if="home.weekly"
-          class="line"
+          v-if="home.weekly?.state === 'message'"
           :weekly="home.weekly"
         />
-        <section
-          v-if="isSoon && program.state === 'active'"
-          class="line"
-        >
-          <h2>{{ t('mother.module') }}</h2>
-          <NuxtLink
-            class="lien"
-            :to="module.to"
-          >{{ module.title }}</NuxtLink>
-        </section>
-        <section
-          v-if="home.current"
-          class="line"
-        >
-          <h2>{{ t('mother.messages') }}</h2>
-          <p v-if="home.current.unread">
-            {{ t('mother.unread', { n: home.current.unread }, home.current.unread) }}
-          </p>
-          <NuxtLink
-            class="lien"
-            to="/espace/messages"
-          >{{ home.current.unread ? t('mother.read') : t('mother.write', { doula: home.current.doula }) }}</NuxtLink>
-        </section>
-        <LazyInstallHint />
-        <section class="line">
-          <h2>{{ t('program.doubt') }}</h2>
-          <a
-            class="lien"
-            href="/signes-alerte"
-          >{{ t('program.alert') }}</a>
-        </section>
       </div>
+      <MotherReply
+        v-if="home.current"
+        :doula="home.current.doula"
+        :unread="home.current.unread"
+      />
+      <section
+        v-else
+        aria-labelledby="doute"
+      >
+        <h2 id="doute">
+          {{ t('program.doubt') }}
+        </h2>
+        <a
+          class="lien"
+          href="/signes-alerte"
+        >{{ t('program.alert') }}</a>
+      </section>
     </div>
+    <LazyInstallHint />
   </div>
 </template>
 
 <style scoped>
-.hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
-h1 { font-size: 1.75rem; }
-h2 { font-size: 1.5rem; }
-.layout { display: grid; gap: 1.5rem; margin-top: 1rem; }
-/* La fenêtre d'aujourd'hui, éclairée, posée sur son appui */
-.today { margin-inline: -1.25rem; background: linear-gradient(var(--aube), var(--craie)); border-bottom: 12px solid var(--rose); }
-.picture { --vue: 74%; --haut: -4.5rem; height: 15rem; }
-.words { padding: 1.25rem 1.25rem 1.5rem; }
-.words h2 { font-size: 1.875rem; }
-.words p { margin-top: .5rem; font-size: 1.125rem; }
-.words .btn { width: 100%; max-width: 24rem; margin-top: 1.25rem; }
-.notice { margin: 0 0 1rem; }
-.line { padding: .875rem 0; }
-.line + .line { border-top: 2px solid var(--rose-clair); }
-.line h2 { font-size: 1.25rem; }
-.moment { padding: .75rem 0 .5rem; }
-@media (min-width: 48rem) {
-  h1 { font-size: 2.25rem; }
-  .today { margin-inline: 0; }
-  .picture { height: 21rem; --vue: 64%; --haut: -6rem; }
-  .words { padding: 1.75rem 2rem 2rem; }
-}
-@media (min-width: 75rem) {
-  .layout { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 3rem; align-items: start; }
-  .line:first-child { padding-top: 0; }
-}
+.late { margin: 0 0 1.25rem; }
+.steps { margin-top: 1.25rem; }
 </style>

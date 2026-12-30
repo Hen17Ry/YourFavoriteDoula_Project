@@ -25,13 +25,14 @@ const keyOf = (task: Task) => `${task.name}${task.detail}`
 
 <template>
   <AdminPage
-    :title="text.publication.title"
+    :title="$t('space.contents')"
     :lead="text.publication.lead"
   >
     <template #before>
-      <p class="left">
+      <AdminSiteTabs current="publication" />
+      <h2 class="left">
         {{ report.isReady ? text.publication.ready : sentence }}
-      </p>
+      </h2>
     </template>
     <section
       class="big"
@@ -98,22 +99,20 @@ const keyOf = (task: Task) => `${task.name}${task.detail}`
 </template>
 
 <style scoped>
-.left { margin-top: 1rem; font-size: 1.375rem; font-weight: 600; }
-.big { padding: 1.5rem 1.25rem; background: var(--lilas); }
-.big h2 { font-size: 1.5rem; }
+.left { margin-bottom: 1.5rem; }
 dl { display: grid; gap: 1.25rem; margin: 1rem 0 0; }
 dt { font-weight: 600; }
-dd { margin: 0; }
-.panes { display: flex; flex-wrap: wrap; gap: .375rem; max-width: none; margin-top: .5rem; }
-.panes i { width: 1.25rem; height: 1.75rem; background: var(--craie); border: 2px solid var(--action); border-radius: 50% 50% 0 0 / .4rem .4rem 0 0; }
-.panes .lit { background: var(--rose); }
-.about { margin: .375rem 0 .75rem; }
-summary { min-height: 2.75rem; padding: .625rem 0; border-top: 2px solid var(--rose-clair); font-weight: 600; cursor: pointer; }
+dd { margin: 0; color: var(--gris); }
+.panes { display: flex; flex-wrap: wrap; gap: .3125rem; max-width: none; margin-top: .5rem; }
+.panes i { width: 1rem; height: 1rem; border: 1.5px solid var(--bord-doux); border-radius: 5px; }
+.panes .lit { background: var(--rose); border-color: var(--rose); }
+.about { margin: .25rem 0 .75rem; color: var(--gris); }
+summary { min-height: 2.75rem; padding: .625rem 0; border-top: 1px solid var(--trait); font-weight: 600; cursor: pointer; }
 ul { padding-bottom: .75rem; }
-li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: center; padding: .5rem 0; border-top: 2px solid var(--rose-clair); }
+.facade li { max-width: none; }
+li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; align-items: center; padding: .75rem 0; border-top: 1px solid var(--trait); }
 li strong { font-weight: 600; }
-li span { grid-column: 1; overflow-wrap: anywhere; }
+li span { grid-column: 1; color: var(--gris); overflow-wrap: anywhere; }
 li .lien { grid-area: 1 / 2 / span 2; }
-@media (min-width: 48rem) { .big { padding: 2rem; } }
 @media (min-width: 75rem) { dl { grid-template-columns: auto 1fr; gap: 4rem; } }
 </style>

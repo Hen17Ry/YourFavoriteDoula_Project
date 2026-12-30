@@ -3,7 +3,7 @@ import { SENDS } from '../server/utils/may-send'
 
 /** Tous les envois, avec des mots simples. Source du tableau de docs/securite.md : tests/unit/may-send.spec.ts les compare. */
 export const WORDS: Record<SendType, string> = {
-  'login': 'Lien et code de connexion', 'identity': 'Code pour confirmer son identité', 'email-change': 'Lien vers une nouvelle adresse', 'security-notice': 'Changement de sécurité du compte',
+  'login': 'Lien et code de connexion', 'signup': 'Lien et code pour confirmer un compte gratuit', 'identity': 'Code pour confirmer son identité', 'email-change': 'Lien vers une nouvelle adresse', 'security-notice': 'Changement de sécurité du compte',
   'invitation': 'Invitation d\'une doula', 'access-ended': 'Accès fermé, à une doula', 'call-limit': 'Trop de réservations, à une doula', 'hour-freed': 'Heure libérée par une suppression de compte, à une doula',
   'call:BOOKED': 'Appel réservé', 'call:MOVED': 'Appel déplacé', 'call:CANCELLED': 'Appel annulé', 'call:EXISTING': 'Appel déjà prévu', 'call:REASSIGNED': 'Appel confié à une autre doula', 'call:HANDED_OVER': 'Appel retiré, à l\'ancienne doula',
   'call:DAY_BEFORE': 'Rappel d\'appel, la veille', 'call:HOUR_BEFORE': 'Rappel d\'appel, une heure avant',

@@ -26,17 +26,13 @@ async function erased() {
     :night="!paused"
   >
     <div class="page">
-      <h1
+      <UiTop
         ref="title"
-        tabindex="-1"
-      >
-        {{ text.title }}
-      </h1>
+        :title="text.title"
+        :text="paused ? text.pausedLead : text.lead"
+      />
       <p role="status">
         {{ status }}
-      </p>
-      <p class="lead">
-        {{ paused ? text.pausedLead : text.lead }}
       </p>
       <NotebookConsent
         v-if="!book.accepted && book.canStart && !paused"
@@ -48,82 +44,77 @@ async function erased() {
           to="/reserver"
         >{{ text.closedLink }}</NuxtLink>
       </p>
-      <ul class="rooms">
-        <template
-          v-for="kind in PLAN_KINDS"
-          :key="kind"
-        >
-          <li v-if="!paused || planOf(kind)">
-            <h2>{{ paused ? text.plans[kind].quiet : text.plans[kind].name }}</h2>
-            <p v-if="!paused">
-              {{ book.ready[kind] || planOf(kind) ? text.plans[kind].text : text.notReady }}
-            </p>
-            <NuxtLink
-              v-if="book.ready[kind] || planOf(kind)"
-              class="lien"
-              :to="PLAN_PATHS[kind]"
-              :aria-label="`${text.open} : ${paused ? text.plans[kind].quiet : text.plans[kind].name}`"
-            >{{ text.open }}</NuxtLink>
-          </li>
-        </template>
-        <li class="visits">
-          <h2>{{ text.visits }}</h2>
-          <p>{{ book.visits.next ? text.nextVisit.replace('{when}', formatMoment(Date.parse(book.visits.next.startsAt), book.visits.next.timezone)) : text.visitsText }}</p>
-          <NuxtLink
-            class="lien"
-            to="/espace/carnet/rendez-vous"
-            :aria-label="`${text.open} : ${text.visits}`"
-          >{{ text.open }}</NuxtLink>
-        </li>
-      </ul>
-      <p v-if="!paused">
-        {{ text.role }}
-      </p>
-      <NotebookRemove
-        v-if="book.accepted"
-        :label="text.erase.open"
-        :note="text.erase.text"
-        :confirm="text.erase.confirm"
-        url="/api/mother/notebook/consent"
-        method="DELETE"
-        :body="{ erase: true }"
-        @removed="erased"
-      >
-        <p>{{ text.erase.keep }}</p>
-        <ul class="copies">
-          <li
-            v-for="plan in book.plans.filter(({ isStarted }) => isStarted)"
-            :key="plan.id"
+      <div class="cols">
+        <div class="rows">
+          <template
+            v-for="kind in PLAN_KINDS"
+            :key="kind"
           >
-            <NuxtLink
-              class="lien"
-              :to="`/espace/feuille/${plan.id}`"
-            >{{ text.erase.print.replace('{plan}', paused ? text.plans[plan.type].quiet : text.plans[plan.type].name) }}</NuxtLink>
-          </li>
-          <li>
-            <NuxtLink
-              class="lien"
-              to="/espace/compte"
-            >{{ text.erase.export }}</NuxtLink>
-          </li>
-        </ul>
-      </NotebookRemove>
+            <UiRow
+              v-if="!paused || planOf(kind)"
+              :title="paused ? text.plans[kind].quiet : text.plans[kind].name"
+              :text="paused ? null : book.ready[kind] || planOf(kind) ? text.plans[kind].text : text.notReady"
+              :to="book.ready[kind] || planOf(kind) ? PLAN_PATHS[kind] : undefined"
+              icon="notebook"
+              :tint="kind === 'BIRTH' ? 'abricot' : 'lilas'"
+            />
+          </template>
+          <UiRow
+            :title="text.visits"
+            :text="book.visits.next ? text.nextVisit.replace('{when}', formatMoment(Date.parse(book.visits.next.startsAt), book.visits.next.timezone)) : text.visitsText"
+            to="/espace/rendez-vous/medicaux"
+            icon="calendar-check"
+            tint="sauge"
+          />
+        </div>
+        <div class="stack">
+          <p
+            v-if="!paused"
+            class="s"
+          >
+            {{ text.role }}
+          </p>
+          <NotebookRemove
+            v-if="book.accepted"
+            :label="text.erase.open"
+            :note="text.erase.text"
+            :confirm="text.erase.confirm"
+            url="/api/mother/notebook/consent"
+            method="DELETE"
+            :body="{ erase: true }"
+            @removed="erased"
+          >
+            <p>{{ text.erase.keep }}</p>
+            <ul class="copies">
+              <li
+                v-for="plan in book.plans.filter(({ isStarted }) => isStarted)"
+                :key="plan.id"
+              >
+                <NuxtLink
+                  class="lien"
+                  :to="`/espace/feuille/${plan.id}`"
+                >{{ text.erase.print.replace('{plan}', paused ? text.plans[plan.type].quiet : text.plans[plan.type].name) }}</NuxtLink>
+              </li>
+              <li>
+                <NuxtLink
+                  class="lien"
+                  to="/espace/compte"
+                >{{ text.erase.export }}</NuxtLink>
+              </li>
+            </ul>
+          </NotebookRemove>
+        </div>
+      </div>
     </div>
   </SpaceShell>
 </template>
 
 <style scoped>
-.page { display: grid; gap: 1.25rem; max-width: 60rem; }
-h1 { font-size: 2rem; }
-h1:focus { outline: none; }
-h2 { font-size: 1.375rem; }
-.lead { font-size: 1.1875rem; }
+.page { display: grid; gap: 1.25rem; }
+.page > :deep(.top) { margin-bottom: 0; }
+.cols { margin-top: 0; }
+.stack { align-content: start; }
 [role=status] { font-weight: 600; }
 [role=status]:empty { display: none; }
-/* Trois rebords de fenêtre. Celui des soignants est bleu brume, jamais rose : ce n'est pas l'agenda de la doula */
-.rooms { display: grid; gap: 1.5rem; }
-.rooms > li { display: grid; justify-items: start; align-content: start; gap: .375rem; padding: 1.25rem 1.25rem .75rem; background: linear-gradient(var(--aube), var(--craie)); border-bottom: 10px solid var(--rose); }
-.visits { background: linear-gradient(var(--brume), var(--craie)); border-color: var(--lilas-profond); }
-@media (min-width: 48rem) { h1 { font-size: 2.75rem; } }
-@media (min-width: 64rem) { .rooms { grid-template-columns: 1fr 1fr; } .visits { grid-column: 1 / -1; } }
+.copies { margin: 0; padding: 0; list-style: none; }
 </style>

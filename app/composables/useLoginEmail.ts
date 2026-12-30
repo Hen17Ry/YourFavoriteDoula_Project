@@ -4,3 +4,8 @@ const email = shallowRef('')
 
 /** Adresse en cours de connexion, gardée en mémoire seulement : ni dans le navigateur, ni dans l'URL. */
 export const useLoginEmail = () => email
+
+/** Compte en cours de création : gardé en mémoire pour renvoyer l'e-mail, avec la même saisie. */
+export interface SignupDetails { firstName: string, email: string, timezone: string, terms: true, website: string }
+const signup = shallowRef<SignupDetails | null>(null)
+export const useSignup = () => signup

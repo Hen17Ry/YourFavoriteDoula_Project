@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   return requireOwned(event, async (doulaId) => {
     const row = await readClient(usePrisma(), doulaId, id)
     if (!row) return null
-    const { timezone } = await usePrisma().user.findUniqueOrThrow({ where: { id: doulaId }, select: { timezone: true } })
-    return { ...row, zone: timezone, shared: await countShared(usePrisma(), doulaId, id) }
+    const { timezone, calendar } = await usePrisma().user.findUniqueOrThrow({ where: { id: doulaId }, select: { timezone: true, calendar: { select: { meetingUrl: true } } } })
+    return { ...row, now: new Date(), zone: timezone, meetingUrl: calendar?.meetingUrl ?? null, shared: await countShared(usePrisma(), doulaId, id) }
   })
 })

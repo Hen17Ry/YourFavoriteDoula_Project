@@ -121,6 +121,9 @@ async function closeSession(id?: string) {
         #value
       >
         <p>{{ t('account.security.codesLeft', { n: factor.recoveryCodes }, factor.recoveryCodes) }}</p>
+        <p v-if="factor.required && !factor.recoveryCodes">
+          {{ t('account.security.codesNone') }}
+        </p>
       </template>
       <TwoFactorSetup
         v-if="!factor.enabled"

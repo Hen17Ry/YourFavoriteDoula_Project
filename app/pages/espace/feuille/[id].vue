@@ -12,7 +12,7 @@ const { plan, visit } = sheet.value
 const parts = plan ? toPlanParts(plan.answers) : toVisitParts(visit!)
 const head = plan ? { title: text.plans[plan.type].sheet, details: '' } : getVisitTitle(visit!)
 const by = text.sheet.by.replace('{name}', sheet.value.firstName).replace('{date}', formatDate(Date.now(), sheet.value.timezone))
-const back = plan ? plan.type === 'BIRTH' ? '/espace/carnet/naissance' : '/espace/carnet/apres' : `/espace/carnet/rendez-vous/${visit!.id}`
+const back = plan ? plan.type === 'BIRTH' ? '/espace/carnet/naissance' : '/espace/carnet/apres' : `/espace/rendez-vous/medicaux/${visit!.id}`
 
 const paper = ref(sheet.value.paper)
 const left = ref<string[]>([])
@@ -151,8 +151,8 @@ legend { padding: 0; font-weight: 600; }
 .long { margin-top: .5rem; font-weight: 400; }
 summary { min-height: 2.75rem; padding: .5rem 0; font-weight: 600; cursor: pointer; }
 details fieldset { margin-top: 1rem; }
-/* La feuille posée sur l'appui de la fenêtre */
-.paper { padding: 1.25rem; background: #fff; border: 2px solid var(--rose-clair); border-bottom: 12px solid var(--rose); }
+/* La feuille, à la taille du papier */
+.paper { padding: 1.25rem; background: #fff; border: 1px solid var(--trait); border-radius: 13px; }
 .measure { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; }
 .measure > * { width: var(--large); }
 .ruler { height: var(--haut); }
@@ -164,7 +164,7 @@ details fieldset { margin-top: 1rem; }
 @media print {
   .tools, .measure { display: none; }
   .desk { display: block; max-width: none; padding: 0; }
-  .paper { width: auto; padding: 0; border: 0; }
+  .paper { width: auto; padding: 0; border: 0; border-radius: 0; }
 }
 </style>
 

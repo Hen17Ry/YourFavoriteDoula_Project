@@ -1,16 +1,15 @@
 <script setup lang="ts">
+import type { Ref } from 'vue'
 import { formatMoment, getZoneCity } from '#shared/utils/zones'
 
 definePageMeta({ access: 'admin' })
 const { t } = useI18n()
 const PERIODS = ['upcoming', 'past'] as const
 const STATUSES = ['BOOKED', 'COMPLETED', 'NO_SHOW', 'CANCELLED'] as const
-const period = ref<typeof PERIODS[number]>('upcoming'), doulaId = ref(''), state = ref(''), page = ref(1)
+const period = useFilter('periode', PERIODS, 'upcoming') as Ref<typeof PERIODS[number]>, state = useFilter('etat', STATUSES), page = usePageNumber()
+/** Le numéro d'une doula, jamais son prénom. */
+const doulaId = useFilter('doula', /^[\da-f-]{36}$/)
 const query = computed(() => ({ period: period.value, doulaId: doulaId.value || undefined, status: state.value || undefined, page: page.value }))
-// Un nouveau filtre repart de la première page, en une seule demande
-watch([period, doulaId, state], () => {
-  page.value = 1
-}, { flush: 'sync' })
 const { data, error, refresh } = await useFetch('/api/admin/calls', { query })
 const list = useKept(data, error)
 
@@ -127,37 +126,19 @@ async function finish(message: string) {
           @done="finish"
         />
       </AccountRow>
-      <div
-        v-if="page > 1 || list.hasMore"
-        class="pages"
-      >
-        <button
-          v-if="page > 1"
-          class="lien"
-          type="button"
-          @click="page--"
-        >
-          {{ t('admin.calls.previous') }}
-        </button>
-        <button
-          v-if="list.hasMore"
-          class="lien"
-          type="button"
-          @click="page++"
-        >
-          {{ t('admin.calls.next') }}
-        </button>
-      </div>
+      <UiPages
+        v-model="page"
+        :has-more="list.hasMore"
+      />
     </AccountPanel>
   </AdminPage>
 </template>
 
 <style scoped>
-.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem 1.25rem; max-width: 60rem; margin-top: 1.25rem; }
-.notice { margin: 1rem 0 0; }
-.empty { padding: 1rem 0 1.5rem; }
-.tag { width: fit-content; margin-top: .25rem; padding: 0 .5rem; font-weight: 600; background: var(--rose-peche); }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem 1.25rem; max-width: 46rem; margin-bottom: 1.75rem; }
+.notice { margin: 0 0 1rem; }
+.empty { padding: .5rem 0; color: var(--gris); }
+.tag { margin-top: .25rem; background: var(--trait); }
 .tag.COMPLETED { background: var(--sauge); }
 .tag.BOOKED { background: var(--beurre); }
-.pages { display: flex; gap: 1.75rem; padding: 1rem 0; border-top: 2px solid var(--rose-clair); }
 </style>

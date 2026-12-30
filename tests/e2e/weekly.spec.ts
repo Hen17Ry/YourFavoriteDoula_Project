@@ -9,7 +9,7 @@ import { randomToken, sha256 } from '../../server/utils/crypto'
 import { db, giveProgram } from '../db/factories'
 import type { Client } from './client'
 import { BASE, dropMails, loginMother } from './client'
-import { checkScreen } from './screen'
+import { checkScreen, openMenu } from './screen'
 import { expect, startTunnel, test } from './test'
 
 const captures = 'design/captures/etape9'
@@ -18,7 +18,6 @@ test.describe.configure({ mode: 'parallel', timeout: 180_000 })
 test.beforeAll(() => mkdir(captures, { recursive: true }))
 
 const DAY = 86_400_000, after = (ms: number) => new Date(Date.now() + ms)
-const w = fr.mother.weekly
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 async function check(page: Page, name: string) {
   await checkScreen(page, `${captures}/${name}`)
@@ -52,16 +51,16 @@ async function receive(userId: string) {
 test('sans date, puis avec : elle choisit le canal, le jour et le moment, et retrouve son message', async ({ page }) => {
   const { client, user } = await claire()
   await enter(page, client, '/espace')
-  await expect(page.getByText(w.date)).toBeVisible()
+  await expect(page.getByText(fr.mother.rows.dateText)).toBeVisible()
   await check(page, '20-accueil-sans-date')
-  await page.getByRole('link', { name: w.dateLink }).click()
+  await page.getByRole('link', { name: fr.mother.rows.date }).click()
   await expect(page.getByRole('checkbox', { name: fr.account.journey.consent })).toBeVisible()
 
   await db.consent.create({ data: { userId: user.id, type: 'HEALTH_DATA', textVersion: 'test', grantedAt: new Date() } })
   await db.journey.create({ data: { userId: user.id, dueDate: new Date(after(70 * DAY).toISOString().slice(0, 10)) } })
   await page.goto('/espace', { waitUntil: 'networkidle' })
-  await expect(page.getByText(w.choice)).toBeVisible()
-  await page.getByRole('link', { name: w.choiceLink }).click()
+  await expect(page.getByText(fr.mother.rows.choiceText)).toBeVisible()
+  await page.getByRole('link', { name: fr.mother.rows.choice }).click()
   await expect(page.getByRole('radio', { name: text.email })).toBeVisible()
   await page.getByLabel(text.day, { exact: true }).selectOption('4')
   await page.getByLabel(text.moment, { exact: true }).selectOption('EVENING')
@@ -149,6 +148,7 @@ test('sans connexion : les numéros, et rien de privé dans la mémoire du navig
   expect(await kept()).toEqual(['/numeros'])
 
   // Déconnectée : toujours rien d'elle
+  await openMenu(page)
   await button(page, fr.auth.logout).click()
   await page.waitForURL(url => !url.pathname.startsWith('/espace'))
   expect(await kept()).toEqual(['/numeros'])

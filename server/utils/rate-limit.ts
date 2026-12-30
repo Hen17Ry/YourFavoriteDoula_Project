@@ -16,6 +16,10 @@ interface Limit {
 export const LIMITS = {
   /** Demandes d'e-mail par adresse IP. Large : un opérateur mobile partage ses adresses. */
   startByIp: { free: 20, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Recherches d'un administrateur : une session volée ne liste pas tout le monde. */
+  searchByUser: { free: 120, wait: MINUTE, max: HOUR, window: HOUR },
+  /** Comptes gratuits demandés par une adresse IP. L'e-mail, lui, a déjà ses propres délais : login-requests.ts. */
+  signupByIp: { free: 10, wait: 5 * MINUTE, max: HOUR, window: HOUR },
   /** Codes et liens envoyés par une adresse IP. */
   checkByIp: { free: 60, wait: MINUTE, max: HOUR, window: HOUR },
   /** Double authentification, par compte. Il faut déjà avoir accès à la boîte e-mail pour arriver là. */

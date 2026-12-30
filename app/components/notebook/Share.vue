@@ -85,7 +85,6 @@ async function change(on: boolean) {
 
 <style scoped>
 section, form { display: grid; justify-items: start; gap: .5rem; }
-h2 { font-size: 1.375rem; }
 h2:focus { outline: none; }
 [role=status] { font-weight: 600; }
 [role=status]:empty { display: none; }

@@ -68,7 +68,7 @@ export async function deleteAccount(db: PrismaClient, redis: Redis, userId: stri
 
 /** Seule façon de changer un rôle : toutes les sessions sont coupées. La base refuse de retirer le dernier administrateur actif. */
 export async function changeRole(db: PrismaClient, redis: Redis, userId: string, role: UserRole): Promise<void> {
-  await db.user.update({ where: { id: userId }, data: { role, staffStatus: role === 'MOTHER' ? null : 'ACTIVE' } })
+  await db.user.update({ where: { id: userId }, data: { role, staffStatus: role === 'MOTHER' ? null : 'ACTIVE', ...role === 'MOTHER' ? {} : { termsVersion: null, termsAcceptedAt: null } } })
   await closeAllSessions(redis, userId)
 }
 

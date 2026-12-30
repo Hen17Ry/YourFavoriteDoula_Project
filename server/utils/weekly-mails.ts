@@ -1,4 +1,4 @@
-import mails from '../../i18n/mails/fr.json' with { type: 'json' }
+import { mails } from './mail-texts'
 import type { Mail } from './mail'
 import { buildMail, hello } from './mail-templates'
 import type { MailBlock } from './mail-templates'

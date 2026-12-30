@@ -32,8 +32,7 @@ onMounted(() => heading.value?.focus())
 </template>
 
 <style scoped>
-h1 { font-size: 2.25rem; outline: none; }
-p { margin-top: .75rem; }
-.btn { width: 100%; margin-top: 1.75rem; }
-@media (min-width: 48rem) { h1 { font-size: 2.5rem; } }
+h1 { outline: none; }
+p { margin-top: .5rem; color: var(--gris); }
+.btn { width: 100%; max-width: 25rem; margin-top: 1.5rem; }
 </style>

@@ -43,7 +43,7 @@ export async function readPreview(db: PrismaClient, actor: Writer, id: string) {
   const base = { id, kind, key, module: null, weekly: null, article: null, profile: null, alert: null, listening: null, legal: null, landing: null, team: null, plan: null, visits: null }
   switch (kind) {
     case 'MODULE': return { ...base, module: toModule(key, body) }
-    case 'WEEKLY': return { ...base, weekly: { state: 'message' as const, title: text.title!, body: text.body!, action: text.action!, link: text.link || null } }
+    case 'WEEKLY': return { ...base, weekly: { state: 'message' as const, title: text.title!, body: text.body!, action: text.action!, link: text.link || null, review: null } }
     case 'ARTICLE': return { ...base, article: { slug: '', title: getTitle(body), excerpt: text.excerpt!, author: text.author!, image: toImage(body.image), body: body.body as Block[], sources: body.sources as PublicArticle['sources'], updatedAt: new Date(), review: null } }
     case 'PROFILE': return { ...base, profile: { id: content.owner!.id, firstName: content.owner!.firstName, portrait: toImage(body.portrait), intro: text.intro!, path: text.path!, training: text.training || null, languages: body.languages as string[], love: text.love! } }
     case 'ALERT': return { ...base, alert: { page: nestAlert(body), review: null } }

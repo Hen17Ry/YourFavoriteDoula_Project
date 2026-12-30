@@ -47,8 +47,8 @@ test('réserver, déplacer, puis annuler, en moins d\'une minute', { tag: '@lour
   expect(file).not.toMatch(/doula|grossesse|bébé/i)
 
   // Le lien de l'e-mail : l'ouvrir ne change rien
-  const mail = await waitMail(email, 'Ton appel')
-  expect(mail.subject).toBe(`Ton appel : ${when(slot!)}`)
+  const mail = await waitMail(email, 'Votre appel')
+  expect(mail.subject).toBe(`Votre appel : ${when(slot!)}`)
   expect(mail.files[0]).toContain(`UID:${file.match(/UID:(\S+)/)![1]}`)
   await page.goto(`/mon-appel#${mail.token}`)
   await expect(page.getByText(`${when(slot!)}, heure de Toronto.`)).toBeVisible()
@@ -115,7 +115,7 @@ test('au clavier seulement, avec le téléphone et un autre fuseau', async ({ pa
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'C’est réservé, Aïcha' })).toBeVisible()
   expect(await db.discoveryCall.findFirstOrThrow({ where: { email } })).toMatchObject({ channel: 'PHONE', phone: '+2290197000000', timezone: 'Africa/Porto-Novo', doulaId: doula.id })
-  await waitMail(email, 'Ton appel')
+  await waitMail(email, 'Votre appel')
   await dropMails(email)
   await dropMails(doula.email)
 })
@@ -210,7 +210,7 @@ test('plusieurs doulas : l\'heure d\'abord, la doula si on veut, une autre si el
 
   // Noor n'a plus aucune place : le lien personnel propose clairement une autre doula
   await db.availabilityHours.deleteMany({ where: { doulaId: other.id } })
-  const { token } = await waitMail(email, 'Ton appel')
+  const { token } = await waitMail(email, 'Votre appel')
   await page.goto(`/mon-appel#${token}`)
   await expect(page.getByText(/en visio avec Noor/)).toBeVisible()
   await page.getByRole('button', { name: fr.call.move }).click()

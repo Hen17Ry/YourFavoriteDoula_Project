@@ -10,6 +10,7 @@ const { t } = useI18n()
     <button
       class="btn"
       :aria-disabled="pending"
+      :aria-busy="pending"
     >
       {{ pending ? t('account.saving') : label }}
     </button>
@@ -24,6 +25,6 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; margin-top: .5rem; }
-.btn { flex: 1 1 14rem; max-width: 24rem; }
+.actions { margin-top: .5rem; }
+@media (max-width: 30rem) { .btn { flex: 1 1 100%; } }
 </style>

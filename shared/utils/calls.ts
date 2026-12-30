@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { APPOINTMENT_MINUTES } from './agenda'
+import { isFirstName } from './first-name'
 import { normalizeTimeZone } from './places'
 
 // Zod essaie sinon « new Function » : la CSP le bloque, à raison, et Firefox le note dans la console
@@ -7,9 +8,10 @@ if ('window' in globalThis) z.config({ jitless: true })
 
 /** Durée d'un appel découverte. */
 export const CALL_MINUTES = 20
+/** Durées que l'administrateur peut choisir. Un appel déjà réservé garde la sienne. */
+export const CALL_LENGTHS = [15, 20, 30, 45, 60]
 
-/** Ni chiffre, ni point, ni barre : le prénom est recopié dans un e-mail, il ne doit pas pouvoir contenir une adresse. */
-export const firstNameSchema = z.string().trim().max(50).regex(/^\p{L}[\p{L}\p{M}'’ -]*$/u)
+export const firstNameSchema = z.string().trim().refine(isFirstName)
 
 /** Avec ou sans indicatif, espaces et tirets permis. Gardé avec ses seuls chiffres. */
 export const phoneSchema = z.string().max(30).regex(/^[\d\s().+-]+$/).transform(value => value.replace(/[^\d+]/g, '')).pipe(z.string().regex(/^\+?\d{8,15}$/))

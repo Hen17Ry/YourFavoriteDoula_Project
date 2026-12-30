@@ -12,10 +12,18 @@ const show = (n: number | null) => n === null ? t('program.totals.few', { n: min
 
 <template>
   <SpaceShell home="/admin">
-    <h1>{{ t('program.title') }}</h1>
-    <div class="two">
-      <ProgramBuilding
-        class="rooms"
+    <UiTop :title="t('space.steps')">
+      <template #action>
+        <NuxtLink
+          class="btn"
+          to="/admin/contenus"
+        >
+          {{ t('admin.program.edit') }}
+        </NuxtLink>
+      </template>
+    </UiTop>
+    <div class="cols">
+      <ProgramSteps
         :modules="program.modules"
         :zone="program.zone"
         base="/admin/programme"
@@ -24,7 +32,9 @@ const show = (n: number | null) => n === null ? t('program.totals.few', { n: min
         <h2 id="totals">
           {{ t('program.totals.title') }}
         </h2>
-        <p>{{ t('program.totals.text', { n: min }) }}</p>
+        <p class="quiet">
+          {{ t('program.totals.text', { n: min }) }}
+        </p>
         <dl>
           <div
             v-for="line in totals"
@@ -41,15 +51,10 @@ const show = (n: number | null) => n === null ? t('program.totals.few', { n: min
 </template>
 
 <style scoped>
-h1 { font-size: 2rem; }
-h2 { font-size: 1.5rem; }
-h2 + p { margin-top: .5rem; }
-.two { display: grid; gap: 2rem; margin-top: 1.25rem; }
-.rooms { margin-inline: -1.25rem; }
-dl { margin: 1rem 0 0; }
-dl > div { padding: .75rem 0; border-top: 2px solid var(--rose-clair); }
+.cols { margin-top: 0; }
+.quiet { margin-top: .375rem; color: var(--gris); }
+dl { margin: .75rem 0 0; }
+dl > div { padding: .75rem 0; border-top: 1px solid var(--trait); }
 dt { font-weight: 600; }
-dd { margin: 0; }
-@media (min-width: 48rem) { h1 { font-size: 2.75rem; } .rooms { max-width: 46rem; margin-inline: 0; } }
-@media (min-width: 75rem) { .two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 3rem; align-items: start; } }
+dd { margin: 0; color: var(--gris); }
 </style>

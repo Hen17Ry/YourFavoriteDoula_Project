@@ -4,13 +4,14 @@ const { t } = useI18n()
 useSeoMeta({ title: () => `${t('auth.code.title')} · ${t('home.title')}`, robots: 'noindex' })
 
 const { query } = useRoute()
-const again = { path: '/connexion', query }
-const email = useLoginEmail()
+const email = useLoginEmail(), signup = useSignup()
+const again = { path: signup.value ? '/inscription' : '/connexion', query }
 const field = useTemplateRef('field')
 const error = ref('')
 const { pending, problem, minutes, send } = useAuthRequest()
 
 async function submit() {
+  if (pending.value) return
   const code = field.value!.read()
   error.value = code.length === 6 ? '' : t('auth.code.incomplete')
   if (!error.value) {
@@ -36,7 +37,7 @@ onBeforeUnmount(() => clearInterval(timer))
 async function resend() {
   if (wait.value > 0) return
   resent.value = false
-  if (!await send('/api/auth/start', { email: email.value })) return
+  if (!await (signup.value ? send('/api/auth/signup', { ...signup.value }) : send('/api/auth/start', { email: email.value }))) return
   wait.value = 30
   resent.value = true
 }
@@ -60,7 +61,7 @@ async function resend() {
     />
     <template v-else>
       <h1>{{ t('auth.code.title') }}</h1>
-      <p>{{ email ? t('auth.code.textFor', { email }) : t('auth.code.text') }}</p>
+      <p>{{ signup ? t('auth.code.textNew', { email }) : email ? t('auth.code.textFor', { email }) : t('auth.code.text') }}</p>
       <form
         method="post"
         novalidate
@@ -77,14 +78,14 @@ async function resend() {
         />
         <p
           v-if="problem === 'unavailable'"
-          class="notice"
+          class="notice bad"
           role="alert"
         >
           {{ t('auth.unavailable') }}
         </p>
         <button
           class="btn"
-          :aria-disabled="pending"
+          :aria-busy="pending"
         >
           {{ t('auth.code.submit') }}
         </button>
@@ -117,7 +118,6 @@ async function resend() {
 </template>
 
 <style scoped>
-form { margin-top: 1.75rem; }
 .btn { width: 100%; }
 .links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 .links [aria-disabled='true'] { font-weight: 400; text-decoration: none; }

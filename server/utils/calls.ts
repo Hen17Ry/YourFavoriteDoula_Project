@@ -6,6 +6,7 @@ import { sha256 } from './crypto'
 import { isBookable, listBookableDoulas } from './doulas'
 import { recordEvent } from './journal'
 import type { Agenda } from './slots'
+import { readSettings } from './settings'
 import { computeSlots, findBusyRange, getFreeSlots, getWeek, isInsideHours, readAgenda } from './slots'
 
 const DAY = 24 * 60 * 60_000
@@ -17,7 +18,8 @@ export const MAX_NEW_CALLS = 12
 /** E-mails « tu as déjà un appel » vers une même personne, en 24 heures. */
 export const MAX_REMINDED = 5
 
-const getCallEnd = (startsAt: Date) => new Date(startsAt.getTime() + CALL_MINUTES * 60_000)
+/** Un appel réservé ou déplacé prend la durée du moment. */
+const getCallEnd = async (db: Prisma.TransactionClient | PrismaClient, startsAt: Date) => new Date(startsAt.getTime() + (await readSettings(db)).callMinutes * 60_000)
 
 const countNewCalls = (db: Prisma.TransactionClient, doulaId: string, now: Date) =>
   db.discoveryCall.count({ where: { doulaId, createdAt: { gt: new Date(now.getTime() - DAY) } } })
@@ -30,20 +32,21 @@ const countNewCalls = (db: Prisma.TransactionClient, doulaId: string, now: Date)
 const decoyKey = (doulaId: string) => `call-decoys:${doulaId}`
 export interface Decoys { busy: Agenda['busy'], recent: number }
 export async function readDecoys(redis: Redis, doulaId: string, now: Date): Promise<Decoys> {
-  const decoys = (await redis.zrangebyscore(decoyKey(doulaId), now.getTime(), '+inf')).map(member => member.split(':').map(Number) as [number, number])
+  const decoys = (await redis.zrangebyscore(decoyKey(doulaId), now.getTime(), '+inf')).map(member => member.split(':').map(Number) as [number, number, number?])
   return {
-    busy: decoys.map(([slot]) => ({ startsAt: new Date(slot), endsAt: getCallEnd(new Date(slot)), isCall: true })),
+    // Sa durée est celle qu'un vrai appel aurait prise ce jour-là
+    busy: decoys.map(([slot, , minutes = CALL_MINUTES]) => ({ startsAt: new Date(slot), endsAt: new Date(slot + minutes * 60_000), isCall: true })),
     recent: decoys.filter(([, createdAt]) => createdAt > now.getTime() - DAY).length,
   }
 }
-async function addDecoy(redis: Redis, doulaId: string, slot: Date, now: Date): Promise<void> {
+async function addDecoy(redis: Redis, doulaId: string, slot: Date, now: Date, minutes: number): Promise<void> {
   const key = decoyKey(doulaId)
   const createdAt = (member: string) => Number(member.split(':')[1])
   // La doula ne voit pas les leurres : ils ne doivent pas s'accumuler. Au-delà du plafond, le plus ancien s'en va.
   const others = (await redis.zrangebyscore(key, now.getTime(), '+inf')).sort((a, b) => createdAt(b) - createdAt(a))
   const extra = others.slice(MAX_NEW_CALLS - 1)
   // 100 jours : plus loin que toute réservation possible
-  const write = redis.multi().zremrangebyscore(key, '-inf', now.getTime()).zadd(key, slot.getTime(), `${slot.getTime()}:${now.getTime()}`).pexpire(key, 100 * DAY)
+  const write = redis.multi().zremrangebyscore(key, '-inf', now.getTime()).zadd(key, slot.getTime(), `${slot.getTime()}:${now.getTime()}:${minutes}`).pexpire(key, 100 * DAY)
   if (extra.length) write.zrem(key, ...extra)
   await write.exec()
 }
@@ -153,10 +156,10 @@ export async function bookCall(db: PrismaClient, redis: Redis, doulaId: string, 
     if (existing) {
       // Un inconnu qui insiste ne remplit pas sa boîte. Rien ne le dit à l'écran, et elle n'est jamais empêchée de réserver
       if (await tx.callNotice.count({ where: { callId: existing.id, kind: 'EXISTING', createdAt: { gt: new Date(now.getTime() - DAY) } } }) < MAX_REMINDED) await planNotices(tx, existing, 'EXISTING', ['GUEST'], now)
-      await addDecoy(redis, doulaId, data.startsAt, now)
+      await addDecoy(redis, doulaId, data.startsAt, now, (await readSettings(tx)).callMinutes)
       return { status: 'booked' as const, count, existing: true }
     }
-    const call = await tx.discoveryCall.create({ data: { ...data, doulaId, endsAt: getCallEnd(data.startsAt) } })
+    const call = await tx.discoveryCall.create({ data: { ...data, doulaId, endsAt: await getCallEnd(tx, data.startsAt) } })
     await planNotices(tx, call, 'BOOKED', ['GUEST', 'DOULA'], now)
     return { status: 'booked' as const, count, existing: false }
   }))
@@ -173,7 +176,7 @@ export const isUpcoming = (call: Pick<DiscoveryCall, 'status' | 'startsAt'>, now
 
 /** Confie un appel à une autre doula, avec ou sans nouvelle heure. L'agenda des deux doulas est déjà verrouillé. */
 export async function handOverCall(tx: Prisma.TransactionClient, previous: DiscoveryCall, { doulaId, startsAt = previous.startsAt }: { doulaId: string, startsAt?: Date }, now: Date): Promise<void> {
-  const moved = await tx.discoveryCall.update({ where: { id: previous.id }, data: { doulaId, startsAt, endsAt: getCallEnd(startsAt), moves: { increment: 1 } } })
+  const moved = await tx.discoveryCall.update({ where: { id: previous.id }, data: { doulaId, startsAt, endsAt: await getCallEnd(tx, startsAt), moves: { increment: 1 } } })
   await planHandover(tx, previous, moved, now)
 }
 
@@ -198,7 +201,7 @@ export async function moveCall(db: PrismaClient, redis: Redis, { id, doulaId }: 
     }
     if (call.startsAt.getTime() === startsAt.getTime()) return { status: 'moved' as const }
     if (!own.includes(startsAt.getTime())) return { status: 'taken' as const }
-    const moved = await tx.discoveryCall.update({ where: { id }, data: { startsAt, endsAt: getCallEnd(startsAt), moves: { increment: 1 } } })
+    const moved = await tx.discoveryCall.update({ where: { id }, data: { startsAt, endsAt: await getCallEnd(tx, startsAt), moves: { increment: 1 } } })
     await planNotices(tx, moved, 'MOVED', ['GUEST', 'DOULA'], now)
     return { status: 'moved' as const }
   }))
@@ -219,7 +222,7 @@ export function cancelCall(db: PrismaClient, { id, doulaId }: Pick<DiscoveryCall
   })
 }
 
-const forDoula = { id: true, firstName: true, email: true, phone: true, channel: true, timezone: true, startsAt: true, endsAt: true, status: true } as const
+const forDoula = { id: true, firstName: true, email: true, phone: true, channel: true, timezone: true, startsAt: true, endsAt: true, status: true, notSuitableAt: true } as const
 
 export const listUpcomingCalls = (db: PrismaClient, doulaId: string, now = new Date(), take?: number) =>
   db.discoveryCall.findMany({ where: { doulaId, status: 'BOOKED', endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: forDoula, take })
@@ -230,7 +233,15 @@ export const listPastCalls = (db: PrismaClient, doulaId: string, now = new Date(
 
 /** « Fait » ou « absente », une fois l'appel commencé. Peut se corriger. */
 export async function markCall(db: PrismaClient, doulaId: string, id: string, status: 'COMPLETED' | 'NO_SHOW', now = new Date()): Promise<boolean> {
-  const { count } = await db.discoveryCall.updateMany({ where: { id, doulaId, status: { not: 'CANCELLED' }, startsAt: { lte: now } }, data: { status } })
+  const { count } = await db.discoveryCall.updateMany({ where: { id, doulaId, status: { not: 'CANCELLED' }, startsAt: { lte: now } }, data: { status, ...status === 'NO_SHOW' ? { notSuitableAt: null } : {} } })
+  return count === 1
+}
+
+/** « Ce n'est pas adapté », après un appel fait. Refusé si une proposition est encore ouverte ou acceptée. Peut se corriger. */
+export async function markUnsuitable(db: PrismaClient, doulaId: string, id: string, on: boolean, now = new Date()): Promise<boolean> {
+  const { count } = await db.discoveryCall.updateMany({
+    where: { id, doulaId, status: 'COMPLETED', proposals: { none: { OR: [{ status: 'ACCEPTED' }, { status: 'SENT', expiresAt: { gt: now } }] } } }, data: { notSuitableAt: on ? now : null },
+  })
   return count === 1
 }
 

@@ -222,7 +222,7 @@ describe('contestation', () => {
     expect(sale!.disputes).toMatchObject([{ status: 'NEEDS_RESPONSE', amountCents: 16334, dueAt: new Date(Math.floor(due.getTime() / 1000) * 1000) }])
     const notice = await db.accountNotice.findFirstOrThrow({ where: { userId: admin.id, kind: 'SALE_DISPUTED' } }), mails: SealedMail[] = []
     await deliverAccountNotice(db, notice.id, async mail => void mails.push(mail), SITE)
-    expect(mails[0]!.text).toMatch(/Réponds avant le .*heure de Paris/)
+    expect(mails[0]!.text).toMatch(/Répondez avant le .*heure de Paris/)
     expect(mails[0]!.text).not.toMatch(/Nina|@/)
     for (const day of [27, 30, 60]) await runSales(db, fake.provider, later(day * DAY + MINUTE))
     expect(intents(fake)).toHaveLength(1)

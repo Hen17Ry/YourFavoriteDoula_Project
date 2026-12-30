@@ -68,7 +68,7 @@ async function readCaptions(event: Event) {
   <component
     :is="isGroup ? 'fieldset' : 'div'"
     class="one"
-    :class="[field.type, { inner }]"
+    :class="[`is-${field.type}`, { inner }]"
   >
     <legend
       v-if="isGroup"
@@ -296,15 +296,15 @@ legend + * { clear: both; }
 legend:focus { outline: none; }
 legend small, label small { font-size: 1rem; font-weight: 400; }
 .help { margin: .125rem 0 .625rem; font-size: 1rem; }
-.problem { width: fit-content; margin: .25rem 0; padding: 0 .5rem; background: var(--beurre); font-weight: 600; }
+.problem { width: fit-content; margin: .25rem 0; padding: 0 .5rem; background: var(--beurre); font-weight: 500; color: var(--alerte); }
 .inner + .inner { margin-top: .75rem; }
-.entry { display: flex; align-items: flex-start; gap: .5rem; padding: .5rem 0; border-top: 2px solid var(--rose-clair); }
+.entry { display: flex; align-items: flex-start; gap: .5rem; padding: .5rem 0; border-top: 1px solid var(--trait); }
 .entry > :is(.field, details) { flex: 1; min-width: 0; }
 .entry .field textarea { min-height: 3.25rem; }
 summary { min-height: 2.75rem; padding: .625rem 0; font-weight: 600; cursor: pointer; }
 .columns { padding: .25rem 0 1rem; }
 .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-.pick { display: inline-flex; align-items: center; min-height: 2.75rem; margin: .5rem 0; padding: 0 1rem; font: inherit; font-weight: 600; color: inherit; border: 2px solid var(--action); border-radius: 2px; background: var(--craie); cursor: pointer; }
-.pick:hover { background: var(--rose-clair); }
+.pick { display: inline-flex; align-items: center; min-height: 2.75rem; margin: .5rem 0; padding: 0 1rem; font: inherit; font-weight: 600; color: inherit; border: 1.5px solid var(--bord-doux); border-radius: 12px; background: var(--craie); cursor: pointer; }
+.pick:hover { background: var(--rose-peche); }
 input:focus-visible + .pick { outline: 3px solid var(--encre); outline-offset: 3px; }
 </style>

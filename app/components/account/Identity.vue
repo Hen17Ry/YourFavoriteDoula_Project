@@ -90,11 +90,10 @@ async function submit() {
 </template>
 
 <style scoped>
-dialog { width: min(30rem, 100vw - 1.5rem); max-height: 94dvh; margin: auto; padding: 1.5rem 1.25rem; overflow: auto; color: inherit; background: linear-gradient(var(--aube), var(--craie) 8rem); border: 0; border-bottom: 12px solid var(--rose); }
-dialog::backdrop { background: rgb(58 46 74 / .6); }
-h2 { font-size: 1.75rem; }
+dialog { width: min(29rem, 100vw - 1.5rem); max-height: 94dvh; margin: auto; padding: 1.5rem 1.375rem; overflow: auto; color: inherit; background: var(--fond); border: 0; border-radius: 24px; }
+dialog::backdrop { background: rgb(58 46 74 / .45); }
 form { display: grid; gap: .75rem; margin-top: .75rem; }
 .lien { margin-top: .5rem; }
 .lien[aria-disabled='true'] { font-weight: 400; text-decoration: none; }
-@media (min-width: 48rem) { dialog { padding: 2.25rem 2rem; } }
+@media (min-width: 48rem) { dialog { padding: 2rem; } }
 </style>

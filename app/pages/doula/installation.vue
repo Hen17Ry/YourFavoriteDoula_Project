@@ -47,10 +47,10 @@ async function submit() {
 
 <template>
   <SpaceShell home="/doula">
-    <h1>{{ t('doula.setup.title') }}</h1>
-    <p class="lead">
-      {{ t('doula.setup.text') }}
-    </p>
+    <UiTop
+      :title="t('doula.setup.title')"
+      :text="t('doula.setup.text')"
+    />
     <form
       novalidate
       @submit.prevent="submit"
@@ -172,16 +172,14 @@ async function submit() {
 </template>
 
 <style scoped>
-h1 { font-size: 2rem; }
-.lead { margin-top: .5rem; }
-form { display: grid; gap: 1.5rem; max-width: 46rem; margin-top: 1.5rem; }
-section { display: grid; gap: 1rem; padding: 1.5rem 1.25rem; background: linear-gradient(var(--aube), var(--craie) 9rem); border-bottom: 12px solid var(--rose); }
-h2 { font-size: 1.5rem; outline: none; }
+form { display: grid; gap: 2rem; max-width: 46rem; }
+section { display: grid; gap: 1rem; }
+section + section { padding-top: 1.75rem; border-top: 1px solid var(--trait); }
+h2 { outline: none; }
 fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { margin-bottom: .25rem; padding: 0; font-weight: 600; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 .btn { justify-self: start; }
 @media (max-width: 39.99rem) { .btn { width: 100%; } }
-@media (min-width: 48rem) { h1 { font-size: 2.75rem; } section { padding: 2rem; } }
 </style>

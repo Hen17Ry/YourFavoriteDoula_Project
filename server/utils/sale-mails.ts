@@ -1,4 +1,4 @@
-import mails from '../../i18n/mails/fr.json' with { type: 'json' }
+import { mails } from './mail-texts'
 import type { SaleNoticeKind } from '../../prisma/generated/client'
 import { getSaleNumber } from '../../shared/utils/sales'
 import { formatMoment, formatDay, getZoneCity } from '../../shared/utils/zones'

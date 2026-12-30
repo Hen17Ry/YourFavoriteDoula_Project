@@ -1,5 +1,5 @@
 import type { PrismaClient } from '../../prisma/generated/client'
-import mails from '../../i18n/mails/fr.json' with { type: 'json' }
+import { mails } from './mail-texts'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import type { Mail } from './mail'
 import { buildMail } from './mail-templates'

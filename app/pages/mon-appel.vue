@@ -5,7 +5,7 @@ definePageMeta({ access: 'public' })
 const { t } = useI18n()
 useSeoMeta({ title: () => `${t('call.title')} · ${t('home.title')}`, robots: 'noindex' })
 
-interface Call { startsAt: string, timezone: string, channel: 'VIDEO' | 'PHONE', cancelled: boolean, canChange: boolean, doula: string, move: { doulas: { id: string, firstName: string }[], slots: { at: string, doulas: number[] }[], other: boolean } }
+interface Call { startsAt: string, endsAt: string, timezone: string, channel: 'VIDEO' | 'PHONE', cancelled: boolean, canChange: boolean, doula: string, move: { doulas: { id: string, firstName: string }[], slots: { at: string, doulas: number[] }[], other: boolean } }
 // Lu une fois, retiré de l'adresse. Ouvrir le lien ne change rien : chaque changement demande un geste.
 const { token, read } = useLinkToken()
 const { pending, problem, minutes, send } = useAuthRequest()
@@ -66,7 +66,7 @@ async function cancel() {
 </script>
 
 <template>
-  <AuthWindow>
+  <AuthWindow :wide="step === 'move'">
     <AuthState
       v-if="problem === 'too-many'"
       :title="t('auth.tooMany.title')"
@@ -138,13 +138,13 @@ async function cancel() {
         {{ t(problem === 'taken' ? 'site.booking.taken' : 'account.problem.unavailable') }}
       </p>
       <template v-if="step === 'view'">
-        <p>{{ t(call.channel === 'PHONE' ? 'call.phone' : 'call.video', { doula: call.doula }) }}</p>
+        <p>{{ t(call.channel === 'PHONE' ? 'call.phone' : 'call.video', { doula: call.doula, n: (Date.parse(call.endsAt) - Date.parse(call.startsAt)) / 60_000 }) }}</p>
         <p v-if="!call.canChange">
           {{ t('call.started') }}
         </p>
         <template v-else>
           <button
-            class="btn"
+            class="btn line"
             type="button"
             @click="go('move')"
           >
@@ -193,7 +193,7 @@ async function cancel() {
           </p>
           <button
             class="btn"
-            :aria-disabled="pending"
+            :aria-busy="pending"
           >
             {{ slot ? t('call.moveSubmit', { when: formatMoment(Date.parse(slot), zone) }) : t('call.moveEmpty') }}
           </button>
@@ -214,7 +214,7 @@ async function cancel() {
         <button
           class="btn"
           type="button"
-          :aria-disabled="pending"
+          :aria-busy="pending"
           @click="cancel"
         >
           {{ t('call.cancelSubmit') }}
@@ -233,13 +233,14 @@ async function cancel() {
 
 <style scoped>
 .moment::first-letter { text-transform: uppercase; }
-.moment { font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
+.moment { margin-top: 1rem; font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
 .moment + p, form { margin-top: 1rem; }
-.notice { margin: 1.25rem 0 0; }
-.btn { width: 100%; margin-top: 1.5rem; }
+.notice { margin-top: 1.25rem; }
+.btn { display: flex; margin-top: 1.5rem; }
 .lien { margin-top: .75rem; }
 .picker { margin-top: 1.5rem; }
-.error { min-height: 1.75rem; padding-top: .375rem; font-weight: 600; }
+.error { min-height: 1.75rem; padding-top: .375rem; font-weight: 600; color: var(--alerte); }
 .error + .btn { margin-top: .25rem; }
 .with { font-weight: 600; }
+@media (max-width: 47.99rem) { .btn { width: 100%; } }
 </style>

@@ -13,6 +13,6 @@ defineProps<{ blocks: TextBlock[] }>()
 </template>
 
 <style scoped>
-.text { font-size: 1.25rem; line-height: 1.65; }
-.facade .text :deep(:is(p, li)) { max-width: 32em; }
+.text { font-size: 1.125rem; line-height: 1.7; }
+.facade .text :deep(:is(p, li)) { max-width: 36em; }
 </style>

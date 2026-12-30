@@ -40,20 +40,9 @@ provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, 
     v-else
     :home="home"
   >
-    <h1>{{ t('account.title') }}</h1>
-    <NuxtLink
-      v-if="account.mother"
-      class="lien"
-      to="/espace/achats"
-    >{{ t('mother.purchases') }}</NuxtLink>
-    <NuxtLink
-      v-if="account.mother"
-      class="lien carnet"
-      to="/espace/carnet"
-    >{{ t('mother.notebook.title') }}</NuxtLink>
+    <UiTop :title="t('account.title')" />
     <div
-      class="front"
-      :class="{ busy: open }"
+      class="panels"
     >
       <AccountProfile />
       <template v-if="account.mother && !paused">
@@ -69,10 +58,6 @@ provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, 
 </template>
 
 <style scoped>
-h1 { font-size: 2rem; }
-.carnet { margin-left: 1.75rem; }
-/* Une façade : quatre fenêtres sur téléphone les unes sous les autres, deux par étage sur ordinateur. */
-.front { display: grid; gap: 1.5rem; margin: 1.25rem -1.25rem 0; padding: 1.5rem 1.25rem 2rem; background: var(--rose-peche); }
-@media (min-width: 48rem) { h1 { font-size: 2.75rem; } .front { margin-inline: 0; padding: 2rem; gap: 2rem; } }
-@media (min-width: 75rem) { .front { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 2.5rem; gap: 2.5rem; } .busy { align-items: start; } }
+.panels { display: grid; gap: 2.5rem; align-items: start; }
+@media (min-width: 75rem) { .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 4rem; } }
 </style>

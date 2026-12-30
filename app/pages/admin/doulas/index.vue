@@ -15,13 +15,17 @@ async function invited() {
 </script>
 
 <template>
-  <AdminPage :title="t('admin.doulas.title')">
+  <AdminPage :title="t('space.team')">
+    <template #before>
+      <AdminTeamTabs current="doulas" />
+    </template>
     <AccountPanel
       :title="t('admin.doulas.team')"
       :status="status"
     >
       <AccountRow
         name="invite"
+        main
         :label="t('admin.doulas.invite')"
         :value="open === 'invite' ? '' : t('admin.doulas.inviteHelp')"
         :action="t('admin.doulas.inviteAction')"
@@ -37,34 +41,35 @@ async function invited() {
       >
         {{ t('admin.doulas.none') }}
       </p>
-      <ul v-else>
-        <li
+      <div
+        v-else
+        class="rows"
+      >
+        <UiRow
           v-for="doula in list.doulas"
           :key="doula.id"
+          :title="doula.firstName"
+          :text="doula.missing ? t(`admin.missing.${doula.missing}`) : doula.status === 'ACTIVE' ? t('admin.doulas.activity', { calls: doula.upcomingCalls, clients: doula.clients, cohorts: doula.cohorts }) : null"
+          :initial="doula.firstName"
+          tint="rose"
+          :to="`/admin/doulas/${doula.id}`"
         >
-          <NuxtLink
-            class="lien"
-            :to="`/admin/doulas/${doula.id}`"
-          >{{ doula.firstName }}</NuxtLink>
-          <span
-            class="tag"
-            :class="doula.status"
-          >{{ doula.invitationExpired ? t('admin.doulas.expired') : t(`admin.doulas.statuses.${doula.status}`) }}</span>
-          <span class="does">{{ doula.missing ? t(`admin.missing.${doula.missing}`) : doula.status === 'ACTIVE' ? t('admin.doulas.activity', { calls: doula.upcomingCalls, clients: doula.clients, cohorts: doula.cohorts }) : '' }}</span>
-        </li>
-      </ul>
+          <template #tag>
+            <span
+              class="tag"
+              :class="doula.status"
+            >{{ doula.invitationExpired ? t('admin.doulas.expired') : t(`admin.doulas.statuses.${doula.status}`) }}</span>
+          </template>
+        </UiRow>
+      </div>
     </AccountPanel>
   </AdminPage>
 </template>
 
 <style scoped>
-.empty { padding: 1rem 0 1.5rem; }
-ul { padding-bottom: 1rem; }
-li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .125rem 1rem; padding: .75rem 0; border-top: 2px solid var(--rose-clair); }
-li .lien { width: fit-content; font-size: 1.1875rem; }
-.does { grid-column: 1 / -1; }
-.tag { padding: 0 .5rem; font-weight: 600; background: var(--beurre); }
+.empty { padding: 1rem 0; color: var(--gris); }
+.rows { border-top: 1px solid var(--trait); }
+.tag { margin-left: .5rem; background: var(--beurre); }
 .tag.ACTIVE { background: var(--sauge); }
-.tag.DISABLED { background: var(--rose-peche); }
-@media (min-width: 64rem) { li { grid-template-columns: 14rem 11rem 1fr; } .tag { width: fit-content; } .does { grid-column: auto; } }
+.tag.DISABLED { background: var(--trait); }
 </style>

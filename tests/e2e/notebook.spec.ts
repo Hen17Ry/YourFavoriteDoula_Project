@@ -7,7 +7,7 @@ import { acceptNotebook } from '../../server/utils/notebook'
 import { createPlan, createVisit, db, giveProgram } from '../db/factories'
 import type { Client } from './client'
 import { BASE, loginDoula, loginMother } from './client'
-import { checkScreen } from './screen'
+import { checkScreen, openFromMenu } from './screen'
 import { expect, test } from './test'
 
 const captures = 'design/captures/etape11'
@@ -43,8 +43,7 @@ const day = (days: number) => new Date(Date.now() + days * DAY).toISOString().sl
 test('plan de naissance : de l\'accueil à la feuille, tout s\'enregistre, rien n\'est obligatoire', async ({ page }) => {
   const { client } = await claire(false)
   await enter(page, client, '/espace')
-  await expect(page.locator('main')).toContainText('Tu peux écrire ce que tu aimerais pour la naissance')
-  await page.getByRole('link', { name: 'Ouvrir mon plan de naissance' }).click()
+  await page.getByRole('link', { name: 'Commencer votre plan de naissance' }).click()
   await expect(page).toHaveTitle('Mon carnet · YourFavoriteDoula')
   await button(page, text.consent.action).click()
   await expect(page.getByText(text.consent.check)).toBeVisible()
@@ -122,12 +121,12 @@ test('rendez-vous médical : noter, préparer, cocher, reporter, partager, suppr
   const { client, user, enrollment, doulaId } = await claire()
   await enter(page, client, '/espace/carnet')
   await check(page, '08-carnet')
-  await page.getByRole('link', { name: `${text.open} : ${text.visits}` }).click()
+  await page.locator('main').getByRole('link', { name: new RegExp(`^${text.visits}`) }).click()
   await button(page, text.visit.add).click()
   await page.getByLabel(text.visit.kind).fill('Échographie')
   await page.getByLabel(text.visit.day).fill(day(5))
   await button(page, text.visit.addSubmit).click()
-  await expect(page.getByText(text.visit.both)).toBeVisible()
+  await expect(page.getByText(text.visit.noTime)).toBeVisible()
   await page.getByLabel(text.visit.time).fill('09:30')
   await check(page, '09-noter')
   await button(page, text.visit.addSubmit).click()
@@ -180,8 +179,8 @@ test('rendez-vous médical : noter, préparer, cocher, reporter, partager, suppr
   await button(page, text.remove.visit).click()
   await expect(page.locator('main')).toContainText(text.remove.text)
   await button(page, text.remove.confirm).click()
-  await expect(page).toHaveURL(/\/rendez-vous$/)
-  await expect(page.locator('main li')).toHaveCount(1)
+  await expect(page).toHaveURL(/\/rendez-vous\/medicaux$/)
+  await expect(page.locator('main .rows .row')).toHaveCount(1)
   await check(page, '12-liste')
 })
 
@@ -266,12 +265,11 @@ test('pause : aucun rappel ni invitation, ses textes restent, derrière un geste
   await pauseJourney(db, user.id, true)
   await enter(page, client, '/espace')
   await expect(page.locator('main')).not.toContainText(/carnet|plan de naissance/i)
-  await page.goto('/espace/compte', { waitUntil: 'networkidle' })
-  await page.getByRole('link', { name: 'Mon carnet', exact: true }).click()
+  await openFromMenu(page, '/espace/carnet')
   await expect(page.locator('main')).toContainText(text.pausedLead)
   await expect(page.locator('main')).not.toContainText(/bébé|naissance|grossesse|accouche/i)
   await check(page, '15-pause')
-  await page.getByRole('link', { name: `${text.open} : ${text.plans.BIRTH.quiet}` }).click()
+  await page.locator('main').getByRole('link', { name: new RegExp(`^${text.plans.BIRTH.quiet}`) }).click()
   await expect(page.locator('main')).toContainText(text.plan.quiet)
   await expect(page.locator('main')).not.toContainText('Un texte gardé')
   await expect(button(page, text.plan.resume)).toHaveCount(0)
@@ -285,7 +283,7 @@ test('la doula lit ce qui est partagé, et rien ne se modifie', async ({ page })
   const { enrollment } = await giveProgram(her.user.id, { doulaId: user.id })
   const plan = await createPlan(her.user.id, 'Lu par ma doula'), visit = await createVisit(her.user.id, 'Pas partagé')
   const share = { motherId: her.user.id, doulaId: user.id, enrollmentId: enrollment.id, grantedAt: new Date() }
-  await enter(page, client, `/doula/clientes/${enrollment.id}`)
+  await enter(page, client, `/doula/mamans/${enrollment.id}`)
   await expect(page.getByRole('link', { name: 'Lire ce qu’elle partage' })).toHaveCount(0)
   const { id } = await db.notebookShare.create({ data: { ...share, planId: plan.id } })
   await page.reload({ waitUntil: 'networkidle' })

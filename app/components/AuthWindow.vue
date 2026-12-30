@@ -1,77 +1,74 @@
 <script setup lang="ts">
-/** `wide` : deux colonnes sur un grand écran, pour une page à lire. */
-const { wide = false, plain = false } = defineProps<{ wide?: boolean, /** Ouverte depuis un e-mail, peut-être après une perte : ni rose, ni logo, qui montre une mère et ses enfants. */ plain?: boolean }>()
+/** Connexion, et pages ouvertes depuis un e-mail. `wide` : une page à lire, sans illustration. */
+const { wide = false, plain = false, numbers = false } = defineProps<{ /** En bas, les numéros d'urgence au lieu des signes d'alerte, qui parlent de grossesse. */ numbers?: boolean, wide?: boolean, /** Peut être lue après une perte : ni rose, ni logo, qui montre une mère et ses enfants. */ plain?: boolean }>()
 const { t } = useI18n()
 </script>
 
-<!-- Une fenêtre éclairée dans une façade rose : le formulaire est la seule lumière de la page. -->
 <template>
   <div
-    class="page"
-    :class="{ calm: plain }"
+    class="espace entry"
+    :class="{ calm: plain, split: !wide && !plain }"
   >
     <main>
-      <div
-        class="opening"
-        :class="{ wide }"
-      >
-        <span
-          class="shutter"
-          aria-hidden="true"
-        />
-        <div class="window">
-          <img
-            v-if="!plain"
-            class="logo"
-            src="/logo/coeur-prune.svg"
-            width="710"
-            height="672"
-            :alt="t('home.title')"
-          >
-          <slot />
+      <a
+        class="logo"
+        href="/"
+      ><strong v-if="plain">{{ t('home.title') }}</strong>
+        <img
+          v-else
+          src="/logo/navbar.svg"
+          width="2656"
+          height="547"
+          :alt="t('home.title')"
+        ></a>
+      <div class="form">
+        <slot />
+        <div
+          v-if="$slots.after"
+          class="after"
+        >
+          <slot name="after" />
         </div>
-        <span
-          class="shutter"
-          aria-hidden="true"
-        />
-      </div>
-      <div
-        v-if="$slots.after"
-        class="after"
-      >
-        <slot name="after" />
       </div>
       <a
         class="lien alert"
-        :href="plain ? '/numeros' : '/signes-alerte'"
-      ><span
-        v-if="!plain"
-        class="icon icon-alert"
-        aria-hidden="true"
-      />{{ t(plain ? 'space.numbers' : 'site.alert') }}</a>
+        :href="numbers ? '/numeros' : '/signes-alerte'"
+      >{{ t(numbers ? 'space.numbers' : 'space.urgent') }}</a>
     </main>
+    <img
+      v-if="!wide && !plain"
+      class="art"
+      src="/espaces/fenetre.svg"
+      width="700"
+      height="860"
+      alt=""
+    >
   </div>
 </template>
 
 <style scoped>
-.calm { --rose: #a99cd0; --rose-clair: #d9cff0; --aube: #f4f1fa; }
-.page { display: flex; min-height: 100dvh; flex-direction: column; background: var(--rose-clair); }
-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.25rem 0 2.5rem; }
-.opening { display: flex; width: 100%; max-width: 58rem; justify-content: center; border-bottom: 14px solid var(--craie); }
-.window { flex: 0 1 28rem; min-width: 0; background: linear-gradient(var(--aube), var(--craie) 55%); border: 12px solid var(--craie); border-bottom: 0; padding: 1.75rem 1.25rem 2rem; }
-.wide { max-width: 78rem; }
-.wide .window { flex-basis: 66rem; }
-.logo { display: block; width: auto; height: 4.5rem; margin-bottom: 1.25rem; }
-.shutter { flex: 1 1 .75rem; max-width: 12rem; background: var(--rose); }
-.alert { gap: .5rem; margin-top: 1rem; }
-.after { padding: 1rem 1.5rem 0; }
-.window :slotted(h1) { font-size: 2.25rem; outline: none; }
-.window :slotted(h1 + p) { margin-top: .75rem; }
+.entry { display: grid; }
+main { display: flex; flex-direction: column; width: 100%; max-width: 72rem; margin-inline: auto; padding: 1.5rem 1.25rem 1.5rem; }
+.logo { display: inline-flex; align-items: center; align-self: flex-start; min-height: 2.75rem; color: inherit; text-decoration: none; }
+.logo img { display: block; width: auto; height: 2.125rem; }
+.logo strong { font-size: 1.125rem; font-weight: 600; }
+.form { width: 100%; padding-block: 1.25rem 2rem; }
+.calm main { max-width: 38rem; }
+.after { margin-top: 1.25rem; }
+.alert { align-self: flex-start; font-size: .9375rem; font-weight: 500; }
+.form :slotted(h1) { outline: none; }
+.form :slotted(h1 + p) { margin-top: .5rem; color: var(--gris); }
+.form :slotted(form) { margin-top: 1.25rem; }
+.art { display: block; width: 100%; height: 11.5rem; object-fit: cover; object-position: 50% 42%; }
+@media (max-width: 47.99rem) { .split { grid-template-rows: auto 1fr; } .split .art { order: -1; } }
 @media (min-width: 48rem) {
-  main { padding: 2rem 0 3rem; }
-  .shutter { border: 10px solid var(--rose); background: repeating-linear-gradient(var(--rose) 0 13px, var(--rose-clair) 13px 15px); }
-  .window { padding: 3rem 2.5rem 2.5rem; }
-  .logo { height: 6rem; }
-  .window :slotted(h1) { font-size: 2.5rem; }
+  main { padding: 2.5rem var(--marge); }
+  .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); background: linear-gradient(90deg, var(--fond) 48.8%, var(--rose) 0); }
+  .calm main { padding-inline: 2rem; }
+  .calm .form { margin-block: auto; }
+  .split main { max-width: none; margin: 0; padding-inline: clamp(2rem, 7vw, 6.5rem); }
+  .split .form { max-width: 25rem; margin-block: auto; }
+  .art { position: sticky; top: 0; height: 100dvh; object-position: 50% 50%; }
 }
+@media (min-width: 48rem) and (max-width: 63.99rem) { .split main { padding-inline: 1.75rem; } }
 </style>

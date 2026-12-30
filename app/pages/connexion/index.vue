@@ -1,19 +1,21 @@
 <script setup lang="ts">
 definePageMeta({ access: 'guest' })
 const { t } = useI18n()
-useSeoMeta({ title: () => `${t('auth.email.submit')} · ${t('home.title')}`, robots: 'noindex' })
+useSeoMeta({ title: () => `${t('auth.duo.login')} · ${t('home.title')}`, robots: 'noindex' })
 
 const { query } = useRoute()
-const email = useLoginEmail()
+const email = useLoginEmail(), signup = useSignup()
 const field = useTemplateRef('field')
 const error = ref('')
 const { pending, problem, minutes, send } = useAuthRequest()
 
 async function submit() {
+  if (pending.value) return
   const value = field.value!.read()
   error.value = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? '' : t('auth.email.invalid')
   if (!error.value && await send('/api/auth/start', { email: value })) {
     email.value = value
+    signup.value = null
     return navigateTo({ path: '/connexion/code', query })
   }
   if (problem.value === 'invalid') error.value = t('auth.email.invalid')
@@ -32,7 +34,7 @@ async function submit() {
     />
     <template v-else>
       <h1>{{ t('auth.email.title') }}</h1>
-      <p>{{ t('auth.email.text') }}</p>
+      <AuthDuo />
       <!-- post : si le script n'est pas encore chargé, l'adresse ne passe jamais dans l'URL -->
       <form
         method="post"
@@ -51,23 +53,27 @@ async function submit() {
         />
         <p
           v-if="problem === 'unavailable'"
-          class="notice"
+          class="notice bad"
           role="alert"
         >
           {{ t('auth.unavailable') }}
         </p>
         <button
           class="btn"
-          :aria-disabled="pending"
+          :aria-busy="pending"
         >
           {{ t('auth.email.submit') }}
         </button>
       </form>
+      <p class="s">
+        {{ t('auth.email.text') }}
+      </p>
     </template>
   </AuthWindow>
 </template>
 
 <style scoped>
-form { margin-top: 1.75rem; }
 .btn { width: 100%; }
+.s { margin-top: 1rem; }
+.notice { margin-bottom: 1rem; }
 </style>

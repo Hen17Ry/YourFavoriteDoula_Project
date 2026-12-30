@@ -64,6 +64,7 @@ export const OBJECTS: Record<string, keyof typeof NO_OWNER | Attack[]> = {
   'POST /api/doula/calendar/exceptions/remove': [doula(o => ({ id: o.exception }))],
   'POST /api/doula/calls/cancel': [doula(o => ({ id: o.call, note: '' }))],
   'POST /api/doula/calls/mark': [doula(o => ({ id: o.call, status: 'COMPLETED' }))],
+  'POST /api/doula/calls/unsuitable': [doula(o => ({ id: o.call, on: true }))],
   'GET /api/doula/clients/detail': [doula(o => ({ id: o.enrollment }))],
   'GET /api/doula/clients/notebook': [doula(o => ({ id: o.enrollment }))],
   'GET /api/doula/cohorts/detail': [doula(o => ({ id: o.cohort }))],

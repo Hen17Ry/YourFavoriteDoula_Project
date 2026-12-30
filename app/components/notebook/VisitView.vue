@@ -53,6 +53,6 @@ defineProps<{ visit: VisitBody & { startsAt: string | null, timezone: string } }
 .own { white-space: pre-wrap; }
 strong { font-weight: 600; }
 li { padding: .375rem 0; }
-li + li { border-top: 2px solid var(--brume); }
-em { margin-left: .75rem; padding: 0 .5rem; font-style: normal; background: var(--brume); }
+li + li { border-top: 1px solid var(--trait); }
+em { margin-left: .75rem; padding: 0 .5rem; font-style: normal; font-size: .875rem; background: var(--brume); border-radius: 8px; }
 </style>

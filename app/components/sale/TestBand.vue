@@ -10,5 +10,5 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.band { width: fit-content; max-width: 100%; margin-block: 0 1rem; padding: .25rem .75rem; background: var(--beurre); border: 2px solid var(--action); font-weight: 700; }
+.band { width: fit-content; max-width: 100%; margin-block: 0 1rem; padding: .25rem .75rem; background: var(--beurre); border-radius: 10px; font-weight: 600; }
 </style>

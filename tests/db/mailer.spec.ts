@@ -108,7 +108,7 @@ describe('processus d\'envoi', () => {
     await queueRedis.flushdb()
     await mailer.sweep()
     await until(() => count(email) === 2)
-    expect(mails.filter(({ to }) => to === email).map(({ subject }) => subject.split(' ')[0])).toEqual(['Ton', 'Rappel,'])
+    expect(mails.filter(({ to }) => to === email).map(({ subject }) => subject.split(' ')[0])).toEqual(['Votre', 'Rappel,'])
     await mailer.close()
   })
 

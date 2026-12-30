@@ -126,16 +126,17 @@ async function submit() {
 </template>
 
 <style scoped>
-form { display: grid; gap: 1.25rem; margin-top: 1rem; }
+form { display: grid; gap: 1.25rem; }
 fieldset { display: grid; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { margin-bottom: .5rem; font-weight: 600; }
-.choice { display: flex; gap: .75rem; align-items: center; min-height: 3.25rem; padding: .625rem .875rem; background: var(--craie); border: 2px solid var(--action); cursor: pointer; }
-.choice:has(:checked) { background: var(--rose-peche); }
-.choice input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--action); }
+.choice { display: flex; gap: .75rem; align-items: center; min-height: 3.25rem; padding: .75rem 1rem; background: var(--craie); border: 1.5px solid var(--bord-doux); border-radius: 15px; cursor: pointer; }
+.choice:hover { border-color: var(--encre); }
+.choice:has(:checked) { background: var(--rose-peche); border-color: var(--action); }
+.choice input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--action); }
 .choice span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; flex: 1; min-width: 0; }
 .choice span::first-letter { text-transform: uppercase; }
 .choice span:has(small) { display: block; }
-small { display: block; font-size: 1rem; }
-.problem { font-weight: 600; }
+small { display: block; font-size: .9375rem; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

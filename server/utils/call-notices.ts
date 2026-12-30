@@ -4,6 +4,7 @@ import { buildCallMail } from './call-mails'
 import type { SealedMail } from './mail'
 import { maySend, seal } from './may-send'
 import { logSecurity } from './security-log'
+import { readSettings } from './settings'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -18,11 +19,13 @@ type Call = Pick<DiscoveryCall, 'id' | 'startsAt' | 'doulaId'>
 const dropPending = (tx: Prisma.TransactionClient, callId: string, now: Date) =>
   tx.callNotice.updateMany({ where: { callId, sentAt: null, cancelledAt: null, kind: { not: 'HANDED_OVER' } }, data: { cancelledAt: now, note: null } })
 
-/** Rappels de la veille et de l'heure d'avant. Un rappel déjà en retard ne sert à rien : la confirmation vient de partir. */
-function getReminders(base: { callId: string, party: CallParty, doulaId: string | null, forStart: Date }[], start: number, now: Date): Prisma.CallNoticeCreateManyInput[] {
+/** Les deux rappels, aux délais choisis dans « E-mails et rappels ». Un rappel déjà en retard ne sert à rien : la confirmation vient de partir. */
+async function getReminders(tx: Prisma.TransactionClient, base: { callId: string, party: CallParty, doulaId: string | null, forStart: Date }[], start: number, now: Date): Promise<Prisma.CallNoticeCreateManyInput[]> {
+  const { firstReminderHours, lastReminderMinutes } = await readSettings(tx)
+  const first = start - firstReminderHours * HOUR, last = start - lastReminderMinutes * MINUTE
   return [
-    ...start - DAY > now.getTime() ? base.map(item => ({ ...item, kind: 'DAY_BEFORE' as const, sendAt: new Date(start - DAY), expiresAt: new Date(start - 2 * HOUR) })) : [],
-    ...start - HOUR > now.getTime() ? base.map(item => ({ ...item, kind: 'HOUR_BEFORE' as const, sendAt: new Date(start - HOUR), expiresAt: new Date(start) })) : [],
+    ...first > now.getTime() ? base.map(item => ({ ...item, kind: 'DAY_BEFORE' as const, sendAt: new Date(first), expiresAt: new Date(start - 2 * HOUR) })) : [],
+    ...last > now.getTime() ? base.map(item => ({ ...item, kind: 'HOUR_BEFORE' as const, sendAt: new Date(last), expiresAt: new Date(start) })) : [],
   ]
 }
 const addressTo = (call: Call, party: CallParty) => ({ callId: call.id, party, doulaId: party === 'DOULA' ? call.doulaId : null, forStart: call.startsAt })
@@ -37,7 +40,7 @@ export async function planNotices(tx: Prisma.TransactionClient, call: Call, kind
   const start = call.startsAt.getTime()
   const base = parties.map(party => addressTo(call, party))
   const planned: Prisma.CallNoticeCreateManyInput[] = base.map(item => ({ ...item, kind, sendAt: now, expiresAt: kind === 'CANCELLED' ? new Date(now.getTime() + DAY) : soon(start, now), note }))
-  if (kind === 'BOOKED' || kind === 'MOVED') planned.push(...getReminders(base, start, now))
+  if (kind === 'BOOKED' || kind === 'MOVED') planned.push(...await getReminders(tx, base, start, now))
   // Un appel remis à une heure dont le rappel est déjà parti : l'index unique garde un seul rappel
   await tx.callNotice.createMany({ data: planned, skipDuplicates: true })
 }
@@ -53,7 +56,7 @@ export async function planHandover(tx: Prisma.TransactionClient, previous: Call,
       { ...guest, kind: sameTime ? 'REASSIGNED' : 'MOVED', sendAt: now, expiresAt: soon(start, now) },
       { ...next, kind: 'BOOKED', sendAt: now, expiresAt: soon(start, now) },
       { ...addressTo(previous, 'DOULA'), kind: 'HANDED_OVER', sendAt: now, expiresAt: new Date(now.getTime() + DAY) },
-      ...getReminders([guest, next], start, now),
+      ...await getReminders(tx, [guest, next], start, now),
     ],
     skipDuplicates: true,
   })

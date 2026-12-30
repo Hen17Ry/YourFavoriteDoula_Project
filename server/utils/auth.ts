@@ -10,6 +10,7 @@ import type { LIMITS } from './rate-limit'
 import { useRedis } from './redis'
 import { getLogPath } from './safe-error'
 import { logSecurity } from './security-log'
+import { isSignup, openAccount } from './signup'
 import { closeSession, createSession, getSessionId, getDevice, readSession } from './sessions'
 import { getNextPath } from '../../shared/utils/paths'
 import type { Role, Stage } from '../../shared/utils/paths'
@@ -143,6 +144,14 @@ export async function requireOwned<T>(event: H3Event, find: (userId: string) => 
   return row
 }
 
+/** Après un lien ou un code. Une demande de compte gratuit ouvre d'abord le compte : l'adresse vient d'être confirmée. */
+export async function openConfirmed(event: H3Event, value: string, method: 'link' | 'code', returnTo?: string): Promise<string | null> {
+  if (!isSignup(value)) return openSession(event, value, method, returnTo)
+  const account = await openAccount(usePrisma(), value)
+  if (account?.isNew) logSecurity('account_created', { userId: account.userId, ip: getIpMark(event) })
+  return account && openSession(event, account.userId, method, returnTo)
+}
+
 /** Ouvre une session et renvoie la page suivante. Null si le compte n'existe plus, ou n'a plus d'accès. */
 export async function openSession(event: H3Event, userId: string, method: 'link' | 'code' | 'invitation', returnTo?: string): Promise<string | null> {
   const user = await usePrisma().user.findUnique({ where: { id: userId }, select: { role: true, staffStatus: true, twoFactor: { select: { userId: true } } } })
@@ -201,7 +210,7 @@ export async function enforceSubjectLimit(event: H3Event, name: keyof typeof LIM
   const wait = await hitLimit(useRedis(), name, subject)
   if (wait === 0) return
   const seconds = Math.ceil(wait / 1000)
-  const blocked = name === 'twoFactorByUser' ? 'two_factor_blocked' : name === 'startByIp' || name === 'checkByIp' ? 'login_blocked' : 'limit_reached'
+  const blocked = name === 'twoFactorByUser' ? 'two_factor_blocked' : name === 'startByIp' || name === 'signupByIp' || name === 'checkByIp' ? 'login_blocked' : 'limit_reached'
   logSecurity(blocked, { userId, ip: getIpMark(event), reason: name })
   setResponseHeader(event, 'Retry-After', seconds)
   throw createError({ statusCode: 429, statusMessage: 'Too Many Requests', data: { code: 'too-many', retryAfter: seconds } })

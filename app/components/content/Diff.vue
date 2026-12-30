@@ -41,7 +41,7 @@ section { margin-top: 1rem; }
 h4 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .small { font-size: 1rem; }
 .words { max-height: 26rem; margin-top: .25rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-del { background: var(--rose-clair); text-decoration: line-through; }
+del { background: var(--rose-peche); text-decoration: line-through; }
 del + ins { margin-left: .25em; }
 ins { background: var(--sauge); text-decoration: underline; text-underline-offset: 3px; }
 </style>

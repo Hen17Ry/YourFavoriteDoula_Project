@@ -5,7 +5,7 @@ import { reassignClient } from '../../server/utils/departure'
 import { createMessage, createOffer, createUser, db, redis } from '../db/factories'
 import type { Client } from './client'
 import { BASE, dropMails, loginDoula, loginMother } from './client'
-import { checkScreen } from './screen'
+import { checkScreen, openMenu } from './screen'
 import { test as shared } from './agenda'
 import { expect, test } from './test'
 
@@ -90,6 +90,7 @@ test('la mère écrit, corrige, et le texte piégé reste du texte', async ({ pa
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   await expect(link).toHaveAttribute('target', '_blank')
   await check(page, '42-mere-conversation')
+  await openMenu(page)
   await button(page, fr.program.night).click()
   await expect(page.locator('.shell')).toHaveClass(/light-night/)
   await check(page, '43-mere-nuit')
@@ -145,7 +146,8 @@ test('session terminée pendant l\'écriture : rien n\'est perdu, et se déconne
   await enter(page, other.client, '/espace/messages')
   await expect(field(page)).toHaveValue('')
   await page.goto('/espace/compte', { waitUntil: 'networkidle' })
-  await button(page, fr.auth.logout).first().click()
+  await openMenu(page)
+  await button(page, fr.auth.logout).click()
   await expect(page).toHaveURL(/\/(connexion)?$/)
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('message:')))).toEqual([])
 })
@@ -162,16 +164,18 @@ test('la doula : la plus longue attente d\'abord, répondre au clavier, réponse
   await say(claire.thread, claire.id, 'Bonjour Awa, comment installer le coin repos ?', 5 * HOUR, false)
   await say(ines.thread, ines.id, 'Je me réveille souvent, tu as une idée ?', 6 * DAY, false)
   await enter(page, doula.client, '/doula')
-  await expect(page.locator('.questions li').first()).toContainText('Inès')
+  // Celle qui attend depuis le plus longtemps passe en premier
+  await expect(page.locator('section[aria-labelledby=todo] a[href^="/doula/messages/"]')).toHaveCount(2)
+  await expect(page.locator('section[aria-labelledby=todo] a[href^="/doula/messages/"]').first()).toHaveAccessibleName(/Inès/)
   await check(page, '50-doula-accueil-attente')
   await page.goto('/doula/messages', { waitUntil: 'networkidle' })
-  await expect(page.locator('.threads li')).toHaveText([/Inès/, /Claire/, /Camille/])
-  await expect(page.locator('.threads .late')).toHaveCount(1)
+  await expect(page.locator('main .rows .row')).toHaveText([/Inès/, /Claire/, /Camille/])
+  await expect(page.locator('main .rows .teinte-beurre')).toHaveCount(1)
   // Aucun texte dans la liste : quelqu'un peut passer derrière l'écran
   expect(await page.content()).not.toMatch(/coin repos|réveille/)
   await check(page, '51-doula-messages')
 
-  await page.locator('.threads a').first().focus()
+  await page.locator('main .rows a').first().focus()
   await page.keyboard.press('Enter')
   await expect(page.getByText('Je me réveille souvent')).toBeVisible()
   await check(page, '52-doula-conversation')

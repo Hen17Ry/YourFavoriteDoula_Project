@@ -50,7 +50,8 @@ watch(() => state, (value, before) => {
 </template>
 
 <style scoped>
-.saved { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; min-height: 2.75rem; padding: .375rem 0; background: var(--craie); }
-.saved p:first-child { display: flex; align-items: center; gap: .5rem; }
-.problem { padding: .5rem 1rem; background: var(--beurre); border-left: 4px solid var(--action); font-weight: 600; }
+.saved { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; min-height: 2.75rem; padding: .375rem 0; background: var(--fond); }
+.saved p:first-child { display: flex; align-items: center; gap: .5rem; font-size: .9375rem; color: var(--gris); }
+.saved.problem { padding: .5rem 1rem; background: var(--beurre); border-radius: 12px; }
+.saved.problem p:first-child { color: inherit; font-weight: 600; }
 </style>

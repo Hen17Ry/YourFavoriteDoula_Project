@@ -11,6 +11,7 @@ const error = ref('')
 const { pending, problem, minutes, send } = useAuthRequest()
 
 async function submit() {
+  if (pending.value) return
   const value = field.value!.read()
   const returnTo = query.retour?.toString()
   error.value = recovery.value || value.length === 6 ? '' : t('auth.code.incomplete')
@@ -72,14 +73,14 @@ async function toggle() {
         />
         <p
           v-if="problem === 'unavailable'"
-          class="notice"
+          class="notice bad"
           role="alert"
         >
           {{ t('auth.unavailable') }}
         </p>
         <button
           class="btn"
-          :aria-disabled="pending"
+          :aria-busy="pending"
         >
           {{ t('auth.verify.submit') }}
         </button>
@@ -104,7 +105,6 @@ async function toggle() {
 </template>
 
 <style scoped>
-form { margin-top: 1.75rem; }
 .btn { width: 100%; }
 .links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 </style>

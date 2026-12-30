@@ -50,7 +50,7 @@ const label = (action: string) => text.fields.lineAction.replace('{action}', act
 <style scoped>
 .tools { display: flex; flex: none; }
 button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; color: inherit; background: none; border: 0; cursor: pointer; }
-button:hover { background: var(--rose-clair); }
+button:hover { background: var(--rose-peche); }
 button:disabled { opacity: .35; cursor: default; background: none; }
 .icon { width: 1.25rem; height: 1.25rem; }
 </style>

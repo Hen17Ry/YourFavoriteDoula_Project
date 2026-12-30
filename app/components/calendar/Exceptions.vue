@@ -172,13 +172,13 @@ async function remove(id: string) {
 </template>
 
 <style scoped>
-.help { margin-top: .5rem; }
-li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 0; border-bottom: 2px solid var(--rose-clair); }
+.help { margin-top: .375rem; color: var(--gris); }
+.facade li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; max-width: none; padding: .75rem 0; border-bottom: 1px solid var(--trait); }
 .days { font-weight: 600; }
 .days::first-letter { text-transform: uppercase; }
 form { display: grid; gap: 1rem; }
 .dates { display: flex; flex-wrap: wrap; gap: 1rem .75rem; }
 .dates .field { flex: 1 1 10rem; min-width: 0; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

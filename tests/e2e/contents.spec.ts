@@ -6,7 +6,7 @@ import fr from '../texts'
 import { db } from '../db/factories'
 import { age, forgetLastTotp, loginDoula, loginReviewer, totpNow } from './client'
 import { enterAs, flatPhoto, publishAll, save, writeArticle, writeProfile } from './contents'
-import { checkScreen } from './screen'
+import { checkScreen, openMenu } from './screen'
 import { expect, test } from './test'
 
 const captures = 'design/captures/contenus'
@@ -47,6 +47,8 @@ test('un article, de la première ligne à la mise en ligne, puis une virgule', 
   await enterAs(page, admin.client)
   await go(page, '/admin/contenus')
   await check(page, '01-contenus')
+  await page.locator('main a[href="/admin/contenus?sorte=ARTICLE"]').click()
+  await expect(page.getByLabel(text.list.newTitle)).toBeVisible()
   await button(page, text.list.newSubmit).click()
   await expect(page.getByText(text.list.newError)).toBeVisible()
   await page.getByLabel(text.list.newTitle).fill(title)
@@ -208,15 +210,15 @@ test('« Avant de publier », les relecteurs, les avis et le journal', async ({ 
   const errors = watchErrors(page), admin = await loginDoula('ADMIN')
   await enterAs(page, admin.client)
   await go(page, '/admin/publication')
-  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(text.publication.big)
+  await expect(page.locator('#big')).toHaveText(text.publication.big)
   await page.locator('summary').filter({ hasText: text.publication.weekly }).first().press('Enter')
   await check(page, '40-avant-de-publier')
   await page.getByRole('link', { name: new RegExp(`^${text.publication.write} : `) }).first().press('Enter')
-  await expect(page.locator('.sheet')).toBeVisible()
+  await expect(page.locator('.desk .sheet')).toBeVisible()
   await page.waitForLoadState('networkidle')
   await check(page, '41-module')
 
-  await go(page, '/admin/relecteurs')
+  await go(page, '/admin/doulas/relecteurs')
   await button(page, `${text.reviewers.action} : ${text.reviewers.invite}`).press('Enter')
   await page.getByLabel(text.reviewers.firstName).fill('Camille')
   const email = `relecture-${admin.user.id.slice(-8)}@example.com`
@@ -263,12 +265,12 @@ test('la doula prépare son profil, l\'administrateur le vérifie', async ({ pag
   await check(other, '52-profil-a-verifier')
   await button(other, text.check.publish).click()
   await expect(other.getByText(text.problems.medical)).toBeVisible()
-  await other.getByLabel(text.check.note).fill('Retire « sage-femme », ou montre-moi ton diplôme.')
+  await other.getByLabel(text.check.note).fill('Retirez « sage-femme », ou montre-moi ton diplôme.')
   await button(other, text.check.send).click()
   await expect(other.getByText(text.check.sent)).toBeVisible()
 
   await page.reload({ waitUntil: 'networkidle' })
-  await expect(page.getByText('Retire « sage-femme »')).toBeVisible()
+  await expect(page.getByText('Retirez « sage-femme »')).toBeVisible()
   await page.getByLabel(field('intro')).fill('Texte de test. Je suis doula.')
   await saved(page)
   await button(page, text.steps.submitTeam).click()
@@ -302,9 +304,11 @@ test('les aperçus montrent le brouillon dans les vrais écrans, de jour et de n
   await go(page, `/admin/contenus/${module.id}/apercu`)
   await expect(page.getByRole('heading', { level: 1, name: 'Un module de test' })).toBeVisible()
   await check(page, '61-apercu-module')
+  await openMenu(page)
   await page.getByRole('button', { name: fr.program.night }).first().click()
   await check(page, '62-apercu-module-nuit')
-  // Un lien de l'aperçu ne quitte pas l'aperçu
+  // Un lien de l'aperçu ne quitte pas l'aperçu. Sur téléphone, le menu ouvert le couvrirait.
+  await page.keyboard.press('Escape')
   await page.locator('main a, a.lien').first().click()
   await expect(page).toHaveURL(/\/apercu$/)
   expect(errors).toEqual([])

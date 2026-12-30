@@ -190,14 +190,17 @@ export async function readClient(db: PrismaClient, doulaId: string, id: string, 
   const row = await db.enrollment.findFirst({
     where: { id, doulaId, ...currentEnrollment(now) },
     select: {
-      userId: true, startsAt: true, endsAt: true, offer: { select: OFFER_NAME }, cohort: { select: { id: true, name: true } },
+      userId: true, startsAt: true, endsAt: true, includedAppointments: true, offer: { select: OFFER_NAME },
+      cohort: { select: { id: true, name: true, sessions: { where: { status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, select: { position: true, startsAt: true, endsAt: true, meetingUrl: true } } } },
       user: { select: { firstName: true, timezone: true } },
-      appointments: { where: { status: 'SCHEDULED', endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { id: true, startsAt: true } },
+      appointments: { where: { status: 'SCHEDULED', endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { id: true, startsAt: true, endsAt: true } },
     },
   })
   if (!row) return null
   const { userId, user, offer, ...client } = row
-  return { ...client, ...user, offer: offer.translations[0]?.name ?? '', pause: (await listPaused(db, [userId])).get(userId) ?? null, ...await getAppointmentBalance(db, id) }
+  // Rendez-vous passés : lequel a déjà son résumé ? Un nombre, jamais le texte.
+  const past = await db.appointment.findMany({ where: { enrollmentId: id, startsAt: { lte: now }, status: { not: 'CANCELLED' } }, orderBy: { startsAt: 'desc' }, take: 20, select: { id: true, startsAt: true, endsAt: true, status: true, _count: { select: { summaries: true } } } })
+  return { ...client, past: past.map(({ _count, ...item }) => ({ ...item, hasSummary: _count.summaries > 0 })), ...user, offer: offer.translations[0]?.name ?? '', pause: (await listPaused(db, [userId])).get(userId) ?? null, ...await getAppointmentBalance(db, id) }
 }
 
 /** Un groupe, ses séances et le prénom de ses clientes. */

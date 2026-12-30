@@ -15,7 +15,10 @@ async function stop() {
 </script>
 
 <template>
-  <AuthWindow plain>
+  <AuthWindow
+    plain
+    numbers
+  >
     <AuthState
       v-if="isDone"
       :title="text.done"

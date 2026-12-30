@@ -16,7 +16,6 @@ const { data } = useFetch('/api/doula/texts', { key: 'doula-texts' })
 </template>
 
 <style scoped>
-section { display: grid; gap: .5rem; max-width: 52rem; margin: 1.25rem 0 0; padding: 1rem 1.25rem; background: var(--brume); }
-h2 { font-size: 1.25rem; }
+section { display: grid; gap: .5rem; max-width: 52rem; margin-bottom: 1.5rem; padding: 1.125rem 1.375rem; background: var(--voile); border-radius: 18px; }
 strong { font-weight: 600; }
 </style>

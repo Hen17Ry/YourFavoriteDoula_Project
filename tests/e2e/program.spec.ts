@@ -6,7 +6,7 @@ import type { ModuleSlug } from '../../shared/utils/program'
 import { db, ensureModules, giveProgram } from '../db/factories'
 import type { Client } from './client'
 import { BASE, loginDoula, loginMother } from './client'
-import { checkScreen } from './screen'
+import { checkScreen, openMenu } from './screen'
 import { expect, test } from './test'
 
 const captures = 'design/captures/programme'
@@ -42,7 +42,7 @@ const enter = async (page: Page, client: Client, path: string) => {
   await page.goto(path, { waitUntil: 'networkidle' })
 }
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const today = (page: Page) => page.locator('.today')
+const today = (page: Page) => page.locator('.day')
 const pathOf = (slug: ModuleSlug) => `/espace/programme/${slug}`
 const readRow = (userId: string, slug: ModuleSlug) => db.moduleProgress.findFirst({ where: { userId, module: { slug } } })
 const getTime = (page: Page, kind: 'video' | 'audio') => page.locator(kind).evaluate((element: HTMLMediaElement) => element.currentTime)
@@ -129,7 +129,7 @@ test('un module entier : regarder, écouter, lire, finir et rouvrir', async ({ p
 
   // De retour à l'accueil : reprendre, là où elle s'était arrêtée
   await page.getByRole('link', { name: p.backList }).first().click()
-  await expect(page.locator('.building a')).toHaveCount(6)
+  await expect(page.locator('.steps a.step')).toHaveCount(6)
   await page.waitForLoadState('networkidle')
   await check(page, '17-programme')
   await page.goto('/espace', { waitUntil: 'networkidle' })
@@ -148,7 +148,8 @@ test('l\'accueil dans tous ses états, sans jamais parler de retard', async ({ p
     await prepare(user.id)
     await enter(page, client, '/espace')
     await expect(today(page).getByRole('heading')).toHaveText(title)
-    await expect(today(page).locator('.btn')).toHaveCount(['03', '04', '05', '07'].includes(name.slice(0, 2)) ? 0 : 1)
+    // Une seule action principale, dans tous les cas
+    await expect(today(page).locator('.btn:not(.line)')).toHaveCount(1)
     expect(await page.locator('main').innerText()).not.toMatch(/en retard|\d+ ?%|série|manqué|\d ?\/ ?6|\d sur 6/i)
     await check(page, name)
   }
@@ -166,17 +167,17 @@ test('l\'accueil dans tous ses états, sans jamais parler de retard', async ({ p
     await finish(id, MODULE_SLUGS)
   })
   await see('06-accueil-suspendu', p.now.suspendedTitle, id => giveProgram(id, { type: 'GROUP', firstSession: inDays(-6), status: 'SUSPENDED' }))
-  await see('07-accueil-expire', p.now.endedTitle, id => giveProgram(id, { endsAt: inDays(-2), startsAt: inDays(-100) }))
-  await see('08-accueil-sans-offre', p.now.noneTitle, () => ensureModules())
+  await see('07-accueil-expire', fr.mother.state.ended.title, id => giveProgram(id, { endsAt: inDays(-2), startsAt: inDays(-100) }))
+  await see('08-accueil-sans-offre', fr.mother.state.free.title, () => ensureModules())
   await see('09-accueil-groupe', 'Le corps qui récupère', id => giveProgram(id, { type: 'GROUP', firstSession: inDays(-6) }))
-  await expect(page.getByRole('heading', { name: fr.mother.next })).toBeVisible()
-  await expect(page.locator('.line').first()).toContainText('Awa')
+  await expect(page.getByRole('heading', { name: fr.mother.week })).toBeVisible()
+  await expect(page.locator('.rows').first()).toContainText('Séance avec Awa')
   await page.goto('/espace/programme', { waitUntil: 'networkidle' })
   // Une pièce fermée ne mène nulle part, et dit quand elle ouvre
-  await expect(page.locator('.building a')).toHaveCount(2)
-  await expect(page.locator('.building .note').filter({ hasText: /^Ouvre \S+ \d+/ })).toHaveCount(4)
+  await expect(page.locator('.steps a.step')).toHaveCount(2)
+  await expect(page.locator('.steps .shut').filter({ hasText: /Ouvre \S+ \d+/ })).toHaveCount(4)
   await page.goto(pathOf('nourrir-bebe'), { waitUntil: 'networkidle' })
-  await expect(page.locator('.lead')).toContainText('Ce module ouvre')
+  await expect(page.locator('.lead')).toContainText('Cette étape ouvre')
   await check(page, '15-module-ferme')
   expect(errors).toEqual([])
 })
@@ -185,6 +186,7 @@ test('la nuit : l\'interrupteur, le réglage du téléphone, et aucun éclair bl
   const { client, user } = await loginMother()
   await giveProgram(user.id, { type: 'GROUP', firstSession: inDays(-6) })
   await enter(page, client, '/espace')
+  await openMenu(page)
   await button(page, p.night).click()
   await expect(page.locator('.shell')).toHaveClass(/light-night/)
   await check(page, '20-nuit-accueil')
@@ -195,9 +197,10 @@ test('la nuit : l\'interrupteur, le réglage du téléphone, et aucun éclair bl
   await check(page, '22-nuit-lire')
   // Le serveur connaît le choix : la page arrive déjà sombre
   expect(await (await page.request.get(pathOf('le-corps-qui-recupere'))).text()).toContain('light-night')
+  await openMenu(page)
   await button(page, p.night).click()
   await page.emulateMedia({ colorScheme: 'dark' })
-  await expect(page.locator('.shell')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(page.locator('.shell')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await page.context().clearCookies({ name: '__Host-light' })
   await page.goto('/espace', { waitUntil: 'networkidle' })
   await expect(page.locator('.shell')).toHaveCSS('background-color', 'rgb(43, 34, 56)')
@@ -318,7 +321,7 @@ test('la doula et l\'administrateur lisent tout, sans rien savoir d\'une mère',
   const doula = await loginDoula(), admin = await loginDoula('ADMIN'), { user } = await loginMother()
   const { cohort } = await giveProgram(user.id, { type: 'GROUP', firstSession: inDays(-6), doulaId: doula.user.id })
   await enter(page, doula.client, '/doula/programme')
-  await expect(page.locator('.building a')).toHaveCount(6)
+  await expect(page.locator('.steps a.step')).toHaveCount(6)
   await check(page, '30-doula-programme')
   await page.goto('/doula/programme/place-du-partenaire', { waitUntil: 'networkidle' })
   await playUntil(page, 'video', 1)

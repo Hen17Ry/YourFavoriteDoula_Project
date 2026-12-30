@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { callMinutes } = useSite()
 const etapes = ['call', 'join', 'weeks'] as const
 </script>
 
@@ -27,7 +28,7 @@ const etapes = ['call', 'join', 'weeks'] as const
             aria-hidden="true"
           >{{ i + 1 }}</span>
           <h3>{{ t(`landing.etapes.${cle}.name`) }}</h3>
-          <p>{{ t(`landing.etapes.${cle}.text`) }}</p>
+          <p>{{ t(`landing.etapes.${cle}.text`, { n: callMinutes }) }}</p>
         </li>
       </ol>
       <p class="actions">

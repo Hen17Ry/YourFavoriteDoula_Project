@@ -113,12 +113,12 @@ plain('doula A devant l\'appel, le groupe et la cliente de la doula B', async ()
     expect(theirs.status, path).toBe(404)
     expect(JSON.stringify(theirs.data).replaceAll(id, invented), path).toBe(JSON.stringify(nothing.data))
   }
-  for (const path of [`/doula/clientes/${enrollment.id}`, `/doula/groupes/${cohort.id}`, '/doula/clientes/1', '/doula/groupes/%27']) {
+  for (const path of [`/doula/mamans/${enrollment.id}`, `/doula/groupes/${cohort.id}`, '/doula/mamans/1', '/doula/groupes/%27']) {
     const { status, data } = await a.client.send('GET', path)
     expect(status, path).toBe(404)
     expect(JSON.stringify(data), path).not.toMatch(/Groupe de B|Philomène/)
   }
-  for (const path of ['/api/doula/clients', '/api/doula/calls', '/api/doula/overview', '/doula/clientes', '/doula/appels']) {
+  for (const path of ['/api/doula/clients', '/api/doula/calls', '/api/doula/overview', '/doula/mamans', '/doula/agenda/appels']) {
     expect(JSON.stringify((await a.client.send('GET', path)).data), path).not.toMatch(/Groupe de B|Philomène/)
   }
   expect((await a.client.send('POST', '/api/doula/calls/cancel', { id: call.id, note: '' })).status).toBe(404)
@@ -252,7 +252,7 @@ test('doula arrêtée pendant sa session, et pendant une réservation', async ({
   expect((await book(victim.user.id)).data.data).toEqual({ code: 'other', doula: { id: doula.id, firstName: 'Test' } })
   expect(await db.discoveryCall.count({ where: { email } })).toBe(0)
   expect((await book(doula.id)).status).toBe(200)
-  await waitMail(email, 'Ton appel')
+  await waitMail(email, 'Votre appel')
   // Même coupée directement en base, sans passer par le site
   const quiet = await loginDoula()
   expect(await disableDoula(db, redis, admin.user.id, quiet.user.id, { calls: [], cohorts: [], clients: [] })).toBe('done')

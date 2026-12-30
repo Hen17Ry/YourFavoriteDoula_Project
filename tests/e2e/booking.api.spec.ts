@@ -141,7 +141,7 @@ test('lien personnel : celui d\'une autre, inconnu, réutilisé, ou après l\'ap
   const [mine, hers] = [unknownEmail(), unknownEmail()]
   await book(body(first!, { email: mine }))
   await book(body(second!, { email: hers }))
-  const [{ token }, other] = [await waitMail(mine, 'Ton appel'), await waitMail(hers, 'Ton appel')]
+  const [{ token }, other] = [await waitMail(mine, 'Votre appel'), await waitMail(hers, 'Votre appel')]
   const client = new Client()
   const open = (value: unknown) => client.send('POST', '/api/calls/open', { token: value })
 
@@ -199,7 +199,7 @@ test('journaux : ni prénom, ni e-mail, ni numéro, ni jeton', async ({ doula })
     const email = unknownEmail()
     const client = new Client(server.url, newIp())
     await client.send('POST', '/api/calls/book', body(slot!, { email, firstName: 'Philomène', phone: '+33612345678' }))
-    const { token } = await waitMail(email, 'Ton appel')
+    const { token } = await waitMail(email, 'Votre appel')
     await client.send('POST', '/api/calls/open', { token })
     await client.send('POST', '/api/calls/move', { token, doulaId, startsAt: next })
     await client.send('POST', '/api/calls/cancel', { token })

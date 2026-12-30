@@ -31,3 +31,17 @@ export async function checkScreen(page: Page, name: string) {
   expect(small, name).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0)
 }
+
+/** Suit une entrée du menu, comme une personne : sur téléphone, il faut d'abord ouvrir « Plus » si elle n'est pas en bas de l'écran. */
+export async function openFromMenu(page: Page, path: string) {
+  const entry = page.locator(`.rail a[href="${path}"]`).filter({ visible: true })
+  if (!await entry.count()) await page.locator('.rail .more').click()
+  await entry.first().click()
+  // La page n'est là qu'après ses données : continuer avant la quitterait sans l'avoir vue
+  await page.waitForURL(url => url.pathname === path)
+}
+/** Même chemin pour se déconnecter. */
+export async function openMenu(page: Page) {
+  const more = page.locator('.rail .more')
+  if (await more.isVisible()) await more.click()
+}

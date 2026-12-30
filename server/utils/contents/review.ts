@@ -6,6 +6,7 @@ import type { Body, FileValue } from '../../../shared/utils/content-fields'
 import { planAccountNotices } from '../account-notices'
 import { recordEvent } from '../journal'
 import { findDrafts, findMedicalFields, findProblems, getBodySchema, hashBody } from './clean'
+import { groupFixed } from './start'
 import { getTitle, hashTraining } from './names'
 import { askReview, lockContent, PATIENT, setArticleSlug } from './drafts'
 
@@ -60,6 +61,7 @@ export async function readReview(db: PrismaClient, reviewerId: string, id: strin
   return {
     id, kind: content.kind, key: content.key, domain: content.domain, state: content.state,
     version: { id: submitted!.id, number: submitted!.number, body: parsed.success ? parsed.data : {} },
+    groups: content.kind === 'FIXED' && parsed.success ? groupFixed(content.key, parsed.data.texts as string[]) : null,
     online: published && published.id !== submitted!.id ? { number: published.number, body: published.body as Body } : null,
     canDecide: content.state === 'TO_REVIEW' && !submitted!.authorIds.includes(reviewerId), isAuthor: submitted!.authorIds.includes(reviewerId),
     hasName: Boolean(reviewer.publicName && reviewer.title),

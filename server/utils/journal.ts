@@ -4,7 +4,7 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 export const ADMIN_ACTIONS = [
   'doula_invited', 'invitation_cancelled', 'doula_joined', 'doula_ready', 'doula_link_changed', 'doula_disabled', 'two_factor_reset',
   'call_reassigned', 'call_cancelled', 'client_reassigned', 'cohort_created', 'cohort_updated', 'cohort_deleted', 'session_moved', 'session_cancelled', 'appointments_cancelled', 'help_closed',
-  'offer_updated', 'settings_updated', 'retention_enabled', 'retention_disabled', 'message_retention_enabled', 'message_retention_disabled', 'admin_created', 'admin_disabled',
+  'mail_updated', 'mail_reset', 'offer_updated', 'settings_updated', 'retention_enabled', 'retention_disabled', 'message_retention_enabled', 'message_retention_disabled', 'admin_created', 'admin_disabled',
   'reviewer_invited', 'reviewer_joined', 'reviewer_disabled', 'content_approved', 'content_refused', 'content_published', 'content_unpublished', 'training_seen', 'training_unseen', 'testimonial_published', 'testimonial_removed',
 ] as const
 export type AdminAction = typeof ADMIN_ACTIONS[number]
@@ -20,7 +20,7 @@ export interface EventDetails {
   cohorts?: number
   clients?: number
   messages?: number
-  /** Un contenu du site : son nom interne, « legal:charte », et le numéro de la version. */
+  /** Un contenu du site ou un texte d'e-mail : son nom interne, « legal:charte », et le numéro de la version. */
   content?: string
   version?: number
   /** Ce qui a changé : ancienne et nouvelle valeur, pour un prix, un nombre ou un état. */

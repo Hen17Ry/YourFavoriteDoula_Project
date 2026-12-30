@@ -129,8 +129,8 @@ describe('changer la doula d\'un appel', () => {
       await deliverNotice(db, id, async mail => void mails.push(mail), 'https://site.example', now)
     }
     const to = (email: string) => mails.filter(mail => mail.to === email).map(({ subject }) => subject)
-    expect(to(call.email)).toEqual([expect.stringMatching(/^Ton appel est maintenu/)])
-    expect(to(a.email)).toEqual([expect.stringMatching(/^Cet appel n’est plus dans ton agenda/)])
+    expect(to(call.email)).toEqual([expect.stringMatching(/^Votre appel est maintenu/)])
+    expect(to(a.email)).toEqual([expect.stringMatching(/^Cet appel n’est plus dans votre agenda/)])
     expect(to(c.email)).toEqual([expect.stringMatching(/^Nouvel appel/)])
     // Le lien personnel de la mère ouvre toujours son appel
     const token = mails.find(mail => mail.to === call.email)!.text.match(/#([\w-]{43})/)![1]!

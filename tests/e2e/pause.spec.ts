@@ -6,7 +6,7 @@ import fr from '../texts'
 import { db, giveProgram } from '../db/factories'
 import type { Client } from './client'
 import { BASE, dropMails, loginDoula, loginMother } from './client'
-import { checkScreen } from './screen'
+import { checkScreen, openMenu } from './screen'
 import { expect, test } from './test'
 
 const captures = 'design/captures/etape9'
@@ -53,6 +53,7 @@ test('pause complète au clavier : deux gestes, un espace calme, les dates, puis
   page.on('pageerror', error => errors.push(error.message))
   await enter(page, client, '/espace')
   // Premier geste : le lien. Second geste : la confirmation.
+  await openMenu(page)
   await page.getByRole('link', { name: fr.space.situation }).press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: text.ask.title })).toBeVisible()
   for (const line of [text.ask.messages, text.ask.payments, say(text.ask.doula), text.ask.group, text.ask.resume]) await expect(page.getByText(line)).toBeVisible()
@@ -122,12 +123,12 @@ test('sa doula et l\'administrateur : prévenus, sans raison, et sans pouvoir le
   await client.send('POST', '/api/mother/pause', { contact: true })
   const access = await db.enrollment.findFirstOrThrow({ where: { userId: user.id } })
 
-  await enter(page, doula.client, '/doula/clientes')
+  await enter(page, doula.client, '/doula/mamans')
   await expect(page.getByText(fr.doula.clients.paused, { exact: true })).toBeVisible()
   await check(page, '10-doula-clientes')
-  await page.goto(`/doula/clientes/${access.id}`, { waitUntil: 'networkidle' })
+  await page.goto(`/doula/mamans/${access.id}`, { waitUntil: 'networkidle' })
   await expect(page.getByRole('heading', { name: fr.doula.clients.pausedTitle })).toBeVisible()
-  await expect(page.getByText(/Ne suppose pas ce qui s’est passé/)).toBeVisible()
+  await expect(page.getByText(/Ne supposez pas ce qui s’est passé/)).toBeVisible()
   await expect(page.getByRole('button', { name: /repren/i })).toHaveCount(0)
   await check(page, '11-doula-cliente')
   await client.send('POST', '/api/mother/pause', { contact: false })

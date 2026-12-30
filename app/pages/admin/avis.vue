@@ -38,15 +38,19 @@ async function remove(id: string) {
 <template>
   <AdminPage
     ref="page"
-    :title="words.title"
+    :title="$t('space.contents')"
     :lead="words.lead"
   >
+    <template #before>
+      <AdminSiteTabs current="testimonials" />
+    </template>
     <AccountPanel
       :title="words.list"
       :status="status"
     >
       <AccountRow
         name="add"
+        main
         :label="words.add"
         :value="open === 'add' ? '' : words.addHelp"
         :action="words.action"

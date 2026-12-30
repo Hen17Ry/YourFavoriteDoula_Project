@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { firstNameSchema } from '#shared/utils/calls'
+import { isFirstName } from '#shared/utils/first-name'
 
 const emit = defineEmits<{ done: [], cancel: [] }>()
 const { t } = useI18n()
@@ -8,7 +8,7 @@ const errors = reactive({ firstName: '', email: '' })
 const firstName = useTemplateRef('firstName'), email = useTemplateRef('email')
 async function submit() {
   const values = { firstName: firstName.value!.read(), email: email.value!.read() }
-  errors.firstName = firstNameSchema.safeParse(values.firstName).success ? '' : t('site.booking.firstNameError')
+  errors.firstName = isFirstName(values.firstName) ? '' : t('account.profile.firstNameError')
   errors.email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email) ? '' : t('auth.email.invalid')
   if (errors.firstName) return firstName.value!.focus()
   if (errors.email) return email.value!.focus()

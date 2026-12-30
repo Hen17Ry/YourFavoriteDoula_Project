@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import contents from '~~/i18n/pages/contenus.fr.json'
 import text from '~~/i18n/pages/editeur.fr.json'
 import type { Body } from '#shared/utils/content-fields'
 import { ALWAYS_ONLINE, getFields } from '#shared/utils/content-fields'
 
-/** L'éditeur d'un contenu, le même pour l'administrateur et pour le profil d'une doula. */
+/** L'éditeur d'un contenu, le même pour l'administrateur et pour le profil d'une doula. À gauche, le plan s'il y en a un ; à droite, ce qui manque. */
 const { id, home, preview } = defineProps<{ id: string, home: '/admin' | '/doula', preview: string }>()
 const { localeProperties } = useI18n()
 const { data, error, refresh } = await useFetch('/api/contents/detail', { key: `contenu-${id}`, query: { id } })
@@ -77,6 +76,17 @@ async function giveBack() {
   await reload(text.check.sent)
 }
 
+/** Ce qui doit être vrai avant la mise en ligne, dans l'ordre. */
+const checks = computed(() => {
+  const { problems, drafts } = content.value
+  const reviewed = stage.value === 'APPROVED' || stage.value === 'ONLINE'
+  return [
+    { key: 'filled', ok: !problems.length, names: problems },
+    { key: 'noDraft', ok: !drafts.length, names: drafts },
+    { key: isTeam ? 'checked' : content.value.domain === 'LEGAL' ? 'reviewedLegal' : 'reviewed', ok: reviewed, names: [] },
+    { key: 'online', ok: stage.value === 'ONLINE', names: [] },
+  ] as const
+})
 const hasHistory = ref(false)
 /** Une petite fenêtre, large comme un téléphone. Elle suit chaque enregistrement. */
 async function openPreview() {
@@ -96,44 +106,80 @@ onBeforeRouteLeave(async () => {
 </script>
 
 <template>
-  <div class="desk">
-    <div class="top">
-      <NuxtLink
-        v-if="isAdmin"
-        class="lien"
-        to="/admin/contenus"
-      ><span
-        class="icon icon-back"
-        aria-hidden="true"
-      />{{ text.back }}</NuxtLink>
-      <h1>{{ isAdmin ? content.name : text.profile.title }}</h1>
-      <p>{{ isAdmin ? contents.kindTexts[content.kind === 'LISTENING' ? 'ALERT' : content.kind] : text.profile.lead }}</p>
-      <div class="bar">
-        <span
-          class="tag"
-          :class="stage"
-        >{{ text.states[stage] }}</span>
-        <p
-          v-if="content.canWrite"
-          class="saved"
-          :class="state"
-          role="status"
-        >
-          {{ savedText }}
-        </p>
-        <button
-          v-if="content.kind !== 'FIXED'"
-          class="lien"
-          type="button"
-          :title="text.previewHelp"
-          @click="openPreview"
-        >
+  <div
+    class="desk"
+    :class="{ planned: $slots.plan }"
+  >
+    <div class="head">
+      <UiTop
+        :title="isAdmin ? content.name : text.profile.title"
+        :text="isAdmin ? null : text.profile.lead"
+        :back="isAdmin ? { to: `/admin/contenus${content.kind === 'MODULE' ? '' : `?sorte=${content.kind === 'LISTENING' ? 'ALERT' : content.kind}`}`, label: text.back } : undefined"
+      >
+        <div class="bar">
           <span
-            class="icon icon-eye"
-            aria-hidden="true"
-          />{{ text.preview }}
-        </button>
-      </div>
+            class="tag"
+            :class="stage"
+          >{{ text.states[stage] }}</span>
+          <p
+            v-if="content.canWrite"
+            class="saved"
+            :class="state"
+            role="status"
+          >
+            {{ savedText }}
+          </p>
+        </div>
+        <template #action>
+          <button
+            v-if="content.kind !== 'FIXED'"
+            class="btn line"
+            type="button"
+            @click="openPreview"
+          >
+            <span
+              class="icon icon-eye"
+              aria-hidden="true"
+            />{{ content.kind === 'MODULE' ? text.previewModule : text.preview }}
+          </button>
+          <button
+            v-if="canSubmit"
+            class="btn"
+            type="button"
+            :aria-disabled="pending"
+            @click="act('/api/contents/submit', text.steps.submitted)"
+          >
+            {{ isTeam ? text.steps.submitTeam : text.steps.submit }}
+          </button>
+          <button
+            v-if="canPublish"
+            class="btn"
+            type="button"
+            :aria-disabled="pending"
+            @click="act('/api/admin/contents/publish', text.steps.published, { versionId: content.submittedId })"
+          >
+            {{ isTeam ? text.check.publish : text.steps.publish }}
+          </button>
+        </template>
+      </UiTop>
+      <p
+        ref="statusBox"
+        class="said"
+        role="status"
+        tabindex="-1"
+      >
+        {{ status }}
+      </p>
+      <ContentNotice
+        :problem="problem"
+        :minutes="minutes"
+      />
+    </div>
+    <div
+      v-if="$slots.plan"
+      class="plan"
+    >
+      <slot name="plan" />
     </div>
 
     <section
@@ -213,14 +259,36 @@ onBeforeRouteLeave(async () => {
 
     <aside>
       <h2>{{ text.steps.title }}</h2>
-      <p
-        ref="statusBox"
-        class="said"
-        role="status"
-        tabindex="-1"
+      <ul
+        v-if="content.kind !== 'FIXED'"
+        class="checks"
       >
-        {{ status }}
-      </p>
+        <li
+          v-for="item in checks"
+          :key="item.key"
+          :class="{ ok: item.ok }"
+        >
+          <span
+            class="icon"
+            :class="item.ok ? 'icon-check' : 'icon-circle'"
+            aria-hidden="true"
+          />
+          <div>
+            <span class="cache">{{ item.ok ? text.checks.ok : text.checks.left }}</span>{{ text.checks[item.key] }}
+            <ul v-if="item.names.length">
+              <li
+                v-for="name in item.names"
+                :key="name"
+              >
+                <a
+                  class="lien"
+                  :href="`#champ-${name}`"
+                >{{ labelOf(name) }}</a>
+              </li>
+            </ul>
+          </div>
+        </li>
+      </ul>
       <p v-if="stage !== 'DRAFT' || !content.online">
         {{ step }}
       </p>
@@ -234,32 +302,6 @@ onBeforeRouteLeave(async () => {
         {{ (content.review.decision === 'APPROVED' ? text.steps.approvedBy : text.steps.refusedBy).replace('{name}', content.review.name).replace('{title}', content.review.title).replace('{date}', day(content.review.at)) }}
         <q v-if="content.review.note">{{ content.review.note }}</q>
       </p>
-      <template v-if="canSubmit">
-        <template
-          v-for="[names, title] in ([[content.problems, text.steps.missing], [content.drafts, text.steps.drafts]] as const)"
-          :key="title"
-        >
-          <template v-if="names.length">
-            <p>{{ title }}</p>
-            <ul class="left">
-              <li
-                v-for="name in names"
-                :key="name"
-              >
-                <a
-                  class="lien"
-                  :href="`#champ-${name}`"
-                >{{ labelOf(name) }}</a>
-              </li>
-            </ul>
-          </template>
-        </template>
-      </template>
-      <ContentNotice
-        :problem="problem"
-        :minutes="minutes"
-      />
-
       <template v-if="isAdmin && isTeam && content.submittedId">
         <label class="check"><input
           type="checkbox"
@@ -276,24 +318,6 @@ onBeforeRouteLeave(async () => {
           {{ text.check.noPhoto }}
         </p>
       </template>
-      <button
-        v-if="canSubmit"
-        class="btn"
-        type="button"
-        :aria-disabled="pending"
-        @click="act('/api/contents/submit', text.steps.submitted)"
-      >
-        {{ isTeam ? text.steps.submitTeam : text.steps.submit }}
-      </button>
-      <button
-        v-if="canPublish"
-        class="btn"
-        type="button"
-        :aria-disabled="pending"
-        @click="act('/api/admin/contents/publish', text.steps.published, { versionId: content.submittedId })"
-      >
-        {{ isTeam ? text.check.publish : text.steps.publish }}
-      </button>
       <form
         v-if="isAdmin && isTeam && stage === 'TO_REVIEW'"
         class="field"
@@ -339,7 +363,7 @@ onBeforeRouteLeave(async () => {
         >
           <p>{{ asking === 'remove' ? text.steps.removeSure : text.steps.unpublishSure }}</p>
           <button
-            class="btn"
+            class="btn danger"
             type="button"
             :aria-disabled="pending"
             @click="asking === 'remove' ? erase() : act('/api/admin/contents/unpublish', text.steps.unpublished)"
@@ -381,43 +405,49 @@ onBeforeRouteLeave(async () => {
 </template>
 
 <style scoped>
-.desk { display: grid; gap: 1.5rem; }
-h1 { font-size: 2rem; }
-.top > .lien { gap: .5rem; }
-.top > p { margin-top: .375rem; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin-top: .75rem; }
-.bar .lien { gap: .5rem; }
-.tag { padding: .125rem .75rem; font-weight: 600; background: var(--beurre); }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.head { min-width: 0; }
+.head :deep(.top) { margin-bottom: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .875rem; margin-top: .5rem; color: var(--gris); }
+.tag { background: var(--trait); }
 .TO_REVIEW { background: var(--brume); }
 .CHANGES { background: var(--abricot); }
 .APPROVED, .ONLINE { background: var(--sauge); }
-.saved:is(.offline, .invalid, .session, .conflict) { padding: .125rem .75rem; background: var(--abricot); font-weight: 600; }
-.saved.conflict { display: block; }
-section.conflict { display: grid; gap: 1rem; padding: 1.5rem 1.25rem; background: var(--beurre); border-left: 6px solid var(--action); }
-section.conflict h2 { font-size: 1.5rem; }
+.saved:is(.offline, .invalid, .session, .conflict) { display: block; padding: .25rem .75rem; color: var(--encre); background: var(--abricot); border-radius: 10px; font-weight: 500; }
+section.conflict { display: grid; gap: 1rem; padding: 1.25rem; background: var(--beurre); border-radius: 13px; }
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; }
-.sheet { min-width: 0; margin-inline: -1.25rem; padding: 0 1.25rem 1rem; background: linear-gradient(var(--aube), var(--craie) 12rem); border-bottom: 12px solid var(--rose); }
-.sheet > .one + .one { border-top: 2px solid var(--rose-clair); }
-.readonly { padding: 1.25rem 0 0; font-weight: 600; }
+.sheet { min-width: 0; }
+.sheet > .one + .one { border-top: 1px solid var(--trait); }
+.sheet > .one:first-child { padding-top: 0; }
+.readonly { padding-bottom: 1rem; font-weight: 500; }
 .comments { margin-top: .75rem; }
-.comments li { padding: .75rem 1rem; background: var(--abricot); border-left: 4px solid var(--action); }
+.comments li { padding: .75rem 1rem; background: var(--abricot); border-radius: 12px; }
 .comments li + li { margin-top: .5rem; }
 .comments .closed { background: var(--sauge); }
-aside { display: grid; align-content: start; justify-items: start; gap: .875rem; padding: 1.25rem; margin-inline: -1.25rem; background: var(--rose-peche); }
-aside h2 { font-size: 1.5rem; }
-.said { padding: .25rem .625rem; background: var(--sauge); font-weight: 600; }
-.said:empty { display: none; }
+aside { display: grid; align-content: start; justify-items: start; gap: .875rem; min-width: 0; padding-top: 1.5rem; border-top: 1px solid var(--trait); }
+aside h2 { font-size: 1.125rem; }
+.said:not(:empty) { width: fit-content; margin-top: .75rem; padding: .375rem .75rem; background: var(--sauge); border-radius: 10px; font-weight: 500; }
 .said:focus { outline: none; }
-.left li { padding-left: .5rem; border-left: 4px solid var(--rose); }
+.checks { width: 100%; }
+.facade .checks li { max-width: none; }
+.checks > li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: .625rem; padding: .625rem 0; }
+.checks > li + li { border-top: 1px solid var(--trait); }
+.checks > li:not(.ok) { font-weight: 500; }
+.checks > .ok { color: var(--gris); }
+.checks .icon { width: 1.25rem; height: 1.25rem; margin-top: .1875rem; }
 .review q { display: block; margin-top: .25rem; font-weight: 600; }
-.small { font-size: 1rem; }
+.small { font-size: .875rem; color: var(--gris); }
 aside .field, .sure { display: grid; justify-items: start; gap: .5rem; width: 100%; }
 .history { width: 100%; }
-@media (min-width: 48rem) { h1 { font-size: 2.75rem; } .sheet { margin-inline: 0; padding-inline: 2rem; } aside { margin-inline: 0; padding: 1.75rem; } }
-@media (min-width: 75rem) {
-  .desk { grid-template-columns: minmax(0, 1fr) 24rem; column-gap: 2.5rem; align-items: start; }
-  .top, section.conflict { grid-column: 1 / -1; }
-  /* La suite reste sous les yeux pendant l'écriture */
-  aside { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow: auto; }
+@media (min-width: 64rem) {
+  .desk { grid-template-columns: minmax(0, 1fr) 17rem; column-gap: 2.5rem; align-items: start; }
+  .head, .plan, section.conflict { grid-column: 1 / -1; }
+  /* Ce qui manque reste sous les yeux pendant l'écriture */
+  aside { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); padding: 0 0 0 1.75rem; overflow: auto; border-top: 0; border-left: 1px solid var(--trait); }
+}
+@media (min-width: 64rem) and (max-width: 87.49rem) { .plan { min-width: 0; } .plan :deep(.side) { display: flex; overflow-x: auto; } .plan :deep(.side a) { max-width: 15rem; } .plan :deep(.name) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (min-width: 87.5rem) {
+  .planned { grid-template-columns: 15rem minmax(0, 1fr) 17rem; }
+  .planned .plan { grid-column: 1; position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow: auto; }
 }
 </style>

@@ -1,0 +1,122 @@
+/* Espaces connectés et connexion. Référence : docs/maquette-espaces.html. Règles et contrastes : docs/design.md.
+   Tout vit sous .espace : la façade et les pages publiques gardent leurs formes. :where() ne pèse rien, une règle propre à un écran gagne. */
+.espace {
+  --voile: #fdf3f4; --aube: #fdf3f4; --craie: #ffffff; --fond: #ffffff; --gris: #6b5d7b; --trait: #ece2e8;
+  --bord: #8c7c9a; --bord-doux: #cdbfd2; --survol: #f9e6ea; --alerte: #a32b4a; --prune-clair: #51426a;
+  --creux: var(--rose-peche); --rail-vide: rgb(58 46 74 / .32); --ecran: #3a2e4a; --marge: 1.125rem;
+  min-height: 100dvh; background: var(--fond); color: var(--encre); font-size: 1rem; line-height: 1.5;
+}
+/* Pause, et pages lues peut-être après une perte : lilas et brume, aucun rose, aucune image. */
+.espace.calm { --rose: #a99cd0; --rose-clair: #d9cff0; --rose-peche: #ece7f6; --aube: #f4f1fa; --voile: #f6f4fb; --abricot: #e3dcf3; --beurre: #cfe0f2; --sauge: #dfe9f3; --creux: #e3dcf3; --trait: #e4dff0; --survol: #ece7f6; --alerte: var(--prune); }
+
+.facade :where(.espace) h1 { font-size: 1.6875rem; line-height: 1.15; }
+.facade :where(.espace) h2 { font-size: 1.25rem; line-height: 1.3; letter-spacing: -.01em; }
+.facade :where(.espace) h3 { font-size: 1rem; line-height: 1.4; font-weight: 600; }
+.facade :where(.espace) p { max-width: 42em; }
+.espace .s { font-size: .875rem; color: var(--gris); }
+.espace .out-line { outline: none; }
+.facade :where(.espace) :is(a, button, input, select, textarea, summary):focus-visible { outline-offset: 2px; }
+
+/* Boutons : plein pour la seule action principale, contour pour le reste, .small dans une ligne. Jamais moins de 44 pixels. */
+.facade :where(.espace) .btn { display: inline-flex; gap: .5rem; min-height: 3rem; margin: 0; padding: .5rem 1.25rem; border-radius: 14px; font-size: 1rem; line-height: 1.25; background: var(--action); color: var(--craie); transition: background-color .15s; text-decoration: none; }
+.facade :where(.espace) .btn::after { content: none; }
+.facade :where(.espace) .btn:hover { background: var(--prune-clair); }
+.facade :where(.espace) .btn.line { background: transparent; color: var(--encre); box-shadow: inset 0 0 0 1.5px var(--bord-doux); }
+.facade :where(.espace) .btn.line:hover { background: var(--voile); box-shadow: inset 0 0 0 1.5px var(--bord); }
+.facade :where(.espace) .btn.small { min-height: 2.75rem; padding: .375rem .875rem; border-radius: 12px; font-size: .9375rem; }
+.facade :where(.espace) .btn.danger { background: var(--alerte); }
+.facade :where(.espace) .btn.line.danger { background: transparent; color: var(--alerte); }
+.facade :where(.espace) .btn:is([aria-disabled='true'], :disabled) { opacity: .62; cursor: default; }
+.facade :where(.espace) .btn[aria-busy='true'] { opacity: 1; cursor: progress; }
+.espace .btn[aria-busy='true']::before { content: ''; flex: none; width: 1rem; height: 1rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: espace-tour .8s linear infinite; }
+@keyframes espace-tour { to { transform: rotate(1turn); } }
+.facade :where(.espace) .lien { gap: .375rem; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; text-align: left; text-underline-offset: 3px; cursor: pointer; }
+.facade :where(.espace) .lien.danger { color: var(--alerte); }
+.espace .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem 1rem; }
+
+/* Champs */
+.facade :where(.espace) .field label { margin-bottom: .375rem; font-weight: 500; }
+.facade :where(.espace) .field :is(input, select, textarea) { min-height: 3rem; font-size: 1rem; background-color: var(--craie); border: 1.5px solid var(--bord); border-radius: 13px; }
+.facade :where(.espace) .field :is(input, select):hover { border-color: var(--encre); }
+.facade :where(.espace) .field :is(input, select, textarea)[aria-invalid] { border: 2px solid var(--alerte); }
+.facade :where(.espace) .field :is(input, select, textarea):disabled { background: var(--voile); color: var(--gris); }
+.facade :where(.espace) .field select { appearance: none; padding-right: 2.5rem; background-image: var(--chevron); background-repeat: no-repeat; background-position: right .875rem center; background-size: 1.125rem; }
+.espace { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%233a2e4a'%3E%3Cpath d='M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1 11.32-11.32L128 164.69l74.34-74.35a8 8 0 0 1 11.32 11.32Z'/%3E%3C/svg%3E"); }
+.facade :where(.espace) .field .error { min-height: 1.5rem; padding: .25rem 0 .5rem; font-size: .9375rem; color: var(--alerte); max-width: none; }
+.facade :where(.espace) .field .hint { font-size: .875rem; color: var(--gris); }
+.facade :where(.espace) .notice { padding: .75rem 1rem; background: var(--beurre); border: 0; border-radius: 14px; font-weight: 500; }
+.facade :where(.espace) .notice.good { background: var(--sauge); }
+.facade :where(.espace) .notice.bad { background: #fbe4e8; color: var(--alerte); }
+.facade :where(.espace) .check input { width: 1.375rem; height: 1.375rem; margin-top: .0625rem; }
+.facade :where(.espace) .field input.code { --case: min(3.25rem, (100vw - 3.5rem) / 6); --t: var(--bord); height: 3.625rem; font-size: 1.5rem; border: 0; border-radius: 0; background-color: transparent; }
+.facade :where(.espace) dialog .field input.code { --case: min(3rem, (100vw - 7.5rem) / 6); }
+.facade :where(.espace) .field input.code:focus { --t: var(--action); outline: 0; background-size: var(--large) 4px, var(--large) 4px, var(--large) 100%; }
+.facade :where(.espace) .field input.code[aria-invalid=true] { --t: var(--alerte); }
+
+/* Lignes : un fond clair pour l'icône, un trait fin entre deux lignes, jamais une carte. */
+.espace .rows { display: grid; }
+.espace .row { display: flex; align-items: center; gap: 1rem; width: 100%; padding: 1rem 0; border-top: 1px solid var(--trait); font: inherit; text-align: left; color: inherit; background: none; text-decoration: none; max-width: none; }
+.espace .rows > :first-child, .espace .rows > :first-child > .row { border-top: 0; }
+.espace .row > .body { flex: 1; min-width: 0; }
+.espace .row > .body :is(p, h3) { max-width: none; }
+.espace a.row:hover h3, .espace button.row:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.espace .row > .icon-next { width: 1.25rem; height: 1.25rem; }
+.espace .pic, .espace .av { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 13px; background: var(--teinte, var(--lilas)); color: var(--encre); }
+.espace .pic .icon { width: 1.375rem; height: 1.375rem; }
+.espace .av { width: 2.5rem; height: 2.5rem; border-radius: 50%; font-weight: 600; }
+/* Une valeur se range au bord de sa ligne : pas de largeur de lecture. */
+.espace dd { max-width: none; }
+.espace .tag + .tag { margin-left: .5rem; }
+.espace .tag { display: inline-block; width: fit-content; padding: .125rem .625rem; border-radius: 8px; background: var(--teinte, var(--trait)); color: var(--encre); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 47.99rem) {
+  .espace .row.act { flex-wrap: wrap; }
+  .espace .row.act > .body { flex-basis: calc(100% - 5rem); }
+  .espace .row.act > .btn, .espace .row.act > .actions { margin-left: 3.75rem; }
+}
+
+/* Un texte pas encore relu : visible seulement sur cette machine. */
+.facade :where(.espace) .valider { padding: .375rem .75rem; border-radius: 10px; font-size: .9375rem; font-weight: 500; }
+.espace .row :is(h3, .s)::first-letter { text-transform: uppercase; }
+
+/* Deux colonnes : le principal, puis ce qui l'accompagne. */
+.espace .cols { display: grid; gap: 2.125rem; margin-top: 1.75rem; }
+.espace .cols > * { min-width: 0; }
+.espace .cols h2 + .rows { margin-top: .25rem; }
+@media (min-width: 64rem) { .espace .cols { grid-template-columns: minmax(0, 1.6fr) minmax(17.5rem, 1fr); gap: 3rem; margin-top: 2.5rem; } }
+
+/* Une liste, puis ce qu'elle ouvre. */
+.espace .split { display: grid; gap: 2rem; }
+.espace .split > * { min-width: 0; }
+@media (min-width: 64rem) { .espace .split { grid-template-columns: 20.625rem minmax(0, 1fr); gap: 3rem; } }
+/* Des parties l'une sous l'autre, séparées par un trait fin. */
+.espace .blocks { display: grid; gap: 1.75rem; }
+.espace .blocks > * { min-width: 0; }
+.espace .blocks > section + section { padding-top: 1.75rem; border-top: 1px solid var(--trait); }
+.espace .narrow { max-width: 46rem; }
+
+/* Tableaux : chaque ligne devient un petit bloc sur téléphone, avec le nom de la colonne devant sa valeur. */
+.espace table { width: 100%; border-collapse: collapse; }
+.espace th { padding: .5rem .75rem .5rem 0; font-size: .875rem; font-weight: 500; text-align: left; color: var(--gris); }
+.espace td { padding: .8125rem .75rem .8125rem 0; border-top: 1px solid var(--trait); vertical-align: middle; }
+.espace tbody th { padding-block: .8125rem; font-size: 1rem; font-weight: 600; color: var(--encre); border-top: 1px solid var(--trait); overflow-wrap: anywhere; }
+.espace :is(th, td):last-child { padding-right: 0; }
+.espace .num { font-variant-numeric: tabular-nums; }
+@media (max-width: 47.99rem) {
+  .espace table.stack, .espace table.stack :is(tbody, tr, tbody th, td) { display: block; }
+  .espace table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .espace table.stack tr { padding: .875rem 0; border-top: 1px solid var(--trait); }
+  .espace table.stack :is(tbody th, td) { padding: .125rem 0; border: 0; }
+  .espace table.stack td[data-label]::before { content: attr(data-label) ' '; color: var(--gris); font-size: .875rem; }
+}
+
+.espace .panel { padding: 1.25rem; background: var(--voile); border-radius: 20px; }
+.espace .teinte-rose { --teinte: var(--rose-peche); background: var(--teinte); } .espace .teinte-lilas { --teinte: var(--lilas); background: var(--teinte); } .espace .teinte-brume { --teinte: var(--brume); background: var(--teinte); }
+.espace .teinte-abricot { --teinte: var(--abricot); background: var(--teinte); } .espace .teinte-beurre { --teinte: var(--beurre); background: var(--teinte); } .espace .teinte-sauge { --teinte: var(--sauge); background: var(--teinte); }
+.espace .bubble { padding: .875rem 1rem; background: var(--voile); border-radius: 4px 18px 18px; }
+.espace .stack-s { display: grid; gap: .5rem; } .espace .stack:not(table) { display: grid; gap: 1.25rem; } .espace .stack-l { display: grid; gap: 2.25rem; }
+.espace :is(.stack-s, .stack:not(table), .stack-l) > * { min-width: 0; }
+@media (min-width: 48rem) {
+  .espace { --marge: clamp(1.5rem, 4vw, 3.5rem); }
+  .facade :where(.espace) h1 { font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .espace *, .espace *::before { transition: none !important; } .espace .btn[aria-busy='true']::before { animation-duration: 3s; } }

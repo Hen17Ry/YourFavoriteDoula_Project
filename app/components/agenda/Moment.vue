@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatTime } from '#shared/utils/zones'
 
-/** Un moment : le jour dans une petite fenêtre, le reste à côté. La fenêtre du prochain est allumée. */
+/** Un moment : le jour à gauche, le reste à côté. Le prochain est rose. */
 const { startsAt, endsAt, zone } = defineProps<{ startsAt: string, endsAt: string, zone: string, title: string, note?: string, tag?: string, lit?: boolean, quiet?: boolean }>()
 const { t, te, localeProperties } = useI18n()
 const at = Date.parse(startsAt)
@@ -38,11 +38,16 @@ const length = te(`agenda.length.${minutes}`) ? t(`agenda.length.${minutes}`) : 
 </template>
 
 <style scoped>
-.moment { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1rem; padding: 1rem 0 1.25rem; }
-.day { display: grid; align-self: start; place-content: center; min-height: 5rem; padding: .5rem .25rem; text-align: center; line-height: 1.25; background: linear-gradient(var(--aube), var(--craie)); border: 2px solid var(--action); border-bottom: 0; border-radius: 50% 50% 0 0 / .9rem .9rem 0 0; box-shadow: 0 6px 0 var(--rose); }
-.day strong { font-size: 1.125rem; font-weight: 600; white-space: nowrap; }
-.lit .day { background: var(--action); color: var(--craie); }
-.quiet .day { background: none; border-color: var(--rose); box-shadow: none; border-bottom: 2px solid var(--rose); }
-.title { font-size: 1.1875rem; font-weight: 600; line-height: 1.25; }
-.tag { width: fit-content; margin-top: .25rem; padding: 0 .5rem; font-weight: 600; background: var(--beurre); }
+.moment { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 1rem; padding: 1rem 0; }
+.day { display: grid; align-self: start; place-content: center; min-height: 4rem; padding: .375rem .25rem; text-align: center; line-height: 1.25; background: var(--teinte, var(--brume)); color: var(--encre); border-radius: 15px; }
+.day > span:last-of-type { font-size: .8125rem; }
+.day strong { font-weight: 600; white-space: nowrap; }
+.lit .day { background: var(--rose-peche); }
+.quiet .day { background: var(--trait); }
+.quiet .title { font-weight: 500; }
+.title { font-weight: 600; line-height: 1.35; }
+.title + p { color: var(--gris); font-size: .9375rem; }
+.tag { margin-top: .375rem; background: var(--beurre); }
+.quiet .tag { background: var(--trait); }
+.words :slotted(.btn) { display: flex; width: fit-content; margin: .75rem 0 .25rem; }
 </style>

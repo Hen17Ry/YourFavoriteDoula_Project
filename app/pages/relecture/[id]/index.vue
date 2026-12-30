@@ -65,42 +65,51 @@ async function openPreview() {
 </script>
 
 <template>
-  <SpaceShell home="/relecture">
+  <SpaceShell
+    home="/relecture"
+    wide
+  >
     <div class="desk">
-      <div class="top">
-        <NuxtLink
-          class="lien"
-          to="/relecture"
-        ><span
-          class="icon icon-back"
-          aria-hidden="true"
-        />{{ words.back }}</NuxtLink>
-        <h1>{{ review.name }}</h1>
-        <p>{{ words.version.replace('{n}', String(review.version.number)) }}</p>
-        <p class="bar">
-          <button
-            v-if="review.kind !== 'FIXED'"
-            class="lien"
-            type="button"
-            @click="openPreview"
-          >
-            <span
-              class="icon icon-eye"
-              aria-hidden="true"
-            />{{ text.preview }}
-          </button>
-          <button
-            v-if="review.online"
-            class="lien"
-            type="button"
-            :aria-pressed="hasDiff"
-            @click="hasDiff = !hasDiff"
-          >
-            {{ hasDiff ? words.seeText : words.seeChanges }}
-          </button>
-        </p>
+      <div class="head">
+        <UiTop
+          :title="review.name"
+          :text="words.version.replace('{n}', String(review.version.number))"
+          :back="{ to: '/relecture', label: words.back }"
+        >
+          <template #action>
+            <button
+              v-if="review.online"
+              class="btn line"
+              type="button"
+              :aria-pressed="hasDiff"
+              @click="hasDiff = !hasDiff"
+            >
+              {{ hasDiff ? words.seeText : words.seeChanges }}
+            </button>
+            <button
+              v-if="review.kind !== 'FIXED'"
+              class="btn line"
+              type="button"
+              @click="openPreview"
+            >
+              <span
+                class="icon icon-eye"
+                aria-hidden="true"
+              />{{ text.preview }}
+            </button>
+          </template>
+        </UiTop>
       </div>
       <div class="sheet">
+        <p
+          v-if="review.canDecide && review.hasName"
+          class="ahead"
+        >
+          {{ words.commentHelp }} <a
+            class="lien"
+            href="#decision"
+          >{{ words.goDecide }}</a>
+        </p>
         <template v-if="hasDiff && review.online">
           <p>{{ words.changesHelp.replace('{n}', String(review.online.number)) }}</p>
           <ContentDiff
@@ -113,6 +122,7 @@ async function openPreview() {
           v-else
           :fields="fields"
           :body="review.version.body"
+          :groups="review.groups"
         >
           <template #default="{ field }">
             <ul
@@ -177,7 +187,7 @@ async function openPreview() {
           </template>
         </ContentReading>
       </div>
-      <aside>
+      <aside id="decision">
         <h2>{{ words.decide }}</h2>
         <p
           ref="done"
@@ -207,7 +217,6 @@ async function openPreview() {
           novalidate
           @submit.prevent="decide"
         >
-          <p>{{ words.commentHelp }}</p>
           <fieldset aria-describedby="decision-error">
             <legend class="cache">
               {{ words.decide }}
@@ -270,28 +279,27 @@ async function openPreview() {
 </template>
 
 <style scoped>
-.desk { display: grid; gap: 1.5rem; }
-h1 { font-size: 2rem; }
-.top .lien { gap: .5rem; }
-.bar { display: flex; flex-wrap: wrap; gap: 0 1.5rem; max-width: none; margin-top: .25rem; }
-.sheet { min-width: 0; margin-inline: -1.25rem; padding: .5rem 1.25rem 1.5rem; background: linear-gradient(var(--aube), var(--craie) 12rem); border-bottom: 12px solid var(--rose); }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.head :deep(.top) { margin-bottom: 0; }
+.sheet { min-width: 0; }
+.ahead { color: var(--gris); }
 .comments { margin-top: .75rem; }
-.comments li { padding: .75rem 1rem; background: var(--abricot); border-left: 4px solid var(--action); }
+.comments li { padding: .75rem 1rem; background: var(--abricot); border-radius: 12px; }
 .comments li + li { margin-top: .5rem; }
 .sheet .field { display: grid; gap: .5rem; margin-top: .75rem; }
-aside { display: grid; align-content: start; gap: .875rem; padding: 1.25rem; margin-inline: -1.25rem; background: var(--rose-peche); }
-aside h2 { font-size: 1.5rem; }
+aside { display: grid; align-content: start; gap: .875rem; padding: 1.25rem; background: var(--voile); border-radius: 13px; }
+aside h2 { font-size: 1.125rem; }
 aside form { display: grid; justify-items: start; gap: .875rem; }
 aside .field { width: 100%; }
 fieldset { margin: 0; padding: 0; border: 0; }
-.wrong { font-weight: 600; }
+.wrong { font-weight: 500; color: var(--alerte); }
 .wrong:empty, .said:empty { display: none; }
-.said { width: fit-content; padding: .25rem .625rem; background: var(--sauge); font-weight: 600; }
+.said { width: fit-content; padding: .375rem .75rem; background: var(--sauge); border-radius: 10px; font-weight: 500; }
 .said:focus { outline: none; }
-@media (min-width: 48rem) { h1 { font-size: 2.75rem; } .sheet { margin-inline: 0; padding-inline: 2rem; } aside { margin-inline: 0; padding: 1.75rem; } }
-@media (min-width: 75rem) {
-  .desk { grid-template-columns: minmax(0, 1fr) 24rem; column-gap: 2.5rem; align-items: start; }
-  .top { grid-column: 1 / -1; }
+@media (min-width: 64rem) {
+  .desk { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 2.5rem; align-items: start; }
+  .head { grid-column: 1 / -1; }
+  .ahead .lien { display: none; }
   aside { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow: auto; }
 }
 </style>

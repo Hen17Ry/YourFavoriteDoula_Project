@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { buildCalendar, CALL_MINUTES, firstNameSchema, phoneSchema } from '#shared/utils/calls'
+import { buildCalendar, firstNameSchema, phoneSchema } from '#shared/utils/calls'
 import { formatMoment, getZoneCity } from '#shared/utils/zones'
 
 definePageMeta({ access: 'public' })
 const { t } = useI18n()
-usePublicPage({ title: () => `${t('site.booking.title')} · ${t('home.title')}`, description: () => t('site.booking.description') })
-const { contact } = useSite()
+const { contact, callMinutes } = useSite()
+usePublicPage({ title: () => `${t('site.booking.title')} · ${t('home.title')}`, description: () => t('site.booking.description', { n: callMinutes.value }) })
 
 // Une mère connectée retrouve son prénom et son adresse. Une panne ici ne bloque personne.
 const request = useRequestFetch()
@@ -114,7 +114,7 @@ const doneWhen = computed(() => done.value ? { when: formatMoment(Date.parse(don
 function addToCalendar() {
   const { id, startsAt, channel } = done.value!
   const start = new Date(startsAt)
-  const file = buildCalendar({ uid: id, startsAt: start, endsAt: new Date(start.getTime() + CALL_MINUTES * 60_000), title: t('call.event'), description: t(channel === 'PHONE' ? 'call.eventPhone' : 'call.eventVideo') })
+  const file = buildCalendar({ uid: id, startsAt: start, endsAt: new Date(start.getTime() + callMinutes.value * 60_000), title: t('call.event'), description: t(channel === 'PHONE' ? 'call.eventPhone' : 'call.eventVideo', { n: callMinutes.value }) })
   const url = URL.createObjectURL(new Blob([file], { type: 'text/calendar;charset=utf-8' }))
   const link = Object.assign(document.createElement('a'), { href: url, download: 'appel.ics' })
   link.click()
@@ -126,7 +126,7 @@ function addToCalendar() {
   <PublicPage
     ref="page"
     :title="done ? t('site.booking.done.title', { name: done.firstName }) : t('site.booking.title')"
-    :lead="done ? t('site.booking.done.lead', doneWhen) : t('site.booking.lead')"
+    :lead="done ? t('site.booking.done.lead', doneWhen) : t('site.booking.lead', { n: callMinutes })"
   >
     <div
       v-if="done"

@@ -3,6 +3,8 @@ export function useSite() {
   // Sans `await` : la page s'affiche même si cette réponse tarde
   const { data } = useFetch('/api/site', { key: 'site' })
   return {
+    /** Durée de l'appel découverte, choisie dans « Réglages ». */
+    callMinutes: computed(() => data.value?.callMinutes ?? 20),
     contact: computed(() => data.value?.contactEmail ?? null),
     prices: computed(() => data.value?.prices ?? { group: null, solo: null }),
     /** Aucun lien vers une section vide. */

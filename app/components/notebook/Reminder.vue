@@ -139,12 +139,11 @@ async function save(chosen: Reminder | null) {
 <style scoped>
 section, form { display: grid; justify-items: start; gap: .5rem; }
 form { width: 100%; }
-h2 { font-size: 1.375rem; }
 h2:focus { outline: none; }
 fieldset { margin: 0; padding: 0; border: 0; }
 legend { padding: 0; font-weight: 600; }
 .first { display: inline-block; }
 .first::first-letter { text-transform: uppercase; }
-.error { font-weight: 600; }
+.error { font-weight: 500; color: var(--alerte); }
 .error:empty { display: none; }
 </style>

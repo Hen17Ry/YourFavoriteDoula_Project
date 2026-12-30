@@ -21,30 +21,27 @@ const since = (item: { since: string, updatedAt: string }) => text.doula.since.r
 
 <template>
   <SpaceShell home="/doula">
+    <DoulaClientTop
+      :id="id"
+      :name="shared?.firstName ?? ''"
+      current="shared"
+    />
     <div class="page">
-      <NuxtLink
-        class="lien back"
-        :to="`/doula/clientes/${id}`"
-      ><span
-        class="icon icon-back"
-        aria-hidden="true"
-      />{{ text.doula.back }}</NuxtLink>
-      <h1>{{ text.doula.title.replace('{name}', shared?.firstName ?? '') }}</h1>
       <p v-if="!shared || (!shared.plans.length && !shared.visits.length)">
         {{ text.doula.none }}
       </p>
       <template v-else>
-        <p>{{ text.doula.text }}</p>
-        <NuxtLink
-          class="lien"
-          :to="`/doula/messages/${id}`"
-        >{{ text.doula.write }}</NuxtLink>
+        <p class="quiet">
+          {{ text.doula.text }}
+        </p>
         <section
           v-for="plan in shared.plans"
           :key="plan.id"
         >
           <h2>{{ text.plans[plan.type].sheet }}</h2>
-          <p>{{ since(plan) }}</p>
+          <p class="quiet">
+            {{ since(plan) }}
+          </p>
           <div
             v-for="group in groupThemes(plan.answers)"
             :key="group.theme"
@@ -53,7 +50,7 @@ const since = (item: { since: string, updatedAt: string }) => text.doula.since.r
             <div
               v-for="answer in group.items"
               :key="answer.promptId"
-              class="row"
+              class="line"
             >
               <p>{{ answer.prompt }}</p>
               <NotebookAnswer :answer="answer" />
@@ -66,7 +63,9 @@ const since = (item: { since: string, updatedAt: string }) => text.doula.since.r
           class="visit"
         >
           <h2>{{ text.visit.untitled }}</h2>
-          <p>{{ since(visit) }}</p>
+          <p class="quiet">
+            {{ since(visit) }}
+          </p>
           <NotebookVisitView :visit="visit" />
         </section>
       </template>
@@ -75,14 +74,11 @@ const since = (item: { since: string, updatedAt: string }) => text.doula.since.r
 </template>
 
 <style scoped>
-.page { display: grid; justify-items: start; gap: 1.25rem; max-width: 44rem; }
-.back { gap: .5rem; }
-h1 { font-size: 1.875rem; }
-h2 { font-size: 1.5rem; }
-h3 { margin-top: 1rem; font-size: 1.25rem; font-weight: 600; }
-section { display: grid; gap: .5rem; width: 100%; padding-bottom: 1.25rem; border-bottom: 8px solid var(--rose-clair); }
-.visit { border-color: var(--brume); }
-.row { padding: .5rem 0; }
-.row > p { font-weight: 600; }
-@media (min-width: 48rem) { h1 { font-size: 2.5rem; } }
+.page { display: grid; gap: 2rem; max-width: 46rem; }
+.quiet { color: var(--gris); }
+h3 { margin-top: 1rem; }
+section { display: grid; gap: .5rem; }
+section + section { padding-top: 1.75rem; border-top: 1px solid var(--trait); }
+.line { padding: .5rem 0; }
+.line > p { font-weight: 600; }
 </style>

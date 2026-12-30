@@ -7,6 +7,7 @@ export const PUBLIC_API = [
   'GET /api/health',
   'GET /api/session',
   'POST /api/auth/start',
+  'POST /api/auth/signup',
   'POST /api/auth/code',
   'POST /api/auth/link',
   'GET /api/calls/slots',

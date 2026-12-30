@@ -131,10 +131,9 @@ async function submit() {
 
 <style scoped>
 .choices { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-form { display: grid; gap: 1rem; padding: .5rem 0 1rem; }
+form { display: grid; gap: 1rem; margin: .5rem 0 1rem; padding: 1.25rem; background: var(--voile); border-radius: 18px; }
 .pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: .75rem; max-width: 26rem; }
-.pair :is(input, select) { padding-inline: .5rem; }
 .notice { margin: 0; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

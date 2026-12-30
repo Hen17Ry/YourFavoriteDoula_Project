@@ -111,13 +111,15 @@ export type MessageResult = { status: 'done', message: ReturnType<typeof describ
  * Seule façon d'écrire. L'accompagnement est verrouillé : pendant un changement de doula, le message part avant, ou est refusé.
  * Le même envoi, répété par le réseau, rend le message déjà gardé.
  */
-export function sendMessage(db: PrismaClient, { motherId, doulaId }: Thread, senderId: string, { sendId, text }: { sendId: string, text: string }, now = new Date()): Promise<MessageResult> {
+export function sendMessage(db: PrismaClient, { motherId, doulaId }: Thread, senderId: string, { sendId, text, appointmentId = null }: { sendId: string, text: string, appointmentId?: string | null }, now = new Date()): Promise<MessageResult> {
   return db.$transaction(async (tx) => {
     if (!await lockCare(tx, doulaId, motherId, now)) return { status: 'closed' as const }
     if (!await tx.user.count({ where: { id: doulaId, staffStatus: 'ACTIVE' } })) return { status: 'closed' as const }
+    // Un résumé : seulement après un rendez-vous de cette mère avec cette doula
+    if (appointmentId && !await tx.appointment.count({ where: { id: appointmentId, startsAt: { lte: now }, status: { not: 'CANCELLED' }, enrollment: { userId: motherId, doulaId } } })) return { status: 'closed' as const }
     await checkMessageKeys(tx)
     const id = randomUUID()
-    const { count } = await tx.message.createMany({ data: [{ id, motherId, doulaId, senderId, sendId, ...sealMessage(text, { id, motherId, doulaId }), createdAt: now }], skipDuplicates: true })
+    const { count } = await tx.message.createMany({ data: [{ id, motherId, doulaId, senderId, sendId, appointmentId, ...sealMessage(text, { id, motherId, doulaId }), createdAt: now }], skipDuplicates: true })
     const row = await tx.message.findFirst({ where: { senderId, sendId, motherId, doulaId }, select: ROW })
     if (!row) return { status: 'closed' as const }
     if (count) await planMessageNotice(tx, senderId === motherId ? doulaId : motherId, now)

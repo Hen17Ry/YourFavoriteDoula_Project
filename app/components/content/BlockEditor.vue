@@ -118,9 +118,9 @@ function write(index: number, value: string) {
 </template>
 
 <style scoped>
-.editor { border: 2px solid var(--action); border-radius: 2px; background: var(--craie); }
+.editor { border: 1.5px solid var(--bord-doux); border-radius: 12px; background: var(--craie); }
 .block { padding: .25rem .875rem .875rem; }
-.block + .block { border-top: 2px solid var(--rose-clair); }
+.block + .block { border-top: 1px solid var(--trait); }
 .head { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; font-size: 1rem; }
 .editor .block :is(textarea, input) { display: block; width: 100%; min-height: 2.75rem; padding: .5rem .75rem; font: inherit; color: inherit; background: var(--aube); border: 0; border-radius: 0; resize: vertical; }
 .editor .block input { margin-top: .5rem; }
@@ -130,8 +130,8 @@ function write(index: number, value: string) {
 small { display: block; margin-top: .25rem; font-size: 1rem; }
 .auto { background: var(--rose-peche); }
 .add { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .75rem .875rem; background: var(--rose-peche); }
-.list:not(:empty) + .add { border-top: 2px solid var(--rose-clair); }
+.list:not(:empty) + .add { border-top: 1px solid var(--trait); }
 .add span { margin-right: .25rem; font-weight: 600; }
-.add button { padding: 0 .875rem; font: inherit; font-weight: 600; color: inherit; background: var(--craie); border: 2px solid var(--action); border-radius: 2px; cursor: pointer; }
-.add button:hover { background: var(--rose-clair); }
+.add button { padding: 0 .875rem; font: inherit; font-weight: 600; color: inherit; background: var(--craie); border: 1.5px solid var(--bord-doux); border-radius: 12px; cursor: pointer; }
+.add button:hover { background: var(--rose-peche); }
 </style>

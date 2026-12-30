@@ -1,12 +1,12 @@
 {
   "title": "Arrêter le message de la semaine",
-  "text": "Tu ne le recevras plus, ni par e-mail, ni par notification. Le reste ne change pas.",
+  "text": "Vous ne le recevrez plus, ni par e-mail, ni par notification. Le reste ne change pas.",
   "submit": "Arrêter ces messages",
   "done": "C’est arrêté",
-  "doneText": "Tu ne recevras plus le message de la semaine. Tu peux le remettre dans ton compte, si tu veux.",
+  "doneText": "Vous ne recevrez plus le message de la semaine. Vous pouvez le remettre dans votre compte, si vous voulez.",
   "home": "Aller sur le site",
   "expired": "Ce lien n’est pas complet",
-  "expiredText": "Ouvre-le à nouveau depuis l’e-mail, ou change ton choix dans ton compte.",
+  "expiredText": "Ouvrez-le à nouveau depuis l’e-mail, ou changez votre choix dans votre compte.",
   "expiredAction": "Me connecter",
-  "unavailable": "Rien n’a changé : le site ne répond pas. Réessaie dans un instant."
+  "unavailable": "Rien n’a changé : le site ne répond pas. Réessayez dans un instant."
 }

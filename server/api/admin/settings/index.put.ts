@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { nameSchema, RETENTION } from '../../../../shared/utils/admin'
+import { CALL_LENGTHS } from '../../../../shared/utils/calls'
 import { LEAD_DAYS } from '../../../../shared/utils/program'
 import { enforceLimit, orUnavailable, requireRecentLogin } from '../../../utils/auth'
 import { emailSchema, readInput } from '../../../utils/input'
@@ -10,6 +11,8 @@ import { forgetSite, saveCompanySettings } from '../../../utils/settings'
 
 const schema = z.union([
   z.strictObject({ minNoticeHours: z.number().int().min(1).max(336), openDays: z.number().int().min(1).max(90) }),
+  z.strictObject({ callMinutes: z.number().int().refine(value => CALL_LENGTHS.includes(value)) }),
+  z.strictObject({ firstReminderHours: z.number().int().min(3).max(72), lastReminderMinutes: z.number().int().min(15).max(120) }),
   z.strictObject({ moduleLeadDays: z.number().int().min(LEAD_DAYS.min).max(LEAD_DAYS.max) }),
   z.strictObject({ contactEmail: emailSchema.nullable() }),
   z.strictObject({ replyHours: z.number().int().min(1).max(240) }),

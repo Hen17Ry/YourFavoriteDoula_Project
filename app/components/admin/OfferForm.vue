@@ -77,6 +77,6 @@ async function submit() {
 <style scoped>
 form { display: grid; gap: 1rem; }
 .field { max-width: 20rem; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

@@ -65,8 +65,7 @@ async function agree(agreed: boolean) {
 </template>
 
 <style scoped>
-.photo { display: grid; justify-items: start; gap: .75rem; max-width: 46rem; margin-top: 2rem; padding: 1.5rem 1.25rem; background: var(--lilas); }
-h2 { font-size: 1.5rem; }
+.photo { display: grid; justify-items: start; gap: .75rem; max-width: 46rem; margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--trait); }
 .said { font-weight: 600; }
 .said:empty { display: none; }
 </style>

@@ -1,13 +1,13 @@
 {
   "naissance": {
-    "opening": "Écris ce que tu aimerais, à ton rythme. Ce sont des souhaits : une naissance ne se prévoit pas, et tu peux changer d’avis à tout moment. Parles-en avec la personne qui suit ta grossesse, avant la naissance.",
+    "opening": "Écrivez ce que vous aimeriez, à votre rythme. Ce sont des souhaits : une naissance ne se prévoit pas, et vous pouvez changer d’avis à tout moment. Parlez-en avec la personne qui suit votre grossesse, avant la naissance.",
     "sheetNote": "Ce sont mes souhaits. Je sais qu’ils peuvent changer, selon ma santé, celle de mon bébé et ce que nous déciderons ensemble.",
     "prompts": [
       {
         "id": "presence",
         "theme": "Les personnes présentes",
-        "prompt": "Qui aimerais-tu avoir près de toi ?",
-        "help": "Un prénom suffit. Tu peux aussi préférer être seule.",
+        "prompt": "Qui aimeriez-vous avoir près de vous ?",
+        "help": "Un prénom suffit. Vous pouvez aussi préférer être seule.",
         "format": "text",
         "choices": "",
         "short": "Près de moi"
@@ -24,8 +24,8 @@
       {
         "id": "ambiance",
         "theme": "L’ambiance",
-        "prompt": "Qu’est-ce qui t’aiderait à te sentir bien dans la pièce ?",
-        "help": "Tout n’est pas possible partout. Ton équipe te dira ce qui l’est.",
+        "prompt": "Qu’est-ce qui vous aiderait à vous sentir bien dans la pièce ?",
+        "help": "Tout n’est pas possible partout. Votre équipe vous dira ce qui l’est.",
         "format": "many",
         "choices": "Une lumière douce\nPeu de bruit\nMa musique\nLe moins de passage possible\nMes propres affaires",
         "short": "Dans la pièce"
@@ -33,7 +33,7 @@
       {
         "id": "parole",
         "theme": "La façon de me parler",
-        "prompt": "Comment aimerais-tu qu’on te parle ?",
+        "prompt": "Comment aimeriez-vous qu’on vous parle ?",
         "help": "",
         "format": "many",
         "choices": "M’expliquer chaque geste avant de le faire\nMe laisser un moment pour réfléchir, quand c’est possible\nMe dire l’essentiel, sans les détails\nParler aussi à la personne qui m’accompagne",
@@ -43,7 +43,7 @@
         "id": "savoir",
         "theme": "Mes besoins et mes craintes",
         "prompt": "Y a-t-il quelque chose que l’équipe devrait savoir ?",
-        "help": "Une peur, un souvenir difficile, un besoin lié à ton corps, à ta langue ou à tes croyances. Tu n’as pas à tout expliquer.",
+        "help": "Une peur, un souvenir difficile, un besoin lié à votre corps, à votre langue ou à vos croyances. Vous n’avez pas à tout expliquer.",
         "format": "text",
         "choices": "",
         "short": "À savoir"
@@ -51,8 +51,8 @@
       {
         "id": "douleur",
         "theme": "La douleur",
-        "prompt": "Pour la douleur, où en es-tu aujourd’hui ?",
-        "help": "Aucune réponse n’est meilleure qu’une autre. Tu pourras changer d’avis pendant l’accouchement.",
+        "prompt": "Pour la douleur, où en êtes-vous aujourd’hui ?",
+        "help": "Aucune réponse n’est meilleure qu’une autre. Vous pourrez changer d’avis pendant l’accouchement.",
         "format": "one",
         "choices": "Je souhaite une péridurale\nJe préférerais ne pas avoir de péridurale\nJe voudrais décider le moment venu",
         "short": "Douleur"
@@ -60,8 +60,8 @@
       {
         "id": "soulager",
         "theme": "La douleur",
-        "prompt": "Qu’aimerais-tu pouvoir essayer ?",
-        "help": "Demande ce que ton lieu de naissance propose.",
+        "prompt": "Qu’aimeriez-vous pouvoir essayer ?",
+        "help": "Demandez ce que votre lieu de naissance propose.",
         "format": "many",
         "choices": "Bouger\nLa douche ou le bain\nUn massage\nLa respiration\nDe la chaleur",
         "short": "À essayer"
@@ -69,7 +69,7 @@
       {
         "id": "positions",
         "theme": "Les positions",
-        "prompt": "Dans quelles positions penses-tu te sentir bien ?",
+        "prompt": "Dans quelles positions pensez-vous vous sentir bien ?",
         "help": "",
         "format": "many",
         "choices": "Debout, ou en marchant\nAssise, ou sur un ballon\nÀ genoux, ou à quatre pattes\nAllongée sur le côté\nAllongée sur le dos\nChanger selon le moment",
@@ -78,7 +78,7 @@
       {
         "id": "accueil",
         "theme": "L’accueil du bébé",
-        "prompt": "Juste après la naissance, qu’est-ce qui compte pour toi ?",
+        "prompt": "Juste après la naissance, qu’est-ce qui compte pour vous ?",
         "help": "Cela vaut pour toutes les naissances.",
         "format": "many",
         "choices": "Avoir mon bébé contre moi\nQue la personne qui m’accompagne le prenne contre elle\nUn moment calme, rien qu’à nous\nMe reposer d’abord",
@@ -87,8 +87,8 @@
       {
         "id": "repas",
         "theme": "L’alimentation du bébé",
-        "prompt": "Comment penses-tu nourrir ton bébé ?",
-        "help": "Tu peux changer d’avis, avant ou après la naissance.",
+        "prompt": "Comment pensez-vous nourrir votre bébé ?",
+        "help": "Vous pouvez changer d’avis, avant ou après la naissance.",
         "format": "one",
         "choices": "Au sein\nAu biberon\nLes deux\nJe déciderai plus tard",
         "short": "Nourrir mon bébé"
@@ -96,7 +96,7 @@
       {
         "id": "declenchement",
         "theme": "Si les choses changent",
-        "prompt": "Si on te propose de déclencher l’accouchement, qu’est-ce qui t’aiderait ?",
+        "prompt": "Si on vous propose de déclencher l’accouchement, qu’est-ce qui vous aiderait ?",
         "help": "",
         "format": "many",
         "choices": "Comprendre pourquoi\nSavoir comment ça se passe\nAvoir quelqu’un avec moi",
@@ -105,7 +105,7 @@
       {
         "id": "cesarienne",
         "theme": "Si les choses changent",
-        "prompt": "Si ton bébé naît par césarienne, qu’est-ce qui compte pour toi ?",
+        "prompt": "Si votre bébé naît par césarienne, qu’est-ce qui compte pour vous ?",
         "help": "",
         "format": "many",
         "choices": "Avoir quelqu’un avec moi\nQu’on me raconte ce qui se passe\nVoir mon bébé dès que possible\nDu calme autour de moi",
@@ -114,7 +114,7 @@
       {
         "id": "separation",
         "theme": "Si les choses changent",
-        "prompt": "Si ton bébé doit être soigné dans un autre service, qu’est-ce qui compte pour toi ?",
+        "prompt": "Si votre bébé doit être soigné dans un autre service, qu’est-ce qui compte pour vous ?",
         "help": "",
         "format": "many",
         "choices": "Que quelqu’un que j’aime reste avec lui\nQue quelqu’un reste avec moi\nAvoir souvent des nouvelles\nLe rejoindre dès que possible",
@@ -137,13 +137,13 @@
     ]
   },
   "apres": {
-    "opening": "Pour les premières semaines, une aide précise vaut mieux qu’un « dis-moi si tu as besoin ». Écris ce que tu sais déjà. Le reste peut attendre.",
+    "opening": "Pour les premières semaines, une aide précise vaut mieux qu’un « dis-moi si tu as besoin ». Écrivez ce que vous savez déjà. Le reste peut attendre.",
     "sheetNote": "À garder sous la main, ou à donner à quelqu’un de confiance.",
     "prompts": [
       {
         "id": "aide",
         "theme": "Qui peut aider",
-        "prompt": "Qui peut t’aider, et pour quoi ?",
+        "prompt": "Qui peut vous aider, et pour quoi ?",
         "help": "Famille, amies, voisins. Un prénom suffit. Personne n’est prévenu.",
         "format": "people",
         "choices": "",
@@ -152,7 +152,7 @@
       {
         "id": "repas",
         "theme": "Les repas",
-        "prompt": "Pour les repas, qu’est-ce qui te simplifierait la vie ?",
+        "prompt": "Pour les repas, qu’est-ce qui vous simplifierait la vie ?",
         "help": "",
         "format": "many",
         "choices": "Cuisiner et congeler avant la naissance\nDemander un plat à mes proches\nMe faire livrer\nManger très simplement",
@@ -161,7 +161,7 @@
       {
         "id": "nuits",
         "theme": "Les nuits et le repos",
-        "prompt": "La nuit, comment aimerais-tu t’organiser ?",
+        "prompt": "La nuit, comment aimeriez-vous vous organiser ?",
         "help": "Qui se lève, qui dort, à quel moment. Cela changera sûrement.",
         "format": "text",
         "choices": "",
@@ -170,7 +170,7 @@
       {
         "id": "repos",
         "theme": "Les nuits et le repos",
-        "prompt": "Dans la journée, qui peut prendre le relais pour que tu te reposes ?",
+        "prompt": "Dans la journée, qui peut prendre le relais pour que vous vous reposiez ?",
         "help": "",
         "format": "text",
         "choices": "",
@@ -179,7 +179,7 @@
       {
         "id": "visites",
         "theme": "Les visites",
-        "prompt": "Pour les visites, qu’est-ce qui te conviendrait ?",
+        "prompt": "Pour les visites, qu’est-ce qui vous conviendrait ?",
         "help": "",
         "format": "many",
         "choices": "Pas de visite les premiers jours\nDes visites courtes\nQu’on me prévienne avant\nQu’on vienne avec un coup de main\nBeaucoup de monde, ça me fait du bien",
@@ -188,7 +188,7 @@
       {
         "id": "aines",
         "theme": "Les aînés",
-        "prompt": "Si tu as déjà des enfants, qui peut s’occuper d’eux, et quand ?",
+        "prompt": "Si vous avez déjà des enfants, qui peut s’occuper d’eux, et quand ?",
         "help": "L’école, les repas, un moment rien que pour eux.",
         "format": "text",
         "choices": "",
@@ -197,7 +197,7 @@
       {
         "id": "maison",
         "theme": "La maison",
-        "prompt": "Quelles tâches peux-tu confier ?",
+        "prompt": "Quelles tâches pouvez-vous confier ?",
         "help": "",
         "format": "many",
         "choices": "Les courses\nLa lessive\nLe ménage\nLa vaisselle\nLes animaux\nLes papiers",
@@ -206,8 +206,8 @@
       {
         "id": "nourrir",
         "theme": "Nourrir mon bébé",
-        "prompt": "Pour nourrir ton bébé, qu’aimerais-tu prévoir ?",
-        "help": "Le matériel, qui peut donner un biberon, à quel soignant poser tes questions.",
+        "prompt": "Pour nourrir votre bébé, qu’aimeriez-vous prévoir ?",
+        "help": "Le matériel, qui peut donner un biberon, à quel soignant poser vos questions.",
         "format": "text",
         "choices": "",
         "short": "Nourrir mon bébé"
@@ -215,7 +215,7 @@
       {
         "id": "bien",
         "theme": "Ce qui me fait du bien",
-        "prompt": "Qu’est-ce qui te fait du bien, même dix minutes ?",
+        "prompt": "Qu’est-ce qui vous fait du bien, même dix minutes ?",
         "help": "",
         "format": "text",
         "choices": "",
@@ -224,7 +224,7 @@
       {
         "id": "proches",
         "theme": "Avec mes proches",
-        "prompt": "Qu’aimerais-tu que tes proches sachent ?",
+        "prompt": "Qu’aimeriez-vous que vos proches sachent ?",
         "help": "",
         "format": "many",
         "choices": "Demande-moi comment je vais\nDemande avant de me donner un conseil\nLaisse-moi dormir\nFais sans attendre que je demande\nReste un peu avec moi",
@@ -233,8 +233,8 @@
       {
         "id": "appeler",
         "theme": "Les personnes à appeler",
-        "prompt": "Qui peux-tu appeler quand tu en as besoin ?",
-        "help": "Une personne qui t’écoute, le soignant qui te suit. Le numéro est facultatif.",
+        "prompt": "Qui pouvez-vous appeler quand vous en avez besoin ?",
+        "help": "Une personne qui vous écoute, le soignant qui vous suit. Le numéro est facultatif.",
         "format": "people",
         "choices": "",
         "short": "À appeler"
@@ -252,7 +252,7 @@
     ]
   },
   "rendezVous": {
-    "opening": "Note tes questions quand elles te viennent. Le jour du rendez-vous, tu les auras sous les yeux.",
+    "opening": "Notez vos questions quand elles vous viennent. Le jour du rendez-vous, vous les aurez sous les yeux.",
     "visitKinds": [
       "Consultation de suivi",
       "Échographie",

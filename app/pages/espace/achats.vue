@@ -41,7 +41,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <SpaceShell home="/espace">
-    <h1>{{ t('purchases.title') }}</h1>
+    <UiTop :title="t('purchases.title')" />
     <SaleTestBand
       v-if="kept.isTest && kept.purchases.length && !paused"
       class="test"
@@ -59,16 +59,18 @@ onBeforeUnmount(() => clearTimeout(timer))
     >
       {{ t('purchases.paused') }}
     </p>
-    <p
+    <UiEmpty
       v-if="!kept.purchases.length"
-      class="lead"
-    >
-      {{ t('purchases.none') }}
-    </p>
+      icon="purchases"
+      :title="t('purchases.none')"
+      :text="t('purchases.noneText')"
+      to="/reserver"
+      :action="t('mother.state.free.action')"
+    />
     <div
       v-for="purchase in kept.purchases"
       :key="purchase.number"
-      class="front"
+      class="purchase"
     >
       <AccountPanel :title="purchase.offer">
         <p
@@ -170,22 +172,20 @@ onBeforeUnmount(() => clearTimeout(timer))
 </template>
 
 <style scoped>
-h1 { font-size: 2rem; }
-h3 { margin-top: 1.25rem; font-weight: 600; }
-.lead { margin-top: .75rem; }
-.front { display: grid; gap: 1.5rem; align-items: start; margin: 1.25rem -1.25rem 0; padding: 1.5rem 1.25rem 2rem; background: var(--rose-peche); }
-.with { margin-top: .5rem; font-weight: 600; }
-.with + p, .btn + p { margin-top: .375rem; }
+.purchase > * + * { margin-top: 1.75rem; }
+.purchase h3 { margin-top: 1.5rem; }
+.purchase + .purchase { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--trait); }
+.purchase { max-width: 46rem; }
+.lead { margin-bottom: 1.5rem; }
+.with { margin-top: .25rem; }
+.with + p, .btn + p { margin-top: .375rem; color: var(--gris); }
 .notice { margin: .75rem 0; }
-p.test { margin-top: 1rem; }
-ul { margin: .5rem 0 1rem; }
-li { padding: .625rem 0; }
-li + li { border-top: 2px solid var(--rose-clair); }
+p.test { margin-bottom: 1.25rem; }
+ul { margin: .375rem 0 1rem; padding: 0; list-style: none; }
+.facade li { max-width: none; padding: .75rem 0; }
+li + li { border-top: 1px solid var(--trait); }
 .moment::first-letter { text-transform: uppercase; }
 .payment { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; }
-.payment span + span, .payment strong + span { grid-column: 1 / -1; }
-.btn { width: 100%; max-width: 24rem; }
-section > p:last-child { padding-bottom: 1rem; }
-@media (min-width: 48rem) { h1 { font-size: 2.75rem; } .front { margin-inline: 0; padding: 2rem; gap: 2rem; } }
-@media (min-width: 75rem) { .front { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 2.5rem; gap: 2.5rem; } }
+.payment strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.payment span + span, .payment strong + span { grid-column: 1 / -1; font-size: .9375rem; color: var(--gris); }
 </style>

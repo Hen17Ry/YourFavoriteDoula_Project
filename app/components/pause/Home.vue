@@ -194,20 +194,16 @@ const leave = () => usePaused().value = false
 </template>
 
 <style scoped>
-.quiet { display: grid; max-width: 42rem; font-size: 1.1875rem; line-height: 1.6; }
-h1 { font-size: 2.25rem; }
-h2 { font-size: 1.5rem; }
-.lead { margin-top: .75rem; font-size: 1.375rem; line-height: 1.45; }
-section { display: grid; justify-items: start; gap: .75rem; padding: 2rem 0; }
-section + section { border-top: 2px solid var(--rose-clair); }
+.quiet { display: grid; max-width: 44rem; font-size: 1.0625rem; line-height: 1.6; }
+.lead { margin-top: .5rem; font-size: 1.1875rem; }
+section { display: grid; justify-items: start; gap: .625rem; padding: 1.75rem 0; }
+section + section { border-top: 1px solid var(--trait); }
 section li::first-letter { text-transform: uppercase; }
 form { display: grid; gap: .75rem; }
 form p:focus, h1:focus { outline: none; }
-.next { margin: 1.5rem 0 .75rem; }
+.next { margin: 1.25rem 0 .75rem; }
 .quiet > .btn { justify-self: start; }
 .btn { transition: none; }
-.btn + .lien { margin-top: .25rem; }
 [role=status] { font-weight: 600; }
 [role=status]:empty { display: none; }
-@media (min-width: 48rem) { .quiet { font-size: 1.25rem; } h1 { font-size: 3rem; } .lead { font-size: 1.5rem; } h2 { font-size: 1.75rem; } }
 </style>

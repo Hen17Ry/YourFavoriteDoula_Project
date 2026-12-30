@@ -4,8 +4,10 @@ import type { Body, Field, FileValue, ImageValue } from '#shared/utils/content-f
 import text from '~~/i18n/pages/editeur.fr.json'
 
 /** Un contenu à lire, champ par champ : pour un relecteur, et pour l'administrateur qui vérifie un profil. */
-const { fields, body } = defineProps<{ fields: readonly Field[], body: Body }>()
+const { fields, body, groups = null } = defineProps<{ fields: readonly Field[], body: Body, /** Phrases du site rangées par écran. */ groups?: { title: string | null, lines: string[] }[] | null }>()
 defineSlots<{ default: (props: { field: Field }) => unknown }>()
+/** « {doula} » se remplit à l'envoi : ici, le mot dit ce qui viendra. */
+const fill = (line: string) => line.replace(/\{(\w+)\}/g, (found, name) => name in text.slots ? `[${text.slots[name as 'doula']}]` : found)
 const isEmpty = (value: unknown) => value === null || value === '' || (Array.isArray(value) && !value.length)
 const rowsOf = (field: Field) => body[field.name] as Body[]
 </script>
@@ -60,6 +62,23 @@ const rowsOf = (field: Field) => body[field.name] as Body[]
           rel="noopener"
         >{{ text.files.open }}</a>
       </p>
+      <template v-else-if="field.type === 'lines' && groups">
+        <div
+          v-for="(group, index) in groups"
+          :key="index"
+          class="screen"
+        >
+          <h4>{{ group.title ?? text.otherLines }}</h4>
+          <ul>
+            <li
+              v-for="line in group.lines"
+              :key="line"
+            >
+              {{ fill(line) }}
+            </li>
+          </ul>
+        </div>
+      </template>
       <ul v-else-if="field.type === 'lines'">
         <li
           v-for="(item, index) in (body[field.name] as string[])"
@@ -99,17 +118,22 @@ const rowsOf = (field: Field) => body[field.name] as Body[]
 
 <style scoped>
 section { padding: 1.5rem 0; }
-section + section { border-top: 2px solid var(--rose-clair); }
+section + section { border-top: 1px solid var(--trait); }
 .reading section > h3 { margin-bottom: .5rem; font-size: 1.0625rem; font-weight: 600; }
 .plain { white-space: pre-wrap; font-size: 1.1875rem; }
 .none, .auto { font-style: italic; }
 .auto { padding: .5rem .75rem; background: var(--rose-peche); }
+.screen + .screen { margin-top: 1.5rem; }
+h4 { margin: 0 0 .375rem; font-size: 1rem; font-weight: 600; }
+.screen ul { padding: 0; list-style: none; }
+.screen li { padding: .5rem 0; }
+.screen li + li { border-top: 1px solid var(--trait); }
 figure { margin: 0; }
 img, video { display: block; width: min(100%, 32rem); height: auto; }
 figcaption { margin-top: .375rem; }
 ul { list-style: disc; padding-left: 1.25rem; }
 ol { margin: 0; padding: 0; list-style: none; }
 ol li { padding: .625rem 0; }
-ol li + li { border-top: 1px solid var(--rose-clair); }
+ol li + li { border-top: 1px solid var(--trait); }
 .first { font-weight: 600; }
 </style>

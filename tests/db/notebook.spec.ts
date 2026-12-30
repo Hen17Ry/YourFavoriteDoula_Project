@@ -97,7 +97,7 @@ describe('écrire', () => {
 it('la question gardée avec la réponse est celle qu\'elle a lue', async () => {
   const her = await mother(), number = await version()
   await planOf(her.id)
-  expect((await readPlan(db, her.id, 'BIRTH')).answers).toMatchObject([{ number, prompt: 'Qui aimerais-tu avoir près de toi\u00A0?', theme: 'Les personnes présentes' }])
+  expect((await readPlan(db, her.id, 'BIRTH')).answers).toMatchObject([{ number, prompt: 'Qui aimeriez-vous avoir près de vous\u00A0?', theme: 'Les personnes présentes' }])
   // Une version qui n'a jamais été montrée ne compte pas
   expect(await saveAnswer(db, her.id, { type: 'BIRTH', promptId: 'savoir', number: 9999, rev: null, draft: say('x') })).toEqual({ status: 'changed' })
   // Des brouillons, dans le domaine santé : rien n'est approuvé d'avance
@@ -279,7 +279,7 @@ it('l\'export dit tout, et retirer son accord efface tout', async () => {
   await visitOf(her.id, { questions: [question('Ma question')] })
   await shareItem(db, her.id, { kind: 'plan', id: plan.id, doulaId: her.doulaId, on: true })
   const text = JSON.stringify(await buildExport(db, her.id, []))
-  for (const word of ['Dans le fichier', 'Qui aimerais-tu avoir près de toi\u00A0?', 'Ma question', 'Échographie', 'Un lieu']) expect(text).toContain(word)
+  for (const word of ['Dans le fichier', 'Qui aimeriez-vous avoir près de vous\u00A0?', 'Ma question', 'Échographie', 'Un lieu']) expect(text).toContain(word)
   await eraseNotebook(db, her.id)
   expect([await db.plan.count({ where: { userId: her.id } }), await db.medicalVisit.count({ where: { userId: her.id } }), await db.notebookShare.count({ where: { motherId: her.id } })]).toEqual([0, 0, 0])
   expect(await answer(her.id, say('x'))).toEqual({ status: 'consent' })

@@ -10,6 +10,7 @@ import { deliverWeekly, findDueWeekly } from '../server/utils/weekly'
 import type { WeeklySenders } from '../server/utils/weekly'
 import { deliverReminder, findDueReminders } from '../server/utils/visit-reminders'
 import type { SealedMail } from '../server/utils/mail'
+import { refreshMailTexts } from '../server/utils/mail-texts'
 
 export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: SealedMail) => Promise<void>, push?: WeeklySenders['push'], everyMs?: number, before?: () => Promise<void>, payment?: (id: string) => Promise<unknown> }
 
@@ -72,6 +73,7 @@ export async function startMailer({ db, redisUrl, siteUrl, send, push = async ()
 
   const worker = new Worker<{ id: string }>(CALL_QUEUE, async (job) => {
     try {
+      await refreshMailTexts(db).catch(() => {})
       if (job.name === 'send') await deliverNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'letter') await deliverAccountNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'sale') await deliverSaleNotice(db, job.data.id, send, siteUrl)

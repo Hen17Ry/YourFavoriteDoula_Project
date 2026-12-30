@@ -152,6 +152,6 @@ form { display: grid; gap: 1rem; }
 .field { max-width: 30rem; }
 .btn { justify-self: start; min-width: 12rem; }
 .notice { margin: 0; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>

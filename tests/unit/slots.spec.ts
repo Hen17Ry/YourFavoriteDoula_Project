@@ -7,7 +7,7 @@ const PARIS = 'Europe/Paris'
 const MONTREAL = 'America/Toronto'
 const week = [1, 2, 3, 4, 5, 6, 7]
 const agenda = (data: Partial<Agenda> = {}): Agenda => ({
-  timezone: PARIS, minNoticeHours: 24, openDays: 30, breakMinutes: 10, maxPerDay: 20,
+  timezone: PARIS, callMinutes: 20, minNoticeHours: 24, openDays: 30, breakMinutes: 10, maxPerDay: 20,
   hours: week.map(weekday => ({ weekday, startMinute: 9 * 60, endMinute: 11 * 60 })), exceptions: [], busy: [], ...data,
 })
 const paris = (day: string, hour: number) => fromLocal(day, hour * 60, PARIS)

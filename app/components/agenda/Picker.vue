@@ -116,8 +116,7 @@ async function submit() {
 <style scoped>
 form { display: grid; gap: 1rem; }
 .notice { margin: 0; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
-.end { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; }
-.btn { flex: 1 1 14rem; max-width: 26rem; }
+.end { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
 </style>

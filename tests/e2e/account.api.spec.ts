@@ -26,7 +26,7 @@ test('chaque compte n\'agit que sur lui-même, et seulement sur les champs prév
   const before = await db.user.findUniqueOrThrow({ where: { id: b.user.id } })
   for (const extra of [{ role: 'DOULA' }, { userId: b.user.id }, { id: b.user.id }, { email: 'x@example.com' }, { stripeCustomerId: 'cus_x' }]) {
     expect((await a.client.send('PUT', '/api/account/profile', { ...profile, ...extra })).status, JSON.stringify(extra)).toBe(400)
-    expect((await a.client.send('PUT', '/api/account/journey', { ...dates, consent: 'sante-3', weekly: true, ...extra })).status).toBe(400)
+    expect((await a.client.send('PUT', '/api/account/journey', { ...dates, consent: 'sante-4', weekly: true, ...extra })).status).toBe(400)
   }
   expect((await a.client.send('PUT', '/api/account/profile', `{"firstName":"A","locale":"FR","country":"FR","timezone":"UTC","__proto__":{"role":"DOULA"}}`)).status).toBe(400)
   expect(await db.user.findUniqueOrThrow({ where: { id: a.user.id } })).toEqual(a.user)
@@ -61,12 +61,12 @@ test('dates : refusées sans accord, effacées au retrait, historique gardé', a
   const refused = await client.send('PUT', '/api/account/journey', dates)
   expect([refused.status, code(refused)]).toEqual([403, 'consent'])
   for (const bad of [{ consent: 'sante-0' }, { consent: true }, { dueDate: '1990-01-01' }, { dueDate: '2027-02-30' }, { birthDate: '2090-01-01' }]) {
-    expect((await client.send('PUT', '/api/account/journey', { ...dates, consent: 'sante-3', weekly: true, ...bad })).status, JSON.stringify(bad)).toBe(400)
+    expect((await client.send('PUT', '/api/account/journey', { ...dates, consent: 'sante-4', weekly: true, ...bad })).status, JSON.stringify(bad)).toBe(400)
   }
   expect(await db.journey.count({ where: { userId: user.id } })).toBe(0)
   expect((await client.send('GET', '/api/mother/overview')).status).toBe(200)
 
-  expect((await client.send('PUT', '/api/account/journey', { ...dates, consent: 'sante-3', weekly: true })).status).toBe(200)
+  expect((await client.send('PUT', '/api/account/journey', { ...dates, consent: 'sante-4', weekly: true })).status).toBe(200)
   expect((await client.send('GET', '/api/account')).data.mother).toEqual({
     journey: { consent: true, ...dates }, marketing: false,
     // L'accord parle du message de la semaine : il part par e-mail, jusqu'à un autre choix
@@ -82,7 +82,7 @@ test('la doula n\'a ni dates, ni accords, ni suppression, et garde sa double aut
   await forgetLastTotp(user.id)
   expect((await client.send('GET', '/api/account')).data).toMatchObject({ mother: null, twoFactor: { enabled: true, required: true } })
   for (const [method, path, body] of [
-    ['PUT', '/api/account/journey', dates], ['DELETE', '/api/account/journey', undefined], ['PUT', '/api/account/marketing', { accepts: true, version: 'informations-1' }],
+    ['PUT', '/api/account/journey', dates], ['DELETE', '/api/account/journey', undefined], ['PUT', '/api/account/marketing', { accepts: true, version: 'informations-2' }],
     ['POST', '/api/account/export', {}], ['POST', '/api/account/delete', { confirmation: 'supprimer' }], ['POST', '/api/mfa/disable', { code: totpNow(secret) }],
   ] as const) {
     const refused = await client.send(method, path, body)
@@ -288,9 +288,9 @@ test('le journal note les actions sensibles, sans donnée personnelle, date, acc
     const { client, user } = await loginMother(new Client(server.url))
     const email = unknownEmail()
     await client.send('PUT', '/api/account/profile', { ...profile, firstName: 'PrénomVisible' })
-    await client.send('PUT', '/api/account/journey', { ...dates, consent: 'sante-3', weekly: true })
+    await client.send('PUT', '/api/account/journey', { ...dates, consent: 'sante-4', weekly: true })
     await client.send('PUT', '/api/account/journey', { ...dates, dueDate: '1990-01-01' })
-    await client.send('PUT', '/api/account/marketing', { accepts: true, version: 'informations-1' })
+    await client.send('PUT', '/api/account/marketing', { accepts: true, version: 'informations-2' })
     await client.send('DELETE', '/api/account/journey')
     await client.send('POST', '/api/account/export', {})
     await client.send('POST', '/api/account/email', { email })
@@ -304,7 +304,7 @@ test('le journal note les actions sensibles, sans donnée personnelle, date, acc
 
     const log = server.output()
     for (const event of ['data_exported', 'email_change_requested', 'email_changed', 'two_factor_enabled', 'two_factor_disabled', 'account_deleted']) expect(log).toContain(event)
-    for (const value of [user.email, email, 'PrénomVisible', dates.dueDate, '1990-01-01', 'sante-3', 'informations-1', 'HEALTH', 'journey', change.token, secret, recoveryCodes[0]!, client.ip]) {
+    for (const value of [user.email, email, 'PrénomVisible', dates.dueDate, '1990-01-01', 'sante-4', 'informations-2', 'HEALTH', 'journey', change.token, secret, recoveryCodes[0]!, client.ip]) {
       expect(log, value).not.toContain(value)
     }
   }

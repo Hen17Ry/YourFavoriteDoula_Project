@@ -5,7 +5,7 @@ import mails from '../../i18n/mails/fr.json' with { type: 'json' }
 import { db } from '../db/factories'
 import { createFullAccount } from '../db/full-account'
 import { age, BASE, Client, forgetLastTotp, forgetPace, loginDoula, loginMother, readMail, totpNow, unknownEmail } from './client'
-import { checkScreen } from './screen'
+import { checkScreen, openFromMenu } from './screen'
 import { expect, test } from './test'
 
 const captures = 'design/captures/compte'
@@ -31,12 +31,12 @@ test('une mère règle ses informations', async ({ page }) => {
   const { client, user } = await loginMother()
   await db.user.update({ where: { id: user.id }, data: { timezone: 'Africa/Porto-Novo' } })
   await open(page, client, '/espace')
-  await page.getByRole('link', { name: fr.space.short }).click()
+  await openFromMenu(page, '/espace/compte')
   await expect(page.getByRole('heading', { level: 1, name: t.title })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.journey.title, fr.mother.weekly.title, t.security.title, t.data.title])
   await page.waitForLoadState('networkidle')
   await check(page, '01-compte')
-  for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/programme', '/espace/rendez-vous', '/espace/messages', '/espace/achats', '/espace/carnet', '/espace/compte', '/espace/pause', '/signes-alerte']).toContain(await link.getAttribute('href'))
+  for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/programme', '/espace/rendez-vous', '/espace/messages', '/espace/achats', '/espace/carnet', '/espace/compte', '/espace/aide', '/espace/pause', '/signes-alerte', '#contenu']).toContain(await link.getAttribute('href'))
 
   await page.getByRole('button', { name: t.edit }).first().click()
   await page.getByLabel(t.profile.firstName).fill('')
@@ -110,7 +110,7 @@ test('rien de saisi n\'est perdu : connexion coupée, session terminée, départ
   await expect(name).toHaveValue('Inès')
   await check(page, '08-session-terminee')
   page.once('dialog', dialog => dialog.dismiss())
-  await page.getByRole('link', { name: fr.space.today }).click()
+  await openFromMenu(page, '/espace')
   await expect(name).toHaveValue('Inès')
 
   const again = new Client()
@@ -171,7 +171,7 @@ test('fermer un appareil, puis activer une application après vérification', as
   await check(page, '12-codes-de-secours')
   await button(page, fr.auth.recovery.submit).click()
   await status(page, t.security.enabled)
-  await expect(page.getByText('Il te reste 10 codes de secours.')).toBeVisible()
+  await expect(page.getByText('Il vous reste 10 codes de secours.')).toBeVisible()
 })
 
 test('désactiver son application demande un code', async ({ page }) => {

@@ -59,157 +59,152 @@ onMounted(toEnd)
     home="/espace"
     night
   >
-    <div class="top">
-      <h1>{{ thread.isPast ? t('messages.pastTitle', { doula: name }) : name ? t('messages.withDoula', { doula: name }) : t('messages.title') }}</h1>
-      <ProgramLightSwitch />
-    </div>
-    <template v-if="thread.isPast">
-      <NuxtLink
-        class="lien"
-        to="/espace/messages"
-      >{{ t('messages.back') }}</NuxtLink>
-      <p>{{ t('messages.pastText') }}</p>
-    </template>
-    <div class="talk">
-      <button
-        v-if="hasMore"
-        class="lien"
-        type="button"
-        @click="showOlder"
-      >
-        {{ t('messages.older') }}
-      </button>
-      <p
-        v-if="!messages.length && thread.doula"
-        class="empty"
-      >
-        {{ thread.isPast ? t('messages.noneOld') : t('messages.none', { doula: name }) }}
-      </p>
-      <MessageList
-        :messages="messages"
-        :zone="thread.timezone"
-        side="mother"
-        :name="name"
-        :now="clock"
-        :edit="thread.writing === 'open' && !thread.isPast ? edit : undefined"
-      />
-      <div role="status">
-        <p
-          v-if="arrived"
-          :key="arrived"
-          class="cache"
+    <UiTop
+      :title="thread.isPast ? t('messages.pastTitle', { doula: name }) : name ? t('messages.withDoula', { doula: name }) : t('messages.title')"
+      :text="thread.isPast ? t('messages.pastText') : null"
+      :back="thread.isPast ? { to: '/espace/messages', label: t('messages.back') } : undefined"
+    />
+    <div class="cols">
+      <div class="talk">
+        <button
+          v-if="hasMore"
+          class="lien"
+          type="button"
+          @click="showOlder"
         >
-          {{ t('messages.new') }}
+          {{ t('messages.older') }}
+        </button>
+        <p
+          v-if="!messages.length && thread.doula"
+          class="empty"
+        >
+          {{ thread.isPast ? t('messages.noneOld') : t('messages.none', { doula: name }) }}
         </p>
-        <p
-          v-if="trouble === 'offline'"
-          class="notice"
+        <MessageList
+          :messages="messages"
+          :zone="thread.timezone"
+          side="mother"
+          :name="name"
+          :now="clock"
+          :edit="thread.writing === 'open' && !thread.isPast ? edit : undefined"
+        />
+        <div role="status">
+          <p
+            v-if="arrived"
+            :key="arrived"
+            class="cache"
+          >
+            {{ t('messages.new') }}
+          </p>
+          <p
+            v-if="trouble === 'offline'"
+            class="notice"
+          >
+            {{ t('messages.offline') }}
+          </p>
+        </div>
+        <AccountNotice
+          v-if="trouble === 'login' && problem !== 'login'"
+          problem="login"
+          :minutes="1"
+        />
+        <div
+          v-if="!thread.isPast"
+          ref="composer"
         >
-          {{ t('messages.offline') }}
+          <MessageComposer
+            v-if="thread.writing === 'open'"
+            :draft-key="thread.owner"
+            :label="t('messages.label')"
+            :arrived="messages.map(({ sendId }) => sendId)"
+            :pending="pending"
+            :problem="problem"
+            :minutes="minutes"
+            :post="post"
+            :refusals="{ changed: t('messages.changed') }"
+          />
+          <div
+            v-else
+            class="closed"
+          >
+            <p>{{ t(!thread.doula && !thread.past.length ? 'messages.noCare' : `messages.${thread.writing}`) }}</p>
+            <p>
+              <strong>{{ t('messages.urgent') }}</strong> <a
+                class="lien"
+                :href="paused ? '/numeros' : '/signes-alerte'"
+              >{{ t(paused ? 'space.numbers' : 'messages.urgentLink') }}</a>
+            </p>
+          </div>
+        </div>
+        <p v-else>
+          <strong>{{ t('messages.urgent') }}</strong> <a
+            class="lien"
+            :href="paused ? '/numeros' : '/signes-alerte'"
+          >{{ t(paused ? 'space.numbers' : 'messages.urgentLink') }}</a>
         </p>
       </div>
-      <AccountNotice
-        v-if="trouble === 'login' && problem !== 'login'"
-        problem="login"
-        :minutes="1"
-      />
-      <div
-        v-if="!thread.isPast"
-        ref="composer"
-      >
-        <MessageComposer
-          v-if="thread.writing === 'open'"
-          :draft-key="thread.owner"
-          :label="t('messages.label')"
-          :arrived="messages.map(({ sendId }) => sendId)"
-          :pending="pending"
-          :problem="problem"
-          :minutes="minutes"
-          :post="post"
-          :refusals="{ changed: t('messages.changed') }"
-        >
+      <div class="stack-l aside">
+        <section v-if="thread.writing === 'open' && !thread.isPast">
+          <h2>{{ t('messages.when', { doula: name }) }}</h2>
           <p class="delay">
             <template v-if="thread.backOn">
               {{ t('messages.away', { doula: name, day: formatDay(Date.parse(`${thread.backOn}T12:00:00Z`), 'UTC') }) }}
             </template>
             {{ t('messages.reply', { doula: name, n: thread.replyHours }, thread.replyHours) }}
           </p>
-        </MessageComposer>
-        <div
-          v-else
-          class="closed"
+        </section>
+        <section
+          v-if="thread.past.length && !thread.isPast"
         >
-          <p>{{ t(!thread.doula && !thread.past.length ? 'messages.noCare' : `messages.${thread.writing}`) }}</p>
-          <p>
-            <strong>{{ t('messages.urgent') }}</strong> <a
+          <h2>{{ t('messages.past') }}</h2>
+          <ul>
+            <li
+              v-for="item in thread.past"
+              :key="item.id"
+            >
+              <NuxtLink
+                class="lien"
+                :to="`/espace/messages?avec=${item.id}`"
+              >{{ t('messages.pastWith', { doula: item.firstName }) }}</NuxtLink>
+            </li>
+          </ul>
+          <template v-if="thread.shared !== null">
+            <h3>{{ t('messages.share.title') }}</h3>
+            <p>{{ t(thread.shared ? 'messages.share.on' : 'messages.share.off', { doula: name }) }}</p>
+            <button
               class="lien"
-              :href="paused ? '/numeros' : '/signes-alerte'"
-            >{{ t(paused ? 'space.numbers' : 'messages.urgentLink') }}</a>
-          </p>
-        </div>
+              type="button"
+              :aria-disabled="share.pending.value"
+              @click="choose(!thread.shared)"
+            >
+              {{ thread.shared ? t('messages.share.take') : t('messages.share.give', { doula: name }) }}
+            </button>
+            <p role="status">
+              {{ shareStatus }}
+            </p>
+            <p>{{ t('messages.share.help') }}</p>
+            <AccountNotice
+              :problem="share.problem.value === 'changed' ? 'unavailable' : share.problem.value"
+              :minutes="share.minutes.value"
+            />
+          </template>
+        </section>
       </div>
-      <p v-else>
-        <strong>{{ t('messages.urgent') }}</strong> <a
-          class="lien"
-          :href="paused ? '/numeros' : '/signes-alerte'"
-        >{{ t(paused ? 'space.numbers' : 'messages.urgentLink') }}</a>
-      </p>
     </div>
-    <section
-      v-if="thread.past.length && !thread.isPast"
-      class="before"
-    >
-      <h2>{{ t('messages.past') }}</h2>
-      <ul>
-        <li
-          v-for="item in thread.past"
-          :key="item.id"
-        >
-          <NuxtLink
-            class="lien"
-            :to="`/espace/messages?avec=${item.id}`"
-          >{{ t('messages.pastWith', { doula: item.firstName }) }}</NuxtLink>
-        </li>
-      </ul>
-      <template v-if="thread.shared !== null">
-        <h3>{{ t('messages.share.title') }}</h3>
-        <p>{{ t(thread.shared ? 'messages.share.on' : 'messages.share.off', { doula: name }) }}</p>
-        <button
-          class="lien"
-          type="button"
-          :aria-disabled="share.pending.value"
-          @click="choose(!thread.shared)"
-        >
-          {{ thread.shared ? t('messages.share.take') : t('messages.share.give', { doula: name }) }}
-        </button>
-        <p role="status">
-          {{ shareStatus }}
-        </p>
-        <p>{{ t('messages.share.help') }}</p>
-        <AccountNotice
-          :problem="share.problem.value === 'changed' ? 'unavailable' : share.problem.value"
-          :minutes="share.minutes.value"
-        />
-      </template>
-    </section>
   </SpaceShell>
 </template>
 
 <style scoped>
-.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
-h1 { font-size: 1.75rem; }
-.talk { display: grid; gap: 1rem; max-width: 52rem; margin-top: 1.25rem; }
+.cols { margin-top: 0; }
+.talk { display: grid; gap: 1.25rem; align-content: start; }
 .talk > .lien { justify-self: center; }
-.empty { padding: 1.5rem 1.25rem; font-size: 1.125rem; background: var(--aube); border-left: 6px solid var(--rose); }
-.composer { margin: .5rem -1.25rem 0; }
-.delay { font-weight: 500; }
-.closed { display: grid; gap: .5rem; padding: 1rem 1.25rem; background: var(--rose-peche); }
-.closed p:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
+.empty { color: var(--gris); }
+.aside { align-content: start; }
+.delay { margin-top: .375rem; color: var(--gris); }
+.closed { display: grid; gap: .5rem; padding: 1.25rem; background: var(--voile); border-radius: 18px; }
+.closed p:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; }
 strong { font-weight: 600; }
 .notice { margin: 0; }
-.before { max-width: 52rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 4px solid var(--rose-clair); }
-h2 { font-size: 1.375rem; }
-h3 { margin-top: 1rem; font-size: 1.125rem; font-weight: 600; }
+h3 { margin-top: 1.25rem; }
 [role=status]:not(:empty) { font-weight: 600; }
-@media (min-width: 48rem) { h1 { font-size: 2.25rem; } .composer { margin-inline: 0; padding: 1.25rem 1.5rem 1.5rem; } }
 </style>

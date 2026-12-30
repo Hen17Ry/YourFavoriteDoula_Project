@@ -2,6 +2,7 @@ import type { AgendaNoticeKind, Prisma, PrismaClient } from '../../prisma/genera
 import { buildAgendaMail } from './agenda-mails'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import { currentEnrollment } from './doulas'
+import { readSettings } from './settings'
 import type { SealedMail } from './mail'
 import { maySend, seal } from './may-send'
 import { logSecurity } from './security-log'
@@ -30,13 +31,14 @@ export async function planAgendaNotices(tx: Prisma.TransactionClient, { kind, us
 }
 
 /**
- * Rappels de la veille et de l'heure d'avant, écrits quand leur moment arrive, à partir de l'agenda du moment. Une séance
+ * Les deux rappels, aux délais choisis dans « E-mails et rappels », écrits quand leur moment arrive, à partir de l'agenda du moment. Une séance
  * déplacée, une nouvelle inscrite ou un processus arrêté une heure : rien à rattraper à la main. L'index unique de la base
  * garde un seul rappel par personne et par heure. Une heure choisie après le moment du rappel n'en a pas besoin : sa
  * confirmation vient de partir.
  */
 export async function planReminders(db: PrismaClient, now: Date): Promise<void> {
-  const soon = { status: 'SCHEDULED' as const, startsAt: { gt: now, lte: new Date(now.getTime() + DAY) } }
+  const { firstReminderHours, lastReminderMinutes } = await readSettings(db)
+  const soon = { status: 'SCHEDULED' as const, startsAt: { gt: now, lte: new Date(now.getTime() + firstReminderHours * HOUR) } }
   const sessions = await db.cohortSession.findMany({
     where: { ...soon, cohort: { doula: ACTIVE } },
     select: { id: true, startsAt: true, datedAt: true, cohort: { select: { doulaId: true, enrollments: { where: { status: 'ACTIVE', endsAt: { gt: now } }, select: { userId: true, startsAt: true, user: { select: { journey: PAUSE } } } } } } },
@@ -53,7 +55,7 @@ export async function planReminders(db: PrismaClient, now: Date): Promise<void> 
   const data = items.flatMap(({ subject, forStart, userId, since }): Prisma.AgendaNoticeCreateManyInput[] => {
     const start = forStart.getTime(), time = now.getTime()
     const plan = (kind: AgendaNoticeKind, before: number, until: number) => since <= start - before && time >= start - before && time < until ? [{ ...subject, userId, kind, forStart, expiresAt: new Date(until) }] : []
-    return [...plan('DAY_BEFORE', DAY, start - 2 * HOUR), ...plan('HOUR_BEFORE', HOUR, start)]
+    return [...plan('DAY_BEFORE', firstReminderHours * HOUR, start - 2 * HOUR), ...plan('HOUR_BEFORE', lastReminderMinutes * MINUTE, start)]
   })
   if (data.length) await db.agendaNotice.createMany({ data, skipDuplicates: true })
 }

@@ -50,7 +50,7 @@ describe('getReturnPath', () => {
   it('accepte une page de son espace', () => {
     expect(getReturnPath('/espace/plans', 'MOTHER')).toBe('/espace/plans')
     expect(getReturnPath('/admin/doulas', 'ADMIN')).toBe('/admin/doulas')
-    expect(getReturnPath('/doula/rendez-vous', 'ADMIN')).toBe('/admin')
+    expect(getReturnPath('/doula/agenda', 'ADMIN')).toBe('/admin')
     expect(getReturnPath('/admin/doulas', 'DOULA')).toBe('/doula')
     expect(getNextPath('verify', 'DOULA', '/doula/agenda')).toBe('/connexion/verification?retour=%2Fdoula%2Fagenda')
   })

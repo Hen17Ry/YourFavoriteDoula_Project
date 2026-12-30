@@ -6,7 +6,7 @@ import type { AuthProblem } from '~/composables/useAuthRequest'
  * Écrire un message. Le rappel « pas un service d'urgence » est toujours au-dessus du champ. Le texte reste dans le champ tant que
  * le serveur n'a pas confirmé, et sur l'appareil si la page se ferme.
  */
-const { draftKey, arrived, post, problem, refusals = {} } = defineProps<{ draftKey: string, label: string, arrived: (string | null)[], pending: boolean, problem: AuthProblem | null, minutes: number, post: (sendId: string, text: string) => Promise<boolean>, refusals?: Partial<Record<AuthProblem, string>> }>()
+const { draftKey, arrived, post, problem, refusals = {} } = defineProps<{ draftKey: string, label: string, arrived: (string | null)[], pending: boolean, problem: AuthProblem | null, minutes: number, post: (sendId: string, text: string) => Promise<boolean>, /** Ce que fait le bouton, quand ce n'est pas un message ordinaire. */ action?: string, refusals?: Partial<Record<AuthProblem, string>> }>()
 const { t } = useI18n()
 const paused = usePaused()
 const refusal = computed(() => problem ? refusals[problem] ?? (problem === 'unavailable' ? t('messages.notSent') : '') : '')
@@ -103,8 +103,14 @@ defineExpose({
       <button
         class="btn"
         :aria-disabled="pending"
+        :aria-busy="pending"
       >
-        {{ t(pending ? 'messages.sending' : 'messages.send') }}
+        <span
+          v-if="!pending"
+          class="icon icon-send"
+          aria-hidden="true"
+        />
+        {{ pending ? t('messages.sending') : action ?? t('messages.send') }}
       </button>
       <p
         id="message-help"
@@ -128,16 +134,15 @@ defineExpose({
 </template>
 
 <style scoped>
-.composer { display: grid; gap: .875rem; margin-top: 1.5rem; padding: 1rem 1.25rem 1.25rem; background: var(--rose-peche); border-top: 8px solid var(--rose); }
-.urgent { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; padding: .25rem .875rem; background: var(--beurre); border-left: 4px solid var(--action); }
+.composer { display: grid; gap: .75rem; padding-top: 1rem; border-top: 1px solid var(--trait); }
+.urgent { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .75rem; }
 .urgent strong { font-weight: 600; }
-textarea { min-height: 6rem; font-size: 1.125rem; resize: none; }
-textarea[aria-invalid] { border-width: 4px; }
-.problem { font-weight: 600; }
+textarea { min-height: 5.5rem; resize: none; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 .notice { margin: 0; }
 .end { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
-.btn { min-width: 11rem; }
 .sent { font-weight: 600; }
+.help { font-size: .875rem; color: var(--gris); }
 .help:empty { display: none; }
 </style>

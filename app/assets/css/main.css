@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./marque.css";
+@import "./espaces.css";
 
 @layer base {
   body { background: #fffbf6; -webkit-font-smoothing: antialiased; }

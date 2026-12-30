@@ -33,7 +33,7 @@ async function ask() {
     </p>
     <button
       v-if="!asked"
-      class="btn"
+      class="btn line"
       type="button"
       :aria-disabled="pending"
       @click="ask"
@@ -57,7 +57,7 @@ async function ask() {
 <style scoped>
 ol { display: grid; gap: .625rem; margin: .75rem 0; list-style: decimal; padding-left: 1.5rem; }
 li::marker { font-weight: 600; }
-.text { margin: .75rem 0; }
-.btn { display: flex; }
-.lien { margin-bottom: 1rem; }
+.text { margin: .75rem 0; color: var(--gris); }
+.btn { display: flex; width: fit-content; }
+.lien { margin-top: .5rem; }
 </style>

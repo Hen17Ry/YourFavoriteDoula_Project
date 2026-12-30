@@ -43,6 +43,7 @@ const day = (date: string) => formatDay(Date.parse(date), list.value.timezone)
     >
       <AccountRow
         name="new"
+        main
         :label="t('admin.cohorts.new')"
         :value="list.doulas.length ? '' : t('admin.cohorts.noDoula')"
         :action="list.doulas.length && list.offers.length ? t('admin.cohorts.open') : ''"
@@ -69,7 +70,7 @@ const day = (date: string) => formatDay(Date.parse(date), list.value.timezone)
         <template #value>
           <p>{{ t('admin.cohorts.line', { doula: cohort.doula.firstName, n: cohort.enrolled, max: cohort.capacity }) }}</p>
           <p v-if="next(cohort)">
-            {{ t('doula.clients.next', { when: formatMoment(Date.parse(next(cohort)!.startsAt), list.timezone) }) }}
+            {{ t('doula.clients.nextSession', { when: formatMoment(Date.parse(next(cohort)!.startsAt), list.timezone) }) }}
           </p>
           <p
             class="tag"
@@ -157,13 +158,13 @@ const day = (date: string) => formatDay(Date.parse(date), list.value.timezone)
 
 <style scoped>
 .empty { padding: 1rem 0 1.5rem; }
-.tag { width: fit-content; margin-top: .25rem; padding: 0 .5rem; font-weight: 600; background: var(--beurre); }
+.tag { margin-top: .25rem; background: var(--trait); }
 .tag.OPEN { background: var(--sauge); }
 .tag.CLOSED { background: var(--rose-peche); }
 .lien { margin-top: .75rem; }
 .dates { margin-top: 1.5rem; }
 h3 { font-size: 1.1875rem; font-weight: 600; }
-.dates > div { padding: .75rem 0 .25rem; border-top: 2px solid var(--rose-clair); }
+.dates > div { padding: .75rem 0 .25rem; border-top: 1px solid var(--trait); }
 .dates h3 + div { margin-top: .5rem; }
 .dates strong { font-weight: 600; }
 </style>

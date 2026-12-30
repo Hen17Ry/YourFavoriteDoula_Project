@@ -89,7 +89,7 @@ describe('e-mail de connexion', () => {
     for (const version of [mail.text, mail.html]) {
       expect(version).toContain('https://exemple.fr/connexion/lien#jeton')
       expect(version).toContain('012 345')
-      expect(version).toContain('Ne donne jamais ce code')
+      expect(version).toContain('Ne donnez jamais ce code')
       expect(version).not.toContain('undefined')
     }
     // Le sujet s'affiche sur un téléphone verrouillé.

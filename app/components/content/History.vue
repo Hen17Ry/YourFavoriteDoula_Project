@@ -91,8 +91,8 @@ async function restore(number: number) {
 
 <style scoped>
 ol { margin: 0; padding: 0; list-style: none; }
-li { padding: .75rem 0; border-top: 2px solid var(--rose-clair); }
-.tag { padding: 0 .5rem; background: var(--beurre); font-size: 1rem; font-weight: 600; }
+li { padding: .75rem 0; border-top: 1px solid var(--trait); }
+.tag { margin-top: .25rem; background: var(--trait); }
 .on { background: var(--sauge); }
 .detail { display: grid; justify-items: start; gap: 1rem; padding: .75rem 0; }
 </style>

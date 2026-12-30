@@ -47,7 +47,7 @@ defineProps<{ answer: Draft }>()
 <style scoped>
 .answer { display: grid; gap: .25rem; }
 .own { white-space: pre-wrap; }
-.state { width: fit-content; padding: 0 .5rem; background: var(--brume); font-weight: 600; }
+.state { width: fit-content; padding: 0 .625rem; font-size: .875rem; background: var(--brume); border-radius: 8px; font-weight: 600; }
 li:has(strong) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; }
 strong { font-weight: 600; }
 .lien { min-height: 2.75rem; }

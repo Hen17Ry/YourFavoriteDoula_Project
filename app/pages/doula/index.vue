@@ -1,126 +1,229 @@
 <script setup lang="ts">
-import { formatMoment } from '#shared/utils/zones'
+import { formatDate, formatMoment } from '#shared/utils/zones'
 
-/** Deux questions : qui attend une réponse, et quel est mon prochain rendez-vous. */
+/** Aujourd'hui : son prochain rendez-vous, sa journée, ce qui attend un geste d'elle, les mères qu'elle suit. */
 definePageMeta({ access: 'doula' })
 const { t } = useI18n()
-useSeoMeta({ title: () => `${t('doula.title')} · ${t('home.title')}`, robots: 'noindex' })
+useSeoMeta({ title: () => `${t('space.today')} · ${t('home.title')}`, robots: 'noindex' })
 
 const { data, error } = await useFetch('/api/doula/overview')
 const home = useKept(data, error)
 // Invitée depuis peu, ou de retour : l'installation d'abord
 if (!home.value.ready) await navigateTo('/doula/installation')
-const next = computed(() => home.value.events[0])
-const link = (event: typeof home.value.events[number]) => event.url ?? (event.kind === 'call' ? '/doula/appels' : '/doula/rendez-vous')
+const next = computed(() => home.value.next)
+const todo = computed(() => home.value.toConclude.length + home.value.waiting.length + (home.value.toMark ? 1 : 0) + (home.value.missing ? 1 : 0))
+const when = (date: string) => formatMoment(Date.parse(date), home.value.timezone)
+const wait = computed(() => {
+  if (!next.value) return ''
+  const minutes = Math.round((Date.parse(next.value.startsAt) - Date.parse(home.value.now)) / 60_000)
+  return minutes <= 0 ? t('doula.now') : minutes < 60 ? t('doula.inMinutes', { n: minutes }, minutes) : when(next.value.startsAt)
+})
+/** Une heure avant : la salle. Plus tôt, la fiche ou le groupe pour se préparer. */
+const isSoon = computed(() => next.value && Date.parse(next.value.startsAt) - Date.parse(home.value.now) < 3_600_000)
+const TINTS = ['rose', 'beurre', 'sauge', 'lilas', 'brume', 'abricot'] as const
 </script>
 
 <template>
-  <SpaceHome
-    home="/doula"
-    :title="t('doula.hello', { name: home.firstName })"
-  >
-    <div
-      v-if="home.missing"
-      class="missing"
+  <SpaceShell home="/doula">
+    <UiTop
+      :title="t('doula.hello', { name: home.firstName })"
+      :text="`${formatDate(Date.parse(home.now), home.timezone)}. ${t('doula.dayCount', { n: home.day.length }, home.day.length)} ${t('doula.todoCount', { n: todo }, todo)}`"
     >
-      <p>{{ t(`doula.missing.${home.missing}`) }}</p>
-      <NuxtLink
-        class="btn"
-        to="/doula/disponibilites"
-      >{{ t('doula.missingAction') }}</NuxtLink>
-    </div>
-    <p
-      v-if="home.toMark"
-      class="notice"
-    >
-      {{ t('doula.toMark', { n: home.toMark }, home.toMark) }} <NuxtLink
-        class="lien"
-        to="/doula/rendez-vous"
-      >{{ t('doula.mark') }}</NuxtLink>
-    </p>
-    <div class="questions">
-      <section aria-labelledby="waiting">
-        <h2 id="waiting">
-          {{ t('doula.waiting') }}
-        </h2>
-        <p v-if="!home.waiting.length">
-          {{ t('doula.nobodyWaits') }}
-        </p>
-        <ul v-else>
-          <li
-            v-for="thread in home.waiting"
-            :key="thread.id"
-          >
-            <NuxtLink
-              class="who"
-              :to="`/doula/messages/${thread.id}`"
-              :aria-label="`${t('doula.reply')} : ${thread.firstName}`"
-            ><strong>{{ thread.firstName }}</strong> <span>{{ t('doula.since', { when: formatMoment(Date.parse(thread.waitingSince!), home.timezone) }) }}</span></NuxtLink>
-            <p
-              v-if="thread.isLate"
-              class="tag"
-            >
-              {{ t('doula.late') }}
-            </p>
-          </li>
-        </ul>
+      <template #action>
         <NuxtLink
-          class="lien"
-          to="/doula/messages"
-        >{{ t('doula.messages.back') }}</NuxtLink>
-      </section>
-      <section aria-labelledby="next">
+          class="btn line"
+          to="/doula/agenda/horaires"
+        >
+          {{ t('doula.editHours') }}
+        </NuxtLink>
+      </template>
+    </UiTop>
+    <section
+      v-if="next"
+      class="next teinte-brume"
+      aria-labelledby="next"
+    >
+      <span
+        class="av"
+        aria-hidden="true"
+      >{{ next.name.charAt(0).toUpperCase() }}</span>
+      <div>
         <h2 id="next">
-          {{ t('doula.next') }}
+          {{ t(`doula.nextWith.${next.kind}`, { name: next.name }) }}
         </h2>
-        <p v-if="!next">
-          {{ t('doula.none') }} <template v-if="!home.missing">
-            {{ t('doula.open') }}
-          </template>
-        </p>
+        <p>{{ wait }}</p>
+      </div>
+      <a
+        v-if="isSoon && next.joinUrl"
+        class="btn"
+        :href="next.joinUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      ><span
+        class="icon icon-camera"
+        aria-hidden="true"
+      />{{ t('doula.calls.join') }}</a>
+      <NuxtLink
+        v-else
+        class="btn"
+        :to="next.to"
+      >
+        {{ t(`doula.prepare.${next.kind}`) }}
+      </NuxtLink>
+    </section>
+    <div class="cols">
+      <section aria-labelledby="day">
+        <h2 id="day">
+          {{ t('doula.day') }}
+        </h2>
+        <DoulaDay
+          v-if="home.day.length"
+          :events="home.day"
+          :zone="home.timezone"
+          :now="home.now"
+        />
         <template v-else>
+          <p class="quiet">
+            {{ t('doula.dayNone') }}
+          </p>
           <NuxtLink
-            class="who next"
-            :to="link(next)"
-          ><strong>{{ formatMoment(Date.parse(next.startsAt), home.timezone) }}</strong> <span>{{ t(`doula.kinds.${next.kind}`) }}, {{ next.name }}</span></NuxtLink>
-          <template v-if="home.events.length > 1">
-            <h3>{{ t('doula.then') }}</h3>
-            <ul>
-              <li
-                v-for="event in home.events.slice(1)"
-                :key="event.id"
-              >
-                <NuxtLink
-                  class="who"
-                  :to="link(event)"
-                ><strong>{{ formatMoment(Date.parse(event.startsAt), home.timezone) }}</strong> <span>{{ t(`doula.kinds.${event.kind}`) }}, {{ event.name }}</span></NuxtLink>
-              </li>
-            </ul>
-          </template>
+            class="lien"
+            to="/doula/agenda"
+          >
+            {{ t('doula.seeAgenda') }}
+          </NuxtLink>
         </template>
-        <NuxtLink
-          class="lien"
-          to="/doula/rendez-vous"
-        >{{ t('doula.seeAgenda') }}</NuxtLink>
       </section>
+      <div class="stack-l">
+        <section aria-labelledby="todo">
+          <h2 id="todo">
+            {{ t('doula.todo') }}
+          </h2>
+          <p
+            v-if="!todo"
+            class="quiet"
+          >
+            {{ t('doula.todoNone') }}
+          </p>
+          <div class="rows">
+            <UiRow
+              v-if="home.missing"
+              :title="t('doula.missingTitle')"
+              :text="t(`doula.missing.${home.missing}`)"
+              icon="calendar"
+              tint="beurre"
+            >
+              <template #action>
+                <NuxtLink
+                  class="btn small"
+                  to="/doula/agenda/horaires"
+                >
+                  {{ t('doula.missingAction') }}
+                </NuxtLink>
+              </template>
+            </UiRow>
+            <UiRow
+              v-for="call in home.toConclude"
+              :key="call.id"
+              :title="t('doula.conclude', { name: call.firstName })"
+              :text="t('doula.concludeText')"
+              icon="pencil"
+              tint="abricot"
+            >
+              <template #action>
+                <NuxtLink
+                  class="btn small"
+                  :to="`/doula/agenda/appels?appel=${call.id}`"
+                  :aria-label="t('doula.conclude', { name: call.firstName })"
+                >
+                  {{ t('doula.concludeAction') }}
+                </NuxtLink>
+              </template>
+            </UiRow>
+            <UiRow
+              v-for="thread in home.waiting"
+              :key="thread.id"
+              :title="t('doula.answer', { name: thread.firstName })"
+              :text="t('doula.since', { when: when(thread.waitingSince!) })"
+              icon="chat"
+              tint="sauge"
+            >
+              <p
+                v-if="thread.isLate"
+                class="tag teinte-beurre"
+              >
+                {{ t('doula.late') }}
+              </p>
+              <template #action>
+                <NuxtLink
+                  class="btn line small"
+                  :to="`/doula/messages/${thread.id}`"
+                  :aria-label="t('doula.answer', { name: thread.firstName })"
+                >
+                  {{ t('doula.reply') }}
+                </NuxtLink>
+              </template>
+            </UiRow>
+            <UiRow
+              v-if="home.toMark"
+              :title="t('doula.toMark', { n: home.toMark }, home.toMark)"
+              icon="calendar-check"
+              tint="lilas"
+            >
+              <template #action>
+                <NuxtLink
+                  class="btn line small"
+                  to="/doula/agenda"
+                >
+                  {{ t('doula.mark') }}
+                </NuxtLink>
+              </template>
+            </UiRow>
+          </div>
+        </section>
+        <section aria-labelledby="mothers">
+          <h2 id="mothers">
+            {{ t('doula.clients.yours') }}
+          </h2>
+          <p
+            v-if="!home.clients.length"
+            class="quiet"
+          >
+            {{ t('doula.clients.none') }}
+          </p>
+          <div class="rows">
+            <UiRow
+              v-for="(client, index) in home.clients"
+              :key="client.id"
+              :title="client.firstName"
+              :text="client.isPaused ? t('doula.clients.paused') : client.next ? t('doula.clients.nextOn', { when: when(client.next) }) : client.program"
+              :initial="client.firstName"
+              :tint="TINTS[index % 6]"
+              :to="`/doula/mamans/${client.id}`"
+            />
+          </div>
+          <NuxtLink
+            v-if="home.clientCount > home.clients.length"
+            class="lien"
+            to="/doula/mamans"
+          >
+            {{ t('doula.clients.seeAll', { n: home.clientCount }) }}
+          </NuxtLink>
+        </section>
+      </div>
     </div>
-  </SpaceHome>
+    <UiSteps class="guide" />
+  </SpaceShell>
 </template>
 
 <style scoped>
-.missing { display: grid; gap: 1.25rem; justify-items: start; margin-top: 1rem; }
-.notice { margin: 1.25rem 0 0; }
-.questions { display: grid; gap: 2rem; margin-top: 1.75rem; }
-h2 { font-size: 1.5rem; }
-h3 { margin-top: 1rem; font-size: 1.0625rem; font-weight: 600; }
-h2 + p { margin: .75rem 0; }
-ul { margin: .75rem 0; }
-li { padding: .25rem 0 .625rem; border-top: 2px solid var(--rose-clair); }
-.who { display: grid; align-content: center; min-height: 3.5rem; padding: .375rem 0; color: inherit; }
-.who strong { font-size: 1.125rem; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
-.who strong::first-letter { text-transform: uppercase; }
-.next { margin: .75rem 0; padding: 1rem; background: var(--rose-peche); border-left: 6px solid var(--action); }
-.next strong { font-size: 1.375rem; line-height: 1.25; }
-.tag { width: fit-content; padding: 0 .5rem; font-weight: 600; background: var(--beurre); }
-@media (min-width: 64rem) { .questions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; } }
+.next { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .875rem 1.125rem; margin-bottom: 1.5rem; padding: 1.25rem; border-radius: 24px; }
+.next .av { width: 3.25rem; height: 3.25rem; font-size: 1.125rem; background: var(--craie); }
+.next h2 { overflow-wrap: anywhere; }
+.next p::first-letter { text-transform: uppercase; }
+.next .btn { grid-column: 1 / -1; }
+.quiet { margin: .5rem 0; color: var(--gris); }
+.tag { margin-top: .25rem; }
+@media (min-width: 48rem) { .next { grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.375rem; padding: 1.5rem 1.875rem; } .next .av { width: 4rem; height: 4rem; } .next .btn { grid-column: auto; } }
+.guide { margin: 2.5rem 0 0; }
 </style>

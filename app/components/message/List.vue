@@ -124,20 +124,20 @@ async function save(id: string) {
 </template>
 
 <style scoped>
-.thread { display: grid; gap: 1.25rem; }
-.date { width: fit-content; margin: 0 auto .75rem; padding: 0 .75rem; font-weight: 600; border-bottom: 4px solid var(--rose-clair); }
+.thread { display: grid; gap: 1.5rem; }
+.date { margin: 0 auto .75rem; font-size: .875rem; color: var(--gris); text-align: center; }
 .date::first-letter { text-transform: uppercase; }
-ol { display: grid; gap: .875rem; margin: 0; padding: 0; list-style: none; }
-.facade li { width: fit-content; min-width: min(100%, 12rem); max-width: min(88%, 38rem); padding: .625rem .875rem .75rem; background: var(--aube); border-left: 6px solid var(--rose); }
-.facade li.mine { justify-self: end; background: var(--rose-peche); border-left: 0; border-right: 6px solid var(--action); }
+ol { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.facade li { width: fit-content; min-width: min(100%, 11rem); max-width: min(88%, 36rem); padding: .75rem 1rem; background: var(--voile); border-radius: 4px 18px 18px; }
+.facade li.mine { justify-self: end; background: var(--rose-peche); border-radius: 18px 4px 18px 18px; }
 .facade li:has(form) { width: 100%; }
-.who { font-size: 1rem; }
+.who { font-size: .875rem; }
 .who strong { font-weight: 600; }
 .text { margin-top: .125rem; white-space: pre-line; overflow-wrap: anywhere; }
 .text a { padding-block: .75rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; word-break: break-all; }
 form { display: grid; gap: .5rem; margin-top: .5rem; }
 textarea { min-height: 8rem; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
-@media (min-width: 48rem) { .facade li { max-width: min(76%, 38rem); } }
+@media (min-width: 48rem) { .facade li { max-width: min(76%, 36rem); } }
 </style>

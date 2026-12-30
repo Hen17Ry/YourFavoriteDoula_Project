@@ -31,7 +31,7 @@ test('une autre mère, une doula, l\'administrateur, le relecteur : la même ré
     for (const client of staff) expect((await client.send(method, BOOK + path, body)).status, path).toBe(403)
   }
   expect((await other.client.send('GET', `/espace/feuille/${plan.id}`)).status).toBe(404)
-  expect((await other.client.send('GET', `/espace/carnet/rendez-vous/${saved.id}`)).status).toBe(404)
+  expect((await other.client.send('GET', `/espace/rendez-vous/medicaux/${saved.id}`)).status).toBe(404)
   // Rien n'a bougé
   expect(await db.plan.findUnique({ where: { id: plan.id } })).toMatchObject({ sealed: plan.sealed })
   expect(await db.medicalVisit.findUnique({ where: { id: saved.id } })).toMatchObject({ sealed: saved.sealed, reminder: null })
@@ -73,7 +73,7 @@ test('aucun mot dans la sortie du site, Redis, les e-mails, ni le cache ; mauvai
   const { data } = await her.client.send('PUT', `${BOOK}/answer`, answer(SECRET))
   expect(data).toMatchObject({ answer: { text: SECRET } })
   const { id } = (await her.client.send('POST', `${BOOK}/visits`, visit)).data as { id: string }
-  for (const path of [BOOK, `${BOOK}/plan?type=BIRTH`, `${BOOK}/visits`, `${BOOK}/visits/detail?id=${id}`, `${BOOK}/sheet?id=${id}`, '/espace/carnet', `/espace/carnet/rendez-vous/${id}`, `/espace/feuille/${id}`]) {
+  for (const path of [BOOK, `${BOOK}/plan?type=BIRTH`, `${BOOK}/visits`, `${BOOK}/visits/detail?id=${id}`, `${BOOK}/sheet?id=${id}`, '/espace/carnet', `/espace/rendez-vous/medicaux/${id}`, `/espace/feuille/${id}`]) {
     const { status, headers } = await her.client.send('GET', path)
     expect([status, headers.get('cache-control')], path).toEqual([200, 'no-store'])
   }

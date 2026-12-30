@@ -1,0 +1,10 @@
+{
+  "mother": [
+    { "image": "mere-call", "title": "Parlez d’abord avec une doula", "text": "L’appel découverte est gratuit et ne vous engage à rien. Vous choisissez l’heure qui vous va.", "to": "/reserver", "link": "Choisir une heure" },
+    { "image": "mere-home", "title": "Votre accueil montre la prochaine chose à faire", "text": "Après l’appel, votre doula peut vous proposer une formule. Rien n’est payé sans votre accord.", "to": "/espace", "link": "Voir mon accueil" },
+    { "image": "mere-program", "title": "Votre programme avance avec vous", "text": "Six étapes à lire, à écouter ou à regarder, quand vous voulez. Une étape ouverte le reste.", "to": "/espace/programme", "link": "Voir mon programme" },
+    { "image": "mere-messages", "title": "Écrivez à votre doula", "text": "Elle répond en journée, jamais la nuit. Son délai est écrit à côté de votre message.", "to": "/espace/messages", "link": "Ouvrir mes messages" },
+    { "image": "mere-notebook", "title": "Votre carnet est à vous", "text": "Vos plans, vos notes et vos rendez-vous médicaux. Votre doula ne lit que ce que vous partagez.", "to": "/espace/carnet", "link": "Ouvrir mon carnet" }
+  ],
+  "urgent": "Ce site n’est pas un service d’urgence."
+}

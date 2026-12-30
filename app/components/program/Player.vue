@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ModuleSlug } from '#shared/utils/program'
-import { formatClock, ROOMS } from '#shared/utils/program'
+import { formatClock } from '#shared/utils/program'
 
 /** Lecteur vidéo ou audio. Les commandes sont sous l'image, à portée du pouce : elles ne cachent ni les sous-titres, ni la référence. */
 const props = defineProps<{ slug: ModuleSlug, kind: 'video' | 'audio', number: number, start: number, seconds: number | null, hasCaptions?: boolean, reference: string }>()
@@ -72,7 +72,6 @@ defineExpose({ pause, resumeAt: (at: number) => {
         playsinline
         disablepictureinpicture
         disableremoteplayback
-        :poster="`/facade/images/${ROOMS[slug].image}.webp`"
         v-on="{ playing: events.onPlaying, pause: events.onPause, timeupdate: events.onTimeupdate, durationchange: events.onDurationchange, waiting: events.onWaiting, ended: events.onEnded, error: events.onError }"
         @click="isPlaying ? pause() : play()"
       >
@@ -85,6 +84,11 @@ defineExpose({ pause, resumeAt: (at: number) => {
           default
         >
       </video>
+      <!-- Avant la première lecture : le paysage de l'étape, à la place d'un écran noir -->
+      <ProgramScene
+        v-if="!position && !isPlaying && !isBusy"
+        :slug="slug"
+      />
       <span
         class="mark"
         aria-hidden="true"
@@ -218,45 +222,44 @@ defineExpose({ pause, resumeAt: (at: number) => {
 </template>
 
 <style scoped>
-.player { display: flex; flex-direction: column; background: var(--teinte); }
-.screen { position: relative; background: var(--ecran); }
+.player { display: flex; flex-direction: column; overflow: hidden; background: var(--teinte); border-radius: 24px; }
+.screen { position: relative; overflow: hidden; background: var(--ecran); }
+.screen > .scene { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; pointer-events: none; }
 video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; cursor: pointer; }
-/* La fenêtre du module, avant la lecture */
-video:not([src]) { object-fit: cover; }
 video::cue { font-family: var(--texte); font-size: 1.0625rem; color: #fffbf6; background: rgb(43 34 56 / .88); }
 /* En haut : les sous-titres sont en bas */
-.mark { position: absolute; top: .5rem; right: .625rem; padding: .0625rem .375rem; font-size: .9375rem; font-variant-numeric: tabular-nums; color: #fffbf6; background: rgb(43 34 56 / .72); border-radius: 2px; pointer-events: none; }
-.controls { display: grid; gap: .25rem; padding: .75rem 1rem 1rem; }
-input[type='range'] { --rail: linear-gradient(90deg, var(--action) var(--fait), transparent var(--fait)) center / 100% .5rem no-repeat, linear-gradient(var(--rail-vide), var(--rail-vide)) center / 100% .5rem no-repeat; width: 100%; height: 2.75rem; margin: 0; background: var(--rail); appearance: none; cursor: pointer; }
-input[type='range']::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; background: var(--action); border: 3px solid var(--craie); border-radius: 50%; }
-input[type='range']::-moz-range-thumb { width: 1.25rem; height: 1.25rem; background: var(--action); border: 3px solid var(--craie); border-radius: 50%; }
-.time { font-variant-numeric: tabular-nums; font-weight: 600; }
-.main { display: flex; align-items: center; justify-content: center; gap: 1.5rem; }
+.mark { position: absolute; top: .75rem; right: .75rem; padding: .0625rem .5rem; font-size: .8125rem; font-variant-numeric: tabular-nums; color: #fffbf6; background: rgb(43 34 56 / .72); border-radius: 8px; pointer-events: none; }
+.controls { display: grid; gap: .25rem; padding: .5rem 1.125rem 1.125rem; }
+input[type='range'] { --rail: linear-gradient(90deg, var(--action) var(--fait), transparent var(--fait)) center / 100% .375rem no-repeat, linear-gradient(var(--rail-vide), var(--rail-vide)) center / 100% .375rem no-repeat; width: 100%; height: 2.75rem; margin: 0; background: var(--rail); appearance: none; cursor: pointer; }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 1.25rem; height: 1.25rem; background: var(--action); border: 3px solid var(--craie); border-radius: 50%; }
+input[type='range']::-moz-range-thumb { width: 1rem; height: 1rem; background: var(--action); border: 3px solid var(--craie); border-radius: 50%; }
+.time { font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.main { display: flex; align-items: center; justify-content: center; gap: 1.25rem; }
 button { display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; cursor: pointer; }
-/* Une fenêtre cintrée, comme tous les boutons du site */
-.play { width: 5rem; height: 5rem; color: var(--craie); background: var(--action); border-radius: 50% 50% 0 0 / 1.25rem 1.25rem 0 0; border-bottom: 7px solid var(--rose); }
-.play .icon { width: 2.25rem; height: 2.25rem; }
-.skip { gap: .25rem; min-width: 4rem; min-height: 4rem; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
-.skip .icon { width: 1.75rem; height: 1.75rem; }
-.state { min-height: 1.6em; font-weight: 600; text-align: center; justify-self: center; }
-.more { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.choice { display: grid; font-size: 1rem; }
-.choice span { font-weight: 600; }
-select { width: 100%; min-height: 2.75rem; padding: 0 .5rem; font: inherit; color: inherit; background: var(--craie); border: 2px solid var(--action); border-radius: 2px; }
-.tool { gap: .5rem; min-height: 3rem; padding: 0 .5rem; font-size: 1rem; border: 2px solid var(--action); border-radius: 2px; }
+.play { width: 4.5rem; height: 4.5rem; color: var(--craie); background: var(--action); border-radius: 50%; }
+.play:hover { background: var(--prune-clair); }
+.play .icon { width: 1.75rem; height: 1.75rem; }
+.skip { gap: .25rem; min-width: 3.5rem; min-height: 3.5rem; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.skip .icon { width: 1.5rem; height: 1.5rem; }
+.skip:hover, .tool:hover { background: rgb(255 255 255 / .35); }
+.state { min-height: 1.6em; font-weight: 500; text-align: center; justify-self: center; }
+.more { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+.choice { display: grid; gap: .25rem; font-size: .875rem; }
+select { width: 100%; min-height: 2.75rem; padding: 0 2.25rem 0 .75rem; font: inherit; font-size: 1rem; color: inherit; background: var(--craie) var(--chevron) no-repeat right .75rem center / 1rem; border: 1.5px solid var(--bord); border-radius: 12px; appearance: none; }
+.tool { gap: .5rem; min-height: 2.75rem; padding: 0 .625rem; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--encre); }
 .tool[aria-pressed='true'] { color: var(--craie); background: var(--action); }
 /* Sans JavaScript, cette phrase apparaît après trois secondes */
 .slow { opacity: 0; animation: montre 0s 3s forwards; }
 @keyframes montre { to { opacity: 1; } }
-.full { position: fixed; z-index: 20; inset: 0; justify-content: space-between; height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+.full { position: fixed; z-index: 20; inset: 0; justify-content: space-between; height: 100dvh; padding-bottom: env(safe-area-inset-bottom); border-radius: 0; }
 /* L'image prend la place qui reste, jamais plus : elle ne passe pas sur les commandes */
 .full .screen { flex: 1; min-height: 0; }
 .full video { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
 @media (min-width: 48rem) {
-  .controls { padding: 1rem 1.5rem 1.5rem; }
+  .controls { padding: .75rem 1.5rem 1.5rem; }
   .more { grid-template-columns: repeat(4, 1fr); align-items: end; }
   .audio .more { grid-template-columns: 12rem; justify-content: center; }
 }
 /* Téléphone couché en plein écran : tout tient sur deux lignes */
-@media (max-height: 30rem) { .full .more, .full .time { display: none; } .full .controls { grid-template-columns: 1fr auto; align-items: center; } .full .play { width: 3.5rem; height: 3.5rem; } .full .state { grid-column: 1 / -1; min-height: 0; } }
+@media (max-height: 30rem) { .full .more, .full .time { display: none; } .full .controls { grid-template-columns: 1fr auto; align-items: center; } .full .play { width: 3.25rem; height: 3.25rem; } .full .state { grid-column: 1 / -1; min-height: 0; } }
 </style>

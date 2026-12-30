@@ -7,7 +7,7 @@ import { addDays, formatMoment, getLocalDay } from '../../shared/utils/zones'
 import { createCallDoula, createOffer, createUser, db } from '../db/factories'
 import { age, BASE, dropMails, forgetLastTotp, loginDoula, totpNow, unknownEmail } from './client'
 import { test, waitMail } from './agenda'
-import { checkScreen } from './screen'
+import { checkScreen, openFromMenu } from './screen'
 import { expect } from './test'
 
 const captures = 'design/captures/admin'
@@ -18,7 +18,7 @@ test.describe.configure({ timeout: 90_000 })
 const t = fr.admin, DAY = 86_400_000
 const check = (page: Page, name: string) => checkScreen(page, `${captures}/${name}`)
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true })
-const row = (page: Page, text: string) => page.locator('.row').filter({ hasText: text })
+const row = (page: Page, text: string) => page.locator('.entry').filter({ hasText: text })
 const saved = (page: Page, text: string) => expect(page.getByRole('status').filter({ hasText: text })).toBeVisible()
 const nameDoula = (id: string, firstName: string) => db.user.update({ where: { id }, data: { firstName } })
 /** Un prénom à soi : d'autres tests ont créé d'autres doulas dans la même base. */
@@ -36,10 +36,9 @@ async function enter(page: Page) {
 /** Les refus voulus par le test : code faux, vérification trop ancienne, conflit. */
 const ofPage = (errors: string[]) => errors.filter(text => !/status of 40[139]/.test(text))
 /** Par la navigation, comme une vraie personne : sur téléphone, une partie des pages est dans « Plus ». */
-async function go(page: Page, name: string) {
-  const link = page.getByRole('navigation').getByRole('link', { name, exact: true })
-  if (!await link.isVisible()) await button(page, fr.space.more).click()
-  await link.click()
+async function go(page: Page, path: string) {
+  await openFromMenu(page, path)
+  await expect(page).toHaveURL(new RegExp(`${path}$`))
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.waitForLoadState('networkidle')
 }
@@ -59,9 +58,9 @@ test('appels et groupes : changer de doula, éviter un conflit, annuler', async 
   const { errors } = await enter(page)
   await check(page, '01-accueil')
 
-  await go(page, fr.space.calls)
+  await go(page, '/admin/appels')
   await page.getByLabel(t.doula, { exact: true }).selectOption(awa)
-  await expect(page.locator('.row')).toHaveCount(1)
+  await expect(page.locator('.entry')).toHaveCount(1)
   await expect(page.getByText('33612345678')).toHaveCount(0)
   await row(page, names[0]!).getByRole('button').click()
   // Noor est prise à cette heure, et personne d'autre ne reçoit : la page le dit au lieu d'offrir une liste vide
@@ -75,7 +74,7 @@ test('appels et groupes : changer de doula, éviter un conflit, annuler', async 
   await button(page, t.handOver).click()
   await saved(page, t.calls.reassigned)
   expect(await db.discoveryCall.findUnique({ where: { id: call.id } })).toMatchObject({ doulaId: other.id, status: 'BOOKED' })
-  expect((await waitMail(call.email, 'Ton appel est maintenu')).text).toContain(noor)
+  expect((await waitMail(call.email, 'Votre appel est maintenu')).text).toContain(noor)
 
   await page.getByLabel(t.doula, { exact: true }).selectOption(noor)
   await row(page, names[0]!).getByRole('button').click()
@@ -84,7 +83,7 @@ test('appels et groupes : changer de doula, éviter un conflit, annuler', async 
   await saved(page, t.calls.cancelled)
   await waitMail(call.email, 'Appel annulé')
 
-  await go(page, fr.space.journal)
+  await go(page, '/admin/journal')
   await expect(page.getByText(t.journal.with.replace('{name}', noor)).first()).toBeVisible()
   await expect(page.getByText(t.journal.to.replace('{name}', noor)).first()).toBeVisible()
 
@@ -92,7 +91,7 @@ test('appels et groupes : changer de doula, éviter un conflit, annuler', async 
   await createOffer('GROUP')
   const first = addDays(getLocalDay(Date.parse(slots[0]!), 'Europe/Paris'), 7)
   const blocker = await book(other.id, new Date(Date.parse(`${addDays(first, 14)}T09:20:00Z`)), 'Lila')
-  await go(page, fr.space.cohorts)
+  await go(page, '/admin/groupes')
   const group = unique('Groupe')
   await button(page, `${t.cohorts.open} : ${t.cohorts.new}`).click()
   await button(page, t.cohorts.create).click()
@@ -139,7 +138,7 @@ test('doulas : inviter, réinitialiser un téléphone perdu, arrêter un accès 
   const enrollment = await db.enrollment.create({ data: { userId: mother.id, offerId: offer.id, doulaId: doula.id, includedAppointments: 3, startsAt: new Date(), endsAt: new Date(Date.now() + 90 * DAY) } })
   const { errors, user, secret, client } = await enter(page)
 
-  await go(page, fr.space.doulas)
+  await go(page, '/admin/doulas')
   await button(page, `${t.doulas.inviteAction} : ${t.doulas.invite}`).click()
   await page.getByLabel(t.doulas.firstName).fill('Lou')
   await page.getByLabel(t.doulas.email).fill(mother.email)
@@ -213,7 +212,7 @@ test('offres, réglages, journal et compte', async ({ page, doula }) => {
   const offer = await db.offer.create({ data: { slug: randomUUID(), type: 'INDIVIDUAL', priceCents: 49000, includedAppointments: 5, translations: { create: { locale: 'FR', name, description: '' } } } })
   const { errors } = await enter(page)
 
-  await go(page, fr.space.offers)
+  await go(page, '/admin/offres')
   await row(page, name).getByRole('button').click()
   await page.getByLabel(t.offers.price.replace('{currency}', 'EUR')).fill('douze')
   await button(page, fr.account.save).click()
@@ -225,7 +224,7 @@ test('offres, réglages, journal et compte', async ({ page, doula }) => {
   await expect(row(page, name)).toContainText(/529,50\s€, 5 rendez-vous/)
   expect((await db.offer.findUniqueOrThrow({ where: { id: offer.id } })).priceCents).toBe(52950)
 
-  await go(page, fr.space.settings)
+  await go(page, '/admin/reglages')
   await check(page, '11-reglages')
   await button(page, `${fr.account.edit} : ${t.settings.retention}`).click()
   await page.getByLabel(t.settings.reviewedBy).fill('Me Durand')
@@ -260,14 +259,14 @@ test('offres, réglages, journal et compte', async ({ page, doula }) => {
   await button(page, fr.account.save).click()
   await expect(page.getByText('bonjour@example.com')).toHaveCount(0)
 
-  await go(page, fr.space.journal)
+  await go(page, '/admin/journal')
   await expect(page.getByText(t.journal.actions.offer_updated.replace('{target}', name))).toBeVisible()
   await expect(page.getByText('Prix : 490,00, puis 529,50.').first()).toBeVisible()
   await expect(page.getByText(t.journal.fields.contact).first()).toBeVisible()
   await expect(page.getByText('bonjour@example.com')).toHaveCount(0)
   await check(page, '13-journal')
 
-  await go(page, fr.space.account)
+  await go(page, '/admin/compte')
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([fr.account.profile.title, fr.account.security.title])
   for (const path of ['/doula', '/espace']) expect((await page.request.get(path)).status()).toBe(404)
   expect(ofPage(errors)).toEqual([])
@@ -282,30 +281,30 @@ test('au clavier : naviguer, filtrer et annuler un appel', async ({ page, doula,
   // Safari ne va aux liens avec Tab que si on l'a réglé ; Option+Tab marche toujours
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   const reach = async (name: string | RegExp, role: 'link' | 'button') => {
-    const target = page.getByRole(role, { name, exact: true }).first()
+    const target = page.getByRole(role, { name, exact: true }).filter({ visible: true }).first()
     for (let i = 0; i < 40; i++) {
       if (await target.evaluate(e => e === document.activeElement)) return
       await page.keyboard.press(tab)
     }
     throw new Error(`Inaccessible au clavier : ${String(name)}`)
   }
-  if (page.viewportSize()!.width < 1024) {
+  // Sur téléphone, le menu entier est dans « Plus » ; sur ordinateur, à gauche
+  if (page.viewportSize()!.width < 768) {
     await reach(fr.space.more, 'button')
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('navigation').getByRole('link', { name: fr.space.journal })).toBeVisible()
-    await page.keyboard.press(tab)
-    await expect(page.getByRole('navigation').getByRole('link', { name: fr.space.contents })).toBeFocused()
+    await expect(page.locator('.sheet').getByRole('link', { name: fr.space.search })).toBeFocused()
+    await expect(page.locator('.sheet').getByRole('link', { name: fr.space.journal })).toBeVisible()
     await check(page, '14-plus')
     await page.keyboard.press('Escape')
     await expect(button(page, fr.space.more)).toBeFocused()
-    await page.reload({ waitUntil: 'networkidle' })
+    await page.keyboard.press('Enter')
   }
   await reach(fr.space.calls, 'link')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: t.calls.title })).toBeVisible()
   const when = formatMoment(call.startsAt.getTime(), 'Europe/Paris')
   await page.getByLabel(t.doula, { exact: true }).selectOption(doula.id)
-  await expect(page.locator('.row')).toHaveCount(1)
+  await expect(page.locator('.entry')).toHaveCount(1)
   await reach(`${t.calls.change} : ${when}`, 'button')
   await page.keyboard.press('Enter')
   await reach(fr.doula.calls.cancel, 'button')

@@ -131,9 +131,6 @@ const spaced = (secret: string) => secret.match(/.{1,4}/g)!.join(' ')
     <p v-if="embedded">
       {{ t('auth.activate.others') }}
     </p>
-    <p class="computer">
-      {{ t('auth.activate.computer') }}
-    </p>
     <ol>
       <li>{{ t('auth.activate.step1') }}</li>
       <li>
@@ -172,6 +169,10 @@ const spaced = (secret: string) => secret.match(/.{1,4}/g)!.join(' ')
       </li>
       <li>{{ t('auth.activate.step3') }}</li>
     </ol>
+    <details class="computer">
+      <summary>{{ t('auth.activate.noPhone') }}</summary>
+      <p>{{ t('auth.activate.computer') }}</p>
+    </details>
     <form
       method="post"
       novalidate
@@ -188,14 +189,14 @@ const spaced = (secret: string) => secret.match(/.{1,4}/g)!.join(' ')
       />
       <p
         v-if="problem === 'unavailable'"
-        class="notice"
+        class="notice bad"
         role="alert"
       >
         {{ t('auth.unavailable') }}
       </p>
       <button
         class="btn"
-        :aria-disabled="pending"
+        :aria-busy="pending"
       >
         {{ t('auth.activate.submit') }}
       </button>
@@ -204,20 +205,20 @@ const spaced = (secret: string) => secret.match(/.{1,4}/g)!.join(' ')
 </template>
 
 <style scoped>
-h1 { font-size: 2.25rem; outline: none; }
-h3 { font-size: 1.375rem; font-weight: 600; outline: none; }
-@media (min-width: 48rem) { h1 { font-size: 2.5rem; } }
+h1, h3 { outline: none; }
 .setup > * + p { margin-top: .75rem; }
+.computer { margin-top: .5rem; }
+summary { min-height: 2.75rem; padding: .5rem 0; font-weight: 500; cursor: pointer; }
 form { margin-top: 1.25rem; }
 .btn { width: 100%; max-width: 26rem; }
 ol { display: grid; gap: .75rem; margin: 1.25rem 0 0; padding-left: 1.5rem; list-style: decimal; }
 li::marker { font-weight: 600; }
-.qr { display: block; width: 200px; height: 200px; margin: .75rem 0; background: #fff; }
-.key { display: block; padding: .75rem 1rem .375rem; background: var(--beurre); }
+.qr { display: block; width: 200px; height: 200px; margin: .75rem 0; background: #fff; border-radius: 12px; }
+.key { display: block; padding: .75rem 1rem .375rem; background: var(--beurre); border-radius: 14px; }
 .key strong { display: block; font-weight: 600; }
 .secret { display: block; min-height: 3.2em; font-weight: 600; letter-spacing: .04em; user-select: all; }
 .copied { margin-left: .75rem; }
-.codes { display: grid; grid-template-columns: 1fr 1fr; gap: .375rem 1rem; margin: 1.25rem 0; padding: 1rem; background: var(--beurre); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.codes { display: grid; grid-template-columns: 1fr 1fr; gap: .375rem 1rem; margin: 1.25rem 0; padding: 1rem; background: var(--beurre); border-radius: 14px; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .codes li { white-space: nowrap; }
 @media (max-width: 26rem) { .codes { grid-template-columns: 1fr; } }
 </style>

@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import fr from '../texts'
 import { createUser } from '../db/factories'
 import { Client, finishSetup, forgetLastTotp, forgetPace, loginDoula, readMail, totpNow, unknownEmail, wrongCode } from './client'
-import { checkScreen } from './screen'
+import { checkScreen, openMenu } from './screen'
 import { expect, startTunnel, test } from './test'
 
 const captures = 'design/captures/connexion'
@@ -94,6 +94,7 @@ test('connectée : rien de personnel n\'est lisible par un script, et se déconn
   await page.goto('/connexion')
   await expect(page).toHaveURL('/espace')
   await page.waitForLoadState('networkidle')
+  await openMenu(page)
   await button(page, t.logout).click()
   await expect(page).toHaveURL('/connexion')
   await page.goBack()
@@ -251,6 +252,8 @@ test('activer sans téléphone, au clavier seulement, avec la clé en texte', as
   await page.keyboard.type((await readMail(user.email))!.code)
   await page.keyboard.press('Enter')
   await title(page, t.activate.title)
+  await reach(page.getByText(t.activate.noPhone))
+  await page.keyboard.press('Enter')
   await expect(page.getByText(t.activate.computer)).toBeVisible()
   await expect(page.locator('.secret')).toHaveText(/\w{4} \w{4}/)
 
@@ -279,15 +282,15 @@ test('activer sans téléphone, au clavier seulement, avec la clé en texte', as
 })
 
 test('la connexion ne charge ni 3D ni animation, et reste légère', async ({ page }) => {
-  let bytes = 0
-  const files: string[] = []
-  page.on('response', async (response) => {
+  const files: string[] = [], weights: Promise<number>[] = []
+  page.on('response', (response) => {
     files.push(response.url())
-    bytes += (await response.body().catch(() => Buffer.alloc(0))).length
+    weights.push(response.body().then(({ length }) => length, () => 0))
   })
   await page.goto('/connexion', { waitUntil: 'networkidle' })
   expect(files.filter(file => /three|gsap|lenis|facade|dev\/design/.test(file))).toEqual([])
-  expect(bytes / 1024).toBeLessThan(500)
+  // Chaque fichier compte, même celui qui arrive en dernier
+  expect((await Promise.all(weights)).reduce((sum, n) => sum + n, 0) / 1024).toBeLessThan(500)
 })
 
 test('la page d\'accueil propose « Mon espace » dès le HTML du serveur, sans décalage', async ({ page, request }) => {

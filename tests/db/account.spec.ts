@@ -37,7 +37,7 @@ describe('accord et dates', () => {
 
     await saveJourney(db, id, dates, true)
     const history = await db.consent.findMany({ where: { userId: id }, orderBy: { grantedAt: 'asc' } })
-    expect(history.map(c => [c.type, c.textVersion, Boolean(c.withdrawnAt)])).toEqual([['HEALTH_DATA', 'sante-3', true], ['HEALTH_DATA', 'sante-3', false]])
+    expect(history.map(c => [c.type, c.textVersion, Boolean(c.withdrawnAt)])).toEqual([['HEALTH_DATA', 'sante-4', true], ['HEALTH_DATA', 'sante-4', false]])
   })
 
   it('retrait et enregistrement en même temps : jamais une date sans accord', async () => {
@@ -159,7 +159,7 @@ describe('export', () => {
 
     const data = JSON.parse(JSON.stringify(await buildExport(db, mother.id, [])))
     expect(Object.keys(data)).toEqual(['aPropos', 'informations', 'dates', 'accords', 'securite', 'commandes', 'acces', 'programme', 'plans', 'rendezVousMedicaux', 'messages', 'anciensMessagesPartages', 'messageDeLaSemaine', 'appareilsAvecNotifications', 'messagesHebdomadaires', 'appelsDecouverte'])
-    expect(data.informations).toEqual({ prenom: 'Test', email: mother.email, langue: 'FR', pays: 'FR', fuseauHoraire: 'Europe/Paris', compteCreeLe: mother.createdAt.toISOString() })
+    expect(data.informations).toEqual({ prenom: 'Test', email: mother.email, langue: 'FR', pays: 'FR', fuseauHoraire: 'Europe/Paris', compteCreeLe: mother.createdAt.toISOString(), versionDesTextesAcceptes: null, textesAcceptesLe: null })
     expect(data.dates).toEqual({ datePrevue: '2027-01-11', dateDeNaissance: null, pauseDepuis: null, contactAccepteEnPause: null })
     expect(data.accords).toEqual([{ sujet: 'HEALTH_DATA', versionDuTexte: 'v1', donneLe: at(0).toISOString(), retireLe: null }])
     expect(data.securite).toMatchObject({ codesDeSecoursRestants: 1, appareilsConnectes: [] })

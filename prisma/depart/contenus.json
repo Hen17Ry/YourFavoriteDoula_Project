@@ -367,10 +367,10 @@
     "label": "Marche à suivre quand une doula est inquiète pour une cliente",
     "reviewer": "soignant et juriste",
     "value": [
-      "Si quelqu’un est en danger maintenant : ce n’est pas à toi de gérer seule. Demande à ta cliente d’appeler les urgences, ou appelle-les toi-même.",
-      "Envoie la réponse type « À voir tout de suite avec un soignant ».",
-      "Demande de l’aide avec le bouton ci-dessous. L’administrateur reçoit seulement ton prénom et t’appelle.",
-      "Ne copie pas les messages de ta cliente ailleurs. Raconte de vive voix ce qui est nécessaire, sans plus."
+      "Si quelqu’un est en danger maintenant : ce n’est pas à vous de gérer seule. Demandez à cette maman d’appeler les urgences, ou appelez-les vous-même.",
+      "Envoyez la réponse type « À voir tout de suite avec un soignant ».",
+      "Demandez de l’aide avec le bouton « Demander de l’aide ». L’administrateur vous appelle.",
+      "Ne copiez pas ses messages ailleurs. Racontez de vive voix ce qui est nécessaire, sans plus."
     ],
     "note": "Procédure À VALIDER par un soignant et un juriste",
     "reviewedBy": null,
@@ -388,7 +388,7 @@
   "pauseHelp": {
     "label": "Aide à la doula, quand une cliente est en pause",
     "reviewer": "soignant",
-    "value": "Écris-lui toi-même, avec tes mots. Une ou deux phrases suffisent : tu penses à elle, et tu es là si elle le souhaite. Ne suppose pas ce qui s’est passé, et ne le demande pas. Ne parle ni de programme, ni de paiement. Si elle ne répond pas, n’insiste pas.",
+    "value": "Écrivez-lui vous-même, avec vos mots. Une ou deux phrases suffisent : vous pensez à elle, et vous êtes là si elle le souhaite. Ne supposez pas ce qui s’est passé, et ne le demandez pas. Ne parlez ni de programme, ni de paiement. Si elle ne répond pas, n’insistez pas.",
     "note": "À VALIDER par un soignant",
     "reviewedBy": null,
     "reviewedOn": null,

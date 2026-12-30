@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import text from '~~/i18n/pages/editeur.fr.json'
 
-/** L'espace d'un relecteur : les textes de son domaine, et rien d'autre. */
+/** L'espace d'un relecteur : à relire, déjà relu. Les textes de son domaine, et rien d'autre. */
 definePageMeta({ access: 'reviewer' })
 const words = text.review
 const { t, localeProperties } = useI18n()
@@ -9,15 +9,23 @@ useSeoMeta({ title: () => `${words.title} · ${t('home.title')}`, robots: 'noind
 const { data, error } = await useFetch('/api/reviewer/overview')
 const overview = useKept(data, error)
 const day = (date: string) => formatLongDay(date, localeProperties.value.language)
-const LISTS = ['todo', 'old', 'done'] as const
+const view = useFilter('vue', ['relus'])
+type Line = typeof overview.value.todo[number]
+/** Un texte relu il y a plus d'un an revient dans « À relire ». */
+const todo = computed(() => [...overview.value.todo.map(line => ({ ...line, isOld: false })), ...overview.value.old.map(line => ({ ...line, isOld: true }))])
+const lines = computed(() => view.value ? overview.value.done.map(line => ({ ...line, isOld: false })) : todo.value)
+const describe = (line: Line & { isOld: boolean }) => [
+  line.isOld ? words.old : view.value ? words.states[line.state as 'APPROVED'] : words.since.replace('{date}', day(line.since)),
+  ...line.isOnline ? [words.online] : [],
+].join(', ') + (line.canDecide || line.isOld || view.value ? '' : `. ${words.own}`)
 </script>
 
 <template>
-  <SpaceHome
-    home="/relecture"
-    :title="words.title"
-    :text="`${words.domains[overview.reviewer.domains[0] as 'HEALTH']}. ${words.lead}`"
-  >
+  <SpaceShell home="/relecture">
+    <UiTop
+      :title="words.title"
+      :text="`${words.domains[overview.reviewer.domains[0] as 'HEALTH']}. ${words.lead}`"
+    />
     <p
       v-if="!overview.reviewer.publicName"
       class="notice"
@@ -27,39 +35,33 @@ const LISTS = ['todo', 'old', 'done'] as const
         to="/relecture/compte?ouvrir=nom"
       >{{ words.name.link }}</NuxtLink>
     </p>
-    <template
-      v-for="key in LISTS"
-      :key="key"
+    <UiTabs
+      :label="words.title"
+      :tabs="[{ to: '/relecture', label: words.todo, count: todo.length, current: !view }, { to: '/relecture?vue=relus', label: words.done, current: Boolean(view) }]"
+    />
+    <UiEmpty
+      v-if="!lines.length"
+      icon="publication"
+      :title="view ? words.noneDone : words.none"
+      :text="view ? undefined : words.noneText"
+    />
+    <div
+      v-else
+      class="rows narrow"
     >
-      <section v-if="key === 'todo' || overview[key].length">
-        <h2>{{ words[key] }}</h2>
-        <p v-if="!overview[key].length">
-          {{ words.none }}
-        </p>
-        <ul v-else>
-          <li
-            v-for="line in overview[key]"
-            :key="line.id"
-          >
-            <NuxtLink
-              class="lien"
-              :to="`/relecture/${line.id}`"
-            >{{ line.name }}</NuxtLink>
-            <span>{{ key === 'todo' ? words.since.replace('{date}', day(line.since)) : words.states[line.state as 'APPROVED'] }}<template v-if="line.isOnline">, {{ words.online }}</template><template v-if="!line.canDecide">. {{ words.own }}</template></span>
-          </li>
-        </ul>
-      </section>
-    </template>
-  </SpaceHome>
+      <UiRow
+        v-for="line in lines"
+        :key="line.id"
+        :title="line.name"
+        :text="describe(line)"
+        icon="contents"
+        :tint="view ? 'sauge' : 'lilas'"
+        :to="`/relecture/${line.id}`"
+      />
+    </div>
+  </SpaceShell>
 </template>
 
 <style scoped>
-.notice { margin: 1.5rem 0 0; }
-section { margin-top: 2rem; }
-h2 { font-size: 1.5rem; }
-h2 + p { margin-top: .5rem; }
-ul { margin-top: .5rem; }
-li { display: grid; padding: .5rem 0; border-top: 2px solid var(--rose-clair); }
-li .lien { justify-self: start; }
-@media (min-width: 64rem) { li { grid-template-columns: 1fr auto; align-items: center; } }
+.notice { margin: 0 0 1.5rem; }
 </style>

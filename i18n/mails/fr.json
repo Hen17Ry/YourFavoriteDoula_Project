@@ -1,83 +1,83 @@
 {
   "hello": "Bonjour {name},",
   "login": {
-    "subject": "Ton lien pour te connecter",
-    "link": "Pour te connecter, ouvre ce lien. Il marche sur tous tes appareils.",
+    "subject": "Votre lien pour vous connecter",
+    "link": "Pour vous connecter, ouvrez ce lien. Il marche sur tous vos appareils.",
     "button": "Ouvrir mon espace",
-    "code": "Ou écris ce code dans la page où tu l’as demandé :",
+    "code": "Ou écrivez ce code dans la page où vous l’avez demandé :",
     "expires": "Le lien et le code marchent une seule fois, pendant 10 minutes.",
-    "secret": "Ne donne jamais ce code ni ce lien. Personne de chez nous ne te les demandera.",
-    "ignore": "Tu n’as rien demandé ? Tu peux oublier ce message. Personne ne peut entrer sans lui."
+    "secret": "Ne donnez jamais ce code ni ce lien. Personne de chez nous ne vous les demandera.",
+    "ignore": "Vous n’avez rien demandé ? Vous pouvez oublier ce message. Personne ne peut entrer sans lui."
   },
   "identity": {
-    "subject": "Ton code pour confirmer que c’est toi",
-    "code": "Écris ce code dans la page « Mon compte » :",
+    "subject": "Votre code pour confirmer que c’est vous",
+    "code": "Écrivez ce code dans la page « Mon compte » :",
     "expires": "Il marche une seule fois, pendant 10 minutes.",
-    "secret": "Ne donne jamais ce code. Personne de chez nous ne te le demandera.",
-    "ignore": "Tu n’as rien demandé ? Quelqu’un utilise peut-être ton compte. Ouvre « Mon compte » et ferme les autres appareils."
+    "secret": "Ne donnez jamais ce code. Personne de chez nous ne vous le demandera.",
+    "ignore": "Vous n’avez rien demandé ? Quelqu’un utilise peut-être votre compte. Ouvrez « Mon compte » et fermez les autres appareils."
   },
   "emailChange": {
-    "subject": "Confirme ta nouvelle adresse",
+    "subject": "Confirmez votre nouvelle adresse",
     "hello": "Bonjour,",
-    "link": "Quelqu’un veut utiliser cette adresse pour son compte YourFavoriteDoula. Si c’est toi, ouvre ce lien sur un appareil où tu es connectée.",
+    "link": "Quelqu’un veut utiliser cette adresse pour son compte YourFavoriteDoula. Si c’est vous, ouvrez ce lien sur un appareil où vous êtes connectée.",
     "button": "Confirmer mon adresse",
     "expires": "Le lien marche une seule fois, pendant 10 minutes.",
-    "ignore": "Ce n’est pas toi ? Tu peux oublier ce message. Rien ne changera."
+    "ignore": "Ce n’est pas vous ? Vous pouvez oublier ce message. Rien ne changera."
   },
   "notices": {
-    "notYou": "Ce n’était pas toi ? Réponds à ce message tout de suite.",
+    "notYou": "Ce n’était pas vous ? Répondez à ce message tout de suite.",
     "emailChanged": {
-      "subject": "Ton adresse e-mail a changé",
-      "text": "Ton compte utilise maintenant une autre adresse. Celle-ci ne permet plus de te connecter. Tes autres appareils ont été déconnectés."
+      "subject": "Votre adresse e-mail a changé",
+      "text": "Votre compte utilise maintenant une autre adresse. Celle-ci ne permet plus de vous connecter. Vos autres appareils ont été déconnectés."
     },
     "twoFactorEnabled": {
       "subject": "La double authentification est active",
-      "text": "Un code de ton application te sera demandé à chaque connexion. Tes autres appareils ont été déconnectés."
+      "text": "Un code de votre application vous sera demandé à chaque connexion. Vos autres appareils ont été déconnectés."
     },
     "twoFactorDisabled": {
       "subject": "La double authentification est désactivée",
-      "text": "Ton compte ne demande plus le code de ton application. Ton e-mail suffit pour te connecter."
+      "text": "Votre compte ne demande plus le code de votre application. Votre e-mail suffit pour vous connecter."
     },
     "recoveryCodeUsed": {
       "subject": "Un code de secours a servi",
-      "text": "Un de tes codes de secours vient d’être utilisé sur ton compte. Il ne marchera plus."
+      "text": "Un de vos codes de secours vient d’être utilisé sur votre compte. Il ne marchera plus."
     },
     "twoFactorReset": {
-      "subject": "Ta double authentification a été réinitialisée",
-      "text": "Un administrateur a retiré l’ancienne double authentification de ton compte. Tous tes appareils ont été déconnectés. À ta prochaine connexion, tu en activeras une nouvelle."
+      "subject": "Votre double authentification a été réinitialisée",
+      "text": "Un administrateur a retiré l’ancienne double authentification de votre compte. Tous vos appareils ont été déconnectés. À votre prochaine connexion, vous en activerez une nouvelle."
     }
   },
   "call": {
     "subject": {
-      "BOOKED": "Ton appel : {when}",
-      "MOVED": "Nouvelle heure pour ton appel : {when}",
+      "BOOKED": "Votre appel : {when}",
+      "MOVED": "Nouvelle heure pour votre appel : {when}",
       "CANCELLED": "Appel annulé : {when}",
-      "EXISTING": "Ton appel : {when}",
-      "DAY_BEFORE": "Rappel, ton appel : {when}",
-      "HOUR_BEFORE": "Rappel, ton appel est à {time}",
-      "REASSIGNED": "Ton appel est maintenu : {when}"
+      "EXISTING": "Votre appel : {when}",
+      "DAY_BEFORE": "Rappel, votre appel : {when}",
+      "HOUR_BEFORE": "Rappel, votre appel est à {time}",
+      "REASSIGNED": "Votre appel est maintenu : {when}"
     },
     "text": {
-      "BOOKED": "Ton appel de 20 minutes est réservé : {when}.",
-      "MOVED": "Ton appel a changé d’heure. C’est maintenant : {when}.",
-      "CANCELLED": "Ton appel prévu {when} est annulé.",
-      "EXISTING": "Tu as déjà un appel prévu : {when}. On garde celui-ci, et l’heure que tu viens de choisir n’est pas réservée. Pour en changer, utilise le lien plus bas.",
+      "BOOKED": "Votre appel de {n} minutes est réservé : {when}.",
+      "MOVED": "Votre appel a changé d’heure. C’est maintenant : {when}.",
+      "CANCELLED": "Votre appel prévu {when} est annulé.",
+      "EXISTING": "Vous avez déjà un appel prévu : {when}. On garde celui-ci, et l’heure que vous venez de choisir n’est pas réservée. Pour en changer, utilisez le lien plus bas.",
       "DAY_BEFORE": "On se parle bientôt : {when}.",
       "HOUR_BEFORE": "On se parle aujourd’hui, à {time}.",
-      "REASSIGNED": "Ton appel garde la même heure : {when}. Un seul changement : c’est maintenant {doula} qui sera avec toi."
+      "REASSIGNED": "Votre appel garde la même heure : {when}. Un seul changement : c’est maintenant {doula} qui sera avec vous."
     },
     "zone": "C’est l’heure de {city}.",
-    "phone": "{doula} t’appelle au {phone}.",
-    "video": "À l’heure dite, ouvre ce lien :",
+    "phone": "{doula} vous appelle au {phone}.",
+    "video": "À l’heure dite, ouvrez ce lien :",
     "join": "Ouvrir la visio",
-    "manage": "Un empêchement ? Tu peux changer d’heure ou annuler :",
+    "manage": "Un empêchement ? Vous pouvez changer d’heure ou annuler :",
     "manageButton": "Changer ou annuler",
-    "secret": "Ce lien est personnel. Ne le donne à personne.",
-    "notYou": "Tu n’as rien demandé ? Annule avec ce lien, ou oublie ce message.",
+    "secret": "Ce lien est personnel. Ne le donnez à personne.",
+    "notYou": "Vous n’avez rien demandé ? Annulez avec ce lien, ou oubliez ce message.",
     "note": "Un mot de {doula} :",
-    "removeEvent": "Si tu l’avais ajouté à ton calendrier, pense à le retirer. Tu peux choisir une autre heure quand tu veux :",
+    "removeEvent": "Si vous l’aviez ajouté à votre calendrier, pensez à le retirer. Vous pouvez choisir une autre heure quand vous voulez :",
     "again": "Choisir une autre heure",
-    "with": "Tu parleras avec {doula}, ta doula pour cet appel."
+    "with": "Vous parlerez avec {doula}, votre doula pour cet appel."
   },
   "callDoula": {
     "subject": {
@@ -86,28 +86,28 @@
       "CANCELLED": "Appel annulé : {when}",
       "DAY_BEFORE": "Rappel, appel : {when}",
       "HOUR_BEFORE": "Rappel, appel à {time}",
-      "HANDED_OVER": "Cet appel n’est plus dans ton agenda : {when}"
+      "HANDED_OVER": "Cet appel n’est plus dans votre agenda : {when}"
     },
     "text": {
       "BOOKED": "{name} a réservé un appel : {when}, heure de {city}.",
       "MOVED": "{name} a déplacé son appel. C’est maintenant : {when}, heure de {city}.",
       "CANCELLED": "{name} a annulé son appel prévu {when}, heure de {city}. L’heure est de nouveau libre.",
-      "DAY_BEFORE": "Tu as un appel avec {name} : {when}, heure de {city}.",
-      "HOUR_BEFORE": "Tu as un appel avec {name} aujourd’hui, à {time}, heure de {city}.",
-      "HANDED_OVER": "L’appel avec {name}, prévu {when}, heure de {city}, est maintenant avec une autre doula. Tu n’as rien à faire."
+      "DAY_BEFORE": "Vous avez un appel avec {name} : {when}, heure de {city}.",
+      "HOUR_BEFORE": "Vous avez un appel avec {name} aujourd’hui, à {time}, heure de {city}.",
+      "HANDED_OVER": "L’appel avec {name}, prévu {when}, heure de {city}, est maintenant avec une autre doula. Vous n’avez rien à faire."
     },
-    "video": "C’est un appel en visio, sur ton lien habituel.",
-    "phone": "C’est un appel par téléphone. Son numéro est dans ton espace.",
+    "video": "C’est un appel en visio, sur votre lien habituel.",
+    "phone": "C’est un appel par téléphone. Son numéro est dans votre espace.",
     "theirs": "Chez elle, ce sera {when}, heure de {city}.",
     "button": "Voir mes appels"
   },
   "callLimit": {
     "subject": "Beaucoup de réservations aujourd’hui",
     "text": "{n} réservations sont arrivées en 24 heures. C’est le maximum. La page n’en accepte plus pour le moment. Elle rouvrira toute seule, dans la journée ou demain.",
-    "check": "Que faire ? Ouvre « Mes appels ». Si tout te paraît normal, tu n’as rien à faire.",
-    "fake": "Tu vois des prénoms étranges, ou beaucoup d’appels arrivés d’un coup ? C’est peut-être un robot. Ouvre chaque appel qui te paraît faux et choisis « Annuler cet appel ». L’heure redevient libre.",
-    "hidden": "Certaines heures peuvent manquer sur la page de réservation sans qu’un appel s’affiche chez toi. C’est une protection. Elles se libèrent toutes seules.",
-    "again": "Si ce message revient plusieurs jours de suite, préviens la personne qui s’occupe du site."
+    "check": "Que faire ? Ouvrez « Mes appels ». Si tout vous paraît normal, vous n’avez rien à faire.",
+    "fake": "Vous voyez des prénoms étranges, ou beaucoup d’appels arrivés d’un coup ? C’est peut-être un robot. Ouvrez chaque appel qui vous paraît faux et choisissez « Annuler cet appel ». L’heure redevient libre.",
+    "hidden": "Certaines heures peuvent manquer sur la page de réservation sans qu’un appel s’affiche chez vous. C’est une protection. Elles se libèrent toutes seules.",
+    "again": "Si ce message revient plusieurs jours de suite, prévenez la personne qui s’occupe du site."
   },
   "callFreed": {
     "subject": "Appel annulé : {when}",
@@ -116,113 +116,113 @@
     "solo": "Une personne a supprimé son compte. Son rendez-vous prévu {when}, heure de {city}, disparaît avec lui. L’heure est de nouveau libre."
   },
   "invitation": {
-    "subject": "Ton invitation sur YourFavoriteDoula",
-    "text": "Tu es invitée à rejoindre l’équipe de YourFavoriteDoula. Ouvre ce lien pour créer ton accès.",
+    "subject": "Votre invitation sur YourFavoriteDoula",
+    "text": "Vous êtes invitée à rejoindre l’équipe de YourFavoriteDoula. Ouvrez ce lien pour créer votre accès.",
     "button": "Créer mon accès",
-    "steps": "Tu protégeras ton accès avec une application de codes. Ensuite, tu choisiras ton fuseau, tes horaires et ton lien visio. Compte environ dix minutes.",
+    "steps": "Vous protégerez votre accès avec une application de codes. Ensuite, vous choisirez votre fuseau, vos horaires et votre lien visio. Comptez environ dix minutes.",
     "expires": "Le lien marche une seule fois, pendant 48 heures.",
-    "secret": "Ce lien est personnel. Ne le donne à personne.",
-    "ignore": "Tu n’attendais pas cette invitation ? Tu peux oublier ce message."
+    "secret": "Ce lien est personnel. Ne le donnez à personne.",
+    "ignore": "Vous n’attendiez pas cette invitation ? Vous pouvez oublier ce message."
   },
   "doulaChanged": {
-    "subject": "Un changement dans ton accompagnement",
-    "text": "Une nouvelle personne prend la suite et t’accompagne à partir d’aujourd’hui. Son prénom est dans ton espace.",
-    "same": "Tes séances gardent les mêmes dates. Si un rendez-vous doit changer, un e-mail à part te le dit.",
-    "messages": "Tes échanges passés restent privés : elle ne peut pas les lire sans ton accord. C’est toi qui choisis, dans tes messages.",
+    "subject": "Un changement dans votre accompagnement",
+    "text": "Une nouvelle personne prend la suite et vous accompagne à partir d’aujourd’hui. Son prénom est dans votre espace.",
+    "same": "Vos séances gardent les mêmes dates. Si un rendez-vous doit changer, un e-mail à part vous le dit.",
+    "messages": "Vos échanges passés restent privés : elle ne peut pas les lire sans votre accord. C’est vous qui choisis, dans vos messages.",
     "button": "Ouvrir mon espace"
   },
   "workGiven": {
-    "subject": "Du nouveau dans ton espace",
-    "text": "Un groupe ou une cliente vient de t’être confié. Les dates à venir sont dans ton espace.",
-    "button": "Voir mes clientes"
+    "subject": "Du nouveau dans votre espace",
+    "text": "Un groupe ou une maman vient de vous être confié. Les dates à venir sont dans votre espace.",
+    "button": "Voir mes mamans"
   },
   "accessEnded": {
-    "subject": "Ton accès est fermé",
-    "text": "Ton accès à YourFavoriteDoula vient d’être fermé. Tes appareils sont déconnectés, et plus aucun appel ne peut être réservé avec toi.",
-    "kept": "Tes appels passés restent enregistrés. Les personnes que tu suivais sont prévenues par nos soins.",
-    "question": "Une question ? Réponds à ce message."
+    "subject": "Votre accès est fermé",
+    "text": "Votre accès à YourFavoriteDoula vient d’être fermé. Vos appareils sont déconnectés, et plus aucun appel ne peut être réservé avec vous.",
+    "kept": "Vos appels passés restent enregistrés. Les personnes que vous suiviez sont prévenues par nos soins.",
+    "question": "Une question ? Répondez à ce message."
   },
   "sale": {
     "space": "Voir mes achats",
     "receipt": "Reçu {number} : {offer}, {amount}, payé le {paid}.",
     "receiptPart": "Reçu {number} : {offer}, paiement {n} sur {count}, {amount}, le {paid}.",
     "PROPOSAL": {
-      "subject": "Ta proposition est prête",
-      "text": "Merci pour ton appel. Voici la proposition de {name}. Tout est écrit sur la page : ce qui est compris, les dates et le prix.",
+      "subject": "Votre proposition est prête",
+      "text": "Merci pour votre appel. Voici la proposition de {name}. Tout est écrit sur la page : ce qui est compris, les dates et le prix.",
       "button": "Voir ma proposition",
-      "secret": "Ce lien est personnel. Ne le donne à personne.",
-      "end": "Prends ton temps. Le lien marche jusqu’au {until}. Si ce n’est pas pour toi, tu n’as rien à faire."
+      "secret": "Ce lien est personnel. Ne le donnez à personne.",
+      "end": "Prenez votre temps. Le lien marche jusqu’au {until}. Si ce n’est pas pour vous, vous n’avez rien à faire."
     },
     "WELCOME": {
-      "subject": "Ton paiement est confirmé",
-      "text": "C’est confirmé, et ton espace est ouvert. {doula} t’accompagne.",
+      "subject": "Votre paiement est confirmé",
+      "text": "C’est confirmé, et votre espace est ouvert. {doula} vous accompagne.",
       "button": "Ouvrir mon espace",
-      "how": "Pour entrer, écris cette adresse e-mail. Tu recevras un lien. Il n’y a pas de mot de passe.",
-      "end": "Garde ce message : il contient ton reçu. Tu le retrouves aussi dans ton espace."
+      "how": "Pour entrer, écrivez cette adresse e-mail. Vous recevrez un lien. Il n’y a pas de mot de passe.",
+      "end": "Gardez ce message : il contient votre reçu. Vous le retrouvez aussi dans votre espace."
     },
     "RECEIPT": {
-      "subject": "Ton paiement est confirmé",
-      "text": "Ton paiement est bien arrivé. Merci.",
-      "end": "Garde ce message : il contient ton reçu."
+      "subject": "Votre paiement est confirmé",
+      "text": "Votre paiement est bien arrivé. Merci.",
+      "end": "Gardez ce message : il contient votre reçu."
     },
     "INSTALLMENT_SOON": {
       "subject": "Un paiement est prévu bientôt",
-      "text": "Le {day}, {amount} seront prélevés sur la carte que tu as utilisée. C’est l’échéance prévue lors de ton achat.",
-      "end": "Tu n’as rien à faire. Une question ? Réponds à ce message."
+      "text": "Le {day}, {amount} seront prélevés sur la carte que vous avez utilisée. C’est l’échéance prévue lors de votre achat.",
+      "end": "Vous n’avez rien à faire. Une question ? Répondez à ce message."
     },
     "INSTALLMENT_FAILED": {
       "subject": "Un paiement n’est pas passé",
-      "text": "Le paiement de {amount} n’est pas passé. Ça arrive : une carte expirée ou une limite atteinte. Ton espace reste ouvert.",
-      "end": "Tu peux payer dans ton espace, avec la même carte ou une autre. Un souci ? Réponds à ce message, on trouve une solution."
+      "text": "Le paiement de {amount} n’est pas passé. Ça arrive : une carte expirée ou une limite atteinte. Votre espace reste ouvert.",
+      "end": "Vous pouvez payer dans votre espace, avec la même carte ou une autre. Un souci ? Répondez à ce message, on trouve une solution."
     },
     "INSTALLMENT_CONFIRM": {
-      "subject": "Ta banque attend ton accord",
-      "text": "Ta banque veut que tu confirmes toi-même le paiement de {amount}. C’est une sécurité, et rien n’a été débité.",
+      "subject": "Votre banque attend votre accord",
+      "text": "Votre banque veut que vous confirmiez vous-même le paiement de {amount}. C’est une sécurité, et rien n’a été débité.",
       "button": "Confirmer le paiement",
-      "end": "Le bouton ouvre ton espace, puis la page de paiement. Un souci ? Réponds à ce message, on trouve une solution."
+      "end": "Le bouton ouvre votre espace, puis la page de paiement. Un souci ? Répondez à ce message, on trouve une solution."
     },
     "REMINDER_ONE": {
       "subject": "Un paiement reste à régler",
-      "text": "Le paiement de {amount} n’est toujours pas passé. Tu peux le régler dans ton espace, avec la carte de ton choix.",
-      "end": "Si c’est compliqué en ce moment, réponds à ce message. On en parle simplement."
+      "text": "Le paiement de {amount} n’est toujours pas passé. Vous pouvez le régler dans votre espace, avec la carte de votre choix.",
+      "end": "Si c’est compliqué en ce moment, répondez à ce message. On en parle simplement."
     },
     "REMINDER_TWO": {
-      "subject": "Ton paiement en attente",
-      "text": "Le paiement de {amount} est encore en attente. Sans lui, ton programme sera suspendu demain.",
-      "end": "Ton compte, tes notes et tes données restent ouverts, quoi qu’il arrive. Un souci ? Réponds à ce message."
+      "subject": "Votre paiement en attente",
+      "text": "Le paiement de {amount} est encore en attente. Sans lui, votre programme sera suspendu demain.",
+      "end": "Votre compte, vos notes et vos données restent ouverts, quoi qu’il arrive. Un souci ? Répondez à ce message."
     },
     "SUSPENDED": {
-      "subject": "Ton programme est suspendu",
-      "text": "Le paiement de {amount} n’est pas arrivé, alors ton programme est suspendu. Ton compte, tes notes et tes données restent ouverts.",
-      "end": "Tout revient dès que le paiement est fait. Un souci ? Réponds à ce message."
+      "subject": "Votre programme est suspendu",
+      "text": "Le paiement de {amount} n’est pas arrivé, alors votre programme est suspendu. Votre compte, vos notes et vos données restent ouverts.",
+      "end": "Tout revient dès que le paiement est fait. Un souci ? Répondez à ce message."
     },
     "REFUNDED": {
-      "subject": "Ton remboursement est parti",
-      "text": "{amount} te sont rendus, sur la carte que tu as utilisée. Ta banque peut mettre quelques jours à l’afficher.",
-      "end": "Une question ? Réponds à ce message."
+      "subject": "Votre remboursement est parti",
+      "text": "{amount} vous sont rendus, sur la carte que vous avez utilisée. Votre banque peut mettre quelques jours à l’afficher.",
+      "end": "Une question ? Répondez à ce message."
     },
     "PROBLEM": {
-      "subject": "Ton paiement est arrivé, mais il y a un souci",
-      "text": "Ton paiement de {amount} est bien arrivé, mais ton accès n’a pas pu s’ouvrir. Ce n’est pas ta faute. On s’en occupe, et ton argent peut t’être rendu.",
-      "end": "Tu n’as rien à faire. On t’écrit vite, en journée. Ne paie pas une deuxième fois."
+      "subject": "Votre paiement est arrivé, mais il y a un souci",
+      "text": "Votre paiement de {amount} est bien arrivé, mais votre accès n’a pas pu s’ouvrir. Ce n’est pas votre faute. On s’en occupe, et votre argent peut vous être rendu.",
+      "end": "Vous n’avez rien à faire. On vous écrit vite, en journée. Ne payez pas une deuxième fois."
     }
   },
   "workTaken": {
-    "subject": "Un changement dans ton espace",
-    "text": "Un groupe ou une cliente vient d’être confié à une autre doula. Tu n’y as plus accès. Les personnes concernées sont prévenues.",
-    "button": "Voir mes clientes"
+    "subject": "Un changement dans votre espace",
+    "text": "Un groupe ou une maman vient d’être confié à une autre doula. Vous n’y avez plus accès. Les personnes concernées sont prévenues.",
+    "button": "Voir mes mamans"
   },
   "saleDisputed": {
     "subject": "Un paiement est contesté",
-    "text": "Une cliente conteste un paiement auprès de sa banque. Son accès reste ouvert, et aucun autre prélèvement ne part.",
-    "until": "Réponds avant le {until}. Sans réponse, l’argent est perdu.",
+    "text": "Une maman conteste un paiement auprès de sa banque. Son accès reste ouvert, et aucun autre prélèvement ne part.",
+    "until": "Répondez avant le {until}. Sans réponse, l’argent est perdu.",
     "noDate": "La date limite est dans l’espace du prestataire de paiement. Sans réponse, l’argent est perdu.",
     "button": "Voir la vente",
     "end": "La réponse se donne dans l’espace du prestataire de paiement, pas ici."
   },
   "saleAttention": {
-    "subject": "Une vente attend ta décision",
-    "text": "Une vente demande ton attention. Le détail est dans ton espace.",
+    "subject": "Une vente attend votre décision",
+    "text": "Une vente demande votre attention. Le détail est dans votre espace.",
     "button": "Voir les ventes"
   },
   "agenda": {
@@ -238,17 +238,17 @@
       "BOOKED": "Un rendez-vous d’une heure et demie est réservé : {when}.",
       "MOVED": "Le rendez-vous a changé d’heure. C’est maintenant : {when}.",
       "CANCELLED": "Le rendez-vous prévu {when} est annulé.",
-      "DAY_BEFORE": "Un rendez-vous t’attend : {when}.",
-      "HOUR_BEFORE": "Un rendez-vous t’attend aujourd’hui, à {time}."
+      "DAY_BEFORE": "Un rendez-vous vous attend : {when}.",
+      "HOUR_BEFORE": "Un rendez-vous vous attend aujourd’hui, à {time}."
     },
     "group": {
       "MOVED": "Une séance de groupe a changé de date. C’est maintenant : {when}.",
       "CANCELLED": "La séance de groupe prévue {when} n’aura pas lieu à cette date.",
-      "DAY_BEFORE": "Une séance de groupe t’attend : {when}.",
-      "HOUR_BEFORE": "Une séance de groupe t’attend aujourd’hui, à {time}."
+      "DAY_BEFORE": "Une séance de groupe vous attend : {when}.",
+      "HOUR_BEFORE": "Une séance de groupe vous attend aujourd’hui, à {time}."
     },
     "zone": "C’est l’heure de {city}.",
-    "join": "Le lien de la visio apparaît dans ton espace, 15 minutes avant.",
+    "join": "Le lien de la visio apparaît dans votre espace, 15 minutes avant.",
     "button": "Voir mes rendez-vous"
   },
   "reminder": {
@@ -257,55 +257,85 @@
   },
   "waiting": {
     "message": {
-      "subject": "Un message t’attend",
-      "text": "Un message t’attend dans ton espace. Son contenu n’est jamais écrit dans un e-mail.",
+      "subject": "Un message vous attend",
+      "text": "Un message vous attend dans votre espace. Son contenu n’est jamais écrit dans un e-mail.",
       "button": "Ouvrir mes messages"
     },
     "help": {
-      "subject": "Une demande d’aide t’attend",
-      "text": "Quelqu’un de l’équipe demande de l’aide. Ouvre ton espace pour voir qui appeler.",
+      "subject": "Une demande d’aide vous attend",
+      "text": "Quelqu’un de l’équipe demande de l’aide. Ouvrez votre espace pour voir qui appeler.",
       "button": "Ouvrir mon espace"
     },
-    "urgent": "Ces messages ne sont pas un service d’urgence. Si c’est urgent, n’attends pas une réponse : appelle les urgences."
+    "urgent": "Ces messages ne sont pas un service d’urgence. Si c’est urgent, n’attendez pas une réponse : appelez les urgences."
   },
   "pause": {
-    "footer": "Quelque chose a changé pour toi ? Tu peux tout arrêter, sans rien expliquer :",
+    "footer": "Quelque chose a changé pour vous ? Vous pouvez tout arrêter, sans rien expliquer :",
     "link": "Ma situation a changé"
   },
   "review": {
-    "REVIEW_ASKED": { "subject": "Un texte à relire", "text": "Un texte attend une relecture sur YourFavoriteDoula. Il est dans ton espace, avec la version en ligne pour comparer.", "button": "Ouvrir mon espace" },
-    "REVIEW_DONE": { "subject": "Une relecture est terminée", "text": "Un texte vient d’être relu. La réponse, et les remarques s’il y en a, sont dans ton espace.", "button": "Voir la réponse" },
-    "REVIEW_OLD": { "subject": "Des textes à relire à nouveau", "text": "La relecture d’un ou plusieurs textes de santé a plus d’un an. Ils restent en ligne, et il est temps de vérifier qu’ils sont toujours justes.", "button": "Voir les textes" },
-    "REVIEWER_ADDED": { "subject": "Une nouvelle personne peut relire des textes", "text": "Un compte administrateur vient d’inviter une personne qui pourra approuver des textes du site. Ce n’était pas prévu ? Coupe son accès, puis ferme toutes les sessions des administrateurs.", "button": "Voir qui relit" }
+    "REVIEW_ASKED": {
+      "subject": "Un texte à relire",
+      "text": "Un texte attend une relecture sur YourFavoriteDoula. Il est dans votre espace, avec la version en ligne pour comparer.",
+      "button": "Ouvrir mon espace"
+    },
+    "REVIEW_DONE": {
+      "subject": "Une relecture est terminée",
+      "text": "Un texte vient d’être relu. La réponse, et les remarques s’il y en a, sont dans votre espace.",
+      "button": "Voir la réponse"
+    },
+    "REVIEW_OLD": {
+      "subject": "Des textes à relire à nouveau",
+      "text": "La relecture d’un ou plusieurs textes de santé a plus d’un an. Ils restent en ligne, et il est temps de vérifier qu’ils sont toujours justes.",
+      "button": "Voir les textes"
+    },
+    "REVIEWER_ADDED": {
+      "subject": "Une nouvelle personne peut relire des textes",
+      "text": "Un compte administrateur vient d’inviter une personne qui pourra approuver des textes du site. Ce n’était pas prévu ? Coupez son accès, puis fermez toutes les sessions des administrateurs.",
+      "button": "Voir qui relit"
+    }
   },
   "reviewerInvitation": {
-    "subject": "Ton invitation à relire des textes",
-    "text": "Tu es invitée ou invité à relire des textes de YourFavoriteDoula avant leur publication. Tu verras seulement les textes de ton domaine, jamais une cliente.",
+    "subject": "Votre invitation à relire des textes",
+    "text": "Vous êtes invitée ou invité à relire des textes de YourFavoriteDoula avant leur publication. Vous verrez seulement les textes de votre domaine, jamais une maman.",
     "button": "Créer mon accès",
-    "steps": "Tu protégeras ton accès avec une application de codes. Compte environ cinq minutes.",
+    "steps": "Vous protégerez votre accès avec une application de codes. Comptez environ cinq minutes.",
     "expires": "Le lien marche une seule fois, pendant 48 heures.",
-    "secret": "Ce lien est personnel. Ne le donne à personne.",
-    "ignore": "Tu n’attendais pas cette invitation ? Tu peux oublier ce message."
+    "secret": "Ce lien est personnel. Ne le donnez à personne.",
+    "ignore": "Vous n’attendiez pas cette invitation ? Vous pouvez oublier ce message."
   },
   "clientPaused": {
-    "subject": "Un changement dans ton espace",
+    "subject": "Un changement dans votre espace",
     "text": [
-      "Une personne que tu accompagnes a mis son parcours en pause. Elle n’a pas à dire pourquoi, et nous ne le savons pas non plus.",
-      "Son nom et son souhait d’être contactée, ou non, sont dans ton espace, avec quelques conseils."
+      "Une personne que vous accompagnez a mis son parcours en pause. Elle n’a pas à dire pourquoi, et nous ne le savons pas non plus.",
+      "Son nom et son souhait d’être contactée, ou non, sont dans votre espace, avec quelques conseils."
     ],
-    "button": "Voir mes clientes"
+    "button": "Voir mes mamans"
   },
   "weekly": {
-    "subject": "Ton message de la semaine",
-    "preview": "Quelques lignes pour toi.",
+    "subject": "Votre message de la semaine",
+    "preview": "Quelques lignes pour vous.",
     "button": "Ouvrir",
     "passed": [
-      "La date que tu avais indiquée est passée. Les messages de la semaine s’arrêtent donc ici.",
-      "Si tu le souhaites, tu peux mettre à jour ta situation. Rien ne t’y oblige."
+      "La date que vous aviez indiquée est passée. Les messages de la semaine s’arrêtent donc ici.",
+      "Si vous le souhaitez, vous pouvez mettre à jour votre situation. Rien ne vous y oblige."
     ],
     "passedButton": "Ouvrir mon compte",
-    "passedEnd": "Nous ne t’écrirons pas une autre fois à ce sujet.",
-    "stop": "Tu ne veux plus de ces messages ?",
+    "passedEnd": "Nous ne vous écrirons pas une autre fois à ce sujet.",
+    "stop": "Vous ne voulez plus de ces messages ?",
     "stopLink": "Les arrêter"
+  },
+  "signup": {
+    "fresh": {
+      "subject": "Votre code pour ouvrir votre espace",
+      "text": "Bienvenue. Il reste à confirmer votre adresse : ouvrez ce lien, ou écrivez le code plus bas.",
+      "button": "Ouvrir mon espace",
+      "ignore": "Vous n’avez rien demandé ? Oubliez ce message : aucun compte ne sera créé."
+    },
+    "known": {
+      "subject": "Votre code pour vous connecter",
+      "text": "Vous avez déjà un compte avec cette adresse. Rien n’a été créé en plus : ouvrez ce lien pour entrer, ou écrivez le code plus bas.",
+      "button": "Me connecter",
+      "ignore": "Vous n’avez rien demandé ? Vous pouvez oublier ce message. Personne ne peut entrer sans lui."
+    }
   }
 }

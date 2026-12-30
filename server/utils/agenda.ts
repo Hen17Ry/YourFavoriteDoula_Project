@@ -56,7 +56,7 @@ export function findNext({ sessions, appointments, now }: MotherAgenda) {
     ...sessions.filter(({ isSuspended }) => !isSuspended).map(({ theme, ...row }) => ({ ...row, kind: 'session' as const, theme })),
     ...appointments.map(row => ({ ...row, kind: 'appointment' as const, theme: null })),
   ].filter(({ status, endsAt }) => status === 'SCHEDULED' && endsAt > now).sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
-    .map(({ kind, id, startsAt, endsAt, theme, doula, joinUrl }) => ({ kind, id, startsAt, endsAt, theme, doula, joinUrl }))[0] ?? null
+    .map(({ kind, id, startsAt, endsAt, theme, doula, joinUrl, moves }) => ({ moves, kind, id, startsAt, endsAt, theme, doula, joinUrl }))[0] ?? null
 }
 
 const CLIENT = { select: { id: true, user: { select: { firstName: true } } } } as const

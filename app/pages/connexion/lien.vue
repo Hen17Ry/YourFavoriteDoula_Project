@@ -41,7 +41,7 @@ async function submit() {
       <noscript>{{ t('auth.link.noscript') }}</noscript>
       <p
         v-if="problem === 'unavailable'"
-        class="notice"
+        class="notice bad"
         role="alert"
       >
         {{ t('auth.unavailable') }}
@@ -49,7 +49,8 @@ async function submit() {
       <button
         class="btn"
         type="button"
-        :aria-disabled="pending || !read"
+        :aria-busy="pending"
+        :aria-disabled="!read"
         @click="read && submit()"
       >
         {{ t('auth.link.submit') }}
@@ -59,6 +60,6 @@ async function submit() {
 </template>
 
 <style scoped>
-.btn { width: 100%; margin-top: 1.75rem; }
-.notice { margin: 1.75rem 0 0; }
+.btn { width: 100%; margin-top: 1.5rem; }
+.notice { margin-top: 1.5rem; }
 </style>

@@ -119,7 +119,7 @@ async function addAsks() {
   >
     <div class="page">
       <NuxtLink
-        class="lien back"
+        class="back"
         to="/espace/carnet"
       ><span
         class="icon icon-back"
@@ -269,6 +269,7 @@ async function addAsks() {
             >
               {{ text.draft }}
             </p>
+            <ContentReviewed :review="plan.content?.review" />
             <NotebookConsent
               v-if="plan.content && plan.canStart && !plan.accepted"
               @accepted="refresh()"
@@ -301,7 +302,7 @@ async function addAsks() {
             >
               <div
                 v-if="canWrite || answers[item.id]"
-                class="row"
+                class="line"
               >
                 <p>{{ isOld(item.id) ? answers[item.id]!.prompt : item.prompt }}</p>
                 <NotebookAnswer
@@ -329,7 +330,7 @@ async function addAsks() {
             <div
               v-for="answer in orphans"
               :key="answer.promptId"
-              class="row"
+              class="line"
             >
               <p>{{ answer.prompt }}</p>
               <NotebookAnswer :answer="answer" />
@@ -372,7 +373,7 @@ async function addAsks() {
             <NuxtLink
               v-if="asked"
               class="lien"
-              :to="`/espace/carnet/rendez-vous/${asked.id}`"
+              :to="`/espace/rendez-vous/medicaux/${asked.id}`"
             >{{ text.plan.asksOpen }}</NuxtLink>
             <p
               v-if="ask.problem.value === 'full'"
@@ -443,30 +444,30 @@ async function addAsks() {
 
 <style scoped>
 .page, .question { display: grid; justify-items: start; gap: 1.25rem; }
-.page { max-width: 44rem; }
+.page { max-width: 46rem; }
 .page > *, .question > * { min-width: 0; }
-.back { gap: .5rem; }
+.back { display: inline-flex; align-items: center; gap: .5rem; color: var(--gris); font-weight: 500; text-decoration: none; }
+.back .icon { width: 1.125rem; height: 1.125rem; }
 .saved { width: 100%; }
-h1 { font-size: 1.875rem; }
+/* Après les questions : le titre d'abord, puis l'état d'enregistrement */
+.page:not(:has(> .question)) > :is(.back, h1) { order: -1; }
 h1:focus { outline: none; }
-h2 { font-size: 1.375rem; }
-.lead { font-size: 1.1875rem; }
+.lead { font-size: 1.0625rem; color: var(--gris); }
 .question { width: 100%; gap: 1rem; scroll-margin-top: 4rem; }
-.question > p:first-child { font-weight: 600; }
+.question > p:first-child { color: var(--gris); font-weight: 500; }
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.75rem; margin-top: .5rem; }
-.old { display: grid; gap: .5rem; width: 100%; padding: 1rem; background: var(--creux); }
+.old { display: grid; gap: .5rem; width: 100%; padding: 1.125rem; background: var(--voile); border-radius: 18px; }
 .other { display: grid; gap: .5rem; width: 100%; margin: 0; font-weight: 400; }
-/* Un thème, posé sur son appui */
-.theme { width: 100%; padding-bottom: .75rem; border-bottom: 8px solid var(--rose-clair); }
-.row { display: grid; justify-items: start; gap: .25rem; padding: .75rem 0; }
-.row + .row { border-top: 2px solid var(--rose-clair); }
-.row > p { font-weight: 600; }
+.theme { width: 100%; }
+.line { display: grid; justify-items: start; align-items: center; gap: .125rem 1.5rem; padding: .875rem 0; }
+.line + .line { border-top: 1px solid var(--trait); }
+.line > p { font-weight: 600; }
 section { display: grid; justify-items: start; gap: .5rem; }
-.theme { justify-items: stretch; }
-.asks { width: 100%; padding: 1rem 1.25rem; background: var(--brume); }
+.theme { justify-items: stretch; gap: 0; }
+.asks { width: 100%; padding: 1.25rem; background: var(--voile); border-radius: 18px; }
 .asks li { padding: .25rem 0; }
 [role=status] { font-weight: 600; }
 [role=status]:empty { display: none; }
 summary { min-height: 2.75rem; padding: .5rem 0; font-weight: 600; cursor: pointer; }
-@media (min-width: 48rem) { h1 { font-size: 2.5rem; } h2 { font-size: 1.5rem; } }
+@media (min-width: 48rem) { .line { grid-template-columns: minmax(0, 1fr) auto; } .line > .answer { grid-column: 1; } .line > .lien { grid-column: 2; grid-row: 1; } }
 </style>

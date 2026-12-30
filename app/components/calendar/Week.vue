@@ -118,9 +118,8 @@ async function save(weekday: number) {
 
 <style scoped>
 form { display: grid; gap: 1rem; }
-
 .purpose { flex: 2 1 14rem; }
 .add { justify-self: start; }
-.problem { font-weight: 600; }
+.problem { font-weight: 500; color: var(--alerte); }
 .problem:empty { display: none; }
 </style>
