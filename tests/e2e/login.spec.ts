@@ -252,9 +252,6 @@ test('activer sans téléphone, au clavier seulement, avec la clé en texte', as
   await page.keyboard.type((await readMail(user.email))!.code)
   await page.keyboard.press('Enter')
   await title(page, t.activate.title)
-  await reach(page.getByText(t.activate.noPhone))
-  await page.keyboard.press('Enter')
-  await expect(page.getByText(t.activate.computer)).toBeVisible()
   await expect(page.locator('.secret')).toHaveText(/\w{4} \w{4}/)
 
   const copy = button(page, t.activate.copy)
@@ -266,6 +263,11 @@ test('activer sans téléphone, au clavier seulement, avec la clé en texte', as
     ? await page.evaluate(() => navigator.clipboard.readText())
     : (await page.locator('.secret').innerText()).replace(/\s/g, '')
   expect(secret).toMatch(/^[A-Z2-7]{32}$/)
+
+  // Le conseil pour l'ordinateur vient après la clé, dans l'ordre de la page
+  await reach(page.getByText(t.activate.noPhone))
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(t.activate.computer)).toBeVisible()
 
   const field = page.getByLabel(t.activate.label)
   await reach(field)
@@ -284,6 +286,8 @@ test('activer sans téléphone, au clavier seulement, avec la clé en texte', as
 test('la connexion ne charge ni 3D ni animation, et reste légère', async ({ page }) => {
   const files: string[] = [], weights: Promise<number>[] = []
   page.on('response', (response) => {
+    // Firefox annonce deux fois une police déjà chargée d'avance : un fichier ne pèse qu'une fois
+    if (files.includes(response.url())) return
     files.push(response.url())
     weights.push(response.body().then(({ length }) => length, () => 0))
   })

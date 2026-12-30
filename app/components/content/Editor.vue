@@ -448,6 +448,12 @@ aside .field, .sure { display: grid; justify-items: start; gap: .5rem; width: 10
 @media (min-width: 64rem) and (max-width: 87.49rem) { .plan { min-width: 0; } .plan :deep(.side) { display: flex; overflow-x: auto; } .plan :deep(.side a) { max-width: 15rem; } .plan :deep(.name) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 @media (min-width: 87.5rem) {
   .planned { grid-template-columns: 15rem minmax(0, 1fr) 17rem; }
+  /* Chacun sa place : l'encadré « Noor vient de modifier ce texte » pousse les trois colonnes vers le bas, sans les mélanger */
+  .planned .head { grid-row: 1; }
+  .planned section.conflict { grid-row: 2; }
+  .planned > :is(.plan, .sheet, aside) { grid-row: 3; }
+  .planned .sheet { grid-column: 2; }
+  .planned aside { grid-column: 3; }
   .planned .plan { grid-column: 1; position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow: auto; }
 }
 </style>

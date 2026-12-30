@@ -185,6 +185,9 @@ test('deux personnes sur le même texte, une coupure pendant l\'écriture, puis 
   await page.getByLabel(field('author')).fill('Mon autrice')
   await expect(page.getByRole('heading', { name: text.conflict.title.replace('{name}', 'Noor') })).toBeVisible()
   await check(page, '30-conflit')
+  // L'encadré pousse les colonnes vers le bas sans les mélanger : le texte garde la plus large
+  const wide = async (part: string) => (await page.locator(`.desk > ${part}`).boundingBox())!.width
+  expect(await wide('.sheet')).toBeGreaterThan(await wide('aside') - 1)
   expect((await db.content.findUniqueOrThrow({ where: { id } })).draft).toMatchObject({ excerpt: 'Le résumé de Noor.', author: 'Awa' })
   await button(page, text.conflict.theirs).click()
   await expect(page.getByLabel(field('excerpt'))).toHaveValue('Le résumé de Noor.')
