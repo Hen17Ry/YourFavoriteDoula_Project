@@ -219,7 +219,7 @@ test('la 3D se charge sur le récit seulement, et disparaît en le quittant', as
   })
   expect(perdu).toBe(false)
   await page.getByRole('banner').getByRole('link', { name: 'Se connecter' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Contente de te revoir' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Contente de vous revoir' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => (window as typeof window & { toile: HTMLCanvasElement }).toile.getContext('webgl2')!.isContextLost())).toBe(true)
 })
 
