@@ -75,7 +75,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Retirer sa double authentification | non | le sien | non | non | non |
 | Le menu de son espace : son prénom et combien de choses l'attendent | non | le sien | le sien | le sien | le sien |
 | Sa liste « Pour commencer », et la masquer | non | le sien | le sien | le sien | non |
-| Voir, déplacer ou annuler son propre appel découverte | non | le sien | non | non | non |
+| Voir, confirmer, déplacer ou annuler son propre appel découverte | non | le sien | non | non | non |
 | Ouvrir sa propre proposition depuis son accueil | non | le sien | non | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non | non |
 | Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non | non |
@@ -416,6 +416,9 @@ Code : `server/utils/calls.ts`, `holds.ts`, `confirm-address.ts`, `call-confirme
 - Deux réservations au même moment : un verrou par doula, puis une contrainte de la base, commune aux appels, aux rendez-vous et aux séances.
 - **L'appel n'existe qu'une fois l'adresse confirmée** (étape 12C), par un code ou un lien. Avant, l'heure est seulement gardée 15 minutes dans
   Redis, avec des empreintes : ni prénom, ni adresse, rien chez la doula ni chez l'administrateur, et aucun message en attente.
+- **Un lien ouvert ailleurs ne réserve rien.** Quelqu'un peut demander un appel avec l'adresse d'une autre et son propre numéro. Dans un autre
+  navigateur que celui de la demande, ou avant la double authentification, l'écran montre l'heure, la doula et le numéro : la mère confirme ou refuse
+  (`waiting-call.ts`, 15 minutes dans Redis). Le code, lui, ne marche que dans le navigateur de la demande.
 - Garder une heure ne lit aucun compte. La réponse, sa durée et l'heure qui disparaît sont donc les mêmes pour une inconnue, une mère, une
   doula ou un compte arrêté. Seul l'e-mail reçu dit la vérité, à la propriétaire de la boîte.
 - La confirmation ouvre aussi le compte gratuit, avec la version des textes acceptés. Une mère connectée ne confirme pas une seconde fois.

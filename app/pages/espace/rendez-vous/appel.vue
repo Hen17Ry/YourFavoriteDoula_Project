@@ -6,11 +6,13 @@ const { t } = useI18n()
 useSeoMeta({ title: () => `${t('call.title')} · ${t('home.title')}`, robots: 'noindex' })
 
 /** `nouveau` : elle vient de réserver. `prevu` : elle avait déjà cet appel. `prise` : l'heure n'était plus libre. */
-const state = useRoute().query.etat
+const state = ref(useRoute().query.etat)
 const { data, error, refresh } = await useFetch('/api/mother/call')
 const answer = useKept(data, error)
 const call = computed(() => answer.value.call)
-const isNew = ref(state === 'nouveau')
+const isNew = ref(state.value === 'nouveau')
+/** Demandée depuis un autre navigateur : rien n'est réservé tant qu'elle n'a pas relu et confirmé. */
+const waiting = computed(() => answer.value.waiting)
 const step = ref<'view' | 'move' | 'cancel'>('view')
 const status = ref('')
 const { pending, problem, minutes, send } = useAuthRequest()
@@ -24,7 +26,7 @@ const taker = computed(() => {
 })
 const moment = computed(() => call.value ? { when: formatMoment(Date.parse(call.value.startsAt), call.value.timezone), city: getZoneCity(call.value.timezone) } : { when: '', city: '' })
 const length = computed(() => call.value ? (Date.parse(call.value.endsAt) - Date.parse(call.value.startsAt)) / 60_000 : 0)
-const title = computed(() => step.value === 'move' ? t('call.moveTitle') : step.value === 'cancel' ? t('call.cancelTitle') : isNew.value ? t('call.newTitle') : t('call.title'))
+const title = computed(() => waiting.value ? t('call.waiting.title') : step.value === 'move' ? t('call.moveTitle') : step.value === 'cancel' ? t('call.cancelTitle') : isNew.value ? t('call.newTitle') : t('call.title'))
 
 async function go(next: typeof step.value, message = '') {
   problem.value = null
@@ -59,6 +61,15 @@ async function cancel() {
   await refresh()
   await go('view', t('call.cancelled'))
 }
+async function confirm(accept: boolean) {
+  const result = await send<{ state: string | null }>('/api/mother/call/confirm', { hold: waiting.value!.hold, accept })
+  if (!result && problem.value !== 'expired') return
+  problem.value = null
+  state.value = result ? result.state : 'prise'
+  isNew.value = state.value === 'nouveau'
+  await refresh()
+  await go('view', result && !accept ? t('call.waiting.refused') : '')
+}
 const addToCalendar = () => {
   const { id, moves, startsAt, endsAt } = call.value!
   downloadEvent({ id, moves, startsAt, endsAt, title: t('agenda.event'), description: t('agenda.eventText') })
@@ -88,8 +99,42 @@ const addToCalendar = () => {
     >
       {{ t(state === 'prise' ? 'call.lost' : 'call.already') }}
     </p>
+    <form
+      v-if="waiting"
+      class="stack"
+      @submit.prevent="confirm(true)"
+    >
+      <p>{{ t('call.waiting.text') }}</p>
+      <dl>
+        <dt>{{ t('call.waiting.when') }}</dt>
+        <dd>{{ t('call.when', { when: formatMoment(Date.parse(waiting.startsAt), waiting.timezone), city: getZoneCity(waiting.timezone) }) }}</dd>
+        <dt>{{ t('call.waiting.with') }}</dt>
+        <dd>{{ waiting.doula }}</dd>
+        <dt>{{ t('call.waiting.how') }}</dt>
+        <dd>{{ waiting.phone ? t('call.waiting.phone', { phone: waiting.phone }) : t('call.waiting.video') }}</dd>
+      </dl>
+      <AccountNotice
+        :problem="problem"
+        :minutes="minutes"
+      />
+      <div class="choices">
+        <button
+          class="btn"
+          :aria-busy="pending"
+        >
+          {{ t('call.waiting.yes') }}
+        </button>
+        <button
+          class="lien"
+          type="button"
+          @click="confirm(false)"
+        >
+          {{ t('call.waiting.no') }}
+        </button>
+      </div>
+    </form>
     <UiEmpty
-      v-if="!call"
+      v-else-if="!call"
       icon="calendar"
       :title="t('call.none')"
       :text="t('call.noneText')"
@@ -248,6 +293,9 @@ const addToCalendar = () => {
 .error { font-weight: 500; color: var(--alerte); }
 .error:empty { display: none; }
 .with { font-weight: 600; }
+dl { margin: 0; border-bottom: 1px solid var(--trait); }
+dt { padding-top: .75rem; font-size: .9375rem; color: var(--gris); border-top: 1px solid var(--trait); }
+dd { margin: 0 0 .75rem; font-weight: 600; overflow-wrap: anywhere; }
 h2 { margin-bottom: .5rem; }
 ol { margin: 0; padding: 0; list-style: none; counter-reset: etape; }
 li { display: grid; grid-template-columns: 2rem 1fr; padding: .75rem 0; border-top: 1px solid var(--trait); counter-increment: etape; }

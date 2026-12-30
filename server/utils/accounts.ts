@@ -6,6 +6,7 @@ import { clearLimit, LIMITS } from './rate-limit'
 import { stopInstallments } from './refunds'
 import { lockSale, recordSale } from './sale-journal'
 import { alertAdmins } from './sale-notices'
+import { forgetWaiting } from './waiting-call'
 import { closeAllSessions } from './sessions'
 
 /**
@@ -62,6 +63,7 @@ export async function deleteAccount(db: PrismaClient, redis: Redis, userId: stri
   // Même si Redis échoue ici, readAuth() refuse une session dont le compte n'existe plus.
   await closeAllSessions(redis, userId)
   await cancelAllLogins(redis, email)
+  await forgetWaiting(redis, userId)
   for (const name of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) await clearLimit(redis, name, userId)
   return freed
 }

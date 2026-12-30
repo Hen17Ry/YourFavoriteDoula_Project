@@ -25,7 +25,7 @@ export const RIGHTS: Line[] = [
   { what: 'Retirer sa double authentification', who: MOTHER, routes: ['POST /api/mfa/disable'] },
   { what: 'Le menu de son espace : son prénom et combien de choses l\'attendent', who: SELF, routes: ['GET /api/space'] },
   { what: 'Sa liste « Pour commencer », et la masquer', who: PROGRAM, routes: ['GET /api/guide', 'POST /api/guide/hide'] },
-  { what: 'Voir, déplacer ou annuler son propre appel découverte', who: MOTHER, routes: ['GET /api/mother/call', 'POST /api/mother/call/move', 'POST /api/mother/call/cancel'] },
+  { what: 'Voir, confirmer, déplacer ou annuler son propre appel découverte', who: MOTHER, routes: ['GET /api/mother/call', 'POST /api/mother/call/confirm', 'POST /api/mother/call/move', 'POST /api/mother/call/cancel'] },
   { what: 'Ouvrir sa propre proposition depuis son accueil', who: MOTHER, routes: ['POST /api/mother/open'] },
   { what: 'Son accueil, ses dates de grossesse et ses accords', who: MOTHER, routes: ['GET /api/mother/overview', 'PUT /api/account/journey', 'DELETE /api/account/journey', 'PUT /api/account/marketing'] },
   { what: 'Mettre son parcours en pause, choisir d\'être contactée ou non, et reprendre', who: MOTHER, routes: ['GET /api/mother/pause', 'POST /api/mother/pause', 'DELETE /api/mother/pause'] },

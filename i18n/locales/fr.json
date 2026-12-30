@@ -835,7 +835,19 @@
     "oldTitle": "Votre appel est dans votre espace",
     "oldText": "Les anciens liens ne servent plus. Connectez-vous avec l’adresse qui a reçu l’e-mail pour voir votre appel, changer d’heure ou l’annuler.",
     "oldAction": "Me connecter",
-    "oldNone": "Pas encore de compte ? Prenez la même adresse : votre appel vous y attend."
+    "oldNone": "Pas encore de compte ? Prenez la même adresse : votre appel vous y attend.",
+    "waiting": {
+      "title": "Confirmez votre appel",
+      "text": "Cette demande vient d’un autre appareil, ou vous venez de vous identifier. Vérifiez ces informations : rien n’est encore réservé.",
+      "when": "Quand",
+      "with": "Avec",
+      "how": "Comment",
+      "video": "En vidéo, depuis votre espace",
+      "phone": "Par téléphone, au {phone}",
+      "yes": "Oui, réserver cet appel",
+      "no": "Ce n’est pas ma demande",
+      "refused": "Rien n’est réservé. Cette demande est effacée."
+    }
   },
   "invitation": {
     "title": "Bienvenue dans l’équipe",

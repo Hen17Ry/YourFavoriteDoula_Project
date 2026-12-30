@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     await enforceLimit(event, 'checkByIp')
     const browser = getLoginBrowser(event)
     const result: CodeResult = browser ? await consumeCode(useRedis(), browser, code) : { status: 'expired' }
-    const next = result.status === 'ok' && await openConfirmed(event, result.userId, 'code', returnTo)
+    const next = result.status === 'ok' && await openConfirmed(event, result.userId, 'code', true, returnTo)
     if (next) return { next }
 
     const reason = result.status === 'ok' ? 'expired' : result.status

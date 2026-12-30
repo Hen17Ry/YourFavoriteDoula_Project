@@ -162,6 +162,24 @@ test('aucune heure libre : la page le dit et propose une suite', async ({ page, 
   await expect(page).toHaveURL(/#programme$/)
 })
 
+test('lien ouvert sur un autre appareil : la mère relit l\'heure, la doula et le numéro, puis confirme', async ({ page, doula }) => {
+  const [slot] = await doula.slots(), email = unknownEmail()
+  await askCall(new Client(), slot!, doula.id, { email, phone: '+33612345678', timezone: MONTREAL })
+  const { token } = (await readMail(email, 60, mails.booking.subject))!
+  await page.goto(`/connexion/lien#${token}`)
+  await page.getByRole('button', { name: fr.auth.link.submit }).click()
+  await expect(page.getByRole('heading', { level: 1, name: fr.call.waiting.title })).toBeVisible()
+  await expect(page.getByText('+33612345678')).toBeVisible()
+  await expect(page.getByText(when(slot!))).toBeVisible()
+  expect(await db.discoveryCall.count({ where: { email } })).toBe(0)
+  await check(page, '10-a-confirmer')
+  await page.getByRole('button', { name: fr.call.waiting.yes }).click()
+  await expect(page.getByRole('heading', { level: 1, name: fr.call.newTitle })).toBeVisible()
+  expect(await db.discoveryCall.count({ where: { email, status: 'BOOKED' } })).toBe(1)
+  await dropMails(email)
+  await dropMails(doula.email)
+})
+
 test('ancien lien d\'un e-mail : il n\'ouvre plus rien, et mène à la connexion', async ({ page, doula }) => {
   expect(doula.id).toBeTruthy()
   await page.goto(`/mon-appel#${'a'.repeat(43)}`)

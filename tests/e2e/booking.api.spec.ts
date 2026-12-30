@@ -4,7 +4,7 @@ import { MAX_NEW_CALLS } from '../../server/utils/calls'
 import { keyedHash } from '../../server/utils/crypto'
 import { listHolds, MAX_HOLDS } from '../../server/utils/holds'
 import { createUser, db, redis } from '../db/factories'
-import { BASE, Client, dropMails, loginDoula, loginMother, newIp, raw, readMail, unknownEmail } from './client'
+import { BASE, Client, dropMails, forgetLastTotp, forgetPace, loginDoula, loginMother, newIp, raw, readMail, totpNow, unknownEmail } from './client'
 import { askCall, bookCall, countMails, test, waitMail } from './agenda'
 import { startServer } from './server'
 import { expect } from './test'
@@ -92,6 +92,57 @@ test('une adresse qui a déjà un appel : confirmer n\'en crée pas un second, e
   await drop(email, doula.email)
 })
 
+test('demande faite par quelqu\'un d\'autre : ouvrir le lien ne réserve rien, la mère relit et décide', async ({ doula }) => {
+  const [slot, next] = await doula.slots()
+  const victim = await createUser('MOTHER'), attacker = new Client(), hers = new Client()
+  // Un e-mail de connexion ordinaire, puis la même demande changée en réservation avec le numéro d'un inconnu
+  await attacker.start(victim.email)
+  const mail = (await readMail(victim.email))!
+  expect((await ask(slot!, { email: victim.email, phone: '+33612345678' }, attacker)).data.status).toBe('held')
+  await expect.poll(async () => JSON.stringify(await redis.hgetall(`login:request:${(await redis.zrange(`login:active:${keyedHash('email', victim.email)}`, 0, 0))[0]}`))).toContain(slot!)
+  expect((await hers.link(mail.token)).data).toEqual({ next: '/espace/rendez-vous/appel' })
+  expect(await db.discoveryCall.count({ where: { doulaId: doula.id } })).toBe(0)
+  const { waiting } = (await hers.send('GET', '/api/mother/call')).data as { waiting: { hold: string } }
+  expect(waiting).toMatchObject({ startsAt: slot, phone: '+33612345678', doula: 'Test' })
+  // Le numéro d'une autre demande, ou un autre compte : rien
+  const { client: other } = await loginMother()
+  expect((await other.send('POST', '/api/mother/call/confirm', { hold: waiting.hold, accept: true })).data.data?.code).toBe('expired')
+  expect((await hers.send('POST', '/api/mother/call/confirm', { hold: randomUUID(), accept: true })).data.data?.code).toBe('expired')
+  // Elle refuse : l'heure est rendue, et la demande n'existe plus
+  expect((await hers.send('POST', '/api/mother/call/confirm', { hold: waiting.hold, accept: false })).data).toEqual({ state: null })
+  expect(await times()).toContain(slot)
+  expect((await hers.send('POST', '/api/mother/call/confirm', { hold: waiting.hold, accept: true })).status).toBe(409)
+  expect(await db.discoveryCall.count({ where: { doulaId: doula.id } })).toBe(0)
+
+  // La sienne, ouverte depuis un autre appareil : un appui de plus, et c'est réservé
+  const email = unknownEmail(), phone = new Client()
+  await ask(next!, { email })
+  await phone.link((await readMail(email, 60, mails.booking.subject))!.token)
+  const mine = (await phone.send('GET', '/api/mother/call')).data as { waiting: { hold: string } }
+  const answers = await Promise.all([1, 2].map(() => phone.send('POST', '/api/mother/call/confirm', { hold: mine.waiting.hold, accept: true })))
+  expect(answers.map(({ status }) => status).sort()).toEqual([200, 409])
+  expect(await db.discoveryCall.count({ where: { email, status: 'BOOKED' } })).toBe(1)
+  await drop(victim.email, email, doula.email)
+})
+
+test('double authentification : rien n\'est réservé avant le second code', async ({ doula }) => {
+  const [slot] = await doula.slots()
+  const mother = await createUser('MOTHER')
+  const { secret } = await loginDoula('DOULA', new Client(), mother)
+  await forgetLastTotp(mother.id)
+  await forgetPace(mother.email)
+  const client = new Client()
+  await ask(slot!, { email: mother.email }, client)
+  const { data } = await client.code((await readMail(mother.email, 60, mails.booking.subject))!.code)
+  expect(data.next).toBe(`/connexion/verification?retour=${encodeURIComponent('/espace/rendez-vous/appel')}`)
+  expect(await db.discoveryCall.count({ where: { doulaId: doula.id } })).toBe(0)
+  for (const [method, path] of [['GET', ''], ['POST', '/confirm']] as const) expect((await client.send(method, `/api/mother/call${path}`, method === 'POST' ? { hold: randomUUID(), accept: true } : undefined)).status).toBeGreaterThanOrEqual(401)
+  expect((await client.send('POST', '/api/mfa/verify', { code: totpNow(secret), returnTo: '/espace/rendez-vous/appel' })).data.next).toBe('/espace/rendez-vous/appel')
+  const { waiting } = (await client.send('GET', '/api/mother/call')).data as { waiting: { hold: string } }
+  expect((await client.send('POST', '/api/mother/call/confirm', { hold: waiting.hold, accept: true })).data).toEqual({ state: 'nouveau' })
+  await drop(mother.email, doula.email)
+})
+
 test('heure perdue avant la confirmation : le compte s\'ouvre, l\'écran suivant propose une autre heure', async ({ doula }) => {
   const [slot, next] = await doula.slots()
   const email = unknownEmail(), client = new Client()
@@ -100,7 +151,7 @@ test('heure perdue avant la confirmation : le compte s\'ouvre, l\'écran suivant
   await forgetHolds(email)
   const winner = await bookCall(slot!, doula.id)
   expect((await client.code(mail.code)).data).toEqual({ next: '/espace/rendez-vous/appel?etat=prise' })
-  expect((await client.send('GET', '/api/mother/call')).data).toEqual({ call: null })
+  expect((await client.send('GET', '/api/mother/call')).data).toEqual({ call: null, waiting: null })
   // Déjà confirmée : la seconde fois est directe
   expect((await client.send('POST', '/api/calls/book', { startsAt: next, doulaId, phone: null, timezone: 'Europe/Paris' })).data).toEqual({ status: 'booked', until: null })
   await drop(email, winner.email, doula.email)
@@ -272,5 +323,5 @@ test('journaux : ni prénom, ni e-mail, ni numéro, ni code', async ({ doula }) 
 })
 
 test('origine étrangère refusée', async () => {
-  for (const path of ['/api/calls/book', '/api/mother/call/move', '/api/mother/call/cancel']) expect((await new Client(BASE).send('POST', path, {}, { origin: 'https://piege.example' })).status, path).toBe(403)
+  for (const path of ['/api/calls/book', '/api/mother/call/confirm', '/api/mother/call/move', '/api/mother/call/cancel']) expect((await new Client(BASE).send('POST', path, {}, { origin: 'https://piege.example' })).status, path).toBe(403)
 })

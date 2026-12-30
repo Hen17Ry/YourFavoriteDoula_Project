@@ -83,10 +83,10 @@ const USE_LINK = `${FINISH}
 local id = redis.call('GET', 'login:link:' .. ARGV[1])
 if not id then return false end
 local request = 'login:request:' .. id
-local user, email = redis.call('HGET', request, 'user'), redis.call('HGET', request, 'email')
+local user, email, browser = redis.call('HGET', request, 'user'), redis.call('HGET', request, 'email'), redis.call('HGET', request, 'browser')
 if not user then return false end
 finish(email)
-return user`
+return {user, browser}`
 
 const USE_CODE = `${FINISH}
 local browser, code, maxTries, maxMisses = ARGV[1], ARGV[2], tonumber(ARGV[3]), tonumber(ARGV[4])
@@ -153,9 +153,10 @@ export async function cancelAllLogins(redis: Redis, email: string): Promise<void
   await redis.eval(`${FINISH}\nfinish(ARGV[1])\nredis.call('DEL', 'login:misses:' .. ARGV[1])`, 0, hash)
 }
 
-/** Renvoie l'identifiant du compte, une seule fois. */
-export async function consumeLink(redis: Redis, token: string): Promise<string | null> {
-  return await redis.eval(USE_LINK, 0, sha256(token)) as string | null
+/** Renvoie l'identifiant du compte, une seule fois. `isSameBrowser` : ouvert dans le navigateur qui a fait la demande. */
+export async function consumeLink(redis: Redis, token: string, browserId?: string): Promise<{ userId: string, isSameBrowser: boolean } | null> {
+  const found = await redis.eval(USE_LINK, 0, sha256(token)) as [string, string] | null
+  return found && { userId: found[0], isSameBrowser: browserId !== undefined && sha256(browserId) === found[1] }
 }
 
 export type CodeResult = { status: 'ok', userId: string } | { status: 'wrong' | 'blocked' | 'expired' }

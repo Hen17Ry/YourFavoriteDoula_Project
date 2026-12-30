@@ -21,9 +21,16 @@ const wrong = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(
 describe('demandes de connexion', () => {
   it('le lien marche une fois, et annule le code', async () => {
     const login = (await request(newEmail()))!
-    expect(await consumeLink(redis, login.token)).toBe('mere')
+    expect(await consumeLink(redis, login.token)).toMatchObject({ userId: 'mere' })
     expect(await consumeLink(redis, login.token)).toBeNull()
     expect(await consumeCode(redis, login.browser, login.code)).not.toMatchObject({ status: 'ok' })
+  })
+
+  it('le lien dit s\'il est ouvert dans le navigateur de la demande', async () => {
+    const mine = (await request(newEmail()))!, other = (await request(newEmail()))!, unknown = (await request(newEmail()))!
+    expect(await consumeLink(redis, mine.token, mine.browser)).toEqual({ userId: 'mere', isSameBrowser: true })
+    expect(await consumeLink(redis, other.token, mine.browser)).toEqual({ userId: 'mere', isSameBrowser: false })
+    expect(await consumeLink(redis, unknown.token)).toEqual({ userId: 'mere', isSameBrowser: false })
   })
 
   it('le code marche une fois, et annule le lien', async () => {
@@ -36,7 +43,7 @@ describe('demandes de connexion', () => {
   it('cinquante utilisations simultanées : une seule passe', async () => {
     const login = (await request(newEmail()))!
     const results = await Promise.all(Array.from({ length: 50 }, (_, i) => i % 2
-      ? consumeLink(redis, login.token)
+      ? consumeLink(redis, login.token).then(found => found?.userId ?? null)
       : consumeCode(redis, login.browser, login.code).then(result => result.status === 'ok' ? result.userId : null)))
     expect(results.filter(Boolean)).toEqual(['mere'])
   })
@@ -60,7 +67,7 @@ describe('demandes de connexion', () => {
     for (let i = 0; i < 5; i++) statuses.push((await consumeCode(redis, login.browser, wrong(login.code))).status)
     expect(statuses).toEqual(['wrong', 'wrong', 'wrong', 'wrong', 'blocked'])
     expect(await consumeCode(redis, login.browser, login.code)).toEqual({ status: 'blocked' })
-    expect(await consumeLink(redis, login.token)).toBe('mere')
+    expect(await consumeLink(redis, login.token)).toMatchObject({ userId: 'mere' })
   })
 
   it('redemander depuis le même navigateur ne rend pas d\'essais sur l\'ancienne demande', async () => {
@@ -83,7 +90,7 @@ describe('demandes de connexion', () => {
     const attacks = [(await request(email))!, (await request(email))!, (await request(email))!]
     for (const attack of attacks) for (let i = 0; i < 6; i++) await consumeCode(redis, attack.browser, wrong(attack.code))
     expect(await request(email)).toBeNull()
-    expect(await consumeLink(redis, attacks[0]!.token)).toBe('mere')
+    expect(await consumeLink(redis, attacks[0]!.token)).toMatchObject({ userId: 'mere' })
     // La connexion réussie annule les autres et libère les places.
     expect(await consumeLink(redis, attacks[1]!.token)).toBeNull()
     expect(await request(email)).not.toBeNull()
@@ -98,7 +105,7 @@ describe('demandes de connexion', () => {
     }
     const login = (await request(email))!
     expect(await consumeCode(redis, login.browser, login.code)).toEqual({ status: 'wrong' })
-    expect(await consumeLink(redis, login.token)).toBe('mere')
+    expect(await consumeLink(redis, login.token)).toMatchObject({ userId: 'mere' })
   })
 
   it('espace les envois vers une même adresse, tant qu\'un lien est valable', async () => {

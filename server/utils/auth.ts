@@ -11,7 +11,8 @@ import { useRedis } from './redis'
 import { getLogPath } from './safe-error'
 import { logSecurity } from './security-log'
 import { bookHeld } from './call-confirmed'
-import { isSignup, openAccount } from './signup'
+import { isSignup, openAccount, readSignup } from './signup'
+import { keepWaiting } from './waiting-call'
 import { closeSession, createSession, getSessionId, getDevice, readSession } from './sessions'
 import { getNextPath } from '../../shared/utils/paths'
 import type { Role, Stage } from '../../shared/utils/paths'
@@ -149,15 +150,25 @@ export async function requireOwned<T>(event: H3Event, find: (userId: string) => 
 /** L'écran de son appel découverte. */
 export const OWN_CALL = '/espace/rendez-vous/appel'
 
-/** Après un lien ou un code. Une demande de compte gratuit ouvre d'abord le compte : l'adresse vient d'être confirmée. */
-export async function openConfirmed(event: H3Event, value: string, method: 'link' | 'code', returnTo?: string): Promise<string | null> {
+/**
+ * Après un lien ou un code. Une demande de compte gratuit ouvre d'abord le compte : l'adresse vient d'être confirmée.
+ * `isSameBrowser` : la demande vient de ce navigateur. Un code n'est jamais accepté ailleurs.
+ */
+export async function openConfirmed(event: H3Event, value: string, method: 'link' | 'code', isSameBrowser: boolean, returnTo?: string): Promise<string | null> {
   if (!isSignup(value)) return openSession(event, value, method, returnTo)
   const account = await openAccount(usePrisma(), value)
   if (account?.isNew) logSecurity('account_created', { userId: account.userId, ip: getIpMark(event) })
   if (!account) return null
+  const { call, timezone } = readSignup(value)
+  if (!call || !account.isMother) return openSession(event, account.userId, method, returnTo)
+  // Un autre navigateur, ou la double authentification à passer : rien n'est réservé. L'écran de son appel montre l'heure, la doula
+  // et le numéro, écrits peut-être par quelqu'un d'autre, et elle confirme elle-même.
+  if (!isSameBrowser || await usePrisma().twoFactor.count({ where: { userId: account.userId } })) {
+    await keepWaiting(useRedis(), account.userId, { call, timezone })
+    return openSession(event, account.userId, method, OWN_CALL)
+  }
   // L'heure gardée devient un appel seulement maintenant. L'écran suivant dit ce qui s'est passé.
-  const state = await bookHeld(event, value, account.userId)
-  if (!state) return openSession(event, account.userId, method, returnTo)
+  const state = await bookHeld(event, { call, timezone }, account.userId)
   const next = await openSession(event, account.userId, method, OWN_CALL)
   return next === OWN_CALL ? `${next}?etat=${state}` : next
 }

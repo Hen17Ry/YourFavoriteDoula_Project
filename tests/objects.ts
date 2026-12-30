@@ -100,6 +100,8 @@ export const OBJECTS: Record<string, keyof typeof NO_OWNER | Attack[]> = {
   'POST /api/auth/link': 'token',
   'POST /api/calls/book': 'public',
   'POST /api/mother/call/move': 'public',
+  // Le numéro d'une demande gardée sous son propre compte : celui d'une autre répond « expired »
+  'POST /api/mother/call/confirm': 'token',
   'GET /api/content/article': 'public',
   'POST /api/invitations/accept': 'token',
   'POST /api/messages/unsubscribe': 'token',

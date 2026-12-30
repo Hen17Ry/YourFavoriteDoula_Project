@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { enforceLimit, getIpMark, openConfirmed, orUnavailable } from '../../utils/auth'
+import { enforceLimit, getIpMark, getLoginBrowser, openConfirmed, orUnavailable } from '../../utils/auth'
 import { readInput } from '../../utils/input'
 import { consumeLink } from '../../utils/login-requests'
 import { useRedis } from '../../utils/redis'
@@ -11,8 +11,8 @@ export default defineEventHandler(async (event) => {
   const { token } = await readInput(event, schema)
   return orUnavailable(async () => {
     await enforceLimit(event, 'checkByIp')
-    const userId = await consumeLink(useRedis(), token)
-    const next = userId && await openConfirmed(event, userId, 'link')
+    const found = await consumeLink(useRedis(), token, getLoginBrowser(event))
+    const next = found && await openConfirmed(event, found.userId, 'link', found.isSameBrowser)
     if (next) return { next }
 
     logSecurity('login_failed', { ip: getIpMark(event), method: 'link', reason: 'expired' })

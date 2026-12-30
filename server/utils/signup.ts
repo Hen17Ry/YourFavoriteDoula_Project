@@ -27,7 +27,7 @@ export async function readSignupTerms(db: PrismaClient): Promise<string> {
  * L'adresse vient d'être confirmée : ouvre le compte, ou retrouve celui qui existe depuis. Un appel déjà réservé avec cette adresse
  * rejoint le compte. Null : cette adresse est celle d'un membre de l'équipe qui n'a pas d'accès.
  */
-export async function openAccount(db: PrismaClient, value: string, now = new Date()): Promise<{ userId: string, isNew: boolean } | null> {
+export async function openAccount(db: PrismaClient, value: string, now = new Date()): Promise<{ userId: string, isNew: boolean, isMother: boolean } | null> {
   const { email, firstName, timezone, terms } = readSignup(value)
   return db.$transaction(async (tx) => {
     const { count } = await tx.user.createMany({
@@ -36,6 +36,6 @@ export async function openAccount(db: PrismaClient, value: string, now = new Dat
     const user = await tx.user.findUniqueOrThrow({ where: { email }, select: { id: true, role: true, staffStatus: true } })
     if (!canEnter(user)) return null
     if (user.role === 'MOTHER') await tx.discoveryCall.updateMany({ where: { email, userId: null }, data: { userId: user.id } })
-    return { userId: user.id, isNew: count === 1 }
+    return { userId: user.id, isNew: count === 1, isMother: user.role === 'MOTHER' }
   })
 }
