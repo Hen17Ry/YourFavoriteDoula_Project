@@ -37,8 +37,6 @@ export async function openFromMenu(page: Page, path: string) {
   const entry = page.locator(`.rail a[href="${path}"]`).filter({ visible: true })
   if (!await entry.count()) await page.locator('.rail .more').click()
   await entry.first().click()
-  // La page n'est là qu'après ses données : continuer avant la quitterait sans l'avoir vue
-  await page.waitForURL(url => url.pathname === path)
 }
 /** Même chemin pour se déconnecter. */
 export async function openMenu(page: Page) {

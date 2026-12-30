@@ -102,18 +102,23 @@ function leave({ relatedTarget }: FocusEvent) {
         >
           <!-- Le logo montre une mère et ses enfants : ici, seulement le nom -->
           <strong v-if="isCalm">{{ t('home.title') }}</strong>
-          <picture v-else>
-            <source
-              media="(min-width: 48rem) and (max-width: 67.49rem)"
-              srcset="/logo/coeur-rose.svg"
+          <!-- Les deux images sont toujours chargées : tourner sa tablette sans réseau ne casse pas le logo -->
+          <template v-else>
+            <img
+              class="heart"
+              src="/logo/coeur-rose.svg"
+              width="40"
+              height="40"
+              :alt="t('home.title')"
             >
             <img
+              class="full"
               src="/logo/navbar.svg"
               width="2656"
               height="547"
               :alt="t('home.title')"
             >
-          </picture>
+          </template>
         </NuxtLink>
         <a
           v-if="isMother"
@@ -256,6 +261,7 @@ main { outline: none; padding: 1.375rem var(--marge) 7.5rem; }
 header { display: flex; align-items: center; gap: .25rem; padding: .5rem .625rem .5rem var(--marge); }
 .brand { display: flex; align-items: center; min-width: 0; margin-right: auto; color: inherit; text-decoration: none; }
 .brand img { display: block; width: auto; height: 2rem; }
+.brand .heart { display: none; }
 .brand strong { font-size: 1.125rem; font-weight: 600; }
 .urgent, .more { display: grid; place-items: center; align-content: center; gap: .0625rem; min-width: 3.25rem; min-height: 3rem; padding: 0 .375rem; border: 0; border-radius: 12px; font: inherit; font-size: .75rem; font-weight: 500; line-height: 1.1; color: inherit; background: none; text-decoration: none; cursor: pointer; }
 :is(.urgent, .more):hover { background: var(--survol); }
@@ -297,7 +303,7 @@ em { font-style: normal; font-weight: 600; font-size: .75rem; line-height: 1.125
 
 /* Tablette : une colonne d'icônes, avec leur nom au survol et au lecteur d'écran. */
 @media (min-width: 48rem) {
-  .shell { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); background: linear-gradient(90deg, var(--voile) 5.25rem, var(--fond) 5.25rem); }
+  .shell { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); background: linear-gradient(90deg, var(--voile) 5.25rem, var(--fond) 5.25rem) var(--fond); }
   .more, .veil { display: none; }
   .rail { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; overflow-y: auto; scrollbar-width: thin; }
   .rail > * { flex: none; }
@@ -319,6 +325,10 @@ em { font-style: normal; font-weight: 600; font-size: .75rem; line-height: 1.125
   main { width: 100%; max-width: 77.5rem; padding: 2.25rem var(--marge) 3.5rem; }
   main.wide { max-width: none; }
 }
+@media (min-width: 48rem) and (max-width: 67.49rem) {
+  .brand .heart { display: block; }
+  .brand .full { display: none; }
+}
 /* Assez de hauteur : seul le menu glisse, « Mon compte » et la déconnexion restent en bas. */
 @media (min-width: 48rem) and (min-height: 44rem) {
   .rail { overflow: hidden; }
@@ -326,7 +336,7 @@ em { font-style: normal; font-weight: 600; font-size: .75rem; line-height: 1.125
   .sheet { border-top: 1px solid var(--trait); }
 }
 @media (min-width: 67.5rem) {
-  .shell { grid-template-columns: 15.5rem minmax(0, 1fr); background: linear-gradient(90deg, var(--voile) 15.5rem, var(--fond) 15.5rem); }
+  .shell { grid-template-columns: 15.5rem minmax(0, 1fr); background: linear-gradient(90deg, var(--voile) 15.5rem, var(--fond) 15.5rem) var(--fond); }
   header { align-items: stretch; padding: 1.375rem .875rem .25rem; }
   .brand { padding-left: .5rem; }
   .brand img { height: 2.125rem; }

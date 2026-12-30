@@ -119,6 +119,7 @@ test('la doula voit un conflit, annule un appel et note le précédent', async (
   await check(page, '07-appels')
 
   await openFromMenu(page, '/doula')
+  await expect(page).toHaveURL('/doula')
   await expect(page.locator('main h1')).toBeVisible()
   await expect(page.locator('.next')).toHaveCount(0)
   await db.discoveryCall.create({ data: { ...call, id: randomUUID(), firstName: 'Zoé', email: unknownEmail(), ...time(night) } })
