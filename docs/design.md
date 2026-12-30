@@ -9,7 +9,8 @@ Règles permanentes des interfaces. Elles complètent le cahier des charges et s
 - **Le rose pastel est la couleur de la marque.** Les autres pastels l'accompagnent. Textes et actions
   sont en prune foncé.
 - **Ton chaleureux, calme et adulte.** Le rose reste adulte : jamais du rose
-  partout, toujours avec du prune et de la craie. On tutoie, avec des phrases courtes.
+  partout, toujours avec du prune et de la craie. Phrases courtes. Les pages publiques et les contenus
+  tutoient ; la connexion, les espaces et les e-mails disent « vous ».
 - **Contraste mesuré, jamais supposé** (WCAG 2.2 AA) : 4,5 pour le texte ; 3 pour le grand texte, les
   bords de champ, les icônes utiles et le contour de focus.
 - Le sens ne passe jamais par la couleur seule : toujours un mot ou une forme en plus.
@@ -103,7 +104,9 @@ Ces choix donnent un rendu généré automatiquement :
 
 - **Une action principale par écran.** La mère voit d'abord ce qui compte aujourd'hui, pas des
   statistiques.
-- Navigation de quatre entrées au plus, en bas de l'écran sur mobile, utilisable d'une main. Au-delà : trois liens, puis « Plus ».
+- Cinq entrées au plus en bas de l'écran sur téléphone, utilisables d'une main. Le reste est dans « Plus ».
+- Trois clics au plus depuis l'accueil pour une tâche courante.
+- Si un écran demande une phrase d'aide, on simplifie l'écran.
 - Le lien « Signes d'alerte » est présent sur chaque écran.
 - Zones tactiles de 44 pixels au minimum. Texte de 17 pixels au minimum, sauf étiquettes de navigation.
 - L'ordre à l'écran, l'ordre de lecture et l'ordre du clavier sont les mêmes.
@@ -130,15 +133,15 @@ marque.
 
 ## Connexion
 
-- Une fenêtre éclairée dans la façade rose : le formulaire est la seule lumière de la page. Composant
-  `AuthWindow`. Les liens secondaires sont dehors, sous l'appui.
-- Couleurs, boutons et champs viennent de `app/assets/css/marque.css`, la même source pour les maquettes
-  et le vrai site.
+- Deux moitiés : le formulaire à gauche sur craie, la fenêtre au clair de lune à droite (`public/espaces/fenetre.svg`). Sur
+  téléphone, le dessin disparaît. Composant `AuthWindow`.
+- Deux choix côte à côte, toujours visibles : « Me connecter » et « Créer mon compte » (`AuthDuo`). L'inscription ne demande jamais un rôle.
 - Le code : six cases dessinées derrière **un seul** champ. Le collage, le remplissage automatique et le
   lecteur d'écran marchent sans rien ajouter.
 - Une erreur de saisie s'écrit sous le champ, qui reprend le focus. Un état qui bloque remplace l'écran :
   ce qui s'est passé, et une seule action (`AuthState`).
-- Ne jamais dire « ce compte n'existe pas » : écrire « Si un compte existe… ».
+- Ne jamais dire « ce compte n'existe pas », ni « cette adresse a déjà un compte » : seul l'e-mail le dit.
+- Une page ouverte depuis l'e-mail d'une mère en pause n'a ni dessin ni logo (`plain`).
 
 ## Landing page
 
@@ -193,7 +196,7 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 ## Contrôle avant de valider un écran
 
-1. Captures à 390, 768 et 1440 pixels, réellement regardées
+1. Captures à 320, 390, 768, 1024 et 1440 pixels, réellement regardées : `docs/captures-12b/index.html`
 2. Contraste mesuré avec axe
 3. Parcours complet au clavier, focus visible
 4. Version calme et version sans JavaScript
@@ -209,17 +212,33 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 ## Espace connecté
 
-- `SpaceShell.vue` : le cadre commun. Navigation en bas sur téléphone, à gauche sur ordinateur. Sur téléphone, la mère a cinq liens : Aujourd'hui,
-  Programme, Rendez-vous, Messages, Compte. Ailleurs, au-delà de quatre liens, les trois premiers et « Plus » ; `Échap` le ferme. Un lien n'y entre que quand sa page existe.
-- `components/account/` : « Mon compte » est une façade de quatre fenêtres. Chaque ligne montre ce qui est
-  enregistré ; un seul formulaire s'ouvre à la fois.
+Référence : `docs/maquette-espaces.html`. Elle l'emporte sur les règles plus anciennes. Ses noms, chiffres et titres sont fictifs.
+
+- **Une seule coque** (`SpaceShell.vue`) : menu de 264 px à gauche sur ordinateur, icônes seules de 768 à 1079 px, cinq entrées en bas sur
+  téléphone. `Échap` ferme « Plus ». Une entrée n'existe que quand sa page existe. Écrans et adresses : [inventaire-ecrans.md](inventaire-ecrans.md).
+- **Système commun** (`app/assets/css/espaces.css` et `components/ui/`) : fond craie, lignes fines, arrondis de 12 à 24 px, aucune ombre sur le contenu.
+  On sépare par l'espace et la taille du texte, pas par des cartes.
+  - `UiTop` : titre, une phrase, une action. `UiRow` : une ligne avec son icône teintée et son bouton. `UiTabs`, `UiEmpty`, `UiSkeleton`, `UiToast`, `UiPages`, `UiSide`.
+  - `UiSteps` : « Pour commencer ». Une case se coche par une vraie action, jamais à la main.
+  - Tableau : `table.stack` devient une liste sur téléphone, chaque valeur garde le nom de sa colonne.
+- Icônes des espaces : `espaces-icones.css`, chargé par `SpaceShell.vue`. La page d’accueil et la connexion ne les reçoivent pas.
+- Un seul bouton plein par écran. Les autres sont en contour (`btn line`), ou des liens. Dans « À traiter », chaque ligne porte le sien.
+- L'ordre d'un accueil : ce qu'il faut faire, puis les chiffres, puis « Pour commencer ». Un message en attente est une ligne d'« À traiter ».
+- Une variable ne se montre jamais entre accolades : « [prénom de la doula] », avec la liste `slots` de `editeur.fr.json`.
+- Une erreur se lit sous le champ qui manque, jamais seulement en haut du formulaire. Un écran vide propose la première action.
+- Menu d'ordinateur : quand la hauteur suffit, seul le milieu glisse. « Mon compte » et la déconnexion restent en bas.
+- **Accueil de la mère :** une bannière lilas avec sa prochaine étape et son chemin, puis trois lignes au plus, puis sa doula. La bannière change avec sa
+  situation : compte gratuit, appel réservé, proposition, programme, accès terminé.
+- **Accueil de la doula :** son prochain rendez-vous, sa journée heure par heure, ce qui attend un geste, ses mamans.
+- **Accueil de l'administrateur :** le titre compte les choses à traiter. Quatre chiffres au plus, tous lus dans la base.
+- Une couleur de fond (`teinte-…`) dit un genre de chose, jamais un état seul : le mot est toujours écrit.
+- Filtres et onglets vivent dans l'adresse (`useFilter()`), sauf un nom ou un e-mail : la recherche n'y laisse rien.
+- `components/account/` : une ligne montre ce qui est enregistré, un seul formulaire s'ouvre à la fois.
 - Ce qui est écrit n'est jamais perdu : ni panne, ni session terminée, ni vérification d'identité ne vide un champ.
 - Grossesse et bébé : mots neutres, aucune félicitation, aucune image de bébé. La situation a pu changer.
-- Espace doula : « Mes appels » et « Mes disponibilités » reprennent les fenêtres de « Mon compte ». Un conflit d'horaire est signalé, jamais réglé tout seul.
-- **Espace administrateur** (`components/admin/`) : pensé d'abord pour l'ordinateur, sur les mêmes fenêtres. L'accueil dit ce qui demande une action, puis six nombres. Aucun graphique. Une ligne s'ouvre à la fois.
-- Arrêter l'accès d'une doula : tout ce qu'elle laisse est montré, une autre doula est déjà proposée, et rien ne change avant le dernier bouton.
-- « Contenus » se placera avant « Réglages » (étape 10). Rien n'est affiché d'ici là.
-- Une doula se nomme par son prénom. On écrit « ta doula » à une mère, jamais « la doula » comme s'il n'y en avait qu'une.
+- Un conflit d'horaire est signalé, jamais réglé tout seul. Arrêter l'accès d'une doula montre tout ce qu'elle laisse avant le dernier bouton.
+- Une doula se nomme par son prénom. On écrit « votre doula » à une mère, jamais « la doula » comme s'il n'y en avait qu'une.
+- Aucune 3D, aucune animation d'arrivée. Un mouvement répond à un geste, en 200 ms, et disparaît avec `prefers-reduced-motion`.
 
 ## Vente
 
@@ -233,12 +252,12 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 ## Programme
 
-- **L'accueil de la mère** répond à une seule question : « qu'est-ce que je fais maintenant ? » Une fenêtre éclairée, un titre, une phrase, un bouton. La suite vient dessous : prochaine
-  rendez-vous, messages, signes d'alerte. Si une séance commence bientôt, elle prend la place du module. L'immeuble des six modules a sa page, « Programme ».
+- **L'accueil de la mère** répond à une seule question : « qu'est-ce que je fais maintenant ? » Une séance du jour prend la place de l'étape.
+- On écrit « étape » à l'écran, « module » dans le code.
 - Jamais de retard, de pourcentage, de série de jours, ni de « 3 sur 6 ». « Rien à faire aujourd'hui » est un état normal, écrit en grand.
-- **L'immeuble** (`program/Building.vue`) : trois étages de deux pièces, larges et étroites en quinconce. Une pièce ouverte est éclairée ; une pièce fermée a ses volets tirés et une date.
-  Les images viennent de `design/blender/`, les volets sont en CSS. Ni 3D, ni GSAP.
-- **Un module** : regarder, écouter ou lire, avec la durée de chacun. Le choix est retenu. Le texte intégral est toujours là.
+- **Les six étapes** (`program/Steps.vue`) : une liste reliée par un fil, à gauche ; l'étape du moment en grand, à droite. Une étape fermée ne s'ouvre pas et dit
+  sa date. Les images viennent de `design/blender/` (`program/Scene.vue`). Ni 3D, ni GSAP.
+- **Une étape** : regarder, écouter ou lire, avec la durée de chacun. Le choix est retenu. Le texte intégral est toujours là.
 - Commandes du lecteur sous l'image, à portée du pouce. Elles ne cachent ni les sous-titres, ni la référence, en bas et en haut de l'image.
 - **Mode nuit :** suit le téléphone, ou l'interrupteur. Fond lilas très foncé, images assombries, texte crème. Jamais noir. Le serveur connaît le choix : aucun éclair blanc.
 - Lecteur : l'élément du navigateur, avec nos commandes. Le [W3C conseille](https://www.w3.org/WAI/media/av/player/) un lecteur accessible existant ; nous gardons le nôtre pour la référence de la cliente,
@@ -248,14 +267,15 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 ## Rendez-vous et messages
 
-- **Un moment** (`agenda/Moment.vue`) : le jour dans une petite fenêtre, le reste à côté. La fenêtre du prochain est allumée, les autres restent claires.
+- **Un moment** (`agenda/Moment.vue`) : la date à gauche, le reste à côté, une ligne fine entre deux.
+- Rendez-vous avec la doula et rendez-vous médicaux : deux onglets, deux couleurs, jamais mélangés.
 - « Rejoindre la visio » n'existe que 15 minutes avant. D'ici là, une phrase le dit : pas de bouton grisé.
 - Un seul formulaire ouvert à la fois, et une seule action principale : pendant un changement, « Réserver » disparaît.
-- Une absence s'écrit « Manqué, pas compté ». Une séance manquée : « ça arrive », et le module reste ouvert.
-- **Conversation :** deux couleurs, un trait à gauche pour la doula, à droite pour soi. Pas de bulles rondes, pas de « vu », pas de « en train d'écrire ».
+- Une absence s'écrit « Manqué, pas compté ». Une séance manquée : « ça arrive », et l'étape reste ouverte.
+- **Conversation :** deux couleurs, la doula à gauche, soi à droite. Pas de « vu », pas de « en train d'écrire ».
 - Au-dessus du champ, toujours : « Ce n'est pas un service d'urgence », le lien vers les signes d'alerte, et le délai de réponse. Absente, la doula a une date de retour.
 - La page se relit toutes les 20 secondes, seulement si elle est visible. Le champ n'est jamais vidé ni déplacé par un message qui arrive.
-- **Accueil de la doula :** qui attend une réponse, puis son prochain rendez-vous. Aucun texte de message dans une liste : quelqu'un peut passer derrière l'écran.
+- **Listes de la doula :** aucun texte de message dans une liste : quelqu'un peut passer derrière l'écran.
 - Une heure ne se coupe jamais en fin de ligne : espaces insécables dans `formatMinute()`.
 
 ## Pause
@@ -274,12 +294,13 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 ## Contenus et relecture
 
-- **L'éditeur :** une feuille craie à gauche, « La suite » à droite. Sur téléphone, « La suite » passe dessous. Une seule action principale : la prochaine étape du texte.
+- **L'éditeur :** le plan à gauche, le contenu au centre, « Avant de publier » à droite. Sur téléphone, l'un sous l'autre. L'action principale est en haut, à côté de « Voir comme une mère ».
 - Sous chaque nom de champ : où le texte apparaîtra, puis un exemple. L'exemple n'est jamais dans le champ : il disparaîtrait dès le premier mot.
 - **États :** beurre pour un brouillon, brume en relecture, abricot pour une correction, sauge pour approuvé et en ligne. Le mot est toujours écrit : la couleur ne suffit pas.
 - Un conseil d'écriture porte un trait rose clair, jamais le beurre ni le mot « erreur ».
 - Une version comparée : barré et rose pour l'ancien, souligné et sauge pour le nouveau. Lisible sans la couleur.
-- « Avant de publier » : une petite fenêtre par texte, allumée quand il est en ligne. Aucun pourcentage.
+- « Avant de publier » : une ligne par texte, avec son état écrit. Aucun pourcentage.
+- Le nom du relecteur et la date s'affichent sous un contenu de santé après une vraie relecture. Sans son accord : « une personne soignante ».
 - **Doulas :** aucune, son bureau vide ; une seule, un grand portrait et ses mots ; plusieurs, une fenêtre chacune sur le même palier. Sur téléphone, portrait à gauche et mots à droite.
 - **Articles :** le plus récent en grand, les autres par deux. Le lien vers les signes d'alerte reste avant le texte. L'appel découverte tient en une phrase, à la fin.
 - Jamais de photo d'une personne inventée, même dans une maquette : un aplat, ou le bureau.

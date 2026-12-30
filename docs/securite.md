@@ -14,7 +14,7 @@ charges et s'applique à toutes les étapes.
 **Ce document ne prouve pas la sécurité du site.** « Testé » veut dire qu'un test automatique existe et
 passe. « À faire » veut dire que rien n'est encore vérifié. Aucun audit extérieur n'a eu lieu.
 
-Étape 12 : audit complet le 29 décembre 2026. Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 7 (programme, relue le 26 décembre 2026), 8 (rendez-vous et messages), 9 (pause, message de la semaine, notifications, relue le 26 décembre 2026).
+Étape 12 : audit complet le 29 décembre 2026. Étape 12B : nouvelles interfaces, compte gratuit et textes des e-mails modifiables, le 30 décembre 2026. Étapes connues : 3A (ce document), 3E (connexion et droits), 3F (« Mon compte »), 4 (site public, relu le 25 décembre 2026), 5 (appel découverte), 5B (administrateur et doulas), 6A (vente et paiement simulé, relue le 26 décembre 2026), 6B (vrai prestataire), 7 (programme, relue le 26 décembre 2026), 8 (rendez-vous et messages), 9 (pause, message de la semaine, notifications, relue le 26 décembre 2026).
 La liste complète est dans [plan.md](plan.md).
 
 ## 1. Les dix risques
@@ -74,6 +74,9 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Se déconnecter | non | le sien | le sien | le sien | le sien |
 | Voir et changer ses informations, son adresse et ses appareils | non | le sien | le sien | le sien | le sien |
 | Retirer sa double authentification | non | le sien | non | non | non |
+| Le menu de son espace : son prénom et combien de choses l'attendent | non | le sien | le sien | le sien | le sien |
+| Sa liste « Pour commencer », et la masquer | non | le sien | le sien | le sien | non |
+| Ouvrir son propre appel ou sa propre proposition depuis son accueil | non | le sien | non | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non | non |
 | Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non | non |
 | Choisir comment et quand recevoir le message de la semaine | non | le sien | non | non | non |
@@ -111,6 +114,10 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Noter qu'une doula inquiète a été jointe | non | non | non | oui | non |
 | Annuler les rendez-vous à venir d'un accès suspendu | non | non | non | oui | non |
 | Activer ou arrêter l'effacement des anciens appels, et des anciens messages | non | non | non | oui | non |
+| Voir les mères : leur prénom, leur doula et leur formule | non | non | non | oui | non |
+| Chercher une personne, un groupe ou un texte | non | non | non | oui | non |
+| État du service | non | non | non | oui | non |
+| Changer les textes des e-mails | non | non | non | oui | non |
 | Changer les offres et les réglages | non | non | non | oui | non |
 | Lire ce qui est publié : accueil, pages légales, numéros, articles, doulas | oui | oui | oui | oui | oui |
 | Lire et écrire un brouillon, l'envoyer en relecture, son historique : l'administrateur, tout sauf les profils ; la doula, le sien | non | non | le sien | oui | non |
@@ -143,6 +150,7 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Envoi | Pendant une pause | Lien « Ma situation a changé » |
 | --- | --- | --- |
 | Lien et code de connexion (`login`) | part | non |
+| Lien et code pour confirmer un compte gratuit (`signup`) | part | non |
 | Code pour confirmer son identité (`identity`) | part | non |
 | Lien vers une nouvelle adresse (`email-change`) | part | non |
 | Changement de sécurité du compte (`security-notice`) | part | non |
@@ -216,11 +224,25 @@ Fiches : Authentication, Forgot Password, Credential Stuffing Prevention. Code :
 | Codes faux par compte et par jour | 20 | Seul le lien marche |
 | Demandes par adresse IP | 20 | Attente de 1 min, doublée à chaque essai, 1 h au plus |
 | Codes et liens envoyés par adresse IP | 60 | Pareil |
+| Comptes gratuits demandés par adresse IP | 10 | Attente de 5 min, doublée à chaque essai, 1 h au plus |
 | Double authentification, par compte | 5 | Pareil |
 
 - Cinq codes faux ne bloquent jamais le lien : sinon, un inconnu pourrait annuler les liens d'une mère.
 - L'adresse d'un proxy n'est lue que si ce proxy figure dans `TRUSTED_PROXIES`. Une box IPv6 compte pour
   une seule adresse (`/64`).
+
+#### Compte gratuit
+
+Code : `server/utils/signup.ts`, `server/api/auth/signup.post.ts`. Tests : `signup.api.spec.ts`, `spaces.spec.ts`.
+
+- Seul le rôle `MOTHER` s'ouvre ainsi. Un champ en plus, comme `role`, est refusé. Doula, relecteur et administrateur : sur invitation, avec double authentification.
+- Rien n'est écrit dans la base avant la confirmation de l'adresse. L'e-mail, le prénom, le fuseau et la version des textes attendent dix minutes au plus dans
+  Redis, à la place d'un identifiant de compte. Le code et le lien suivent le même chemin qu'une connexion : mêmes limites, même usage unique.
+- **Adresse déjà connue :** même réponse, même cookie, même suite d'écrans, durée comparable. L'e-mail seul dit qu'un compte existe et propose d'entrer. Le prénom
+  écrit par un inconnu n'y figure jamais.
+- Adresse d'une doula arrêtée : même réponse à l'écran, aucun e-mail.
+- Le compte ouvert retrouve un appel réservé avec la même adresse, puisqu'elle vient d'être confirmée. Il ne donne aucun contenu payant.
+- Un champ piège, invisible, répond comme les autres sans rien envoyer.
 
 ### Sessions
 Fiche : Session Management. Code : `server/utils/sessions.ts`.
@@ -562,7 +584,8 @@ Fiches : Denial of Service, Bot Management and Anti-Automation, Credential Stuff
 - Vente : 240 ouvertures de lien par heure et par IP ; 20 paiements ou nouveaux liens par heure pour une même vente ; 20 notifications fausses par heure et par IP.
 - Programme : 1 200 enregistrements de position et 300 demandes d'adresse de média par heure et par personne.
 - Messages : 40 par heure et par personne, 4 000 signes au plus. Rendez-vous : 20 changements par heure. « Demander de l'aide » : 5 par heure.
-- Carnet : 1 200 enregistrements et 600 lectures par heure et par personne.
+- Carnet : 1 200 enregistrements et 600 lectures par heure et par personne. Testé sur chacune des cinq routes de lecture.
+- Recherche d'un administrateur : 120 par heure, dix résultats par sorte. Un e-mail se cherche en entier.
 - Une requête à la base s'arrête après 15 secondes : une base bloquée répond 503 au lieu d'attendre sans fin.
 - L'adresse IP vient de Caddy. Hors de cette machine, le site refuse de démarrer si `TRUSTED_PROXIES` est vide. Ne jamais croire un `X-Forwarded-For` envoyé par le navigateur.
 - Si Redis est en panne, la connexion est refusée. Les pages publiques restent ouvertes, mais les heures
@@ -611,6 +634,7 @@ Fiches : Logging, Logging Vocabulary.
   la seule présence de la ligne parlerait d'une grossesse.
 - Jamais : e-mail, nom, message, note, date de naissance, jeton, cookie, corps de requête, ou partie de
   l'adresse après `?`. Désigner une personne par son identifiant interne.
+- Une recherche d'administrateur part en POST : ni un prénom, ni une adresse n'entre dans l'adresse de la page, l'historique ou un journal.
 - Une page introuvable est normale : une ligne courte, niveau `info`, sans pile d'appels. Le niveau `error` est
   gardé pour les vraies pannes. Une adresse passe par `getLogPath()`, qui retire la partie après `?`, les
   caractères de contrôle, et ce qui ressemble à un e-mail ou à un jeton.
@@ -919,6 +943,11 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - Les articles, les avis et les profils n'ont pas de limite de fréquence propre : la limite par compte suffit pour une petite équipe.
 - Un avis demande la date de l'accord écrit. Le site ne peut pas vérifier que cet accord existe.
 - L'inspection d'un PDF cherche ce qui est connu. Elle ne remplace pas un antivirus.
+
+- **Textes des e-mails modifiables (12B) :** un administrateur ne peut y mettre ni lien, ni adresse, ni balise, et doit garder les mots entre accolades. Connexion, sécurité,
+  pause et urgences ne se changent que dans le code. Un numéro de téléphone écrit en chiffres passe encore. Chaque changement demande une preuve récente et laisse une trace, sans le texte.
+- **Compte gratuit (12B) :** quelqu'un peut faire partir un e-mail d'inscription vers l'adresse d'une autre personne, avec le prénom de son choix. Mêmes délais que la connexion.
+- « Pas adapté », noté par une doula, n'est pas dit à la mère à l'écran. La date figure dans son export.
 
 ### Ce qui reste devinable après l'étape 12
 

@@ -10,7 +10,7 @@ Relevé du 29 décembre 2026 (étape 12). **Fait** : le code et un test existent
 | E1 | Site public | Fait | `public.spec.ts`, `contents.spec.ts`. Articles et profils : écrans prêts, contenus à écrire |
 | E2 | Appel découverte | Fait | `booking.spec.ts`, `calls.spec.ts`. Aucun doublon, même avec cinq demandes en même temps |
 | E3 | Paiement | Fait, sans argent réel | `sales.spec.ts`, `stripe.spec.ts`, bac à sable. Pas essayé : une contestation jusqu'à l'alerte |
-| E4 | Compte et étape | Fait | `account.spec.ts`, `privacy.api.spec.ts` |
+| E4 | Compte et étape | Fait | Compte gratuit depuis l'étape 12B : `signup.api.spec.ts`. `account.spec.ts`, `privacy.api.spec.ts` |
 | E5 | Programme | Partiel | `program.spec.ts`. Les six modules sont vides et le vrai service vidéo arrive à l'étape 13 |
 | E6 | Séances et rendez-vous | Fait | `appointments.spec.ts`, `agenda.spec.ts`. Le solde baisse une seule fois |
 | E7 | Questions à la doula | Fait | `messages.spec.ts`. « Ce n'est pas un service d'urgence » au-dessus de chaque champ |
@@ -49,7 +49,7 @@ Relevé du 29 décembre 2026 (étape 12). **Fait** : le code et un test existent
 | Redis vidé : rien de perdu, sauf les connexions | Fait | `mailer.spec.ts`, `outage.api.spec.ts` |
 | Sauvegarde quotidienne, chiffrée, copiée ailleurs | Absent | Étape 13. La restauration, elle, est essayée |
 | Erreurs signalées (Sentry), mise à jour automatique (GitHub Actions) | Absent | Étape 13. Un service de plus reçoit des données : à décider avec le juriste |
-| Chaque contenu de santé affiche son relecteur et la date | **Partiel** | Oui pour les modules, les articles, les signes d'alerte et les lieux d'écoute. **Non** pour le message de la semaine et les questions du carnet : décision à prendre |
+| Chaque contenu de santé affiche son relecteur et la date | Fait | Étape 12B : aussi sous le message de la semaine, les deux plans et les rendez-vous médicaux. Seulement après une vraie relecture, et le nom seulement avec son accord |
 | Numéros d'urgence vérifiés tous les six mois | Partiel | Un rappel part après un an, pour tous les textes de santé. Six mois : à noter dans un agenda, ou à changer |
 | Accord séparé pour la santé et pour la publicité, aucun outil statistique | Fait | `account.api.spec.ts`, `pages.spec.ts` |
 | Export et suppression en libre-service | Fait | `privacy.api.spec.ts` |

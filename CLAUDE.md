@@ -65,9 +65,10 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `design/` : maquettes, chargées seulement en développement sous `/dev/design`
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
+- `docs/inventaire-ecrans.md` : chaque écran, son but, son ancienne adresse. À compléter pour tout nouvel écran. `docs/maquette-espaces.html` : référence visuelle des espaces connectés. `docs/captures-12b/` : captures finales, données fictives
 - `docs/tests-manuels.md` : séances de tests à la main, avec `pnpm essai`. **À compléter à chaque étape.** `asvs.md`, `verification-v1.md`, `dossier-juriste.md`, `pret-pour-deploiement.md` : relevés de l'étape 12
 - `docs/` : cahier des charges, `messages/` (messages de la semaine à écrire), `sources-lieux-ecoute.md`, `plan.md` (numéro et contenu des étapes, fait foi), `stripe.md`, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
-  `points-juridiques.md`, `contenus-a-fournir.md`, `guide-administrateur.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
+  `points-juridiques.md`, `contenus-a-fournir.md`, `guide-administrateur.md`, `guide-doula.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
   s'en servir.
 
 ## Sécurité
@@ -98,6 +99,9 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Pastels pour les fonds et les illustrations, tons foncés de la même famille pour textes et actions.
 - Contraste WCAG 2.2 AA mesuré. Zones tactiles de 44 pixels au minimum.
 - Une action principale par écran. Tous les états sont dessinés.
+- **Espaces connectés :** la maquette l'emporte sur les règles plus anciennes. Une seule coque, `SpaceShell.vue` ; styles dans `espaces.css`, composants dans `components/ui/`. Listes, lignes fines, espace : ni grille de cartes, ni ombre, ni capitales.
+- **Mots :** « vous » dans la connexion, les espaces et les e-mails ; « tu » sur les pages publiques et dans les contenus. À l'écran : « étape », « maman ». Dans le code : `module`, `client`.
+- `public/aide/` : images de « Comment ça marche », faites avec des données fictives. À refaire si un écran change.
 - Deux polices au maximum, servies par le site. Icônes Phosphor, jamais d'emoji.
 - Regarder les captures à 390, 768 et 1440 pixels avant de valider un écran.
 - **Direction choisie : La façade.** Rose pastel de la marque, prune pour textes et boutons. La nuit reste
@@ -112,7 +116,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 ## Contenus
 
-- Prix et adresse de contact : dans la base (« Offres », « Réglages »), plus dans `fr.json`.
+- Prix et adresse de contact : dans la base (« Prix », « Réglages »), plus dans `fr.json`.
 - Rien d'inventé : un contenu inconnu reste vide. Ne jamais approuver un contenu soi-même, ni écrire une relecture dans la base.
 - Contenus : seulement `server/utils/contents/`. Écrire : `saveDraft()`. Envoyer : `submitContent()`. Relire : `decideReview()`. Publier : `publishContent()`. Pages publiques : `readLibrary()`, gardée en
   mémoire ; `forgetLibrary()` après tout changement visible.
@@ -147,12 +151,21 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 ### Appels et agenda
 
 - `server/utils/slots.ts` est le seul calcul des créneaux libres (appels, rendez-vous, séances de groupe).
-- Appels seulement avec `bookCall()`, `moveCall()`, `cancelCall()` et `markCall()`. Horaires en minutes locales, dans le fuseau de la doula.
+- Appels seulement avec `bookCall()`, `moveCall()`, `cancelCall()`, `markCall()` et `markUnsuitable()`. Durée et rappels : « Réglages » et « E-mails et rappels ». Horaires en minutes locales, dans le fuseau de la doula.
 - La base refuse deux événements de la doula au même moment, toutes tables comprises (`refuse_agenda_overlap`).
 - `call_notices` dit quels e-mails partent et quand. Redis ne fait que réveiller le worker : ne rien y stocker qui manquerait s'il est vidé.
 - Objets d'e-mail et fichier calendrier : jamais « doula », « grossesse » ni « bébé ».
 - Une adresse qui a déjà un appel reçoit la même réponse à l'écran. Toute différence visible est une fuite.
 - Suppression automatique des anciens appels : durée relue par un juriste **et** activation séparée dans « Réglages » (`switchRetention()`).
+
+### Compte gratuit et accueils
+
+- Inscription : `signup.ts` seulement. Rien dans la base avant la confirmation de l'adresse, jamais un rôle. Adresse connue : même réponse et même durée ; seul l'e-mail le dit.
+- `readSituation()` choisit l'accueil d'une mère : `free`, `call`, `called`, `proposal`, `care`, `ended`. Un compte gratuit n'ouvre rien de payant.
+- « Pour commencer » (`readGuide()`) se coche par ce qui existe en base, jamais à la main.
+- Textes des e-mails : `mail-texts.ts`. Connexion, sécurité, pause et urgences ne se changent que dans le code (`LOCKED`).
+- « État du service » n'affiche que ce qui est vraiment mesuré.
+- Recherche d'administrateur : en POST. Un filtre va dans l'adresse avec `useFilter()`, jamais un nom ni un e-mail.
 
 ### Rôles et doulas
 
@@ -185,6 +198,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `moduleProgress` ne se nomme que dans `program.ts`, `program-totals.ts` et `export.ts` : ni la doula, ni l'administrateur ne lisent la progression d'une mère.
 - Délai d'ouverture : seulement `saveLeadDays()`, qui garde l'historique. Un module ouvert ne se referme pas.
 - Texte d'un module : `parseModuleText()` et `ProgramText`. Un module non relu ne sort pas sur un vrai site (`getContentState()`).
+- Relecteur et date sous un contenu de santé : `ContentReviewed.vue`, seulement après une vraie relecture. Son nom seulement avec son accord.
 - Jamais de retard, de pourcentage ni de série de jours. Ne jamais promettre que la copie est impossible.
 - `shared/utils/program.ts` arrive dans les pages : pas de Zod.
 

@@ -1,9 +1,9 @@
 # Guide de tests manuels
 
-Pour une personne seule, sur cet ordinateur, sans téléphone. Onze séances de 20 à 30 minutes, dans l'ordre d'une vraie histoire.
+Pour une personne seule, sur cet ordinateur, sans téléphone. Douze séances de 20 à 30 minutes, dans l'ordre d'une vraie histoire.
 Les tests automatiques vérifient déjà les règles, les droits et les calculs. Ici, on vérifie ce que seul un œil humain peut juger : **est-ce clair, juste et doux ?**
 
-- **Indispensables :** séances 1 à 11. **Facultatifs :** séance F.
+- **Indispensables :** séances 1 à 12. **Facultatifs :** séance F.
 - **À part :** Stripe (séance S) et ce qui demande un vrai téléphone (séance T, étape 13).
 
 ## Avant de commencer
@@ -84,6 +84,9 @@ Firefox, sans compte.
 | 2.3 | Avec le lien de l'e-mail, déplacer l'appel | La nouvelle heure s'affiche, un seul e-mail part | |
 | 2.4 | Annuler l'appel | Aucun reproche, on peut réserver à nouveau | |
 | 2.5 | Réserver un appel par téléphone | On comprend qui appelle qui | |
+| 2.6 | « Créer mon compte », avec `emma@example.com`. Lire l'e-mail, puis coller le code | Six chiffres collés d'un coup. L'espace gratuit propose un appel | |
+| 2.7 | Recommencer avec `claire@example.com` | Le même écran. Seul l'e-mail dit qu'elle a déjà un compte | |
+| 2.8 | Écrire un code faux, puis demander un nouveau code | On sait quoi faire à chaque fois | |
 
 ## Séance 3. Awa, la doula (30 min)
 
@@ -92,11 +95,11 @@ Chrome, `doula@example.com`.
 | N° | Geste | Résultat attendu | OK / PROBLÈME |
 | --- | --- | --- | --- |
 | 3.1 | Se connecter et activer les codes avec KeePassXC | Chaque étape se comprend sans aide | |
-| 3.2 | Regarder l'accueil | On sait tout de suite qui attend une réponse | |
-| 3.3 | « Mes appels », « Voir » à côté de Zoé, « Fait ». Puis « Voir » à nouveau | « C'est noté. », puis « Proposer une offre » apparaît | |
+| 3.2 | Regarder « Aujourd'hui » | On voit en cinq secondes le prochain rendez-vous et ce qui attend un geste | |
+| 3.3 | « Agenda », onglet des appels, « Voir » à côté de Zoé, « Fait ». Puis « Voir » à nouveau | « Et maintenant ? » : proposer une offre, ou « Ce n'est pas adapté » | |
 | 3.4 | Proposer à Zoé l'accompagnement individuel, en trois fois | Le prix ne peut pas être changé. Les trois montants sont clairs | |
 | 3.5 | Même chose pour Léa, en une fois, puis pour Nina, dans le groupe | Trois e-mails dans Mailpit | |
-| 3.6 | « Disponibilités » : fermer une journée, puis regarder `/reserver` dans Firefox | Ce jour a disparu | |
+| 3.6 | « Agenda », onglet des horaires : fermer une journée, puis regarder `/reserver` dans Firefox | Ce jour a disparu | |
 
 ## Séance 4. Le paiement (30 min)
 
@@ -108,7 +111,7 @@ Firefox. Le paiement est simulé : aucune carte n'est demandée.
 | 4.2 | Essayer de payer sans cocher les cases | On voit ce qui manque | |
 | 4.3 | Payer, puis « Faire refuser la carte » | Rien n'est ouvert. Le message ne culpabilise pas | |
 | 4.4 | Recommencer, puis « Réussir le paiement » | « C'est confirmé », et un reçu par e-mail | |
-| 4.5 | « Me connecter » avec `zoe@example.com`, puis « Mes achats » | Trois échéances, la première payée | |
+| 4.5 | « Me connecter » avec `zoe@example.com`, puis « Mes achats » (dans le menu, ou « Plus » sur téléphone) | Trois échéances, la première payée | |
 | 4.6 | **L'achat au clavier :** ouvrir la proposition de Léa et payer sans toucher la souris (`Tab`, `Espace`, `Entrée`) | On voit toujours où l'on est. Rien n'est impossible | |
 | 4.7 | Lire la case sur la carte gardée (Zoé) | On sait combien, et quand | |
 
@@ -118,11 +121,11 @@ Firefox, `ines@example.com`.
 
 | N° | Geste | Résultat attendu | OK / PROBLÈME |
 | --- | --- | --- | --- |
-| 5.1 | Ouvrir « Programme », puis un module | On sait quoi faire en premier | |
+| 5.1 | Ouvrir « Mon programme », puis une étape | On sait quoi faire en premier | |
 | 5.2 | Regarder un peu, passer à l'écoute, puis au texte | Simple. Chaque format garde sa place | |
 | 5.3 | Fermer l'onglet, revenir | « Reprendre » ramène au même endroit | |
 | 5.4 | « Mode nuit », dans une pièce sombre | Tout se lit, sans éblouir | |
-| 5.5 | Marquer le module terminé, puis le rouvrir | Aucun retard, aucun reproche | |
+| 5.5 | Marquer l'étape terminée, puis la rouvrir | Aucun retard, aucun reproche | |
 
 ## Séance 6. Rendez-vous et messages (30 min)
 
@@ -131,11 +134,12 @@ Inès dans Firefox, Awa dans Chrome.
 | N° | Geste | Résultat attendu | OK / PROBLÈME |
 | --- | --- | --- | --- |
 | 6.1 | Inès réserve un rendez-vous, le déplace, puis l'annule | Le nombre restant est juste à chaque fois | |
-| 6.2 | Inès réserve à nouveau. Awa regarde ses rendez-vous | Même heure des deux côtés | |
+| 6.2 | Inès réserve à nouveau. Awa regarde son agenda | Même heure des deux côtés | |
 | 6.3 | Inès écrit un message. Lire la phrase au-dessus du champ | On comprend que ce n'est pas un service d'urgence | |
 | 6.4 | Awa répond | Le message arrive en moins de 20 secondes, sans recharger | |
-| 6.5 | Awa ouvre « Inquiète pour une cliente ? » | La marche à suivre est claire, même un jour difficile | |
+| 6.5 | Awa ouvre « Inquiète pour une maman ? » | La marche à suivre est claire, même un jour difficile | |
 | 6.6 | Claire regarde ses six séances | Dates et heures se lisent bien | |
+| 6.7 | Awa ouvre la fiche d'Inès, puis lui envoie un résumé après une séance passée | Inès le lit dans ses messages | |
 
 ## Séance 7. Le carnet (30 min)
 
@@ -147,7 +151,7 @@ Firefox, `claire@example.com`.
 | 7.2 | Remplir le plan de naissance | Moins de 15 minutes. Tout peut se passer | |
 | 7.3 | Relire en imaginant une césarienne prévue, puis un biberon choisi | Aucun choix ne semble meilleur | |
 | 7.4 | **Impression dans Firefox :** « Voir la feuille à imprimer », puis imprimer ou « Enregistrer en PDF », en A4 | Lisible à bout de bras, rien de coupé, une à deux pages | |
-| 7.5 | Ajouter un rendez-vous médical et une question | Moins de 10 secondes pour la question | |
+| 7.5 | « Rendez-vous », onglet « Avec mes soignants » : ajouter un rendez-vous médical et une question | Moins de 10 secondes pour la question | |
 | 7.6 | Partager le plan avec Awa. Awa ouvre la fiche de Claire | Awa voit ce plan, et rien d'autre du carnet | |
 | 7.7 | Arrêter le partage. Awa recharge | Awa ne voit plus rien | |
 | 7.8 | « Effacer tout mon carnet », **sans confirmer** | Une copie est proposée avant. On mesure ce qu'on va perdre | |
@@ -172,18 +176,21 @@ Chrome, `admin@example.com`.
 
 | N° | Geste | Résultat attendu | OK / PROBLÈME |
 | --- | --- | --- | --- |
-| 9.1 | Lire l'accueil | On sait quoi faire aujourd'hui | |
+| 9.1 | Lire « À traiter » | Chaque ligne dit le problème et porte son bouton | |
 | 9.2 | « Avant de publier » | On sait ce qui manque et qui doit agir | |
 | 9.3 | Écrire un message de la semaine, puis l'aperçu | Facile, sans aide | |
 | 9.4 | Inviter une doula, `awa2@example.com`, et suivre son e-mail dans Firefox | Elle arrive jusqu'à son espace | |
 | 9.5 | « Réglages » : lire chaque ligne | Chaque réglage se comprend seul | |
 | 9.6 | Chercher un message ou une date de Claire | Introuvable, partout | |
+| 9.7 | « E-mails et rappels » : changer une phrase, essayer d'y mettre un lien, puis revenir au texte de départ | Le lien est refusé, avec la raison | |
+| 9.8 | « Rechercher » Claire, puis regarder l'adresse de la page | On la trouve. Son prénom n'est pas dans l'adresse | |
+| 9.9 | Changer un prix, puis rouvrir la vente de Zoé | Son prix n'a pas bougé | |
 
 ## Séance 10. Le relecteur (20 min)
 
 | N° | Geste | Résultat attendu | OK / PROBLÈME |
 | --- | --- | --- | --- |
-| 10.1 | Administratrice : « Relecteurs », inviter `soignant@example.com` pour la santé | L'e-mail arrive | |
+| 10.1 | Administratrice : « Doulas et équipe », onglet des relecteurs, inviter `soignant@example.com` pour la santé | L'e-mail arrive | |
 | 10.2 | Administratrice : envoyer en relecture le texte de 9.3 | L'état change | |
 | 10.3 | Relecteur, dans Firefox : ouvrir ce texte, commenter un passage, demander une correction | Il ne voit que des textes de santé | |
 | 10.4 | Administratrice : lire la remarque et corriger | La remarque est au bon endroit | |
@@ -203,6 +210,18 @@ Administratrice dans Chrome, Zoé dans Firefox.
 | 11.4 | Zoé ouvre ses achats et son e-mail | Elle comprend ce qui s'est passé | |
 | 11.5 | « Comptabilité », télécharger le relevé | Les montants sont justes, sans nom ni e-mail | |
 
+## Séance 12. Le coup d'œil (20 min)
+
+Une fenêtre large, puis très étroite. Ouvrir `docs/captures-12b/index.html` à côté.
+
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 12.1 | Entrer avec chaque compte et regarder l'accueil cinq secondes | On sait où l'on en est et quoi faire | |
+| 12.2 | Trouver le programme, un message, un rendez-vous | Trois clics au plus | |
+| 12.3 | « Comment ça marche », pour chaque rôle | Court, et les images ressemblent aux vrais écrans | |
+| 12.4 | « Pour commencer » : faire une action, revenir, puis masquer la liste | La case se coche seule. La liste ne revient pas | |
+| 12.5 | Aller partout avec `Tab` seulement | On voit toujours où l'on est | |
+
 ---
 
 ## Séance F. Facultatif
@@ -215,7 +234,7 @@ Administratrice dans Chrome, Zoé dans Firefox.
 | F.4 | Awa : écrire son profil, puis retirer l'accord pour la photo | Le ton des questions donne envie d'écrire | |
 | F.5 | Couper le Wi-Fi en écrivant un plan, puis le remettre | L'écran dit la vérité à chaque moment | |
 | F.6 | Animations réduites dans les réglages de l'ordinateur, puis l'accueil | Images fixes, tous les textes présents | |
-| F.7 | Administratrice : arrêter Noor et confier ses clientes | On sait à qui va chaque cliente | |
+| F.7 | Administratrice : arrêter Noor et confier ses mamans | On sait à qui va chaque maman | |
 | F.8 | Zoom du navigateur à 200 % dans chaque espace | Tout reste utilisable | |
 
 ## Séance S. La contestation Stripe, jusqu'à l'alerte

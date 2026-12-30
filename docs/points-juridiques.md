@@ -136,6 +136,14 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Sauvegardes :** un texte effacé reste chiffré dans les anciennes sauvegardes, le temps qu'elles durent.
 - Tout est dans l'export et disparaît avec le compte.
 
+## Données ajoutées par les nouvelles interfaces (étape 12B)
+
+- **Compte gratuit :** prénom, e-mail, fuseau, pays déduit du fuseau, version de la charte et de la confidentialité acceptées, et la date. Une demande jamais confirmée disparaît en dix minutes.
+- **Après un appel :** la date à laquelle la doula a noté « pas adapté ». Ni raison, ni texte. La mère ne le voit pas à l'écran ; c'est dans son export.
+- **Résumé de séance :** un message chiffré comme les autres, lié au rendez-vous.
+- **« Pour commencer » masqué :** une date. Aucune donnée intime.
+- **Accords réécrits au « vous » :** `sante-4`, `informations-2`, `carnet-2`. Le sens n'a pas changé ; un accord donné avant n'est pas redemandé (question 35).
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
@@ -187,5 +195,9 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 46. Une analyse d'impact (AIPD) est-elle obligatoire avant l'ouverture ?
 47. Que faire, et en combien de temps, en cas de fuite de données ? Qui prévenir, dans chaque pays ?
 48. Un service qui signale les erreurs (Sentry ou autre) recevrait des données techniques. À quelles conditions l'ajouter ?
+
+49. Un compte gratuit accepte la charte et la confidentialité en une seule case. Est-ce suffisant ? Que faire si elles changent ensuite ?
+50. Combien de temps garder un compte gratuit qui ne sert plus ?
+51. La doula note qu'un accompagnement n'est pas adapté. Faut-il le dire à la mère, au-delà de son export ?
 
 Le résumé pour un premier rendez-vous est dans [dossier-juriste.md](dossier-juriste.md).

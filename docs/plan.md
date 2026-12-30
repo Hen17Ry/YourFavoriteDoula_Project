@@ -19,7 +19,8 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 | 10 | Contenus, relecture, articles, profils publics des doulas et avis | E1, E5, E11 | Faite |
 | 10B | Rémunération des doulas | E11 | À faire |
 | 11 | Mon carnet : plan de naissance, plan pour l'après, rendez-vous médicaux, partage avec la doula, impression | N1, N2 | Faite |
-| **12** | Vérification complète, audit de sécurité, guide de tests, état avant déploiement | | **Faite, à valider** |
+| 12 | Vérification complète, audit de sécurité, guide de tests, état avant déploiement | | Faite |
+| **12B** | Refonte des espaces mère, doula, administrateur et relecteur ; compte gratuit ; e-mails, rappels et durée des appels modifiables ; recherche ; « Pour commencer » ([inventaire-ecrans.md](inventaire-ecrans.md)) | E4, E11 | **Faite, à valider** |
 | 13 | Déploiement et vrai service vidéo, Bunny Stream : version 1.0 | | À faire |
 | 14 | Version 1.1 : cercle, 3 h du matin, bien-être, cadeaux, anglais | N3 à N6 | À faire |
 
@@ -42,6 +43,8 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 - **11 :** toutes les notifications disent maintenant « Vous avez un rappel dans YourFavoriteDoula », message de la semaine compris : le téléphone ne révèle pas laquelle est arrivée.
 - **13 :** Bunny Stream, retenu dans [comparaison-video.md](comparaison-video.md). L'envoi direct (« tus ») s'ajoute dans `server/utils/media/` et `useUpload()`. Mettre `FILES_DIR` dans la sauvegarde. Le fournisseur local refuse de démarrer sur un vrai site.
 - **12, à décider :** confirmer l'e-mail avant de compter un appel. C'est la seule façon de fermer deux limites connues ([securite.md](securite.md), partie 4).
-- **12, à décider :** montrer le relecteur et la date sous le message de la semaine et les questions du carnet ([verification-v1.md](verification-v1.md)).
+- **12B, décidé :** le relecteur et la date s'affichent aussi sous le message de la semaine et les questions du carnet, après une vraie relecture. Sans son accord : « une personne soignante ».
+- **12B, à valider :** « vous » dans la connexion, les espaces et les e-mails ; « tu » sur les pages publiques et dans les contenus de santé.
+- **12B, à décider :** montrer à une mère que la doula a noté « pas adapté », ou la laisser le dire de vive voix, comme aujourd'hui.
 - **12, à valider par un juriste :** une pause courte ou répétée ne recule les échéances que de sa durée exacte.
 - **13 :** tout ce qui bloque est dans [pret-pour-deploiement.md](pret-pour-deploiement.md).

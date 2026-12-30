@@ -3,7 +3,7 @@
 Pages lues le 25 décembre 2026. **Rien n’est relu par un soignant** : la page l’affiche, et `pnpm check:publication` refuse la
 publication tant qu'une personne soignante ne l'a pas approuvé dans l'administration.
 
-Les textes se corrigent dans « Contenus ». Ceux de départ sont dans `i18n/pages/signes-alerte.fr.json`. Chacun porte ses sources ; `tests/unit/publication.spec.ts` vérifie que ce
+Les textes se corrigent dans « Pages et articles ». Ceux de départ sont dans `i18n/pages/signes-alerte.fr.json`. Chacun porte ses sources ; `tests/unit/publication.spec.ts` vérifie que ce
 document les contient tous. Les phrases sont réécrites en « tu » et raccourcies : c’est cette réécriture que le soignant doit relire.
 
 ## Points à trancher par le soignant relecteur
