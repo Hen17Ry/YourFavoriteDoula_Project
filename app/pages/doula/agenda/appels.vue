@@ -156,11 +156,9 @@ async function proposed(message: 'sent' | 'stale') {
             </div>
           </dl>
           <a
-            v-if="kind === 'upcoming' && call.channel === 'VIDEO' && list.meetingUrl"
+            v-if="kind === 'upcoming' && call.channel === 'VIDEO'"
             class="btn"
-            :href="list.meetingUrl"
-            target="_blank"
-            rel="noopener noreferrer"
+            :href="`/doula/appel/${call.id}`"
           >{{ t('doula.calls.join') }}</a>
           <template v-if="call.status === 'COMPLETED' && (!list.proposals[call.id] || list.proposals[call.id] === 'expired')">
             <DoulaProposal

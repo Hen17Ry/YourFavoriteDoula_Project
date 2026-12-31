@@ -48,6 +48,75 @@ services:
       timeout: 3s
       retries: 10
 
+  # Appels vidéo. Réseau de la machine : le son et l'image passent en UDP. Il n'écoute que sur 127.0.0.1, sans port TCP de secours :
+  # LiveKit l'ouvrirait sur toutes les adresses. Clés créées par « pnpm video:keys ». Réglages du vrai site : docs/appels-video.md.
+  livekit: &livekit
+    image: livekit/livekit-server:v1.14.1
+    network_mode: host
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-vide}: ${LIVEKIT_API_SECRET:-vide}"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        bind_addresses: ["127.0.0.1"]
+        rtc:
+          udp_port: 7882
+          tcp_port: 0
+          use_external_ip: false
+          node_ip: 127.0.0.1
+          enable_loopback_candidate: true
+          interfaces:
+            includes: [lo]
+        room:
+          auto_create: false
+          enable_remote_unmute: false
+        token_revocation:
+          enabled: true
+          ttl: 30m
+        webhook:
+          api_key: ${LIVEKIT_API_KEY:-vide}
+          urls: ["http://127.0.0.1:${PORT:-3000}/api/rooms/event"]
+        logging:
+          level: warn
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7880/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Le même, pour les tests : d'autres ports, et des clés fixes sans secret. « pnpm services:up » ne le démarre pas.
+  livekit-e2e:
+    <<: *livekit
+    profiles: ["e2e"]
+    environment:
+      LIVEKIT_KEYS: "cles_des_tests: sans-secret-pour-les-tests-seulement-0123456789"
+      LIVEKIT_CONFIG: |
+        port: 7890
+        bind_addresses: ["127.0.0.1"]
+        rtc:
+          udp_port: 7892
+          tcp_port: 0
+          use_external_ip: false
+          node_ip: 127.0.0.1
+          enable_loopback_candidate: true
+          interfaces:
+            includes: [lo]
+        room:
+          auto_create: false
+          enable_remote_unmute: false
+        token_revocation:
+          enabled: true
+          ttl: 30m
+        webhook:
+          api_key: cles_des_tests
+          urls: ["http://127.0.0.1:3100/api/rooms/event"]
+        logging:
+          level: warn
+    healthcheck:
+      disable: true
+
   # HTTPS des tests e2e, lancé et arrêté par Playwright. « pnpm services:up » ne le démarre pas.
   # Réseau de la machine : Caddy joint Nuxt et voit l'adresse de chaque test. Il n'écoute que sur 127.0.0.1.
   caddy-e2e:

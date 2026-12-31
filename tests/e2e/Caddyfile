@@ -13,6 +13,8 @@
 
 localhost {
 	tls internal
+	# Service vidéo : seul ce chemin sort. Son administration (/twirp) n'est jamais relayée.
+	reverse_proxy /rtc* 127.0.0.1:7890
 	reverse_proxy 127.0.0.1:3100
 }
 

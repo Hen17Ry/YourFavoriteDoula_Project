@@ -1,11 +1,12 @@
+import { ROOM_BEFORE } from './rooms'
 import { addDays, getLocalDay, getLocalMinute, getWeekday } from './zones'
 
 /** Arrive dans les pages : pas de Zod ici. */
 export const APPOINTMENT_MINUTES = 90
 const MINUTE = 60_000
 export const HOUR = 60 * MINUTE
-/** Le lien visio existe pour le navigateur à partir de ce moment, jusqu'à la fin. */
-export const JOIN_BEFORE = 15 * MINUTE
+/** Le bouton « Rejoindre » apparaît à ce moment, quand la salle ouvre, jusqu'à la fin prévue. */
+export const JOIN_BEFORE = ROOM_BEFORE
 /** Jusque-là, la mère déplace ou annule seule. Ensuite, elle écrit à sa doula. */
 export const FREE_CHANGE = 24 * HOUR
 

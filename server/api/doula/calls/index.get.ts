@@ -7,11 +7,10 @@ export default defineEventHandler(async (event) => {
   const { userId, firstName } = await requireRole(event, 'DOULA')
   return orUnavailable(async () => {
     const db = usePrisma()
-    const { timezone, calendar } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true, calendar: { select: { meetingUrl: true } } } })
+    const { timezone, calendar } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { timezone: true, calendar: { select: { doulaId: true } } } })
     const past = await listPastCalls(db, userId)
     return {
       firstName, timezone,
-      meetingUrl: calendar?.meetingUrl ?? null,
       upcoming: await listUpcomingCalls(db, userId),
       past,
       /** Envoyée, acceptée ou plus valable. Rien d'autre sur la vente. */

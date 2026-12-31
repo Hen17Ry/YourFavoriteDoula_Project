@@ -40,10 +40,9 @@ export async function readGuide(db: PrismaClient, { userId, role }: Pick<Auth, '
       ]
     }
     if (role === 'DOULA') {
-      const calendar = await db.doulaCalendar.findUnique({ where: { doulaId: userId }, select: { meetingUrl: true, _count: { select: { hours: true } } } })
+      const calendar = await db.doulaCalendar.findUnique({ where: { doulaId: userId }, select: { _count: { select: { hours: true } } } })
       return [
         { key: 'hours', to: '/doula/agenda/horaires', done: Boolean(calendar?._count.hours) },
-        { key: 'link', to: '/doula/agenda/horaires', done: Boolean(calendar?.meetingUrl) },
         { key: 'profile', to: '/doula/profil', done: await some(db.content.count({ where: { kind: 'PROFILE', ownerId: userId, revision: { gt: 0 } } })) },
         { key: 'template', to: '/doula/messages/reponses', done: await some(db.replyTemplate.count({ where: { doulaId: userId, kind: 'NORMAL' } })) },
       ]

@@ -11,6 +11,7 @@ const lines = computed(() => {
   return [
     { key: 'base', ok: !failed.includes('base'), text: t(failed.includes('base') ? 'admin.service.down' : 'admin.service.up') },
     { key: 'files', ok: !failed.includes('files'), text: t(failed.includes('files') ? 'admin.service.down' : 'admin.service.up') },
+    { key: 'rooms', ok: service.value.hasRooms && !failed.includes('rooms'), text: t(!service.value.hasRooms ? 'admin.service.noRooms' : failed.includes('rooms') ? 'admin.service.down' : 'admin.service.up') },
     { key: 'mails', ok: !lateMails, text: lateMails ? t('admin.service.late', { n: lateMails }, lateMails) : lastMail ? t('admin.service.lastMail', { when: formatMoment(Date.parse(lastMail), zone) }) : t('admin.service.noMail') },
   ]
 })

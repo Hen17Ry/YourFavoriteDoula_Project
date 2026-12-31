@@ -14,7 +14,7 @@ import { at, createCallDoula, createEnrollment, createMessage, createOffer, crea
 
 afterAll(disconnect)
 // Ce fichier passe seul : les doulas des autres ne servent plus, et chaque calcul les lirait toutes
-beforeAll(() => db.doulaCalendar.updateMany({ data: { meetingUrl: null } }))
+beforeAll(() => db.doulaCalendar.updateMany({ data: { readyAt: null } }))
 
 const DAY = 24 * 60 * 60_000
 const now = new Date()
@@ -60,7 +60,7 @@ describe('réserver avec plusieurs doulas', () => {
     expect(await db.discoveryCall.count({ where: { userId: mother.id } })).toBe(1)
   })
 
-  it('une doula invitée, désactivée, sans installation ou sans lien n\'est jamais proposée ni réservable', async () => {
+  it('une doula invitée, désactivée, ou sans installation n\'est jamais proposée ni réservable', async () => {
     const make = async (change: (id: string) => Promise<unknown>) => {
       const doula = await createCallDoula()
       await change(doula.id)
@@ -70,7 +70,10 @@ describe('réserver avec plusieurs doulas', () => {
     await make(id => db.user.update({ where: { id }, data: { staffStatus: 'INVITED' } }))
     await make(id => db.user.update({ where: { id }, data: { staffStatus: 'DISABLED' } }))
     await make(id => db.doulaCalendar.update({ where: { doulaId: id }, data: { readyAt: null } }))
-    await make(id => db.doulaCalendar.update({ where: { doulaId: id }, data: { meetingUrl: null } }))
+    // Le lien externe n'est plus qu'un secours : sans lui, elle reste proposée
+    const plain = await createCallDoula()
+    await db.doulaCalendar.update({ where: { doulaId: plain.id }, data: { meetingUrl: null } })
+    expect(await offered(paris(3, 9), plain.id)).toEqual([plain.id])
     expect((await book((await createUser()).id, paris(3, 9))).status).toBe('taken')
   })
 })

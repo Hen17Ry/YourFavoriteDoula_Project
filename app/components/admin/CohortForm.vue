@@ -43,12 +43,12 @@ async function submit() {
   const isNew = !cohort || (areDatesChanged.value && !isFrozen)
   errors.name = nameSchema.safeParse(draft.name).success ? '' : t('admin.cohorts.nameError')
   errors.doula = draft.doulaId ? '' : t('admin.pickError')
-  errors.url = meetingUrlSchema.safeParse(draft.meetingUrl).success ? '' : t('doula.hours.linkError')
+  errors.url = !draft.meetingUrl || meetingUrlSchema.safeParse(draft.meetingUrl).success ? '' : t('doula.hours.linkError')
   errors.dates = !isNew || (dates.value.every(({ day }) => /^20\d\d-\d\d-\d\d$/.test(day)) && getSessionTimes(sessions, data.timezone)) ? '' : t('admin.cohorts.datesError')
   await nextTick()
   if (errors.name) return name.value?.focus()
   if (errors.doula || errors.url || errors.dates) return form.value?.querySelector<HTMLElement>('[data-wrong] :is(input, select)')?.focus()
-  const { minutes: _, ...rest } = draft
+  const { minutes: _, ...values } = draft, rest = { ...values, meetingUrl: values.meetingUrl || null }
   const done = cohort
     ? await send('/api/admin/cohorts', { ...rest, id: cohort.id, sessions: isNew ? sessions : null }, 'PUT')
     : await send('/api/admin/cohorts', { ...rest, sessions })
@@ -164,11 +164,16 @@ async function submit() {
         inputmode="url"
         autocomplete="off"
         placeholder="https://"
-        required
+        :aria-describedby="`${id}-url-help ${id}-url-error`"
         :aria-invalid="errors.url ? 'true' : undefined"
-        :aria-describedby="`${id}-url-error`"
         @input="errors.url = ''"
       >
+      <p
+        :id="`${id}-url-help`"
+        class="hint"
+      >
+        {{ t('admin.cohorts.urlHelp') }}
+      </p>
       <p
         :id="`${id}-url-error`"
         class="problem"

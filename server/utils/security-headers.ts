@@ -1,15 +1,18 @@
+import { isDoulaRoomPath, isRoomPath } from '../../shared/utils/rooms'
+
 /**
  * En-têtes de sécurité, décrits dans docs/securite.md.
+ * `room` : l'adresse du service vidéo, sur la seule page d'appel. Une adresse exacte, en « ws » et en « http » : il commence par les deux.
  * Avec un nonce : politique d'une page HTML. Sans nonce : aucun script autorisé.
  */
-export function buildCsp(options: { nonce?: string, dev?: boolean } = {}): string {
-  const { nonce, dev = false } = options
+export function buildCsp(options: { nonce?: string, dev?: boolean, room?: string } = {}): string {
+  const { nonce, dev = false, room } = options
   const allowed = nonce ? `'nonce-${nonce}'` : ''
 
   const directives: Record<string, string> = {
     'default-src': '\'none\'',
     'base-uri': '\'none\'',
-    'connect-src': dev ? '\'self\' ws:' : '\'self\'',
+    'connect-src': ['\'self\'', ...dev ? ['ws:'] : [], ...room ? [room, room.replace(/^ws/, 'http')] : []].join(' '),
     'font-src': '\'self\'',
     'form-action': '\'self\'',
     'frame-ancestors': '\'none\'',
@@ -34,12 +37,20 @@ export function buildCsp(options: { nonce?: string, dev?: boolean } = {}): strin
 export const securityHeaders: Record<string, string> = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
-  'Permissions-Policy': 'camera=(), geolocation=(), microphone=(), payment=(), usb=()',
+  'Permissions-Policy': 'camera=(), display-capture=(), geolocation=(), microphone=(), payment=(), usb=()',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   // Ignoré par les navigateurs en HTTP : sans effet sur le développement local.
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
+}
+
+/** Caméra et micro sur la seule page d'appel, partage d'écran sur celle de la doula. Partout ailleurs, le navigateur refuse sans demander. */
+export function getPermissions(path: string): string {
+  const base = securityHeaders['Permissions-Policy']!
+  if (!isRoomPath(path)) return base
+  const open = ['camera', 'microphone', ...isDoulaRoomPath(path) ? ['display-capture'] : []]
+  return open.reduce((value, name) => value.replace(`${name}=()`, `${name}=(self)`), base)
 }
 
 /** Ajoute le nonce aux balises script et style produites par Nuxt. */

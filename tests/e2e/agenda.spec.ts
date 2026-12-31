@@ -43,7 +43,7 @@ const hours = (page: Page) => page.locator('form input[name$="-hour"]')
 /** L'étiquette, comme au doigt : le bouton rond lui-même est caché. */
 const pickLast = (page: Page) => page.locator('form label.hour').last().click()
 
-test('séances : le lien n\'existe que quinze minutes avant, et la séance devient l\'action de l\'accueil', async ({ page }) => {
+test('séances : le lien n\'existe que dix minutes avant, et la séance devient l\'action de l\'accueil', async ({ page }) => {
   const { client, user } = await loginMother()
   const { cohort } = await giveProgram(user.id, { type: 'GROUP', firstSession: after(2 * DAY) })
   await enter(page, client, '/espace/rendez-vous')
@@ -62,22 +62,22 @@ test('séances : le lien n\'existe que quinze minutes avant, et la séance devie
   expect(calendar).toContain(a.event)
   expect(calendar).not.toMatch(/doula|grossesse|bébé|visio\.example|Préparer/i)
 
-  // Dix minutes avant
+  // Neuf minutes avant
   const first = await db.cohortSession.findFirstOrThrow({ where: { cohortId: cohort!.id, position: 1 } })
-  await db.cohortSession.update({ where: { id: first.id }, data: { startsAt: after(10 * MINUTE), endsAt: after(70 * MINUTE) } })
+  await db.cohortSession.update({ where: { id: first.id }, data: { startsAt: after(9 * MINUTE), endsAt: after(69 * MINUTE) } })
   await page.goto('/espace', { waitUntil: 'networkidle' })
   // La séance passe en premier, avec un seul bouton plein : la rejoindre
   await expect(page.locator('.day .btn:not(.line)')).toHaveCount(1)
-  await expect(page.locator('.day').getByRole('link', { name: fr.mother.event.joinsession })).toHaveAttribute('href', 'https://visio.example.com/secret')
+  await expect(page.locator('.day').getByRole('link', { name: fr.mother.event.joinsession })).toHaveAttribute('href', `/espace/appel/${first.id}`)
   await check(page, '02-mere-accueil-seance')
   await page.goto('/espace/rendez-vous', { waitUntil: 'networkidle' })
-  await expect(page.getByRole('link', { name: starts(a.join) })).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(page.getByRole('link', { name: starts(a.join) })).toHaveAttribute('href', `/espace/appel/${first.id}`)
   await check(page, '03-mere-rejoindre')
 
   // Terminée : plus de lien, aucun reproche
   await db.cohortSession.update({ where: { id: first.id }, data: { startsAt: after(-90 * MINUTE), endsAt: after(-MINUTE) } })
   await page.reload({ waitUntil: 'networkidle' })
-  expect(await page.content()).not.toContain('visio.example.com')
+  await expect(page.getByRole('link', { name: starts(a.join) })).toHaveCount(0)
   await expect(page.getByText(a.missed)).toBeVisible()
 })
 

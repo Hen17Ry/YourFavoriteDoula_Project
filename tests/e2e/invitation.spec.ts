@@ -20,7 +20,7 @@ test('de l\'e-mail au premier créneau : invitation, double authentification, in
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => message.type() === 'error' && !/status of 403/.test(message.text()) && errors.push(`${new URL(page.url()).pathname} : ${message.text()}`))
-  await db.doulaCalendar.update({ where: { doulaId: doula.id }, data: { meetingUrl: null } })
+  await db.availabilityHours.updateMany({ where: { doulaId: doula.id }, data: { purpose: 'APPOINTMENTS' } })
   const { client } = await loginDoula('ADMIN')
   const email = unknownEmail()
   await client.send('POST', '/api/admin/doulas/invite', { firstName: 'Maëlle', email })

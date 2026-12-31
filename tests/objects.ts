@@ -7,7 +7,7 @@ import { emptyDraft } from '../shared/utils/notebook'
  * tests/e2e/objects.api.spec.ts essaie chaque ligne avec de vraies données, puis vérifie que rien n'a bougé.
  */
 export type Thing = 'appointment' | 'message' | 'doula' | 'plan' | 'visit' | 'order' | 'payment' | 'enrollment' | 'call' | 'cohort' | 'session' | 'template' | 'exception' | 'offer'
-  | 'profile' | 'version' | 'file' | 'comment' | 'article' | 'articleVersion' | 'articleFile' | 'articleComment' | 'device'
+  | 'profile' | 'version' | 'file' | 'comment' | 'article' | 'articleVersion' | 'articleFile' | 'articleComment' | 'device' | 'question'
 export type Ids = Record<Thing, string>
 export type Other = 'autre mère' | 'autre doula' | 'relecteur de l\'autre domaine'
 type Attack = { by: Other, with: (id: Ids) => Record<string, unknown> }
@@ -33,6 +33,11 @@ export const OBJECTS: Record<string, keyof typeof NO_OWNER | Attack[]> = {
   'POST /api/mother/agenda/cancel': [mother(o => ({ id: o.appointment }))],
   'POST /api/mother/agenda/move': [mother(o => ({ id: o.appointment, at: at() }))],
   'GET /api/mother/agenda/slots': [mother(o => ({ id: o.appointment }))],
+  'GET /api/mother/room': [mother(o => ({ id: o.appointment })), mother(o => ({ id: o.call })), mother(o => ({ id: o.session }))],
+  'POST /api/mother/room/enter': [mother(o => ({ id: o.appointment })), mother(o => ({ id: o.call })), mother(o => ({ id: o.session }))],
+  'POST /api/mother/room/questions': [mother(o => ({ id: o.appointment, text, isShared: true }))],
+  'PUT /api/mother/room/questions': [mother(o => ({ id: o.question, isDone: true }))],
+  'POST /api/mother/room/questions/remove': [mother(o => ({ id: o.question }))],
   'GET /api/mother/messages': [mother(o => ({ doula: o.doula })), mother(o => ({ before: o.message }))],
   'POST /api/mother/messages': [mother(o => ({ doulaId: o.doula, sendId: randomUUID(), text }))],
   'PUT /api/mother/messages': [mother(o => ({ id: o.message, text }))],
@@ -57,6 +62,10 @@ export const OBJECTS: Record<string, keyof typeof NO_OWNER | Attack[]> = {
   'GET /api/program/sheet': 'module',
 
   'POST /api/doula/agenda/cancel': [doula(o => ({ id: o.appointment }))],
+  'GET /api/doula/room': [doula(o => ({ id: o.appointment })), doula(o => ({ id: o.call })), doula(o => ({ id: o.session }))],
+  'POST /api/doula/room/enter': [doula(o => ({ id: o.appointment })), doula(o => ({ id: o.call })), doula(o => ({ id: o.session }))],
+  'POST /api/doula/room/end': [doula(o => ({ id: o.appointment }))],
+  'POST /api/doula/room/guest': [doula(o => ({ id: o.appointment, identity: 'A'.repeat(16), action: 'remove' }))],
   'POST /api/doula/agenda/mark': [doula(o => ({ id: o.appointment, status: 'CANCELLED' }))],
   'POST /api/doula/agenda/move': [doula(o => ({ id: o.appointment, at: at() }))],
   'POST /api/doula/agenda/reopen': [doula(o => ({ id: o.enrollment }))],

@@ -58,8 +58,8 @@ function openText({ sealed, keyId }: Sealed, place: Buffer, keys: MessageKeys): 
 export const sealMessage = (text: string, place: Place, keys = useMessageKeys()): Sealed => sealText(text, bind(place), keys)
 export const openMessage = ({ sealed, keyId, ...place }: Sealed & Place, keys = useMessageKeys()): string => openText({ sealed, keyId }, bind(place), keys)
 
-/** « Mon carnet » : un plan ou un rendez-vous médical, lié à sa ligne, à sa table et à sa mère. */
-export interface NotePlace { table: 'plan' | 'visit', id: string, userId: string }
+/** « Mon carnet » : un plan, un rendez-vous médical ou une question ; et la clé d'un enregistrement. Lié à sa ligne, à sa table et à sa mère. */
+export interface NotePlace { table: 'plan' | 'visit' | 'question' | 'recording', id: string, userId: string }
 const bindNote = ({ table, id, userId }: NotePlace) => Buffer.from(`${table}\0${id}\0${userId}`)
 export const sealNote = (body: object, place: NotePlace, keys = useMessageKeys()): Sealed => sealText(JSON.stringify(body), bindNote(place), keys)
 export const openNote = <T extends object>({ sealed, keyId, ...place }: Sealed & NotePlace, keys = useMessageKeys()): T => JSON.parse(openText({ sealed, keyId }, bindNote(place), keys)) as T
@@ -68,7 +68,7 @@ type Db = PrismaClient | Prisma.TransactionClient
 /** Avant chaque écriture : une mauvaise clé ajouterait des textes illisibles avec la bonne. */
 export async function checkMessageKeys(db: Db, keys = useMessageKeys()): Promise<void> {
   const unknown = { where: { keyId: { notIn: keys.all.map(({ id }) => id) } }, select: { id: true } }
-  if (await db.message.findFirst(unknown) ?? await db.plan.findFirst(unknown) ?? await db.medicalVisit.findFirst(unknown)) throw new MessageKeyError()
+  if (await db.message.findFirst(unknown) ?? await db.plan.findFirst(unknown) ?? await db.medicalVisit.findFirst(unknown) ?? await db.callQuestion.findFirst(unknown) ?? await db.recording.findFirst(unknown)) throw new MessageKeyError()
 }
 
 /**
@@ -95,6 +95,16 @@ export async function rekeyMessages(db: PrismaClient, keys = useMessageKeys(), b
   }
   for (let rows; (rows = await db.medicalVisit.findMany(old)).length;) {
     for (const row of rows) total += (await db.medicalVisit.updateMany({ where: { id: row.id, sealed: row.sealed }, data: { ...renew('visit', row), updatedAt: row.updatedAt } })).count
+  }
+  const plain = { ...old, select: { id: true, userId: true, sealed: true, keyId: true } }
+  for (let rows; (rows = await db.callQuestion.findMany(plain)).length;) {
+    for (const row of rows) total += (await db.callQuestion.updateMany({ where: { id: row.id, sealed: row.sealed }, data: renew('question', row) })).count
+  }
+  for (let rows; (rows = await db.recording.findMany({ where: old.where, take: batch, select: { id: true, motherId: true, sealedKey: true, keyId: true } })).length;) {
+    for (const { id, motherId, sealedKey, keyId } of rows) {
+      const next = renew('recording', { id, userId: motherId, sealed: sealedKey!, keyId: keyId! })
+      total += (await db.recording.updateMany({ where: { id, sealedKey }, data: { sealedKey: next.sealed, keyId: next.keyId } })).count
+    }
   }
   return total
 }

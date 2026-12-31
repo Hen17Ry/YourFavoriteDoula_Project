@@ -7,7 +7,7 @@ import { emailSchema, readInput } from '../../../utils/input'
 import { saveLeadDays } from '../../../utils/module-openings'
 import { usePrisma } from '../../../utils/prisma'
 import { logSecurity } from '../../../utils/security-log'
-import { forgetSite, saveCompanySettings } from '../../../utils/settings'
+import { forgetSite, saveCompanySettings, switchOption } from '../../../utils/settings'
 
 const schema = z.union([
   z.strictObject({ minNoticeHours: z.number().int().min(1).max(336), openDays: z.number().int().min(1).max(90) }),
@@ -16,6 +16,7 @@ const schema = z.union([
   z.strictObject({ moduleLeadDays: z.number().int().min(LEAD_DAYS.min).max(LEAD_DAYS.max) }),
   z.strictObject({ contactEmail: emailSchema.nullable() }),
   z.strictObject({ replyHours: z.number().int().min(1).max(240) }),
+  z.strictObject({ backupLink: z.boolean() }),
   z.strictObject({ absenceLimit: z.number().int().min(1).max(10) }),
   z.strictObject({
     callRetentionDays: z.number().int().min(RETENTION[0]).max(RETENTION[1]),
@@ -36,6 +37,7 @@ export default defineEventHandler(async (event) => {
   return orUnavailable(async () => {
     await enforceLimit(event, 'writeByUser', userId)
     if ('moduleLeadDays' in patch) await saveLeadDays(usePrisma(), userId, patch.moduleLeadDays)
+    else if ('backupLink' in patch) await switchOption(usePrisma(), userId, 'backupLink', patch.backupLink)
     else await saveCompanySettings(usePrisma(), userId, patch)
     forgetSite()
     logSecurity('settings_changed', { userId })

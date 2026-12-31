@@ -99,6 +99,10 @@ model User {
   sentProposals       Proposal[]
   callOrders          Order[]                 @relation("OrderCallDoula")
   followedOrders      Order[]                 @relation("OrderDoula")
+  roomMembers         RoomMember[]
+  callQuestions       CallQuestion[]
+  recordings          Recording[]             @relation("RecordingMother")
+  madeRecordings      Recording[]             @relation("RecordingDoula")
 
   @@map("users")
 }
@@ -200,7 +204,15 @@ model Setting {
   callMinutes                Int       @default(20) @map("call_minutes")
   /// Rappels des appels, séances et rendez-vous : le premier en heures avant, le second en minutes avant.
   firstReminderHours         Int       @default(24) @map("first_reminder_hours")
-  lastReminderMinutes        Int       @default(60) @map("last_reminder_minutes")
+  lastReminderMinutes        Int       @default(120) @map("last_reminder_minutes")
+  /// Notification sur le téléphone, en minutes avant.
+  pushReminderMinutes        Int       @default(10) @map("push_reminder_minutes")
+  /// Le lien visio des doulas revient, en secours, quand la salle du site ne répond pas.
+  backupLinkEnabledAt        DateTime? @map("backup_link_enabled_at") @db.Timestamptz(3)
+  /// Vide : aucun bouton d'enregistrement n'existe.
+  recordingEnabledAt         DateTime? @map("recording_enabled_at") @db.Timestamptz(3)
+  /// Un enregistrement s'efface seul après ce nombre de jours. « À VALIDER ».
+  recordingDays              Int       @default(30) @map("recording_days")
   /// Délai de réponse affiché aux mères, en heures ouvrées. « À VALIDER ».
   replyHours                 Int       @default(24) @map("reply_hours")
   /// Après ce nombre d'absences, la doula rouvre la réservation. Décidé : deux.
@@ -325,32 +337,36 @@ enum CallChannel {
 
 /// Possible sans compte. Sans aucune question sur la santé ou la grossesse.
 model DiscoveryCall {
-  id            String              @id @default(uuid(7)) @db.Uuid
-  firstName     String              @map("first_name")
+  id              String              @id @default(uuid(7)) @db.Uuid
+  firstName       String              @map("first_name")
   /// Toujours en minuscules.
-  email         String
-  channel       CallChannel         @default(VIDEO)
+  email           String
+  channel         CallChannel         @default(VIDEO)
   /// Seulement pour un appel par téléphone : « + » et chiffres.
-  phone         String?
+  phone           String?
   /// Fuseau IANA de la personne, pour ses e-mails.
-  timezone      String
-  doulaId       String              @map("doula_id") @db.Uuid
-  userId        String?             @map("user_id") @db.Uuid
-  startsAt      DateTime            @map("starts_at") @db.Timestamptz(3)
-  endsAt        DateTime            @map("ends_at") @db.Timestamptz(3)
-  status        DiscoveryCallStatus @default(BOOKED)
+  timezone        String
+  doulaId         String              @map("doula_id") @db.Uuid
+  userId          String?             @map("user_id") @db.Uuid
+  startsAt        DateTime            @map("starts_at") @db.Timestamptz(3)
+  endsAt          DateTime            @map("ends_at") @db.Timestamptz(3)
+  status          DiscoveryCallStatus @default(BOOKED)
   /// Augmente à chaque déplacement : un calendrier remplace alors l'ancienne heure.
-  moves         Int                 @default(0)
+  moves           Int                 @default(0)
   /// La doula a conclu que ce n'est pas adapté. Aucune raison n'est demandée ni gardée.
-  notSuitableAt DateTime?           @map("not_suitable_at") @db.Timestamptz(3)
-  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  notSuitableAt   DateTime?           @map("not_suitable_at") @db.Timestamptz(3)
+  /// Motif facultatif, court et neutre, écrit par la doula. Il figure dans l'export de la mère : l'écran le dit.
+  notSuitableNote String?             @map("not_suitable_note")
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  doula     User         @relation("CallDoula", fields: [doulaId], references: [id], onDelete: Restrict)
-  user      User?        @relation("CallGuest", fields: [userId], references: [id], onDelete: Cascade)
+  doula     User           @relation("CallDoula", fields: [doulaId], references: [id], onDelete: Restrict)
+  user      User?          @relation("CallGuest", fields: [userId], references: [id], onDelete: Cascade)
   links     CallLink[]
   notices   CallNotice[]
   proposals Proposal[]
+  room      Room?
+  questions CallQuestion[]
 
   @@index([email])
   @@index([doulaId, startsAt])
@@ -382,6 +398,12 @@ enum CallNoticeKind {
   REASSIGNED
   /// À l'ancienne doula : cet appel n'est plus dans son agenda.
   HANDED_OVER
+  /// Dix minutes avant, sur le téléphone seulement.
+  SOON
+  /// À la mère : elle n'était pas là. Sans reproche.
+  MISSED
+  /// À la mère, après un appel : le mot de sa doula. L'étiquette « pas adapté » n'y figure jamais.
+  FOLLOW_UP
 
   @@map("call_notice_kind")
 }
@@ -596,9 +618,11 @@ model CohortSession {
   createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  cohort  Cohort         @relation(fields: [cohortId], references: [id], onDelete: Cascade)
-  dates   SessionDate[]
-  notices AgendaNotice[]
+  cohort    Cohort         @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  dates     SessionDate[]
+  notices   AgendaNotice[]
+  room      Room?
+  questions CallQuestion[]
 
   @@unique([cohortId, position])
   @@index([startsAt])
@@ -1179,6 +1203,8 @@ model Appointment {
   doula      User           @relation(fields: [doulaId], references: [id], onDelete: Restrict)
   notices    AgendaNotice[]
   summaries  Message[]
+  room       Room?
+  questions  CallQuestion[]
 
   @@index([enrollmentId])
   @@index([doulaId, startsAt])
@@ -1191,6 +1217,8 @@ enum AgendaNoticeKind {
   CANCELLED
   DAY_BEFORE
   HOUR_BEFORE
+  SOON
+  MISSED
 
   @@map("agenda_notice_kind")
 }
@@ -1763,4 +1791,131 @@ model Testimonial {
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("testimonials")
+}
+
+/// La salle d'un appel découverte, d'un rendez-vous ou d'une séance. Créée au premier besoin. Fonctionnement : docs/appels-video.md.
+model Room {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  /// Nom donné au service vidéo : au hasard, il ne dit rien de la personne ni du rendez-vous.
+  name          String    @unique
+  /// Un seul des trois, toujours.
+  callId        String?   @unique @map("call_id") @db.Uuid
+  appointmentId String?   @unique @map("appointment_id") @db.Uuid
+  sessionId     String?   @unique @map("session_id") @db.Uuid
+  /// Ouverte chez le service vidéo.
+  openedAt      DateTime? @map("opened_at") @db.Timestamptz(3)
+  /// La doula et une mère étaient là toutes les deux.
+  startedAt     DateTime? @map("started_at") @db.Timestamptz(3)
+  /// Terminée pour toutes, ou fermée après l'heure. Vide de nouveau si la doula rouvre.
+  endedAt       DateTime? @map("ended_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  call        DiscoveryCall? @relation(fields: [callId], references: [id], onDelete: Cascade)
+  appointment Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  session     CohortSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  members     RoomMember[]
+  events      RoomEvent[]
+  recordings  Recording[]
+
+  @@index([openedAt])
+  @@map("rooms")
+}
+
+/// Présence dans une salle : arrivée et départ, rien d'autre. Ni ce qui est dit, ni ce qui est écrit.
+model RoomMember {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  roomId     String    @map("room_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  /// Numéro au hasard donné au service vidéo, à la place du compte. Le même à chaque retour : la place est gardée.
+  identity   String    @unique
+  joinedAt   DateTime? @map("joined_at") @db.Timestamptz(3)
+  leftAt     DateTime? @map("left_at") @db.Timestamptz(3)
+  /// Sortie par la doula. Elle ne revient que si la doula l'accepte.
+  excludedAt DateTime? @map("excluded_at") @db.Timestamptz(3)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+  @@map("room_members")
+}
+
+/// Événements signés du service vidéo. Le numéro sert de clé : un événement répété ne compte qu'une fois.
+model RoomEvent {
+  id     String   @id
+  roomId String   @map("room_id") @db.Uuid
+  type   String
+  at     DateTime @db.Timestamptz(3)
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@index([at])
+  @@map("room_events")
+}
+
+/// Une question qu'une mère prépare pour un appel. Chiffrée. La doula ne la lit que si la mère l'a partagée.
+model CallQuestion {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  callId        String?   @map("call_id") @db.Uuid
+  appointmentId String?   @map("appointment_id") @db.Uuid
+  sessionId     String?   @map("session_id") @db.Uuid
+  sealed        String
+  keyId         String    @map("key_id")
+  sharedAt      DateTime? @map("shared_at") @db.Timestamptz(3)
+  doneAt        DateTime? @map("done_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  call        DiscoveryCall? @relation(fields: [callId], references: [id], onDelete: Cascade)
+  appointment Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  session     CohortSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([keyId])
+  @@map("call_questions")
+}
+
+enum RecordingState {
+  /// En cours.
+  RUNNING
+  /// Arrêté, pas encore chiffré.
+  CLOSING
+  READY
+  FAILED
+
+  @@map("recording_state")
+}
+
+/// Enregistrement d'une séance individuelle, avec l'accord de la mère pour cet appel. Un refus ne laisse aucune trace.
+model Recording {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  roomId      String         @map("room_id") @db.Uuid
+  motherId    String         @map("mother_id") @db.Uuid
+  doulaId     String         @map("doula_id") @db.Uuid
+  state       RecordingState @default(RUNNING)
+  /// L'accord de la mère, et la version du texte qu'elle a lu.
+  consentedAt DateTime       @map("consented_at") @db.Timestamptz(3)
+  textVersion String         @map("text_version")
+  startedAt   DateTime       @default(now()) @map("started_at") @db.Timestamptz(3)
+  endedAt     DateTime?      @map("ended_at") @db.Timestamptz(3)
+  /// Numéro du travail chez le service vidéo.
+  jobId       String?        @unique @map("job_id")
+  /// Clé du fichier, elle-même chiffrée. Sans elle, le fichier ne se lit pas.
+  sealedKey   String?        @map("sealed_key")
+  keyId       String?        @map("key_id")
+  size        Int?
+  seconds     Int?
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
+
+  room   Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  mother User @relation("RecordingMother", fields: [motherId], references: [id], onDelete: Cascade)
+  doula  User @relation("RecordingDoula", fields: [doulaId], references: [id], onDelete: Restrict)
+
+  @@index([motherId])
+  @@index([doulaId])
+  @@index([expiresAt])
+  @@map("recordings")
 }

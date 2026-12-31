@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto'
+import fr from '../../i18n/locales/fr.json' with { type: 'json' }
 import { MESSAGE_MAX } from '../../shared/utils/messages'
 import { createCallDoula, createMessage, createOffer, createUser, db, giveProgram, redis } from '../db/factories'
 import { Client, dropMails, loginDoula, loginMother, readMail } from './client'
@@ -49,9 +50,7 @@ shared('changement de doula : l\'ancienne ne voit plus rien, la nouvelle seuleme
   const { client, user } = await loginMother(), [before, next, admin] = [await loginDoula(), await loginDoula(), await loginDoula('ADMIN')]
   const access = await follow(user.id, before.user.id), thread = `/api/doula/messages/thread?id=${access.id}`
   await client.send('POST', '/api/mother/messages', { doulaId: before.user.id, sendId: randomUUID(), text: 'ANCIEN-ECHANGE' })
-  await db.doulaCalendar.update({ where: { doulaId: next.user.id }, data: { meetingUrl: 'https://visio.example.com/suite' } })
   expect((await admin.client.send('POST', '/api/admin/clients/reassign', { id: access.id, doulaId: next.user.id, appointments: [] })).status).toBe(200)
-  await db.doulaCalendar.update({ where: { doulaId: next.user.id }, data: { meetingUrl: null } })
 
   // Même session, l'instant d'après
   expect((await before.client.send('GET', thread)).status).toBe(404)
@@ -74,23 +73,26 @@ shared('changement de doula : l\'ancienne ne voit plus rien, la nouvelle seuleme
   await Promise.all([user.email, before.user.email, next.user.email].map(dropMails))
 })
 
-plain('lien visio : trop tôt, à l\'heure, trop tard, suspendue, autre groupe', async () => {
+plain('page d\'appel : trop tôt, à l\'heure, trop tard, suspendue, autre groupe', async () => {
   const { client, user } = await loginMother(), other = await loginMother()
-  const { cohort, enrollment } = await giveProgram(user.id, { type: 'GROUP', firstSession: after(20 * MINUTE) })
+  const { cohort, enrollment } = await giveProgram(user.id, { type: 'GROUP', firstSession: after(30 * MINUTE) })
   await giveProgram(other.user.id, { type: 'GROUP', firstSession: after(3 * DAY) })
   const { id } = await db.cohortSession.findFirstOrThrow({ where: { cohortId: cohort!.id, position: 1 } })
-  const secret = 'https://visio.example.com/secret'
+  const room = `/espace/appel/${id}`, isOpen = `"joinUrl":"${room}"`
   const seen = async (who: Client) => {
     let found = 0
     for (const path of ['/api/mother/agenda', '/api/mother/overview', '/api/mother/program', '/espace', '/espace/rendez-vous', '/espace/programme']) {
       const { data } = await who.send('GET', path)
-      if (JSON.stringify(data).includes(secret)) found++
+      const text = JSON.stringify(data)
+      // Le lien externe de la doula n'arrive plus nulle part ici
+      expect(text).not.toContain('visio.example.com')
+      if (path.startsWith('/api') ? text.includes(isOpen) : text.includes(fr.agenda.join) || text.includes(fr.mother.event.joinsession)) found++
     }
     return found
   }
   const at = (from: number, to: number) => db.cohortSession.update({ where: { id }, data: { startsAt: after(from * MINUTE), endsAt: after(to * MINUTE) } })
   expect(await seen(client)).toBe(0)
-  await at(14, 74)
+  await at(9, 69)
   expect(await seen(client)).toBe(4)
   expect(await seen(other.client)).toBe(0)
   await db.enrollment.update({ where: { id: enrollment.id }, data: { status: 'SUSPENDED' } })

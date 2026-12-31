@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Prisma, PrismaClient } from '../../prisma/generated/client'
+import { CONSENT_VERSIONS } from '../../shared/utils/consents'
 import { isEmptyDraft } from '../../shared/utils/notebook'
 import type { Answer, Draft, PlanKind, Prompt } from '../../shared/utils/notebook'
 import { activeConsent, grantConsent, lockUser, withdrawConsent } from './account'
@@ -26,13 +27,17 @@ export const hasNotebook = async (db: Db, userId: string) => Boolean(await activ
 export const canStart = async (db: Db, userId: string, now: Date) => await findCare(db, userId, now) !== null
 
 export const acceptNotebook = (db: PrismaClient, userId: string) => lockNotebook(db, userId, async (tx) => {
-  if (!await activeConsent(tx, userId, 'NOTEBOOK')) await grantConsent(tx, userId, 'NOTEBOOK')
+  // Un accord donné sur un texte plus ancien est remplacé : la nouvelle ligne dit ce qu'elle vient de lire
+  if (await tx.consent.findFirst({ where: { userId, type: 'NOTEBOOK', withdrawnAt: null, textVersion: CONSENT_VERSIONS.NOTEBOOK }, select: { id: true } })) return
+  await withdrawConsent(tx, userId, 'NOTEBOOK')
+  await grantConsent(tx, userId, 'NOTEBOOK')
 })
 /** Retire l'accord et efface tout le carnet. Les partages partent avec. */
 export const eraseNotebook = (db: PrismaClient, userId: string) => lockNotebook(db, userId, async (tx) => {
   await withdrawConsent(tx, userId, 'NOTEBOOK')
   await tx.plan.deleteMany({ where: { userId } })
   await tx.medicalVisit.deleteMany({ where: { userId } })
+  await tx.callQuestion.deleteMany({ where: { userId } })
 })
 
 /** Ce qu'elle partage en ce moment, avec sa doula actuelle et pour cet accompagnement. Le reste ne compte plus. */

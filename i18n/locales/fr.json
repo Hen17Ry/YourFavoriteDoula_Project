@@ -179,7 +179,7 @@
       "joinsession": "Rejoindre la séance",
       "joinappointment": "Rejoindre le rendez-vous",
       "calendar": "Ajouter à mon agenda",
-      "soon": "Le lien s’ouvre ici 15 minutes avant."
+      "soon": "La salle ouvre ici 10 minutes avant."
     },
     "week": "Cette semaine",
     "weekNone": "Rien de plus à faire cette semaine.",
@@ -222,7 +222,7 @@
       },
       "call": {
         "title": "{doula} vous attend {when}",
-        "video": "Appel en visio. Le lien est aussi dans votre e-mail.",
+        "video": "Appel en visio, ici dans votre espace.",
         "phone": "Appel par téléphone : {doula} vous appelle.",
         "action": "Voir mon appel"
       },
@@ -407,7 +407,7 @@
     "notebook": {
       "why": "Ce que vous écrivez dans votre carnet peut parler de votre santé. Il nous faut votre accord pour le garder.",
       "who": "Vos textes sont chiffrés. Votre doula lit seulement ce que vous choisissez de partager. L’administration n’y a pas accès.",
-      "consent": "J’accepte que YourFavoriteDoula garde ce que j’écris dans mon carnet : mes plans, mes rendez-vous médicaux, et les prénoms ou numéros que j’y note.",
+      "consent": "J’accepte que YourFavoriteDoula garde ce que j’écris dans mon carnet : mes plans, mes rendez-vous médicaux, les questions que je prépare pour mes appels, et les prénoms ou numéros que j’y note.",
       "withdraw": "Vous pouvez retirer cet accord quand vous voulez. Tout votre carnet est alors effacé."
     },
     "data": {
@@ -854,7 +854,7 @@
     "text": "Il reste trois petites étapes pour ouvrir votre espace de doula.",
     "factor": "Protéger votre compte avec une application de codes",
     "hours": "Choisir votre fuseau et vos horaires",
-    "link": "Ajouter votre lien visio",
+    "link": "Ajouter un lien de secours, si vous voulez",
     "submit": "Commencer",
     "expired": "Ce lien ne marche plus",
     "expiredText": "Il sert une seule fois, pendant 48 heures. Déjà utilisé ? Connectez-vous avec votre adresse e-mail. Sinon, demandez un nouveau lien à la personne qui vous a invitée.",
@@ -1162,13 +1162,13 @@
       "105": "1 h 45",
       "120": "2 h"
     },
-    "join": "Rejoindre la visio",
-    "joinOf": "Rejoindre la visio : {what}",
-    "joinSoon": "Le lien de la visio apparaît ici 15 minutes avant.",
+    "join": "Rejoindre l’appel",
+    "joinOf": "Rejoindre l’appel : {what}",
+    "joinSoon": "La salle ouvre ici 10 minutes avant.",
     "calendar": "Ajouter à mon agenda",
     "calendarOf": "Ajouter à mon agenda : {when}",
     "event": "Rendez-vous en visio",
-    "eventText": "Le lien est dans votre espace, 15 minutes avant.",
+    "eventText": "L’appel s’ouvre dans votre espace, 10 minutes avant.",
     "with": "Avec {doula}",
     "at": "{time}, {length}",
     "sessions": "Vos séances de groupe",
@@ -1182,7 +1182,7 @@
     },
     "cancelledText": "Une nouvelle date viendra peut-être. Elle s’affichera ici.",
     "missed": "Une séance manquée, ça arrive. Son étape reste ouverte, vous pouvez la suivre quand vous voulez.",
-    "pause": "Votre programme est suspendu : le lien visio et les réservations reviennent dès que le paiement est réglé.",
+    "pause": "Votre programme est suspendu : les appels et les réservations reviennent dès que le paiement est réglé.",
     "solo": "Vos rendez-vous avec {doula}",
     "soloNone": "Rien de prévu pour l’instant.",
     "left": "Vous avez réservé tous vos rendez-vous. | Il vous reste 1 rendez-vous à réserver, sur {included}. | Il vous reste {n} rendez-vous à réserver, sur {included}.",
@@ -1237,7 +1237,8 @@
     },
     "next": "Le prochain",
     "noneTitle": "Rien de prévu pour l’instant",
-    "soloTitle": "Vos rendez-vous individuels"
+    "soloTitle": "Vos rendez-vous individuels",
+    "prepare": "Préparer mes questions"
   },
   "messages": {
     "title": "Messages",
@@ -1308,7 +1309,6 @@
       "notebook": "Ouvrir mon carnet",
       "message": "Écrire à ma doula",
       "hours": "Choisir mes horaires",
-      "link": "Ajouter mon lien visio",
       "profile": "Écrire mon profil public",
       "template": "Préparer une réponse type",
       "contact": "Écrire l’adresse de contact du site",

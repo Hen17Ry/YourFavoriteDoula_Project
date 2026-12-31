@@ -1,5 +1,6 @@
 import type { Redis } from 'ioredis'
 import type { CallChannel, DiscoveryCall, Prisma, PrismaClient } from '../../prisma/generated/client'
+import { isJoinable } from '../../shared/utils/agenda'
 import { planHandover, planNotices } from './call-notices'
 import { isBookable, listBookableDoulas, tellApart } from './doulas'
 import { dropHold, CALL_HOLD_MINUTES, listHolds, MAX_HOLDS, readHeld, toBusy, writeHold } from './holds'
@@ -55,9 +56,11 @@ export async function getOpenSlots(db: PrismaClient, redis: Redis, now = new Dat
       open.set(slot, [...open.get(slot) ?? [], { doula, calls: weeks.get(getWeek(slot, agenda.timezone)) ?? 0 }])
     }
   }
+  // Une doula sans aucune heure libre n'est pas montrée : les autres gardent leur ordre
+  const shown = doulas.map((_, index) => index).filter(index => [...open.values()].some(list => list.some(({ doula }) => doula === index)))
   return {
-    doulas,
-    slots: [...open].sort(([a], [b]) => a - b).map(([slot, list]) => ({ at: new Date(slot).toISOString(), doulas: list.sort((a, b) => a.calls - b.calls || a.doula - b.doula).map(({ doula }) => doula) })),
+    doulas: shown.map(index => doulas[index]!),
+    slots: [...open].sort(([a], [b]) => a - b).map(([slot, list]) => ({ at: new Date(slot).toISOString(), doulas: list.sort((a, b) => a.calls - b.calls || a.doula - b.doula).map(({ doula }) => shown.indexOf(doula)) })),
   }
 }
 
@@ -169,6 +172,9 @@ export async function findOwnCall(db: Prisma.TransactionClient | PrismaClient, u
   const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
   return db.discoveryCall.findFirst({ where: { status: 'BOOKED', endsAt: { gt: now }, OR: [{ userId }, { email }] }, orderBy: { startsAt: 'asc' }, include: { doula: { select: { firstName: true } } } })
 }
+
+/** La page d'appel, une fois la salle ouverte. Un appel par téléphone n'en a pas. */
+export const getCallRoom = (call: Pick<DiscoveryCall, 'id' | 'channel' | 'startsAt' | 'endsAt'>, now = new Date()) => call.channel === 'VIDEO' && isJoinable(call, now.getTime()) ? `/espace/appel/${call.id}` : null
 
 /** Encore modifiable : prévu, et pas commencé. */
 export const isUpcoming = (call: Pick<DiscoveryCall, 'status' | 'startsAt'>, now = new Date()) => call.status === 'BOOKED' && call.startsAt > now

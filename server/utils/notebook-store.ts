@@ -36,6 +36,10 @@ export async function findVisit(db: Db, userId: string, id: string): Promise<Ope
 }
 export const listVisits = async (db: Db, userId: string) => (await db.medicalVisit.findMany({ where: { userId }, orderBy: [{ startsAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }] })).map(openVisit)
 
+/** Les questions préparées pour ses appels, toutes ensemble : pour son export. */
+export const listCallQuestions = async (db: Db, userId: string) => (await db.callQuestion.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }))
+  .map(({ id, sealed, keyId, sharedAt, doneAt, createdAt }) => ({ text: openNote<{ text: string }>({ table: 'question', id, userId, sealed, keyId }).text, sharedAt, doneAt, createdAt }))
+
 type Dates = Pick<Prisma.MedicalVisitUncheckedUpdateInput, 'startsAt' | 'reminder' | 'reminderHours' | 'remindAt' | 'remindClaimedAt' | 'remindedAt' | 'reminderStopped'>
 /** Crée ou remplace, avec une nouvelle révision. À appeler avec le compte verrouillé. */
 export async function writeVisit(tx: Prisma.TransactionClient, userId: string, known: string | null, body: VisitBody, more: Dates & { startsAt?: Date | null, timezone?: string }, now: Date): Promise<{ id: string, revision: string }> {

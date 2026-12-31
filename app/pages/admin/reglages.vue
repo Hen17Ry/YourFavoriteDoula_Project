@@ -13,7 +13,7 @@ provide(openRowKey, open)
 /** Un message par partie : il s'affiche là où l'on vient d'enregistrer. */
 const statuses = { calls: useStatusOf(open), care: useStatusOf(open), site: useStatusOf(open), retention: useStatusOf(open) }
 type Part = keyof typeof statuses
-const partOf = (name: string | null): Part => name === 'limits' || name === 'length' || name === 'absences' ? 'calls' : name === 'lead' || name === 'reply' ? 'care' : name === 'contact' ? 'site' : 'retention'
+const partOf = (name: string | null): Part => name === 'limits' || name === 'length' || name === 'absences' || name === 'backup' ? 'calls' : name === 'lead' || name === 'reply' ? 'care' : name === 'contact' ? 'site' : 'retention'
 const page = useTemplateRef('page')
 const { pending, problem, minutes, send } = useAuthRequest(() => page.value!.confirmIdentity())
 
@@ -173,6 +173,25 @@ async function finish(message: string) {
           />
           <AccountActions
             :label="t('account.save')"
+            :pending="pending"
+            @cancel="open = null"
+          />
+        </form>
+      </AccountRow>
+      <AccountRow
+        name="backup"
+        :label="t('admin.settings.backup')"
+        :value="t(settings.backupLinkEnabledAt ? 'admin.settings.backupOn' : 'admin.settings.backupOff')"
+        :action="t('account.edit')"
+      >
+        <form @submit.prevent="save({ backupLink: !settings.backupLinkEnabledAt })">
+          <p>{{ t('admin.settings.backupText') }}</p>
+          <AdminNotice
+            :problem="problem"
+            :minutes="minutes"
+          />
+          <AccountActions
+            :label="t(settings.backupLinkEnabledAt ? 'admin.settings.backupStop' : 'admin.settings.backupStart')"
             :pending="pending"
             @cancel="open = null"
           />

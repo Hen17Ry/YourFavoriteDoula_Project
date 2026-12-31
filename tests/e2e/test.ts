@@ -13,8 +13,10 @@ export { expect } from '@playwright/test'
  */
 export async function startTunnel(ip = newIp()) {
   const open = new Set<Duplex>()
+  let isCut = false
   const server = createServer((_, response) => response.writeHead(502).end())
   server.on('connect', (request, client, head) => {
+    if (isCut) return void client.destroy()
     const caddy = connect({ host: '127.0.0.1', port: Number(request.url!.split(':').at(-1)), localAddress: ip }, () => {
       client.write('HTTP/1.1 200 OK\r\n\r\n')
       caddy.write(head)
@@ -27,6 +29,14 @@ export async function startTunnel(ip = newIp()) {
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   return {
     proxy: { server: `http://127.0.0.1:${(server.address() as AddressInfo).port}` },
+    /** Comme un tunnel de métro : plus rien ne passe, puis tout revient. */
+    cut: () => {
+      isCut = true
+      for (const client of open) client.destroy()
+    },
+    restore: () => {
+      isCut = false
+    },
     stop: () => {
       server.close()
       server.closeAllConnections()

@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../../prisma/generated/client'
 import { randomToken, sha256 } from './crypto'
-import { findOwnCall } from './calls'
+import { findOwnCall, getCallRoom } from './calls'
 import { findCare } from './care'
 
 /**
@@ -10,7 +10,7 @@ import { findCare } from './care'
 export type Situation
   = | { state: 'care' }
     | { state: 'proposal', offer: string, doula: string, expiresAt: Date }
-    | { state: 'call', startsAt: Date, endsAt: Date, timezone: string, channel: 'VIDEO' | 'PHONE', doula: string }
+    | { state: 'call', startsAt: Date, endsAt: Date, timezone: string, channel: 'VIDEO' | 'PHONE', doula: string, joinUrl: string | null }
     | { state: 'called', doula: string }
     | { state: 'ended', doula: string, endedAt: Date }
     | { state: 'free' }
@@ -27,7 +27,7 @@ export async function readSituation(db: PrismaClient, userId: string, now = new 
   const proposal = await findProposal(db, userId, now)
   if (proposal) return { state: 'proposal', offer: proposal.offer.translations[0]?.name ?? '', doula: proposal.callDoula.firstName, expiresAt: proposal.expiresAt }
   const call = await findOwnCall(db, userId, now)
-  if (call) return { state: 'call', startsAt: call.startsAt, endsAt: call.endsAt, timezone: call.timezone, channel: call.channel, doula: call.doula.firstName }
+  if (call) return { state: 'call', startsAt: call.startsAt, endsAt: call.endsAt, timezone: call.timezone, channel: call.channel, doula: call.doula.firstName, joinUrl: getCallRoom(call, now) }
   const last = await db.enrollment.findFirst({ where: { userId }, orderBy: { endsAt: 'desc' }, select: { endsAt: true, doula: { select: { firstName: true } } } })
   if (last) return { state: 'ended', doula: last.doula.firstName, endedAt: last.endsAt < now ? last.endsAt : now }
   const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })

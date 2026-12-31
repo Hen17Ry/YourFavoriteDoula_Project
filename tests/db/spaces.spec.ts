@@ -43,8 +43,8 @@ describe('compte gratuit', () => {
   it('un compte ouvert entre-temps garde son prénom et son rôle ; un membre arrêté n\'entre pas', async () => {
     const mother = await createUser(), doula = await createUser('DOULA'), stopped = await createUser('DOULA')
     await db.user.update({ where: { id: stopped.id }, data: { staffStatus: 'DISABLED' } })
-    expect(await openAccount(db, request(mother.email, 'Intrus'))).toEqual({ userId: mother.id, isNew: false })
-    expect(await openAccount(db, request(doula.email, 'Intrus'))).toEqual({ userId: doula.id, isNew: false })
+    expect(await openAccount(db, request(mother.email, 'Intrus'))).toEqual({ userId: mother.id, isNew: false, isMother: true })
+    expect(await openAccount(db, request(doula.email, 'Intrus'))).toEqual({ userId: doula.id, isNew: false, isMother: false })
     expect(await openAccount(db, request(stopped.email, 'Intrus'))).toBeNull()
     expect(await db.user.findMany({ where: { id: { in: [mother.id, doula.id] }, firstName: 'Intrus' } })).toEqual([])
     expect((await db.user.findUniqueOrThrow({ where: { id: doula.id } })).role).toBe('DOULA')
@@ -103,8 +103,8 @@ describe('pour commencer', () => {
   it('se coche par les vraies actions, se masque, et disparaît en pause', async () => {
     const doula = await createUser('DOULA'), who = { userId: doula.id, role: 'DOULA' as const }
     expect((await readGuide(db, who))!.every(({ done }) => !done)).toBe(true)
-    await db.doulaCalendar.create({ data: { doulaId: doula.id, meetingUrl: 'https://visio.example.com/appel' } })
-    expect((await readGuide(db, who))!.filter(({ done }) => done).map(({ key }) => key)).toEqual(['link'])
+    await db.doulaCalendar.create({ data: { doulaId: doula.id, hours: { create: { weekday: 1, startMinute: 540, endMinute: 720 } } } })
+    expect((await readGuide(db, who))!.filter(({ done }) => done).map(({ key }) => key)).toEqual(['hours'])
     await hideGuide(db, doula.id)
     expect(await readGuide(db, who)).toBeNull()
 

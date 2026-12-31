@@ -232,11 +232,7 @@ shared('changement de doula : une page neuve, puis la mère choisit qui lit les 
   await say(thread, doula.id, 'Merci de me l\'avoir dit.', DAY)
   await enter(page, client, '/espace/messages')
   await field(page).fill('Awa, tu es là ?')
-  // Un lien visio, le temps du changement : sans lui, elle ne reçoit personne. Aussitôt retiré, pour ne pas gêner les tests de réservation
-  const link = (meetingUrl: string | null) => db.doulaCalendar.update({ where: { doulaId: next.user.id }, data: { meetingUrl } })
-  await link('https://visio.example.com/maelle')
   expect(await reassignClient(db, redis, admin.id, access.id, next.user.id, [])).toBe('done')
-  await link(null)
   // La page parlait à Awa : rien ne part chez une autre
   await button(page, m.send).click()
   await expect(page.getByText(m.changed)).toBeVisible()

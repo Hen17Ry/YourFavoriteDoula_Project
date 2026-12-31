@@ -23,8 +23,8 @@ test.beforeEach(({}, { project }) => {
 
 const PAGES = {
   public: ['/', '/reserver', '/signes-alerte', '/charte', '/conditions-de-vente', '/confidentialite', '/mentions-legales', '/connexion', '/inscription', '/connexion/code', '/connexion/lien', '/invitation', '/mon-appel', '/nouvelle-adresse', '/proposition', '/arret-messages', '/paiement-test', '/une-page-qui-n-existe-pas', '/articles/inconnu'],
-  mother: ['/espace', '/espace/aide', '/espace/achats', '/espace/compte', '/espace/messages', '/espace/pause', '/espace/rendez-vous', '/espace/rendez-vous/appel', '/espace/programme', '/espace/programme/nourrir-bebe', '/espace/carnet', '/espace/carnet/naissance', '/espace/carnet/apres', '/espace/rendez-vous/medicaux', '/espace/rendez-vous/medicaux/:visit', '/espace/feuille/:plan', '/espace/feuille/:visit'],
-  doula: ['/doula', '/doula/aide', '/doula/groupes', '/doula/messages/reponses', '/doula/agenda/appels', '/doula/mamans', '/doula/mamans/:enrollment', '/doula/carnet/:enrollment', '/doula/compte', '/doula/agenda/horaires', '/doula/groupes/:cohort', '/doula/messages', '/doula/messages/:enrollment', '/doula/profil', '/doula/profil/apercu', '/doula/programme', '/doula/programme/nourrir-bebe', '/doula/agenda'],
+  mother: ['/espace', '/espace/aide', '/espace/achats', '/espace/compte', '/espace/messages', '/espace/pause', '/espace/rendez-vous', '/espace/rendez-vous/appel', '/espace/appel/:session', '/espace/programme', '/espace/programme/nourrir-bebe', '/espace/carnet', '/espace/carnet/naissance', '/espace/carnet/apres', '/espace/rendez-vous/medicaux', '/espace/rendez-vous/medicaux/:visit', '/espace/feuille/:plan', '/espace/feuille/:visit'],
+  doula: ['/doula', '/doula/appel/:session', '/doula/aide', '/doula/groupes', '/doula/messages/reponses', '/doula/agenda/appels', '/doula/mamans', '/doula/mamans/:enrollment', '/doula/carnet/:enrollment', '/doula/compte', '/doula/agenda/horaires', '/doula/groupes/:cohort', '/doula/messages', '/doula/messages/:enrollment', '/doula/profil', '/doula/profil/apercu', '/doula/programme', '/doula/programme/nourrir-bebe', '/doula/agenda'],
   admin: ['/admin', '/admin/aide', '/admin/emails', '/admin/mamans', '/admin/recherche', '/admin/service', '/admin/appels', '/admin/avis', '/admin/compte', '/admin/contenus', '/admin/contenus/:article', '/admin/contenus/:article/apercu', '/admin/doulas', '/admin/doulas/:doula', '/admin/doulas/:doula/arret', '/admin/groupes', '/admin/journal', '/admin/offres', '/admin/programme', '/admin/programme/nourrir-bebe', '/admin/publication', '/admin/reglages', '/admin/doulas/relecteurs', '/admin/ventes', '/admin/ventes/:sale'],
   reviewer: ['/relecture', '/relecture/aide', '/relecture/compte', '/relecture/:article', '/relecture/:article/apercu'],
 } as const
@@ -74,18 +74,19 @@ test('pages publiques', async ({ page }) => visit(page, PAGES.public))
 test('espace de la mère, puis de sa doula', async ({ page, browser, proxy }) => {
   const her = await loginMother(), theirs = await loginDoula(), doulaId = theirs.user.id
   await db.user.updateMany({ where: { id: { in: [her.user.id, doulaId] } }, data: { firstName: LONG } })
-  const { enrollment } = await giveProgram(her.user.id, { doulaId, type: 'GROUP' }), cohort = await createOpenCohort({ doulaId })
+  const { enrollment, cohort: ownCohort } = await giveProgram(her.user.id, { doulaId, type: 'GROUP' }), cohort = await createOpenCohort({ doulaId })
   await db.consent.createMany({ data: (['HEALTH_DATA', 'NOTEBOOK'] as const).map(type => ({ userId: her.user.id, type, textVersion: CONSENT_VERSIONS[type], grantedAt: new Date() })) })
   for (const senderId of [her.user.id, doulaId]) await createMessage({ motherId: her.user.id, doulaId, senderId, text: WORDS })
   const plan = await createPlan(her.user.id, WORDS), appointment = await createVisit(her.user.id, WORDS, new Date(Date.now() + 86_400_000))
   await db.notebookShare.createMany({ data: [{ planId: plan.id }, { visitId: appointment.id }].map(item => ({ motherId: her.user.id, doulaId, enrollmentId: enrollment.id, ...item })) })
   await db.discoveryCall.create({ data: { doulaId, firstName: LONG, email: `${'a'.repeat(50)}@example.com`, timezone: 'Europe/Paris', startsAt: new Date(Date.now() + 3 * 86_400_000), endsAt: new Date(Date.now() + 3 * 86_400_000 + 1_200_000) } })
+  const { id: session } = await db.cohortSession.findFirstOrThrow({ where: { cohortId: ownCohort!.id }, orderBy: { startsAt: 'asc' } })
   await writeProfile(theirs.client, { intro: WORDS })
   await enterAs(page, her.client)
-  await visit(page, PAGES.mother, { plan: plan.id, visit: appointment.id })
+  await visit(page, PAGES.mother, { plan: plan.id, visit: appointment.id, session })
   const other = await browser.newPage({ proxy, baseURL: BASE, ignoreHTTPSErrors: true })
   await enterAs(other, theirs.client)
-  await visit(other, PAGES.doula, { enrollment: enrollment.id, cohort: cohort.id })
+  await visit(other, PAGES.doula, { enrollment: enrollment.id, cohort: cohort.id, session })
   await other.close()
 })
 

@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { addNonce, buildCsp, securityHeaders } from '../utils/security-headers'
+import { isRoomPath } from '../../shared/utils/rooms'
+import { getEnv } from '../utils/env'
+import { addNonce, buildCsp, getPermissions, securityHeaders } from '../utils/security-headers'
 
 declare module 'h3' {
   interface H3EventContext {
@@ -25,6 +27,10 @@ export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('render:response', (response, { event }) => {
     if (response.headers) delete response.headers['x-powered-by']
     const nonce = event.context.cspNonce
-    if (nonce) setResponseHeader(event, 'Content-Security-Policy', buildCsp({ nonce, dev: import.meta.dev }))
+    if (!nonce) return
+    const isRoom = isRoomPath(event.path) && getEnv().LIVEKIT_API_KEY
+    setResponseHeader(event, 'Content-Security-Policy', buildCsp({ nonce, dev: import.meta.dev, room: isRoom ? getEnv().LIVEKIT_PUBLIC_URL : undefined }))
+    // Une page de connexion ou d'erreur servie à cette adresse ne reçoit rien
+    if (isRoom && getResponseStatus(event) === 200) setResponseHeader(event, 'Permissions-Policy', getPermissions(event.path))
   })
 })

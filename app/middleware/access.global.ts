@@ -1,3 +1,4 @@
+import { isRoomPath } from '#shared/utils/rooms'
 import { getHomePath, getNextPath } from '#shared/utils/paths'
 
 declare module '#app' {
@@ -20,6 +21,9 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
 
   // Même page, autre question après le # : rien de neuf à protéger, et ça doit marcher sans réseau
   if (import.meta.client && to.path === from.path && to.hash !== from.hash) return
+
+  // La caméra et le micro ne sont permis que par les en-têtes de la page d'appel : on y entre et on en sort par une vraie page
+  if (import.meta.client && to.path !== from.path && (isRoomPath(to.path) || isRoomPath(from.path))) return navigateTo(to.fullPath, { external: true })
 
   if (access === 'public') return
   // Maquettes : absentes de la version de production.

@@ -32,7 +32,8 @@ export const cohortSchema = z.strictObject({
   offerId: z.uuid(),
   doulaId: z.uuid(),
   capacity: z.number().int().min(CAPACITY[0]).max(CAPACITY[1]),
-  meetingUrl: meetingUrlSchema,
+  /** Lien externe, en secours seulement. */
+  meetingUrl: meetingUrlSchema.nullable(),
   status: z.enum(['DRAFT', 'OPEN', 'CLOSED']),
 })
 
@@ -52,5 +53,5 @@ export function parsePrice(value: string): number | null {
 export const RETENTION = [30, 3650] as const
 
 /** Dernière étape de l'invitation : tout d'un coup, avec au moins une plage. */
-export const setupSchema = z.strictObject({ timezone: zoneSchema, hours: weeklyHoursSchema.min(1), meetingUrl: meetingUrlSchema })
+export const setupSchema = z.strictObject({ timezone: zoneSchema, hours: weeklyHoursSchema.min(1), meetingUrl: meetingUrlSchema.nullable() })
 export const inviteSchema = z.strictObject({ firstName: firstNameSchema, email: z.string().max(254).trim().toLowerCase().pipe(z.email()) })

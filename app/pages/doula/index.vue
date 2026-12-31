@@ -54,11 +54,9 @@ const TINTS = ['rose', 'beurre', 'sauge', 'lilas', 'brume', 'abricot'] as const
         <p>{{ wait }}</p>
       </div>
       <a
-        v-if="isSoon && next.joinUrl"
+        v-if="isSoon && next.hasRoom"
         class="btn"
-        :href="next.joinUrl"
-        target="_blank"
-        rel="noopener noreferrer"
+        :href="`/doula/appel/${next.id}`"
       ><span
         class="icon icon-camera"
         aria-hidden="true"

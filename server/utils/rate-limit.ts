@@ -63,6 +63,8 @@ export const LIMITS = {
   /** Lien personnel d'une proposition : liens essayés par une adresse IP, puis paiements ouverts pour une même vente. */
   saleLinkByIp: { free: 240, wait: MINUTE, max: HOUR, window: HOUR },
   saleStarts: { free: 20, wait: 5 * MINUTE, max: HOUR, window: HOUR },
+  /** Appels vidéo : page relue et entrée demandée toutes les cinq secondes en attendant, puis gestes pendant l'appel. */
+  roomByUser: { free: 1500, wait: MINUTE, max: 10 * MINUTE, window: HOUR },
   badNotificationByIp: { free: 20, wait: MINUTE, max: HOUR, window: HOUR },
 } satisfies Record<string, Limit>
 

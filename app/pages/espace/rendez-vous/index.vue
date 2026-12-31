@@ -106,13 +106,15 @@ async function cancel(id: string) {
                 v-if="session.joinUrl"
                 class="btn"
                 :href="session.joinUrl"
-                target="_blank"
-                rel="noopener noreferrer"
                 :aria-label="t('agenda.joinOf', { what: session.theme ?? t('agenda.session', { n: session.position }) })"
               >{{ t('agenda.join') }}</a>
-              <p v-else-if="session.id === nextSession && !session.isSuspended">
-                {{ t('agenda.joinSoon') }}
-              </p>
+              <template v-else-if="session.id === nextSession && !session.isSuspended">
+                <p>{{ t('agenda.joinSoon') }}</p>
+                <a
+                  class="lien"
+                  :href="`/espace/appel/${session.id}`"
+                >{{ t('agenda.prepare') }}</a>
+              </template>
               <button
                 v-if="session.status === 'SCHEDULED' && !isOver(session)"
                 class="lien"
@@ -169,12 +171,14 @@ async function cancel(id: string) {
                   v-if="item.joinUrl"
                   class="btn"
                   :href="item.joinUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
                 >{{ t('agenda.join') }}</a>
-                <p v-else>
-                  {{ t('agenda.joinSoon') }}
-                </p>
+                <template v-else-if="!isPaused">
+                  <p>{{ t('agenda.joinSoon') }}</p>
+                  <a
+                    class="lien"
+                    :href="`/espace/appel/${item.id}`"
+                  >{{ t('agenda.prepare') }}</a>
+                </template>
                 <div
                   v-if="!isOpen('move', item.id) && !isOpen('cancel', item.id)"
                   class="choices"

@@ -16,7 +16,7 @@ const valid = {
 
 describe('parseEnv', () => {
   it('accepte une configuration complète', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: ['127.0.0.1'], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none', REAL_PAYMENTS: false })
+    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: ['127.0.0.1'], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none', REAL_PAYMENTS: false, isLocal: false, LIVEKIT_URL: 'http://127.0.0.1:7880', LIVEKIT_PUBLIC_URL: 'ws://127.0.0.1:7880' })
     expect(parseEnv({ ...valid, TRUSTED_PROXIES: '127.0.0.1, ::1' }).TRUSTED_PROXIES).toEqual(['127.0.0.1', '::1'])
   })
 
@@ -50,6 +50,20 @@ describe('parseEnv', () => {
     }
     catch (error) {
       expect(String(error)).not.toContain('fausse')
+    }
+  })
+
+  it('appels vidéo : les deux clés ensemble, et une connexion chiffrée hors de cette machine', () => {
+    const keys = { LIVEKIT_API_KEY: 'cle_fausse', LIVEKIT_API_SECRET: 's'.repeat(40) }
+    expect(parseEnv({ ...valid, APP_URL: 'https://localhost:3443', ...keys }).LIVEKIT_PUBLIC_URL).toBe('ws://127.0.0.1:7880')
+    expect(() => parseEnv({ ...valid, ...keys })).toThrow('LIVEKIT_PUBLIC_URL')
+    expect(parseEnv({ ...valid, ...keys, LIVEKIT_PUBLIC_URL: 'wss://appels.exemple.fr/' }).LIVEKIT_PUBLIC_URL).toBe('wss://appels.exemple.fr')
+    for (const name of ['LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET']) expect(() => parseEnv({ ...valid, ...keys, LIVEKIT_PUBLIC_URL: 'wss://a.fr', [name]: '' }), name).toThrow('LIVEKIT_API_SECRET')
+    try {
+      parseEnv({ ...valid, ...keys, LIVEKIT_API_SECRET: 'tropcourt' })
+    }
+    catch (error) {
+      expect(String(error)).not.toContain('tropcourt')
     }
   })
 

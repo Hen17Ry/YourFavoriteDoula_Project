@@ -20,6 +20,8 @@ export const PUBLIC_API = [
   'POST /api/sales/renew',
   // Protégée par la signature du prestataire de paiement
   'POST /api/payments/notification',
+  // Protégée par la signature du service vidéo
+  'POST /api/rooms/event',
   // Faux prestataire : répond 404 ailleurs que sur cette machine
   'POST /api/test-payment/open',
   'POST /api/test-payment/act',
@@ -38,7 +40,7 @@ export const PUBLIC_API = [
 ]
 
 /** Appelées par un serveur, sans navigateur : une signature, ou le jeton de l'e-mail, remplace le contrôle de l'origine. */
-export const SIGNED_API = ['POST /api/payments/notification', 'POST /api/messages/unsubscribe']
+export const SIGNED_API = ['POST /api/payments/notification', 'POST /api/rooms/event', 'POST /api/messages/unsubscribe']
 
 /** Ouvertes à une connexion arrêtée à la double authentification. */
 export const PARTIAL_API = [

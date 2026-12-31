@@ -47,7 +47,7 @@ describe('fichier calendrier', () => {
 })
 
 describe('e-mails', () => {
-  const call = { id: 'x', firstName: 'Nina', email: 'nina@example.com', channel: 'VIDEO', phone: null, timezone: 'America/Toronto', doulaId: 'd', userId: null, startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), status: 'BOOKED', moves: 0, notSuitableAt: null, createdAt: new Date(), updatedAt: new Date(), doula: { email: 'doula@example.com', firstName: 'Awa', timezone: 'Europe/Paris', calendar: { meetingUrl: 'https://visio.example.com/appel' } } } satisfies CallMail['call']
+  const call = { id: 'x', firstName: 'Nina', email: 'nina@example.com', channel: 'VIDEO', phone: null, timezone: 'America/Toronto', doulaId: 'd', userId: null, startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), status: 'BOOKED', moves: 0, notSuitableAt: null, notSuitableNote: null, createdAt: new Date(), updatedAt: new Date(), doula: { email: 'doula@example.com', firstName: 'Awa', timezone: 'Europe/Paris', calendar: { meetingUrl: 'https://visio.example.com/appel' } } } satisfies CallMail['call']
   const base = { note: null, forStart: call.startsAt, reader: call.doula, siteUrl: 'https://site.example' }
   const kinds = ['BOOKED', 'MOVED', 'CANCELLED', 'DAY_BEFORE', 'HOUR_BEFORE', 'REASSIGNED', 'HANDED_OVER'] as const
 

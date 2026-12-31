@@ -49,11 +49,11 @@ describe('le lien visio', () => {
     const { a, join, sessions } = await group(), suspended = await join({ status: 'SUSPENDED' }), other = await group()
     const start = sessions[0]!.startsAt, end = sessions[0]!.endsAt
     const link = async (id: string, time: Date) => (await readMotherAgenda(db, id, time)).sessions.map(({ joinUrl }) => joinUrl)
-    expect((await link(a.id, after(-15 * MINUTE - 1, start))).every(url => url === null)).toBe(true)
-    expect(JSON.stringify(await readMotherAgenda(db, a.id, after(-16 * MINUTE, start)))).not.toContain('visio')
-    expect(await link(a.id, after(-15 * MINUTE, start))).toEqual(['https://visio.example.com/secret', null, null, null, null, null])
+    expect((await link(a.id, after(-10 * MINUTE - 1, start))).every(url => url === null)).toBe(true)
+    expect(JSON.stringify(await readMotherAgenda(db, a.id, after(-11 * MINUTE, start)))).not.toContain('/appel/')
+    expect(await link(a.id, after(-10 * MINUTE, start))).toEqual([`/espace/appel/${sessions[0]!.id}`, null, null, null, null, null])
     expect((await link(a.id, end)).every(url => url === null)).toBe(true)
-    expect(JSON.stringify(await readMotherAgenda(db, suspended.id, start))).not.toContain('visio')
+    expect(JSON.stringify(await readMotherAgenda(db, suspended.id, start))).not.toMatch(/visio|\/appel\//)
     // Chacune ne voit que son groupe, et rien des autres participantes
     const view = await readMotherAgenda(db, other.a.id, start)
     expect(view.sessions.map(({ id }) => id)).toEqual(other.sessions.map(({ id }) => id))
@@ -63,7 +63,7 @@ describe('le lien visio', () => {
   it('un rendez-vous annulé, ou confié à une doula arrêtée, ne donne aucun lien', async () => {
     const { mother, doula, put } = await solo(), { id, startsAt } = await put(after(2 * DAY))
     const link = async () => (await readMotherAgenda(db, mother.id, startsAt)).appointments[0]!.joinUrl
-    expect(await link()).toBe('https://visio.example.com/appel')
+    expect(await link()).toBe(`/espace/appel/${id}`)
     await db.user.update({ where: { id: doula }, data: { staffStatus: 'DISABLED' } })
     expect(await link()).toBeNull()
     await db.user.update({ where: { id: doula }, data: { staffStatus: 'ACTIVE' } })

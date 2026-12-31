@@ -36,6 +36,13 @@ const envSchema = z.object({
   REAL_PAYMENTS: optional(z.enum(['oui', 'non'])).transform(value => value === 'oui'),
   /** Étape 13 : le vrai service de vidéos s'ajoute ici. Vide : les fichiers de cette machine, aucun ailleurs. */
   MEDIA_PROVIDER: z.enum(['local', 'none']).optional(),
+  /** Service vidéo des appels, vu par ce serveur. Son administration n'est jamais exposée : docs/appels-video.md. */
+  LIVEKIT_URL: optional(z.url({ protocol: /^https?$/ })).transform(value => value ?? 'http://127.0.0.1:7880'),
+  /** La même chose, vue par un navigateur. Seul le chemin /rtc doit être joignable. */
+  LIVEKIT_PUBLIC_URL: optional(z.url({ protocol: /^wss?$/ })).transform(value => (value ?? 'ws://127.0.0.1:7880').replace(/\/$/, '')),
+  /** Créées par « pnpm video:keys ». Vides : pas d'appel dans le site. */
+  LIVEKIT_API_KEY: optional(z.string().regex(/^\w{8,}$/)),
+  LIVEKIT_API_SECRET: optional(z.string().regex(/^[\w-]{32,}$/)),
   /** Fichiers envoyés depuis l'administration, et copie des numéros d'urgence. Hors du dossier public, compris dans la sauvegarde. */
   FILES_DIR: z.string().min(1).default('fichiers').refine(value => !/(?:^|\/)(?:public|\.output)(?:\/|$)/.test(value)),
   TRUSTED_PROXIES: z.string().default('')
@@ -55,9 +62,12 @@ const envSchema = z.object({
   .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.STRIPE_WEBHOOK_SECRET, { path: ['STRIPE_WEBHOOK_SECRET'] })
   // Le bac à sable accepte des cartes de test connues de tous : sur un vrai site, il donnerait lui aussi des accès sans argent
   .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.REAL_PAYMENTS || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
+  .refine(env => Boolean(env.LIVEKIT_API_KEY) === Boolean(env.LIVEKIT_API_SECRET), { path: ['LIVEKIT_API_SECRET'] })
+  // Hors de cette machine, un appel passe toujours par une connexion chiffrée
+  .refine(env => !env.LIVEKIT_API_KEY || isLocalSite(env.APP_URL) || env.LIVEKIT_PUBLIC_URL.startsWith('wss:'), { path: ['LIVEKIT_PUBLIC_URL'] })
   // Les médias locaux non plus : ils ne sont ni protégés ni diffusés comme il faut
   .refine(env => env.MEDIA_PROVIDER !== 'local' || isLocalSite(env.APP_URL), { path: ['MEDIA_PROVIDER'] })
-  .transform(env => ({ ...env, PAYMENT_PROVIDER: env.PAYMENT_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'simulated' as const : 'none' as const), MEDIA_PROVIDER: env.MEDIA_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'local' as const : 'none' as const) }))
+  .transform(env => ({ ...env, isLocal: isLocalSite(env.APP_URL), PAYMENT_PROVIDER: env.PAYMENT_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'simulated' as const : 'none' as const), MEDIA_PROVIDER: env.MEDIA_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'local' as const : 'none' as const) }))
 
 export type Env = z.infer<typeof envSchema>
 

@@ -17,6 +17,8 @@ import { describeUncaught } from '../server/utils/uncaught'
 import { runSales } from '../server/utils/installments'
 import { catchUpEvents, handleEvent } from '../server/utils/payment-events'
 import { hasPayments, usePayments } from '../server/utils/payments'
+import { hasRooms, useRooms } from '../server/utils/rooms'
+import { purgeRoomEvents, sweepRooms } from '../server/utils/rooms/rooms'
 import { startMailer } from './mailer'
 
 /** Processus séparé du site : pnpm worker. Envoie les e-mails et les rappels, suit les échéances des ventes, et efface les anciens appels. */
@@ -62,6 +64,7 @@ async function purge(): Promise<void> {
     await submitCodeTexts(db)
     await remindOldReviews(db)
     await eraseAbandoned(db)
+    await purgeRoomEvents(db)
   }
   catch (error) {
     console.error(describeUncaught('worker', error))
@@ -75,6 +78,17 @@ const compare = () => payments ? catchUpEvents(db, payments).catch(() => logSecu
 const hourly = setInterval(compare, HOUR)
 void compare()
 
+/** Toutes les dix secondes : qui n'a plus le droit d'entrer dans une salle n'a plus le droit d'y rester. Un passage à la fois. */
+const SWEEP = 10_000
+let isSweeping = false
+const sweep = async () => {
+  if (isSweeping || !hasRooms()) return
+  isSweeping = true
+  await sweepRooms(db, useRooms()).catch((error: unknown) => console.error(describeUncaught('worker', error)))
+  isSweeping = false
+}
+const rooms = setInterval(sweep, SWEEP)
+
 await checkMessageKeys(db).catch((error: unknown) => error instanceof MessageKeyError && console.error(error.message))
 say('prêt')
 
@@ -85,6 +99,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     stopping = true
     clearInterval(timer)
     clearInterval(hourly)
+    clearInterval(rooms)
     await mailer.close()
     await closePrisma()
     await closeRedis()

@@ -15,18 +15,17 @@ export default defineEventHandler(async (event) => {
     const db = usePrisma(), now = new Date()
     const { timezone, calendar } = await db.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { timezone: true, calendar: { select: { readyAt: true, meetingUrl: true, _count: { select: { hours: true, exceptions: { where: { kind: 'OPEN' } } } } } } },
+      select: { timezone: true, calendar: { select: { readyAt: true, _count: { select: { hours: true, exceptions: { where: { kind: 'OPEN' } } } } } } },
     })
-    const meetingUrl = calendar?.meetingUrl ?? null
     const past = await listPastCalls(db, userId, now)
     const { upcoming, sessions, toMark, past: marked } = await readDoulaAgenda(db, userId, now)
     const { clients, cohorts } = await listClients(db, userId, now)
     const enrolled = new Map(cohorts.map(cohort => [cohort.id, cohort.enrolled]))
     const calls = [...past.filter(({ status }) => status !== 'CANCELLED'), ...await listUpcomingCalls(db, userId, now, 20)]
     const events = [
-      ...calls.map(({ id, startsAt, endsAt, firstName: name, channel }) => ({ kind: 'call' as const, id, startsAt, endsAt, name, people: null as number | null, joinUrl: channel === 'VIDEO' ? meetingUrl : null, to: '/doula/agenda/appels' })),
-      ...[...marked.filter(({ status }) => status !== 'CANCELLED'), ...toMark, ...upcoming].map(({ id, startsAt, endsAt, client }) => ({ kind: 'appointment' as const, id, startsAt, endsAt, name: client.firstName, people: null, joinUrl: meetingUrl, to: `/doula/mamans/${client.id}` })),
-      ...sessions.filter(({ status }) => status === 'SCHEDULED').map(({ id, startsAt, endsAt, cohort, meetingUrl: joinUrl }) => ({ kind: 'session' as const, id, startsAt, endsAt, name: cohort.name, people: enrolled.get(cohort.id) ?? null, joinUrl, to: `/doula/groupes/${cohort.id}` })),
+      ...calls.map(({ id, startsAt, endsAt, firstName: name, channel }) => ({ kind: 'call' as const, id, startsAt, endsAt, name, people: null as number | null, hasRoom: channel === 'VIDEO', to: '/doula/agenda/appels' })),
+      ...[...marked.filter(({ status }) => status !== 'CANCELLED'), ...toMark, ...upcoming].map(({ id, startsAt, endsAt, client }) => ({ kind: 'appointment' as const, id, startsAt, endsAt, name: client.firstName, people: null, hasRoom: true, to: `/doula/mamans/${client.id}` })),
+      ...sessions.filter(({ status }) => status === 'SCHEDULED').map(({ id, startsAt, endsAt, cohort }) => ({ kind: 'session' as const, id, startsAt, endsAt, name: cohort.name, people: enrolled.get(cohort.id) ?? null, hasRoom: true, to: `/doula/groupes/${cohort.id}` })),
     ].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
     const today = getLocalDay(now.getTime(), timezone)
     // Un appel fini : noter ce qui s'est passé, puis proposer une formule ou dire que ce n'est pas adapté. Un mois plus tard, on n'en parle plus
@@ -43,7 +42,7 @@ export default defineEventHandler(async (event) => {
       waiting: (await listThreads(db, userId, now)).filter(({ waiting }) => waiting).map(({ id, firstName: name, waitingSince, isLate }) => ({ id, firstName: name, waitingSince, isLate })),
       clients: clients.slice(0, 6).map(({ id, firstName: name, isPaused, cohort, offer }) => ({ id, firstName: name, isPaused, program: cohort ?? offer, next: nextOf.get(id) ?? null })),
       clientCount: clients.length,
-      ready: Boolean(calendar?.readyAt), missing: meetingUrl ? hasHours ? null : 'hours' as const : 'link' as const,
+      ready: Boolean(calendar?.readyAt), missing: hasHours ? null : 'hours' as const,
     }
   })
 })

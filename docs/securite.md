@@ -68,6 +68,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Se connecter, lire les prix et l'adresse de contact, savoir si le site marche | oui | oui | oui | oui | oui |
 | Ouvrir, payer ou redemander une proposition avec son lien personnel | oui | oui | oui | oui | oui |
 | Annoncer un paiement, avec la signature du prestataire | oui | oui | oui | oui | oui |
+| Annoncer une arrivée ou un départ dans une salle, avec la signature du service vidéo | oui | oui | oui | oui | oui |
 | Arrêter le message de la semaine, avec le lien de l'e-mail | oui | oui | oui | oui | oui |
 | Page de paiement « TEST », sur cette machine seulement | oui | oui | oui | oui | oui |
 | Se déconnecter | non | le sien | le sien | le sien | le sien |
@@ -76,6 +77,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Le menu de son espace : son prénom et combien de choses l'attendent | non | le sien | le sien | le sien | le sien |
 | Sa liste « Pour commencer », et la masquer | non | le sien | le sien | le sien | non |
 | Voir, confirmer, déplacer ou annuler son propre appel découverte | non | le sien | non | non | non |
+| Entrer dans la salle de son propre appel, à l'heure, et préparer ses questions | non | le sien | non | non | non |
 | Ouvrir sa propre proposition depuis son accueil | non | le sien | non | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non | non |
 | Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non | non |
@@ -96,6 +98,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Voir ses clientes et ses groupes | non | non | le sien | non | non |
 | Lire, sans rien changer, ce qu'une cliente actuelle lui partage de son carnet | non | non | le sien | non | non |
 | Voir, déplacer, annuler et noter les rendez-vous de ses clientes actuelles | non | non | le sien | non | non |
+| Ouvrir la salle de ses propres appels, couper un micro, faire sortir une mère, terminer | non | non | le sien | non | non |
 | Déplacer ou annuler une séance de ses groupes | non | non | le sien | non | non |
 | Lire et écrire à ses clientes actuelles | non | non | le sien | non | non |
 | Ses réponses types | non | non | le sien | non | non |

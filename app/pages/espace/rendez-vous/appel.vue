@@ -10,6 +10,7 @@ const state = ref(useRoute().query.etat)
 const { data, error, refresh } = await useFetch('/api/mother/call')
 const answer = useKept(data, error)
 const call = computed(() => answer.value.call)
+useAgendaClock(() => call.value?.now ?? new Date().toISOString(), () => call.value ? [call.value] : [], refresh)
 const isNew = ref(state.value === 'nouveau')
 /** Demandée depuis un autre navigateur : rien n'est réservé tant qu'elle n'a pas relu et confirmé. */
 const waiting = computed(() => answer.value.waiting)
@@ -147,8 +148,22 @@ const addToCalendar = () => {
     >
       <p>{{ t(call.channel === 'PHONE' ? 'call.phone' : 'call.video', { doula: call.doula, n: length }) }}</p>
       <div class="choices">
+        <a
+          v-if="call.joinUrl"
+          class="btn"
+          :href="call.joinUrl"
+        ><span
+          class="icon icon-camera"
+          aria-hidden="true"
+        />{{ t('agenda.join') }}</a>
+        <a
+          v-else-if="call.channel === 'VIDEO'"
+          class="btn line"
+          :href="`/espace/appel/${call.id}`"
+        >{{ t('agenda.prepare') }}</a>
         <button
           class="btn"
+          :class="{ line: call.joinUrl }"
           type="button"
           @click="addToCalendar"
         >

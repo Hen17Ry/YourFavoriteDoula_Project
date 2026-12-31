@@ -36,10 +36,10 @@ const check = useTemplateRef('check')
 const { pending, problem, minutes, send } = useAuthRequest(() => check.value!.ask())
 async function submit() {
   errors.hours = !hours.value.length ? t('doula.setup.daysError') : weeklyHoursSchema.safeParse(hours.value).success ? '' : t('doula.hours.rangeError')
-  errors.url = meetingUrlSchema.safeParse(url.value).success ? '' : t('doula.hours.linkError')
+  errors.url = !url.value || meetingUrlSchema.safeParse(url.value).success ? '' : t('doula.hours.linkError')
   if (errors.hours) return first.value?.focus()
   if (errors.url) return link.value?.focus()
-  const setup = setupSchema.parse({ timezone: zone.value, hours: hours.value, meetingUrl: url.value })
+  const setup = setupSchema.parse({ timezone: zone.value, hours: hours.value, meetingUrl: url.value || null })
   // « expired » : déjà enregistré dans un autre onglet
   if (await send('/api/doula/setup', setup) || problem.value === 'expired') await navigateTo('/doula')
 }
@@ -139,7 +139,6 @@ async function submit() {
             inputmode="url"
             autocomplete="off"
             placeholder="https://"
-            required
             :aria-invalid="errors.url ? 'true' : undefined"
             aria-describedby="url-help url-error"
             @input="errors.url = ''"

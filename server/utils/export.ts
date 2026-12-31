@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../../prisma/generated/client'
 import { openMessage } from './message-crypto'
-import { listPlans, listVisits } from './notebook-store'
+import { listCallQuestions, listPlans, listVisits } from './notebook-store'
 import type { OpenSession } from './sessions'
 
 const day = (date: Date | null | undefined) => date?.toISOString().slice(0, 10) ?? null
@@ -43,6 +43,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
         },
       },
       moduleProgress: { orderBy: { createdAt: 'asc' }, select: { videoPositionSeconds: true, audioPositionSeconds: true, textPart: true, videoPositionAt: true, audioPositionAt: true, textPartAt: true, completedAt: true, module: { select: { slug: true } } } },
+      roomMembers: { where: { joinedAt: { not: null } }, orderBy: { joinedAt: 'asc' }, select: { joinedAt: true, leftAt: true } },
       notebookShares: { orderBy: { grantedAt: 'asc' }, select: { planId: true, visitId: true, grantedAt: true, withdrawnAt: true } },
       conversation: { orderBy: { createdAt: 'asc' }, select: { id: true, motherId: true, doulaId: true, sealed: true, keyId: true, createdAt: true, editedAt: true, readAt: true, senderId: true } },
       messageShares: { orderBy: { grantedAt: 'asc' }, select: { grantedAt: true, withdrawnAt: true } },
@@ -50,6 +51,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     },
   })
   const plans = await listPlans(db, userId), visits = await listVisits(db, userId)
+  const questions = await listCallQuestions(db, userId)
   const sharesOf = (id: string) => user.notebookShares.filter(({ planId, visitId }) => id === (planId ?? visitId)).map(s => ({ accepteLe: s.grantedAt, retireLe: s.withdrawnAt }))
   const STATES = { answered: 'répondu', unsure: 'je ne sais pas encore', ask: 'à demander à mon équipe' }, QUESTIONS = { todo: 'pas encore posée', asked: 'posée', moved: 'reportée' }
   const calls = await db.discoveryCall.findMany({
@@ -99,6 +101,8 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
       questions: body.questions.map(({ text, state, answer }) => ({ question: text, etat: QUESTIONS[state], reponse: answer })), notes: body.notes, aFaire: body.tasks.map(({ text, done }) => ({ tache: text, faite: done })),
       rappel: v.reminder && { moyen: v.reminder, heuresAvant: v.reminderHours, prevuLe: v.remindAt, envoyeLe: v.remindedAt },
     })),
+    questionsPourMesAppels: questions.map(q => ({ question: q.text, ecriteLe: q.createdAt, montreeLe: q.sharedAt, faiteLe: q.doneAt })),
+    presenceAuxAppels: user.roomMembers.map(m => ({ arrivee: m.joinedAt, depart: m.leftAt })),
     messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: openMessage(m), envoyeLe: m.createdAt, corrigeLe: m.editedAt, luLe: m.readAt })),
     anciensMessagesPartages: user.messageShares.map(s => ({ accepteLe: s.grantedAt, retireLe: s.withdrawnAt })),
     messageDeLaSemaine: user.messagePreference && { choix: user.messagePreference.choice, jour: user.messagePreference.weekday, moment: user.messagePreference.moment, dernierEnvoi: user.messagePreference.lastSentAt },

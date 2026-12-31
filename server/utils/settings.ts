@@ -5,7 +5,7 @@ import { countOldMessages } from './message-retention'
 import { getChanges, recordEvent } from './journal'
 
 type Db = PrismaClient | Prisma.TransactionClient
-const DEFAULTS = { minNoticeHours: 1, openDays: 90, callMinutes: CALL_MINUTES, firstReminderHours: 24, lastReminderMinutes: 60, callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: null, contactEmail: null, replyHours: 24, absenceLimit: 2, messageRetentionDays: null, messageRetentionReviewedBy: null, messageRetentionReviewedOn: null, messageRetentionEnabledAt: null }
+const DEFAULTS = { minNoticeHours: 1, openDays: 90, callMinutes: CALL_MINUTES, firstReminderHours: 24, lastReminderMinutes: 120, pushReminderMinutes: 10, recordingDays: 30, backupLinkEnabledAt: null, recordingEnabledAt: null, callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: null, contactEmail: null, replyHours: 24, absenceLimit: 2, messageRetentionDays: null, messageRetentionReviewedBy: null, messageRetentionReviewedOn: null, messageRetentionEnabledAt: null }
 const toDay = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null
 const fromDay = (day: string | null) => day ? new Date(`${day}T00:00:00Z`) : null
 
@@ -14,9 +14,9 @@ export const PROPOSED_DAYS = { calls: 365, messages: null } as const
 
 export async function readSettings(db: Db) {
   const row = await db.setting.findUnique({ where: { id: 1 } }) ?? DEFAULTS
-  const { minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, callRetentionDays, retentionReviewedBy, retentionEnabledAt, contactEmail, replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionEnabledAt } = row
+  const { minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, pushReminderMinutes, recordingDays, backupLinkEnabledAt, recordingEnabledAt, callRetentionDays, retentionReviewedBy, retentionEnabledAt, contactEmail, replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionEnabledAt } = row
   return {
-    minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, callRetentionDays, retentionReviewedBy, retentionReviewedOn: toDay(row.retentionReviewedOn), retentionEnabledAt, contactEmail,
+    minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, pushReminderMinutes, recordingDays, backupLinkEnabledAt, recordingEnabledAt, callRetentionDays, retentionReviewedBy, retentionReviewedOn: toDay(row.retentionReviewedOn), retentionEnabledAt, contactEmail,
     replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionReviewedOn: toDay(row.messageRetentionReviewedOn), messageRetentionEnabledAt,
   }
 }
@@ -41,7 +41,7 @@ export function getActiveMessageRetention(settings: Settings, now = new Date()):
 export const getReviewedMessageRetention = ({ messageRetentionDays, messageRetentionReviewedBy, messageRetentionReviewedOn }: Settings, now = new Date()) =>
   messageRetentionReviewedBy && messageRetentionReviewedOn && Date.parse(messageRetentionReviewedOn) <= now.getTime() ? getRetentionDays(messageRetentionDays) : null
 
-export type SettingsPatch = Partial<Omit<Settings, 'retentionEnabledAt' | 'messageRetentionEnabledAt'>>
+export type SettingsPatch = Partial<Omit<Settings, 'retentionEnabledAt' | 'messageRetentionEnabledAt' | 'backupLinkEnabledAt' | 'recordingEnabledAt'>>
 
 /** Enregistre un groupe de réglages. Le journal note les nombres, jamais l'adresse ni le nom du juriste. */
 export async function saveCompanySettings(db: PrismaClient, actorId: string, patch: SettingsPatch): Promise<void> {
@@ -53,7 +53,7 @@ export async function saveCompanySettings(db: PrismaClient, actorId: string, pat
     const after = { ...before, ...patch, ...(isRetention ? { retentionEnabledAt: null } : {}), ...(isMessages ? { messageRetentionEnabledAt: null } : {}) }
     const data = { ...after, retentionReviewedOn: fromDay(after.retentionReviewedOn), messageRetentionReviewedOn: fromDay(after.messageRetentionReviewedOn) }
     await tx.setting.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data })
-    const numbers = ({ minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, callRetentionDays, replyHours, absenceLimit, messageRetentionDays }: Settings) => ({ minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, callRetentionDays, replyHours, absenceLimit, messageRetentionDays })
+    const numbers = ({ minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, pushReminderMinutes, recordingDays, callRetentionDays, replyHours, absenceLimit, messageRetentionDays }: Settings) => ({ minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, pushReminderMinutes, recordingDays, callRetentionDays, replyHours, absenceLimit, messageRetentionDays })
     const changes = getChanges(numbers(before), numbers(after))
     const fields = [
       ...before.contactEmail !== after.contactEmail ? ['contact' as const] : [],
@@ -61,6 +61,19 @@ export async function saveCompanySettings(db: PrismaClient, actorId: string, pat
       ...before.messageRetentionReviewedBy !== after.messageRetentionReviewedBy || before.messageRetentionReviewedOn !== after.messageRetentionReviewedOn ? ['messageReview' as const] : [],
     ]
     if (changes || fields.length) await recordEvent(tx, { actorId, action: 'settings_updated', details: { ...(changes ? { changes } : {}), ...(fields.length ? { fields } : {}) } })
+  })
+}
+
+/** Un choix allumé ou éteint, avec sa date. Le journal garde qui l'a fait. */
+const OPTIONS = { backupLink: ['backupLinkEnabledAt', 'backup_link_enabled', 'backup_link_disabled'], recording: ['recordingEnabledAt', 'recording_enabled', 'recording_disabled'] } as const
+export type Option = keyof typeof OPTIONS
+export async function switchOption(db: PrismaClient, actorId: string, option: Option, isOn: boolean, now = new Date()): Promise<void> {
+  const [field, on, off] = OPTIONS[option]
+  await db.$transaction(async (tx) => {
+    const before = await readSettings(tx)
+    if (Boolean(before[field]) === isOn) return
+    await tx.setting.upsert({ where: { id: 1 }, create: { id: 1, [field]: isOn ? now : null }, update: { [field]: isOn ? now : null } })
+    await recordEvent(tx, { actorId, action: isOn ? on : off })
   })
 }
 

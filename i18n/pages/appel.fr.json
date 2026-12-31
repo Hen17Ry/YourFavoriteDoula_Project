@@ -1,0 +1,201 @@
+{
+  "room": {
+    "title": "Votre appel",
+    "kinds": {
+      "call": "Appel découverte",
+      "appointment": "Rendez-vous",
+      "session": "Séance {n}"
+    },
+    "with": {
+      "call": "Appel avec {name}",
+      "appointment": "Rendez-vous avec {name}",
+      "session": "Séance de groupe avec {name}"
+    },
+    "group": "Séance de groupe, {n} participante attendue | Séance de groupe, {n} participantes attendues",
+    "when": "{when}, {length}",
+    "back": "Retour",
+    "urgent": "Signes d’alerte",
+    "early": "La salle ouvre 10 minutes avant, à {time}. Vous pouvez déjà essayer votre caméra et votre micro.",
+    "over": {
+      "title": "Cet appel est terminé",
+      "text": "La salle est fermée."
+    },
+    "cancelled": {
+      "title": "Ce rendez-vous est annulé",
+      "text": "La salle ne s’ouvrira pas. Vos autres rendez-vous n’ont pas changé."
+    },
+    "phone": {
+      "title": "Cet appel se fait par téléphone",
+      "mother": "{name} vous appelle au numéro que vous avez donné. Il n’y a rien à ouvrir ici.",
+      "doula": "Appelez au numéro indiqué dans vos appels découverte."
+    },
+    "off": {
+      "title": "Les appels ne sont pas disponibles",
+      "text": "La salle ne répond pas pour le moment. Le reste du site marche normalement.",
+      "retry": "Réessayer",
+      "backup": "Un lien de secours est prévu pour cet appel. Il ouvre un autre site.",
+      "backupAction": "Ouvrir le lien de secours",
+      "message": "Écrire à ma doula",
+      "none": "On réessaie toutes les cinq secondes. Vous pouvez laisser cette page ouverte."
+    },
+    "check": {
+      "title": "Avant d’entrer",
+      "text": "Personne ne vous voit ni ne vous entend ici.",
+      "try": "Essayer ma caméra et mon micro",
+      "asking": "Votre navigateur demande une autorisation. Choisissez « Autoriser ».",
+      "preview": "Votre image, vue par vous seule",
+      "none": "Votre image s’affichera ici.",
+      "mic": "Micro",
+      "level": "Parlez : la barre bouge quand le micro marche.",
+      "sound": "Tester le son",
+      "soundText": "Vous devez entendre deux notes.",
+      "ready": "Tout marche. Vous pouvez entrer.",
+      "refused": "Votre navigateur bloque la caméra ou le micro",
+      "refusedText": "Touchez l’icône à gauche de l’adresse du site, puis autorisez la caméra et le micro. Rechargez ensuite la page. Sur iPhone : Réglages, Safari, Caméra et Micro.",
+      "missing": "On ne trouve pas de caméra ou de micro",
+      "missingText": "Branchez-les, ou entrez sans caméra. Vous pourrez écouter et écrire.",
+      "busy": "Une autre application utilise la caméra ou le micro",
+      "busyText": "Fermez-la, puis réessayez.",
+      "again": "Réessayer",
+      "anyway": "Vous pouvez entrer quand même : vous entendrez, et vous pourrez écrire."
+    },
+    "enter": {
+      "camera": "Entrer avec la caméra",
+      "plain": "Entrer sans caméra",
+      "muted": "Votre micro est coupé à l’entrée. Vous l’allumez quand vous voulez parler.",
+      "names": "Les autres participantes voient votre prénom, et votre image si la caméra est allumée."
+    },
+    "waiting": {
+      "title": "Vous êtes au bon endroit",
+      "text": "{name} n’est pas encore là. Dès son arrivée, vous entrez toute seule. Vous n’avez rien à toucher.",
+      "camera": "Votre caméra est prête.",
+      "plain": "Vous entrerez sans caméra.",
+      "stop": "Ne plus attendre"
+    },
+    "joining": "On ouvre la salle…",
+    "live": {
+      "elapsed": "{n} min sur {length}",
+      "startsAt": "Début prévu à {time}",
+      "notRecorded": "Cet appel n’est pas enregistré",
+      "stage": "Appel en cours",
+      "alone": {
+        "mother": "{name} s’est absentée un instant. La salle reste ouverte.",
+        "doula": "Personne n’est encore arrivé. Chacune entre dès qu’elle ouvre la page."
+      },
+      "me": "Vous",
+      "cameraOff": "Caméra coupée",
+      "doula": "Votre doula",
+      "micOff": "Micro coupé",
+      "handUp": "Main levée",
+      "screen": "Écran partagé par {name}",
+      "mic": "Micro",
+      "camera": "Caméra",
+      "audio": "Audio seul",
+      "write": "Écrire",
+      "hand": "Main",
+      "share": "Écran",
+      "leave": "Quitter",
+      "people": "Personnes",
+      "questions": "Questions",
+      "controls": "Commandes de l’appel",
+      "close": "Fermer",
+      "unread": "{n} nouveau message | {n} nouveaux messages",
+      "weak": "Votre connexion est faible. L’image a déjà baissé pour garder le son.",
+      "weakAction": "Passer en audio seul",
+      "reconnecting": "La connexion a un problème. On la rétablit, votre place est gardée.",
+      "sound": "Votre navigateur a coupé le son.",
+      "soundAction": "Activer le son",
+      "trouble": {
+        "mic": "Le micro ne s’allume pas. Vérifiez qu’il est autorisé pour ce site.",
+        "camera": "La caméra ne s’allume pas. Vérifiez qu’elle est autorisée pour ce site.",
+        "screen": "L’écran n’a pas pu être partagé."
+      }
+    },
+    "quit": {
+      "title": "Que voulez-vous faire ?",
+      "pause": "Sortir un moment",
+      "pauseText": "La salle reste ouverte. Vous pouvez revenir.",
+      "end": "Terminer pour toutes",
+      "endText": "L’appel s’arrête pour tout le monde. Rien n’est conclu à votre place.",
+      "stay": "Rester dans l’appel"
+    },
+    "chat": {
+      "title": "Discussion",
+      "text": "Elle disparaît à la fin de l’appel.",
+      "none": "Aucun message pour l’instant.",
+      "label": "Votre message",
+      "send": "Envoyer",
+      "failed": "Le message n’est pas parti. Réessayez.",
+      "me": "Vous"
+    },
+    "questions": {
+      "title": "Vos questions",
+      "titleDoula": "Ses questions",
+      "titleGroup": "Leurs questions",
+      "text": "Cochez-les au fil de l’appel.",
+      "prepare": "Notez ce que vous voulez demander. Vous le retrouverez pendant l’appel.",
+      "none": "Aucune question notée.",
+      "noneDoula": "Aucune question partagée. Une mère peut en préparer sans vous les montrer.",
+      "label": "Votre question",
+      "add": "Ajouter une question",
+      "save": "Ajouter",
+      "share": "La montrer à ma doula",
+      "shared": "Votre doula la voit",
+      "private": "Pour vous seule",
+      "shareNow": "Montrer à ma doula",
+      "hide": "Ne plus la montrer",
+      "remove": "Effacer",
+      "about": "{action} : {text}",
+      "empty": "Écrivez votre question.",
+      "full": "Vous avez déjà vingt questions. Effacez-en une pour en ajouter.",
+      "closed": "Cet appel est passé : on ne peut plus ajouter de question.",
+      "saved": "C’est noté."
+    },
+    "people": {
+      "title": "Dans la salle",
+      "mute": "Couper le micro",
+      "muteText": "Vous pouvez couper un micro, jamais l’allumer.",
+      "remove": "Faire sortir",
+      "removeSure": "Oui, la faire sortir",
+      "keep": "La garder",
+      "removeText": "{name} sort tout de suite. Elle ne revient que si vous l’acceptez.",
+      "out": "Sorties par vous",
+      "readmit": "Laisser revenir",
+      "failed": "Ça n’a pas marché. Réessayez.",
+      "about": "{action} : {name}"
+    },
+    "after": {
+      "mother": {
+        "title": "Vous avez quitté l’appel",
+        "call": "Rien à décider maintenant. {name} vous écrira pour la suite, et vous pouvez prendre votre temps.",
+        "appointment": "Vos rendez-vous et vos messages avec {name} restent dans votre espace.",
+        "session": "L’étape de cette séance reste ouverte. Vous pouvez la suivre quand vous voulez.",
+        "come": "Revenir dans l’appel",
+        "agenda": "Voir mes rendez-vous",
+        "home": "Retour à l’accueil"
+      },
+      "doula": {
+        "title": "Vous êtes sortie de la salle",
+        "ended": "L’appel est terminé",
+        "call": "Notez comment ça s’est passé. Ensuite, vous pouvez proposer une formule, ou écrire un mot.",
+        "appointment": "Notez ce rendez-vous. Vous pouvez aussi lui écrire un petit résumé.",
+        "session": "Retrouvez le groupe pour voir la séance suivante.",
+        "callAction": "Conclure l’appel",
+        "appointmentAction": "Noter le rendez-vous",
+        "sessionAction": "Voir le groupe",
+        "write": "Écrire un résumé",
+        "come": "Revenir dans la salle"
+      },
+      "endedTitle": "L’appel est terminé",
+      "removedTitle": "Vous êtes sortie de la salle",
+      "removedText": "Votre doula vous a fait sortir de cet appel. Si c’est une erreur, écrivez-lui.",
+      "removedAction": "Écrire à ma doula",
+      "elsewhereTitle": "L’appel continue sur un autre écran",
+      "elsewhereText": "Vous venez d’entrer depuis un autre appareil ou un autre onglet.",
+      "elsewhereAction": "Continuer ici",
+      "failedTitle": "On n’arrive pas à vous connecter",
+      "failedText": "Vérifiez votre connexion, puis réessayez. Votre place est gardée.",
+      "removedCall": "Votre doula vous a fait sortir de cet appel."
+    }
+  }
+}

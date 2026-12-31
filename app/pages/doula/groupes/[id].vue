@@ -44,11 +44,9 @@ async function changed(message: string) {
               class="past"
             >{{ t('doula.session.over') }}</em></span>
             <a
-              v-if="session.meetingUrl && session.id === next"
+              v-if="session.id === next"
               class="btn small"
-              :href="session.meetingUrl"
-              target="_blank"
-              rel="noopener noreferrer"
+              :href="`/doula/appel/${session.id}`"
               :aria-label="`${t('doula.calls.join')} : ${t('admin.cohorts.session', { n: session.position })}`"
             >{{ t('doula.calls.join') }}</a>
             <AgendaSession

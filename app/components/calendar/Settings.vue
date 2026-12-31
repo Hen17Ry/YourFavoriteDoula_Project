@@ -24,7 +24,7 @@ watch(open, () => {
   Object.assign(draft, calendar.value.settings, { meetingUrl: calendar.value.settings.meetingUrl ?? '' })
 })
 function saveLink() {
-  error.value = meetingUrlSchema.safeParse(draft.meetingUrl).success ? '' : t('doula.hours.linkError')
+  error.value = !draft.meetingUrl || meetingUrlSchema.safeParse(draft.meetingUrl).success ? '' : t('doula.hours.linkError')
   return error.value ? link.value?.focus() : save()
 }
 async function save() {
@@ -65,7 +65,6 @@ async function save() {
             inputmode="url"
             autocomplete="off"
             placeholder="https://"
-            required
             :aria-invalid="error ? 'true' : undefined"
             aria-describedby="meetingUrl-help meetingUrl-error"
             @input="error = ''"

@@ -73,9 +73,9 @@ describe('texte d\'un message', () => {
 
 describe('temps', () => {
   const session = { startsAt: d('2027-03-01T10:00:00Z'), endsAt: d('2027-03-01T11:30:00Z') }
-  it('« Rejoindre » : de quinze minutes avant jusqu\'à la fin, à la milliseconde', () => {
+  it('« Rejoindre » : de dix minutes avant jusqu\'à la fin, à la milliseconde', () => {
     const at = (time: string) => isJoinable(session, d(time).getTime())
-    expect([at('2027-03-01T09:44:59.999Z'), at('2027-03-01T09:45:00Z'), at('2027-03-01T11:29:59.999Z'), at('2027-03-01T11:30:00Z')]).toEqual([false, true, true, false])
+    expect([at('2027-03-01T09:49:59.999Z'), at('2027-03-01T09:50:00Z'), at('2027-03-01T11:29:59.999Z'), at('2027-03-01T11:30:00Z')]).toEqual([false, true, true, false])
     expect([canChange(session.startsAt, d('2027-02-28T10:00:00Z').getTime()), canChange(session.startsAt, d('2027-02-28T10:00:00.001Z').getTime())]).toEqual([true, false])
   })
 

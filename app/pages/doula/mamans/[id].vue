@@ -16,8 +16,8 @@ const now = computed(() => Date.parse(client.value.now))
 const sessions = computed(() => client.value.cohort?.sessions ?? [])
 /** Le prochain moment ensemble : rendez-vous seule, ou séance de groupe. */
 const next = computed(() => [
-  ...client.value.appointments.map(({ startsAt }) => ({ startsAt, url: client.value.meetingUrl, title: t('doula.kinds.appointment') })),
-  ...sessions.value.filter(({ endsAt }) => Date.parse(endsAt) > now.value).map(({ startsAt, meetingUrl, position }) => ({ startsAt, url: meetingUrl, title: t('admin.cohorts.session', { n: position }) })),
+  ...client.value.appointments.map(({ id, startsAt }) => ({ id, startsAt, title: t('doula.kinds.appointment') })),
+  ...sessions.value.filter(({ endsAt }) => Date.parse(endsAt) > now.value).map(({ id, startsAt, position }) => ({ id, startsAt, title: t('admin.cohorts.session', { n: position }) })),
 ].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0] ?? null)
 const isSoon = computed(() => next.value && Date.parse(next.value.startsAt) - now.value < 3_600_000)
 
@@ -62,11 +62,9 @@ async function post(sendId: string, text: string) {
         aria-hidden="true"
       />{{ t('doula.agenda.write') }}</NuxtLink>
       <a
-        v-if="isSoon && next?.url"
+        v-if="isSoon && next"
         class="btn"
-        :href="next.url"
-        target="_blank"
-        rel="noopener noreferrer"
+        :href="`/doula/appel/${next.id}`"
       ><span
         class="icon icon-camera"
         aria-hidden="true"

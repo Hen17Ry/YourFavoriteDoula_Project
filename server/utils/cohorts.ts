@@ -10,11 +10,11 @@ import { recordSale } from './sale-journal'
 import { findBusyRange } from './slots'
 import type { TimeRange } from './slots'
 
-export interface CohortData { name: string, offerId: string, doulaId: string, capacity: number, meetingUrl: string, status: CohortStatus }
+export interface CohortData { name: string, offerId: string, doulaId: string, capacity: number, meetingUrl: string | null, status: CohortStatus }
 export type CohortResult = { status: 'done', id: string } | { status: 'unknown' | 'offer' | 'doula' | 'capacity' | 'enrolled' | 'past' } | { status: 'taken', session?: number }
 
 const title = (index: number) => `Séance ${index + 1}`
-const toSessions = (sessions: TimeRange[], meetingUrl: string) => sessions.map((session, index) => ({ ...session, position: index + 1, title: title(index), meetingUrl }))
+const toSessions = (sessions: TimeRange[], meetingUrl: string | null) => sessions.map((session, index) => ({ ...session, position: index + 1, title: title(index), meetingUrl }))
 
 /** Crée le groupe et ses séances en une fois. Ces heures disparaissent aussitôt des créneaux de sa doula. */
 export async function createCohort(db: PrismaClient, actorId: string, { meetingUrl, ...data }: CohortData, sessions: TimeRange[], now = new Date()): Promise<CohortResult> {

@@ -53,9 +53,9 @@ export const test = base.extend<{ agenda: undefined, doula: Awaited<ReturnType<t
     if (await redis.get(LOCK) === me) await redis.del(LOCK)
   }, { timeout: 180_000 }],
   doula: async ({ agenda: _ }, use) => {
-    await db.doulaCalendar.updateMany({ data: { meetingUrl: null } })
+    await db.availabilityHours.updateMany({ data: { purpose: 'APPOINTMENTS' } })
     const doula = await createCallDoula()
     await use({ ...doula, slots: async () => (await getFreeSlots(db, doula.id, new Date())).map(slot => new Date(slot).toISOString()) })
-    await db.doulaCalendar.updateMany({ data: { meetingUrl: null } })
+    await db.availabilityHours.updateMany({ data: { purpose: 'APPOINTMENTS' } })
   },
 })

@@ -14,8 +14,7 @@
     },
     "missing": {
       "twoFactor": "n’a pas encore activé sa double authentification.",
-      "setup": "n’a pas encore réglé ses horaires et son lien visio.",
-      "link": "n’a plus de lien visio.",
+      "setup": "n’a pas encore réglé ses horaires.",
       "hours": "n’a plus d’horaires ouverts."
     },
     "problem": {
@@ -63,7 +62,7 @@
       "count": "1 chose à traiter | 1 chose à traiter | {n} choses à traiter",
       "waiting": "1 message attend une réponse | 1 message attend une réponse | {n} messages attendent une réponse",
       "write": "Écrire un article",
-      "nobodyText": "Il faut une doula active, avec ses horaires et son lien visio.",
+      "nobodyText": "Il faut une doula active, avec ses horaires.",
       "seeSale": "Voir la vente",
       "clientText": "{doula} n’a plus d’accès.",
       "pickDoula": "Choisir une doula",
@@ -95,7 +94,7 @@
       "invite": "Une nouvelle doula",
       "inviteHelp": "Elle reçoit un lien personnel, valable 48 heures.",
       "inviteAction": "Inviter",
-      "inviteText": "Elle recevra un lien personnel, valable 48 heures. Elle réglera elle-même sa sécurité, ses horaires et sa visio.",
+      "inviteText": "Elle recevra un lien personnel, valable 48 heures. Elle réglera elle-même sa sécurité et ses horaires.",
       "firstName": "Son prénom",
       "email": "Son e-mail",
       "inviteSubmit": "Envoyer l’invitation",
@@ -198,7 +197,7 @@
       "open": "Créer",
       "create": "Créer le groupe",
       "created": "Le groupe est créé. Ses heures sont bloquées.",
-      "noDoula": "Il faut d’abord une doula active, avec ses horaires et son lien visio.",
+      "noDoula": "Il faut d’abord une doula active, avec ses horaires.",
       "none": "Aucun groupe pour le moment.",
       "line": "Avec {doula}. {n} sur {max} places prises.",
       "orphan": "Sans doula active",
@@ -213,7 +212,7 @@
         "OPEN": "Ouvertes",
         "CLOSED": "Fermées"
       },
-      "url": "Lien visio des séances",
+      "url": "Lien de secours des séances (facultatif)",
       "sessions": "Les six séances",
       "session": "Séance {n}",
       "zone": "Heures de {city}, votre fuseau. La première date remplit les suivantes, une par semaine.",
@@ -227,7 +226,8 @@
       "removeSubmit": "Effacer le groupe",
       "removed": "Le groupe est effacé. Ses heures sont libres.",
       "keep": "Garder le groupe",
-      "dates": "Changer une date"
+      "dates": "Changer une date",
+      "urlHelp": "Les séances se font dans le site. Ce lien ne sert que si la salle tombe en panne, et si le secours est activé dans « Réglages »."
     },
     "offers": {
       "title": "Offres",
@@ -314,7 +314,13 @@
       },
       "length": "Durée d’un appel découverte",
       "lengthLabel": "Un appel dure",
-      "lengthText": "Pour les prochaines réservations. Un appel déjà réservé garde sa durée."
+      "lengthText": "Pour les prochaines réservations. Un appel déjà réservé garde sa durée.",
+      "backup": "Lien de secours pour les appels",
+      "backupOn": "Activé.",
+      "backupOff": "Pas activé.",
+      "backupText": "Les appels se font dans le site. Avec le secours, la page d’appel montre aussi le lien de la doula, à l’heure de l’appel seulement. Ce lien ouvre un autre site : nos règles de sécurité ne s’y appliquent plus.",
+      "backupStart": "Activer le secours",
+      "backupStop": "Arrêter le secours"
     },
     "journal": {
       "title": "Journal",
@@ -354,12 +360,14 @@
         "absenceLimit": "absences avant fermeture",
         "callMinutes": "Durée d’un appel, en minutes",
         "firstReminderHours": "Premier rappel, en heures",
-        "lastReminderMinutes": "Second rappel, en minutes"
+        "lastReminderMinutes": "Second rappel, en minutes",
+        "pushReminderMinutes": "Notification avant, en minutes",
+        "recordingDays": "Conservation des enregistrements, en jours"
       },
       "fields": {
         "contact": "Adresse de contact modifiée.",
         "name": "Nom modifié.",
-        "link": "Lien visio modifié.",
+        "link": "Lien de secours modifié.",
         "sessions": "Dates des séances modifiées.",
         "retentionReview": "Relecture du juriste modifiée.",
         "messageReview": "Relecture du juriste modifiée, pour les messages."
@@ -369,7 +377,7 @@
         "invitation_cancelled": "Invitation annulée : {target}",
         "doula_joined": "Invitation acceptée : {target}",
         "doula_ready": "Réservations ouvertes : {target}",
-        "doula_link_changed": "Lien visio modifié : {target}",
+        "doula_link_changed": "Lien de secours modifié : {target}",
         "doula_disabled": "Accès arrêté : {target}",
         "two_factor_reset": "Double authentification réinitialisée : {target}",
         "call_reassigned": "Appel confié à une autre doula",
@@ -402,7 +410,11 @@
         "testimonial_published": "Avis mis en ligne",
         "testimonial_removed": "Avis retiré ou effacé",
         "mail_updated": "E-mail modifié : {content}",
-        "mail_reset": "E-mail revenu au texte de départ : {content}"
+        "mail_reset": "E-mail revenu au texte de départ : {content}",
+        "backup_link_enabled": "Lien de secours des appels activé",
+        "backup_link_disabled": "Lien de secours des appels arrêté",
+        "recording_enabled": "Enregistrement des séances activé",
+        "recording_disabled": "Enregistrement des séances arrêté"
       },
       "version": "Version {n}."
     },
@@ -663,7 +675,9 @@
       "laterText": "Ces contrôles arrivent avec la mise en ligne du site.",
       "backups": "Sauvegardes et date de la dernière",
       "watch": "Surveillance du site, jour et nuit",
-      "alerts": "Alerte en cas de panne"
+      "alerts": "Alerte en cas de panne",
+      "rooms": "Les appels vidéo",
+      "noRooms": "Pas installés sur ce site."
     },
     "mails": {
       "lead": "Un texte changé vaut pour les prochains envois.",
@@ -766,7 +780,6 @@
     "hello": "Bonjour {name}",
     "title": "Espace doula",
     "missing": {
-      "link": "Pour recevoir des appels, ajoutez votre lien visio et vos horaires.",
       "hours": "Pour recevoir des appels, ajoutez vos horaires."
     },
     "missingAction": "Régler",
@@ -780,7 +793,7 @@
       "see": "Voir",
       "video": "En visio",
       "phone": "Par téléphone",
-      "join": "Ouvrir la visio",
+      "join": "Ouvrir la salle",
       "email": "E-mail",
       "number": "Téléphone",
       "theirs": "Chez elle : {when}, heure de {city}.",
@@ -857,8 +870,8 @@
       "full": "La liste est pleine. Retirez des dates, puis réessayez.",
       "removeException": "Retirer : {what}",
       "settings": "Réglages",
-      "link": "Lien visio habituel",
-      "linkHelp": "Le même pour tous vos appels. Il commence par https://.",
+      "link": "Lien de secours (facultatif)",
+      "linkHelp": "Vos appels se font dans le site. Ce lien vers un autre service ne sert que si la salle tombe en panne. Il commence par https://.",
       "linkError": "Écrivez l’adresse complète, qui commence par https://.",
       "noLink": "Pas encore ajouté",
       "rules": "Règles",
@@ -892,7 +905,7 @@
       "later": "Ces heures valent pour chaque jour coché. Vous pourrez affiner jour par jour dans « Horaires ».",
       "daysError": "Choisissez au moins un jour.",
       "keep": "Garder mes horaires d’avant",
-      "url": "Adresse de votre salle de visio",
+      "url": "Adresse de votre salle, chez un autre service",
       "submit": "Ouvrir mes réservations"
     },
     "clients": {
@@ -994,9 +1007,8 @@
       "sessionCancelled": "Séance annulée",
       "seeGroup": "Voir le groupe",
       "write": "Lui écrire",
-      "join": "Ouvrir la visio",
-      "joinSelf": "Elle voit le lien 15 minutes avant.",
-      "noLink": "Ajoutez votre lien visio dans « Mes horaires » : sans lui, elle ne peut pas vous rejoindre.",
+      "join": "Ouvrir la salle",
+      "joinSelf": "La salle ouvre 10 minutes avant. Les questions qu’elle partage s’y affichent dès maintenant.",
       "status": {
         "SCHEDULED": "Prévu",
         "COMPLETED": "Fait",

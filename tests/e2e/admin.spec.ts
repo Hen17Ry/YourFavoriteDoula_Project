@@ -172,7 +172,10 @@ test('doulas : inviter, réinitialiser un téléphone perdu, arrêter un accès 
   // Une doula libre est déjà proposée pour chacun
   const forZoe = page.getByLabel(t.stop.callFor.replace('{name}', zoe))
   await expect(page.getByLabel(t.stop.callFor.replace('{name}', nina))).toHaveValue(other.id)
-  await expect(page.getByLabel(t.stop.callFor.replace('{name}', ines))).toHaveValue(other.id)
+  // Une cliente peut aller chez toute doula installée, y compris celles des autres tests : on choisit Noor
+  const forInes = page.getByLabel(t.stop.callFor.replace('{name}', ines))
+  await expect(forInes).not.toHaveValue('')
+  await forInes.selectOption(other.id)
   await forZoe.selectOption(t.stop.cancel)
   await expect(page.getByText(t.stop.cancelled.split(' | ')[1]!)).toBeVisible()
   await check(page, '08-arret')
@@ -185,6 +188,7 @@ test('doulas : inviter, réinitialiser un téléphone perdu, arrêter un accès 
   await db.discoveryCall.update({ where: { id: clash.id }, data: { status: 'CANCELLED' } })
   await page.reload({ waitUntil: 'networkidle' })
   await forZoe.selectOption(t.stop.cancel)
+  await forInes.selectOption(other.id)
 
   // Dernière preuve trop ancienne : le code est redemandé, puis l'arrêt repart tout seul
   const { value } = (await page.context().cookies()).find(({ name }) => name === '__Host-session')!

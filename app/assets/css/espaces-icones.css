@@ -24,3 +24,10 @@
 .icon-share { --icon: url('@phosphor-icons/core/assets/regular/share-network.svg'); }
 .icon-leave { --icon: url('@phosphor-icons/core/assets/regular/sign-out.svg'); }
 .icon-heart { --icon: url('@phosphor-icons/core/assets/regular/heart.svg'); }
+.icon-mic { --icon: url('@phosphor-icons/core/assets/regular/microphone.svg'); }
+.icon-mic-off { --icon: url('@phosphor-icons/core/assets/regular/microphone-slash.svg'); }
+.icon-camera-off { --icon: url('@phosphor-icons/core/assets/regular/video-camera-slash.svg'); }
+.icon-hand { --icon: url('@phosphor-icons/core/assets/regular/hand-palm.svg'); }
+.icon-screen { --icon: url('@phosphor-icons/core/assets/regular/screencast.svg'); }
+.icon-hang { --icon: url('@phosphor-icons/core/assets/regular/phone-disconnect.svg'); }
+.icon-sound { --icon: url('@phosphor-icons/core/assets/regular/speaker-high.svg'); }

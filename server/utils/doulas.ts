@@ -16,7 +16,7 @@ export const INVITATION_TTL = 48 * 60 * 60_000
  * Reçoit des appels : compte actif, installation terminée, lien visio. La même règle partout, écrite une seule fois.
  * L'installation demande une session complète : sa double authentification a donc déjà été activée.
  */
-export const BOOKABLE = { role: 'DOULA', staffStatus: 'ACTIVE', calendar: { is: { readyAt: { not: null }, meetingUrl: { not: null } } } } satisfies Prisma.UserWhereInput
+export const BOOKABLE = { role: 'DOULA', staffStatus: 'ACTIVE', calendar: { is: { readyAt: { not: null } } } } satisfies Prisma.UserWhereInput
 
 export const listBookableDoulas = (db: Db) => db.user.findMany({ where: BOOKABLE, orderBy: { id: 'asc' }, select: { id: true, firstName: true } })
 /**
@@ -110,8 +110,8 @@ export function acceptInvitation(db: PrismaClient, token: string, now = new Date
   })
 }
 
-/** Fuseau, horaires et lien, en une fois. Ensuite seulement, elle est réservable. Renvoie false si c'est déjà fait. */
-export function finishSetup(db: PrismaClient, doulaId: string, { timezone, hours, meetingUrl }: { timezone: string, hours: WeeklyHours[], meetingUrl: string }, now = new Date()): Promise<boolean> {
+/** Fuseau, horaires et lien de secours facultatif, en une fois. Ensuite seulement, elle est réservable. Renvoie false si c'est déjà fait. */
+export function finishSetup(db: PrismaClient, doulaId: string, { timezone, hours, meetingUrl }: { timezone: string, hours: WeeklyHours[], meetingUrl: string | null }, now = new Date()): Promise<boolean> {
   return db.$transaction(async (tx) => {
     await tx.doulaCalendar.upsert({ where: { doulaId }, create: { doulaId }, update: {} })
     const { count } = await tx.doulaCalendar.updateMany({ where: { doulaId, readyAt: null }, data: { readyAt: now, meetingUrl } })
@@ -138,7 +138,7 @@ export async function listDoulas(db: PrismaClient, now = new Date(), id?: string
       id: true, firstName: true, email: true, staffStatus: true, timezone: true, createdAt: true,
       twoFactor: { select: { userId: true } },
       invitation: { select: { expiresAt: true } },
-      calendar: { select: { readyAt: true, meetingUrl: true, _count: { select: { hours: true, exceptions: { where: { kind: 'OPEN', lastDay: { gte: new Date(now.getTime() - DAY) } } } } } } },
+      calendar: { select: { readyAt: true, _count: { select: { hours: true, exceptions: { where: { kind: 'OPEN', lastDay: { gte: new Date(now.getTime() - DAY) } } } } } } },
       _count: { select: {
         doulaCohorts: { where: currentCohort(now) },
         doulaEnrollments: { where: currentEnrollment(now) },
@@ -155,7 +155,7 @@ export async function listDoulas(db: PrismaClient, now = new Date(), id?: string
     invitationExpired: staffStatus === 'INVITED' && !(invitation && invitation.expiresAt > now),
     hasTwoFactor: Boolean(twoFactor),
     /** Ce qui lui reste à faire. Sans sa double authentification, elle ne peut pas entrer dans son espace. */
-    missing: staffStatus !== 'ACTIVE' ? null : !twoFactor ? 'twoFactor' as const : !calendar?.readyAt ? 'setup' as const : !calendar.meetingUrl ? 'link' as const : calendar._count.hours + calendar._count.exceptions ? null : 'hours' as const,
+    missing: staffStatus !== 'ACTIVE' ? null : !twoFactor ? 'twoFactor' as const : !calendar?.readyAt ? 'setup' as const : calendar._count.hours + calendar._count.exceptions ? null : 'hours' as const,
     upcomingCalls: upcoming.get(doula.id) ?? 0,
     recentCalls: done.get(doula.id) ?? 0,
     cohorts: _count.doulaCohorts,
@@ -203,7 +203,7 @@ export async function readClient(db: PrismaClient, doulaId: string, id: string, 
     where: { id, doulaId, ...currentEnrollment(now) },
     select: {
       userId: true, startsAt: true, endsAt: true, includedAppointments: true, offer: { select: OFFER_NAME },
-      cohort: { select: { id: true, name: true, sessions: { where: { status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, select: { position: true, startsAt: true, endsAt: true, meetingUrl: true } } } },
+      cohort: { select: { id: true, name: true, sessions: { where: { status: 'SCHEDULED' }, orderBy: { startsAt: 'asc' }, select: { id: true, position: true, startsAt: true, endsAt: true } } } },
       user: { select: { firstName: true, timezone: true } },
       appointments: { where: { status: 'SCHEDULED', endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: { id: true, startsAt: true, endsAt: true } },
     },
@@ -221,7 +221,7 @@ export async function readCohort(db: PrismaClient, doulaId: string, id: string, 
     where: { id, doulaId, ...currentCohort(now) },
     select: {
       name: true, capacity: true, startsAt: true,
-      sessions: { orderBy: { startsAt: 'asc' }, select: { id: true, position: true, status: true, startsAt: true, endsAt: true, meetingUrl: true, dates: { select: { startsAt: true, until: true } } } },
+      sessions: { orderBy: { startsAt: 'asc' }, select: { id: true, position: true, status: true, startsAt: true, endsAt: true, dates: { select: { startsAt: true, until: true } } } },
       enrollments: { where: currentEnrollment(now), orderBy: [{ user: { firstName: 'asc' } }, { id: 'asc' }], select: { id: true, userId: true, user: { select: { firstName: true } } } },
     },
   })

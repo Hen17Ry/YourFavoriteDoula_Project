@@ -113,15 +113,6 @@ const isFuture = (row: Row) => Date.parse(row.startsAt) > Date.parse(agenda.valu
           :status="statuses.upcoming.value"
         >
           <p
-            v-if="!agenda.meetingUrl"
-            class="notice"
-          >
-            {{ t('doula.agenda.noLink') }} <NuxtLink
-              class="lien"
-              to="/doula/agenda/horaires"
-            >{{ t('doula.hours.title') }}</NuxtLink>
-          </p>
-          <p
             v-if="!upcoming.length"
             class="empty"
           >
@@ -154,11 +145,9 @@ const isFuture = (row: Row) => Date.parse(row.startsAt) > Date.parse(agenda.valu
               </p>
               <div class="actions">
                 <a
-                  v-if="item.session.meetingUrl && item.status === 'SCHEDULED'"
+                  v-if="item.status === 'SCHEDULED'"
                   class="btn"
-                  :href="item.session.meetingUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  :href="`/doula/appel/${item.id}`"
                 >{{ t('doula.agenda.join') }}</a>
                 <NuxtLink
                   class="lien"
@@ -206,11 +195,8 @@ const isFuture = (row: Row) => Date.parse(row.startsAt) > Date.parse(agenda.valu
                 <p>{{ t('doula.agenda.joinSelf') }}</p>
                 <div class="actions">
                   <a
-                    v-if="agenda.meetingUrl"
                     class="btn"
-                    :href="agenda.meetingUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    :href="`/doula/appel/${item.id}`"
                   >{{ t('doula.agenda.join') }}</a>
                   <NuxtLink
                     class="lien"

@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import type { Ids, Other, Thing } from '../objects'
 import { NO_OWNER, OBJECTS } from '../objects'
 import { CONSENT_VERSIONS } from '../../shared/utils/consents'
+import { sealNote } from '../../server/utils/message-crypto'
 import { createMessage, createOpenCohort, createPlan, createSoloOffer, createVisit, createUser, db, giveProgram } from '../db/factories'
 import type { Client } from './client'
 import { loginDoula, loginMother, loginReviewer } from './client'
@@ -41,10 +42,13 @@ async function createVictims(admin: Client) {
   const file = async (contentId: string) => (await db.contentFile.findFirstOrThrow({ where: { contentId } })).id
   const { sessions } = (await her.client.send('GET', '/api/account')).data as unknown as { sessions: { id: string }[] }
 
+  const questionId = randomUUID()
+  const question = await db.callQuestion.create({ data: { id: questionId, userId: her.user.id, appointmentId: appointment.id, sharedAt: new Date(), ...sealNote({ text: 'TEMOIN' }, { table: 'question', id: questionId, userId: her.user.id }) } })
+
   const ids: Ids = {
     appointment: appointment.id, message: message.id, doula: doulaId, plan: plan.id, visit: visit.id, order: order.id, payment: payment.id, enrollment: enrollment.id, call: call.id,
     cohort: cohort.id, session: session.id, template: template.id, exception: exception.id, offer: offer.id, profile, version: version!, file: await file(profile), comment: (await comment(version!)).id,
-    article, articleVersion: articleVersion!, articleFile: await file(article), articleComment: (await comment(articleVersion!)).id, device: sessions[0]!.id,
+    article, articleVersion: articleVersion!, articleFile: await file(article), articleComment: (await comment(articleVersion!)).id, device: sessions[0]!.id, question: question.id,
   }
   const contentId = { in: [profile, article] }, motherId = her.user.id
   /** Tout ce qui leur appartient, tel que la base le garde. */
@@ -54,7 +58,7 @@ async function createVictims(admin: Client) {
     db.notebookShare.findMany({ where: { doulaId }, orderBy: { id: 'asc' } }), db.enrollment.findMany({ where: { doulaId }, orderBy: { id: 'asc' } }), db.order.findMany({ where: { userId: motherId }, include: { payments: { include: { attempts: true }, orderBy: { id: 'asc' } }, cardChanges: true } }),
     db.discoveryCall.findMany({ where: { doulaId } }), db.proposal.findMany({ where: { callDoulaId: doulaId } }), db.cohortSession.findMany({ where: { cohortId: cohort.id }, orderBy: { id: 'asc' } }), db.replyTemplate.findMany({ where: { doulaId }, orderBy: { id: 'asc' } }),
     db.availabilityException.findMany({ where: { doulaId } }), db.content.findMany({ where: { id: contentId }, orderBy: { id: 'asc' } }), db.contentVersion.findMany({ where: { contentId }, include: { comments: true, reviews: true }, orderBy: { id: 'asc' } }),
-    db.contentFile.findMany({ where: { contentId }, orderBy: { id: 'asc' } }),
+    db.contentFile.findMany({ where: { contentId }, orderBy: { id: 'asc' } }), db.callQuestion.findMany({ where: { userId: motherId } }), db.room.findMany({ where: { OR: [{ appointmentId: appointment.id }, { callId: call.id }, { sessionId: session.id }] }, include: { members: true } }),
   ]))
   return { her, theirs, ids, read }
 }

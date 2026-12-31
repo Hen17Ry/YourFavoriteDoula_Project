@@ -5,6 +5,10 @@ import { BASE, NUXT_PORT, testServerEnv } from './tests/e2e/server'
 // Caddy en HTTPS devant Nuxt, comme en production : Safari refuse les cookies de connexion en HTTP.
 // Ports distincts de celui de « pnpm dev », pour pouvoir lancer les deux.
 
+/** Caméra et micro simulés par le navigateur : une mire qui tourne et un bip. Aucun vrai appareil n'est ouvert. */
+const FAKE_MEDIA = { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
+const FAKE_FIREFOX = { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.peerconnection.ice.loopback': true, 'media.peerconnection.ice.proxy_only_if_behind_proxy': false, 'media.peerconnection.ice.obfuscate_host_addresses': false }
+
 export default defineConfig({
   testDir: './tests/e2e',
   // Prépare la base et le Redis de test, séparés de ceux du développement.
@@ -15,11 +19,11 @@ export default defineConfig({
   // Le certificat ne sert qu'à cette adresse de test. Il n'est installé nulle part.
   use: { baseURL: BASE, ignoreHTTPSErrors: true, locale: 'fr-FR', serviceWorkers: 'block' },
   projects: [
-    { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    { name: 'mobile', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, launchOptions: FAKE_MEDIA } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, launchOptions: FAKE_MEDIA } },
     // Les deux autres moteurs, sur les pages publiques, la connexion, les nouveaux espaces, la réservation, l'administration, l'invitation, la vente, le programme, les rendez-vous, les messages, la pause, le message de la semaine, les contenus et le carnet. « webkit » est le moteur de Safari.
-    { name: 'firefox', testMatch: /(public|login|spaces|booking|admin|invitation|sales|program|agenda|messages|pause|weekly|contents|notebook)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
-    { name: 'webkit', testMatch: /(public|login|spaces|booking|admin|invitation|sales|program|agenda|messages|pause|weekly|contents|notebook)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
+    { name: 'firefox', testMatch: /(public|login|spaces|booking|admin|invitation|sales|program|agenda|messages|pause|weekly|contents|notebook|room)\.spec\.ts$/, use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 }, launchOptions: { firefoxUserPrefs: FAKE_FIREFOX } } },
+    { name: 'webkit', testMatch: /(public|login|spaces|booking|admin|invitation|sales|program|agenda|messages|pause|weekly|contents|notebook|room)\.spec\.ts$/, use: { ...devices['iPhone 15'] } },
     // Sans écran : une seule fois suffit.
     { name: 'api', testMatch: /\.api\.spec\.ts$/ },
   ].map(project => ({ testIgnore: project.name === 'api' ? undefined : /\.api\.spec\.ts$/, ...project })),
@@ -42,7 +46,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: 'docker compose --profile e2e up --force-recreate --no-log-prefix caddy-e2e',
+      command: 'docker compose --profile e2e up --force-recreate --no-log-prefix caddy-e2e livekit-e2e',
       url: BASE,
       ignoreHTTPSErrors: true,
       reuseExistingServer: false,

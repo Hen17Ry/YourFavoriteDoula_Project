@@ -8,7 +8,7 @@ const { hasDoulas, hasArticles, callMinutes } = useSite()
 const [{ data, error, refresh }, { data: rooms, error: failed }] = await Promise.all([useFetch('/api/mother/overview'), useFetch('/api/program')])
 const home = useKept(data, error), program = useKept(rooms, failed)
 const next = computed(() => home.value.current?.next ?? null)
-const clock = useAgendaClock(() => home.value.now, () => next.value ? [next.value] : [], refresh)
+const clock = useAgendaClock(() => home.value.now, () => home.value.situation.state === 'call' ? [home.value.situation] : next.value ? [next.value] : [], refresh)
 const zone = computed(() => home.value.timezone)
 /** Aujourd'hui, ou dans moins de trois heures : le rendez-vous passe devant le programme. */
 const isEvent = computed(() => next.value !== null && (Date.parse(next.value.startsAt) - clock.value < 3 * HOUR || getLocalDay(Date.parse(next.value.startsAt), zone.value) === getLocalDay(clock.value, zone.value)))
@@ -17,7 +17,7 @@ const getLength = (from: string, to: string) => {
   return te(`agenda.length.${n}`) ? t(`agenda.length.${n}`) : t('agenda.minutes', { n })
 }
 
-interface Banner { title: string, text: string, to?: string, action?: string }
+interface Banner { title: string, text: string, to?: string, action?: string, join?: string | null }
 const lead = computed(() => {
   const { path } = home.value
   return !path ? t('mother.lead') : path.stage === 'after' ? t('mother.path.after', { n: path.weeks }, path.weeks) : path.weeks ? t('mother.path.before', { n: path.weeks }, path.weeks) : t('mother.path.beforeNone')
@@ -44,7 +44,7 @@ const state = computed<Banner | null>(() => {
   const say = (key: string, values = {}) => t(`mother.state.${situation.state}.${key}`, values)
   if (situation.state === 'care') return null
   if (situation.state === 'proposal') return { title: say('title'), text: say('text', { offer: situation.offer, doula: situation.doula, day: formatDate(Date.parse(situation.expiresAt), zone.value) }), action: say('action') }
-  if (situation.state === 'call') return { title: say('title', { doula: situation.doula, when: formatMoment(Date.parse(situation.startsAt), situation.timezone) }), text: say(situation.channel === 'VIDEO' ? 'video' : 'phone', { doula: situation.doula }), action: say('action'), to: '/espace/rendez-vous/appel' }
+  if (situation.state === 'call') return { title: say('title', { doula: situation.doula, when: formatMoment(Date.parse(situation.startsAt), situation.timezone) }), text: say(situation.channel === 'VIDEO' ? 'video' : 'phone', { doula: situation.doula }), action: say('action'), to: '/espace/rendez-vous/appel', join: situation.joinUrl }
   if (situation.state === 'ended') return { title: say('title'), text: say('text', { day: formatDate(Date.parse(situation.endedAt), zone.value) }), action: say('action'), to: '/espace/carnet' }
   return { title: say('title'), text: say('text', { n: callMinutes.value, doula: situation.state === 'called' ? situation.doula : '' }), action: say('action'), to: '/reserver' }
 })
@@ -103,8 +103,6 @@ const addToCalendar = () => {
             v-if="next!.joinUrl"
             class="btn"
             :href="next!.joinUrl"
-            target="_blank"
-            rel="noopener noreferrer"
           ><span
             class="icon icon-camera"
             aria-hidden="true"
@@ -122,6 +120,14 @@ const addToCalendar = () => {
             {{ t('mother.event.calendar') }}
           </button>
         </template>
+        <a
+          v-else-if="banner.join"
+          class="btn"
+          :href="banner.join"
+        ><span
+          class="icon icon-camera"
+          aria-hidden="true"
+        />{{ t('agenda.join') }}</a>
         <NuxtLink
           v-else-if="banner.to"
           class="btn"
