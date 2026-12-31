@@ -31,7 +31,7 @@ export async function readSituation(db: PrismaClient, userId: string, now = new 
   const last = await db.enrollment.findFirst({ where: { userId }, orderBy: { endsAt: 'desc' }, select: { endsAt: true, doula: { select: { firstName: true } } } })
   if (last) return { state: 'ended', doula: last.doula.firstName, endedAt: last.endsAt < now ? last.endsAt : now }
   const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
-  // Appel fait, et la doula n'a pas encore répondu. « Pas adapté » ne s'écrit pas ici : la doula le dit de vive voix.
+  // Appel fait, et la doula n'a pas encore répondu. « Pas adapté » ne s'écrit jamais ici : la doula lui envoie un mot.
   const done = await db.discoveryCall.findFirst({
     where: { status: 'COMPLETED', notSuitableAt: null, proposals: { none: {} }, startsAt: { gt: new Date(now.getTime() - 14 * 24 * 60 * 60_000) }, OR: [{ userId }, { email }] },
     orderBy: { startsAt: 'desc' }, select: { doula: { select: { firstName: true } } },

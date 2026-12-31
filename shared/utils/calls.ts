@@ -30,46 +30,23 @@ export const meetingUrlSchema = z.string().trim().max(300).refine((value) => {
   return !username && !password && !port && /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/.test(hostname)
 }).transform(value => new URL(value).href)
 
-export interface CalendarEvent { uid: string, startsAt: Date, endsAt: Date, title: string, description: string, url?: string, sequence?: number }
-
-const escapeText = (value: string) => value.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
-const stamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d+/g, '')
-/** 75 octets au plus par ligne, sans couper une lettre accentuée. */
-function fold(line: string): string {
-  const lines = ['']
-  let size = 0
-  for (const letter of line) {
-    const bytes = new TextEncoder().encode(letter).length
-    if (size + bytes > 73) {
-      lines.push('')
-      size = 0
-    }
-    lines[lines.length - 1] += letter
-    size += bytes
-  }
-  return lines.join('\r\n ')
-}
-
-/** Fichier calendrier. Un collègue peut voir l'écran : il ne parle ni de grossesse, ni de bébé, ni de doula. */
-export function buildCalendar({ uid, startsAt, endsAt, title, description, url, sequence = 0 }: CalendarEvent, now = new Date()): string {
-  return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Appel//FR', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-    `UID:${uid}@appel`, `SEQUENCE:${sequence}`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(startsAt)}`, `DTEND:${stamp(endsAt)}`,
-    `SUMMARY:${escapeText(title)}`, `DESCRIPTION:${escapeText(description)}`, ...(url ? [`LOCATION:${escapeText(url)}`, `URL:${url}`] : []),
-    'END:VEVENT', 'END:VCALENDAR', '',
-  ].map(fold).join('\r\n')
-}
-
 /** Message de la doula quand elle annule. */
 export const CALL_NOTE_MAX = 200
 /**
  * Ni adresse, ni e-mail : volé, le compte d'une doula ne doit pas servir à envoyer une mère vers un faux site. « 14.30 » reste permis.
  * Le texte est d'abord ramené à sa forme simple : les messageries transforment aussi « piege。fr » ou « ｐｉｅｇｅ．ｆｒ » en lien.
  */
-export const callNoteSchema = z.string().max(CALL_NOTE_MAX * 2)
-  .transform(note => note.normalize('NFKC').replaceAll('\uFE0F', '').trim())
-  .pipe(z.string().max(CALL_NOTE_MAX).regex(/^[^\p{C}\p{M}\p{Default_Ignorable_Code_Point}<>@]*$/u)
+const buildNoteSchema = (max: number) => z.string().max(max * 2)
+  .transform(note => note.normalize('NFKC').replaceAll('\uFE0F', '').replace(/\s*\n\s*/g, ' ').trim())
+  .pipe(z.string().max(max).regex(/^[^\p{C}\p{M}\p{Default_Ignorable_Code_Point}<>@]*$/u)
     .refine(note => !/\/\/|www|[.\u3002\uFF61\u2024]\s*\/|[.\u3002\uFF61\u2024]\p{L}|\d{1,3}(?:\.\d{1,3}){3}/iu.test(note)))
+export const callNoteSchema = buildNoteSchema(CALL_NOTE_MAX)
+/** Le mot de la doula après un appel. Il part par e-mail : les mêmes règles, un peu plus de place. */
+export const FOLLOW_UP_MAX = 600
+export const followUpSchema = buildNoteSchema(FOLLOW_UP_MAX)
+/** L'autre piste qu'elle peut proposer avec ce mot. */
+export const LEADS = ['ARTICLES', 'DOULAS'] as const
+export type Lead = typeof LEADS[number]
 
 const minuteSchema = z.number().int().min(0).max(1440)
 /** À quoi sert une plage. Une plage réservée aux rendez-vous dure au moins un rendez-vous. */

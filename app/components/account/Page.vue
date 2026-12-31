@@ -49,6 +49,7 @@ provide(accountKey, { account, refresh: () => refresh(), open, confirmIdentity, 
         <AccountJourney />
         <AccountWeekly />
       </template>
+      <AccountDevice v-if="account.pushKey && !paused" />
       <LazyAccountReviewer v-if="home === '/relecture'" />
       <AccountSecurity />
       <AccountData v-if="account.mother" />

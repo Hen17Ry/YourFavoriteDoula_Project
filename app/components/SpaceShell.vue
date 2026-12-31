@@ -57,7 +57,7 @@ const countFor = (key: string) => key === badges[home] ? me.value?.waiting || 0 
 
 // Page hors connexion et notifications. En développement, il garderait d'anciennes pages.
 onMounted(() => {
-  if (isMother && !import.meta.dev && location.pathname.startsWith('/espace')) navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
+  if ((isMother || home === '/doula') && !import.meta.dev && /^\/(?:espace|doula)(?:\/|$)/.test(location.pathname)) navigator.serviceWorker?.register('/sw.js', { updateViaCache: 'none' }).catch(() => {})
 })
 
 /** Un long menu glisse tout seul : l'entrée ouverte reste visible. */

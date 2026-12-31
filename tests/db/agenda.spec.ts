@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { Mail } from '../../server/utils/mail'
 import { readDoulaAgenda, readMotherAgenda } from '../../server/utils/agenda'
 import { deliverAgendaNotice, findDueAgendaNotices, planReminders } from '../../server/utils/agenda-notices'
-import { cancelAppointment, previewHandOver } from '../../server/utils/appointments'
+import { cancelAppointment, getAppointmentMoveSlots, markAppointment, moveAppointment, previewHandOver } from '../../server/utils/appointments'
 import { cancelSession, moveSession } from '../../server/utils/cohort-sessions'
 import { reassignClient } from '../../server/utils/departure'
 import { readProgram } from '../../server/utils/program'
@@ -85,7 +85,8 @@ describe('déplacer ou annuler une séance', () => {
     const mails = await runAt(after(MINUTE), [a.id, b.id, doula.id])
     expect(mails.filter(({ to }) => to === a.email)).toHaveLength(2)
     expect(mails.filter(({ to }) => to === b.email)).toHaveLength(2)
-    expect(mails.filter(({ to }) => to === doula.email)).toHaveLength(0)
+    // La doula aussi, même si le changement vient d'elle : son calendrier suit
+    expect(mails.filter(({ to }) => to === doula.email)).toHaveLength(2)
     expect(JSON.stringify(mails)).not.toMatch(/doula|groupe|visio/i)
   })
 
@@ -136,14 +137,14 @@ describe('déplacer ou annuler une séance', () => {
 })
 
 describe('rappels', () => {
-  it('24 heures et une heure avant, une seule fois, même avec deux processus au même moment', async () => {
+  it('24 heures et deux heures avant, une seule fois, même avec deux processus au même moment', async () => {
     const { a, sessions, doula } = await group(), start = sessions[0]!.startsAt, people = [a.id, doula.id]
     expect(await runAt(after(-DAY - MINUTE, start), people)).toHaveLength(0)
     const both = await Promise.all([runAt(after(-DAY, start), people), runAt(after(-DAY, start), people)])
     expect(both.flat().map(({ to }) => to).sort()).toEqual([a.email, doula.email].sort())
     expect(await runAt(after(-23 * HOUR, start), people)).toHaveLength(0)
-    expect(await runAt(after(-HOUR, start), people)).toHaveLength(2)
-    expect(await runAt(after(-30 * MINUTE, start), people)).toHaveLength(0)
+    expect(await runAt(after(-2 * HOUR, start), people)).toHaveLength(2)
+    expect(await runAt(after(-90 * MINUTE, start), people)).toHaveLength(0)
   })
 
   it('déplacée après l\'envoi d\'un rappel : le changement est annoncé, puis les rappels de la nouvelle heure', async () => {
@@ -153,10 +154,10 @@ describe('rappels', () => {
     expect(await moveSession(db, actor, id, local(after(3 * DAY, startsAt), 900), moved)).toBe('done')
     expect(await runAt(after(MINUTE, moved), [a.id])).toHaveLength(1)
     // L'ancienne heure passe sans un mot
-    expect(await runAt(after(-HOUR, startsAt), [a.id])).toHaveLength(0)
+    expect(await runAt(after(-2 * HOUR, startsAt), [a.id])).toHaveLength(0)
     const next = (await db.cohortSession.findUniqueOrThrow({ where: { id } })).startsAt
     expect(await runAt(after(-DAY, next), [a.id])).toHaveLength(1)
-    expect(await runAt(after(-HOUR, next), [a.id])).toHaveLength(1)
+    expect(await runAt(after(-2 * HOUR, next), [a.id])).toHaveLength(1)
   })
 
   it('rien après une annulation, ni à une suspendue ; un processus arrêté reprend sans doubler ni envoyer trop tard', async () => {
@@ -165,9 +166,9 @@ describe('rappels', () => {
     expect(await runAt(after(-18 * HOUR, start), [mother.id])).toHaveLength(1)
     expect(await runAt(after(-17 * HOUR, start), [mother.id])).toHaveLength(0)
     await db.appointment.update({ where: { id }, data: { status: 'CANCELLED' } })
-    expect(await runAt(after(-HOUR, start), [mother.id, doula])).toHaveLength(0)
+    expect(await runAt(after(-2 * HOUR, start), [mother.id, doula])).toHaveLength(0)
     const { join, sessions } = await group(), suspended = await join({ status: 'SUSPENDED' })
-    expect(await runAt(after(-HOUR, sessions[0]!.startsAt), [suspended.id])).toHaveLength(0)
+    expect(await runAt(after(-2 * HOUR, sessions[0]!.startsAt), [suspended.id])).toHaveLength(0)
     expect(await runAt(after(MINUTE, sessions[1]!.startsAt), [(await join()).id])).toHaveLength(0)
   })
 
@@ -176,8 +177,57 @@ describe('rappels', () => {
     await db.agendaNotice.create({ data: { userId: mother.id, appointmentId: id, kind: 'BOOKED', forStart: startsAt, expiresAt: after(DAY) } })
     expect(await cancelAppointment(db, { doulaId: doula }, id, now)).toBe('done')
     const mails = await runAt(after(MINUTE), [mother.id, doula])
-    expect(mails).toHaveLength(1)
-    expect(mails[0]!.to).toBe(mother.email)
+    const theirs = await db.user.findUniqueOrThrow({ where: { id: doula } })
+    expect(mails.map(({ to }) => to).sort()).toEqual([mother.email, theirs.email].sort())
+    expect(mails.every(({ subject }) => subject.startsWith('Annulé'))).toBe(true)
+  })
+})
+
+describe('le calendrier suit', () => {
+  /** Les e-mails entiers, pour lire l'invitation jointe. */
+  async function mailsAt(time: Date, userIds: string[]) {
+    const mails: Mail[] = []
+    await planReminders(db, time)
+    const rows = await db.agendaNotice.findMany({ where: { userId: { in: userIds } } })
+    for (const { id } of rows) await deliverAgendaNotice(db, id, async mail => void mails.push(mail), SITE, time)
+    return mails
+  }
+
+  it('rendez-vous déplacé puis annulé : le même événement, un numéro qui monte, chez les deux', async () => {
+    const { mother, doula, put } = await solo(), { id } = await put(after(5 * DAY)), people = [mother.id, doula]
+    const next = (await getAppointmentMoveSlots(db, redis, { motherId: mother.id }, id, now))!.find(slot => slot > after(3 * DAY).getTime())!
+    expect(await moveAppointment(db, redis, { motherId: mother.id }, id, new Date(next), now)).toBe('done')
+    const moved = await mailsAt(after(MINUTE), people)
+    expect(moved.map(({ calendar }) => [calendar!.method, calendar!.event.id, calendar!.event.moves, calendar!.event.startsAt.getTime()])).toEqual(Array(2).fill(['REQUEST', id, 1, next]))
+    expect(await cancelAppointment(db, { motherId: mother.id }, id, after(2 * MINUTE))).toBe('done')
+    const gone = await mailsAt(after(3 * MINUTE), people)
+    expect(gone.map(({ calendar }) => [calendar!.method, calendar!.event.id, calendar!.event.moves])).toEqual(Array(2).fill(['CANCEL', id, 2]))
+    // Ni thème, ni jeton, ni prénom d'une cliente
+    for (const { calendar, text } of [...moved, ...gone]) {
+      expect(calendar!.event.title).toBe('Rendez-vous YourFavoriteDoula')
+      expect(calendar!.event.url).not.toMatch(/[?#]/)
+      expect(text).not.toMatch(/jeton|token/)
+    }
+  })
+
+  it('absence à un rendez-vous : un mot sans reproche à la mère seule, dix minutes après', async () => {
+    const { mother, doula, put } = await solo(), { id, startsAt } = await put(after(3 * DAY)), later = after(2 * HOUR, startsAt)
+    expect(await markAppointment(db, doula, id, 'NO_SHOW', later)).toBe('done')
+    const only = async (time: Date) => (await mailsAt(time, [mother.id, doula])).map(({ to, subject }) => ({ to, subject }))
+    expect(await runAt(after(9 * MINUTE, later), [mother.id, doula])).toEqual([])
+    expect(await only(after(11 * MINUTE, later))).toEqual([{ to: mother.email, subject: 'On reprend quand vous voulez' }])
+    expect(await only(after(HOUR, later))).toEqual([])
+  })
+
+  it('changement d\'heure : le rappel part vingt-quatre heures avant, et l\'heure écrite est celle de la montre', async () => {
+    const { mother, doula, put } = await solo(), start = new Date('2027-03-28T08:00:00Z')
+    await db.enrollment.updateMany({ where: { userId: mother.id }, data: { endsAt: after(300 * DAY) } })
+    await put(start)
+    expect(await runAt(after(-DAY - MINUTE, start), [mother.id])).toEqual([])
+    const [mail] = await mailsAt(after(-DAY, start), [mother.id])
+    // La nuit du 28 mars, Paris passe à l'heure d'été : 8 h universelles font 10 h, et non plus 9 h
+    expect(mail!.text).toMatch(/dimanche 28 mars à 10[ \u00A0\u202F]h/)
+    expect(await runAt(after(-DAY, start), [doula])).toHaveLength(1)
   })
 })
 

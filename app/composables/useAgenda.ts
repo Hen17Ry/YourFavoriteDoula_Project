@@ -1,4 +1,5 @@
-import { buildCalendar } from '#shared/utils/calls'
+import { buildCalendar } from '#shared/utils/calendar'
+import type { CalendarEvent } from '#shared/utils/calendar'
 import { JOIN_BEFORE } from '#shared/utils/agenda'
 
 interface Moment { startsAt: string, endsAt: string }
@@ -38,9 +39,8 @@ export function useAgendaClock(served: () => string, moments: () => Moment[], re
 }
 
 /** Un fichier pour le calendrier du téléphone. Le titre est neutre : quelqu'un d'autre peut le lire. */
-export function downloadEvent(file: { id: string, moves: number, title: string, description: string } & Moment) {
-  const text = buildCalendar({ uid: file.id, startsAt: new Date(file.startsAt), endsAt: new Date(file.endsAt), title: file.title, description: file.description, sequence: file.moves })
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }))
+export function downloadEvent(event: CalendarEvent) {
+  const url = URL.createObjectURL(new Blob([buildCalendar(event)], { type: 'text/calendar;charset=utf-8' }))
   Object.assign(document.createElement('a'), { href: url, download: 'rendez-vous.ics' }).click()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

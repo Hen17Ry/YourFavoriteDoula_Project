@@ -81,6 +81,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Ouvrir sa propre proposition depuis son accueil | non | le sien | non | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non | non |
 | Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non | non |
+| Activer ou arrêter les rappels sur son téléphone | non | le sien | le sien | non | non |
 | Choisir comment et quand recevoir le message de la semaine | non | le sien | non | non | non |
 | Ses achats, ses reçus et ses échéances | non | le sien | non | non | non |
 | Changer la carte de ses prochaines échéances | non | le sien | non | non | non |
@@ -168,7 +169,10 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Appel confié à une autre doula (`call:REASSIGNED`) | part | oui |
 | Appel retiré, à l'ancienne doula (`call:HANDED_OVER`) | part | non |
 | Rappel d'appel, la veille (`call:DAY_BEFORE`) | ne part pas | oui |
-| Rappel d'appel, une heure avant (`call:HOUR_BEFORE`) | ne part pas | oui |
+| Rappel d'appel, deux heures avant (`call:HOUR_BEFORE`) | ne part pas | oui |
+| Rappel d'appel, dix minutes avant, sur le téléphone seulement (`call:SOON`) | ne part pas | oui |
+| Après une absence à l'appel, sans reproche (`call:MISSED`) | ne part pas | oui |
+| Le mot de la doula après l'appel (`call:FOLLOW_UP`) | ne part pas | oui |
 | Une autre doula prend la suite (`account:DOULA_CHANGED`) | ne part pas | oui |
 | Un message t'attend (`account:MESSAGE_WAITING`) | part seulement si elle accepte d'être contactée | oui |
 | Cliente confiée, à une doula (`account:WORK_GIVEN`) | part | non |
@@ -196,15 +200,17 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Rendez-vous déplacé (`appointment:MOVED`) | part | oui |
 | Rendez-vous annulé (`appointment:CANCELLED`) | part | oui |
 | Rappel de rendez-vous, la veille (`appointment:DAY_BEFORE`) | ne part pas | oui |
-| Rappel de rendez-vous, une heure avant (`appointment:HOUR_BEFORE`) | ne part pas | oui |
+| Rappel de rendez-vous, deux heures avant (`appointment:HOUR_BEFORE`) | ne part pas | oui |
+| Rappel de rendez-vous, dix minutes avant, sur le téléphone seulement (`appointment:SOON`) | ne part pas | oui |
+| Après une absence à un rendez-vous, sans reproche (`appointment:MISSED`) | ne part pas | oui |
 | Séance de groupe ajoutée (`session:BOOKED`) | ne part pas | oui |
 | Séance de groupe déplacée (`session:MOVED`) | ne part pas | oui |
 | Séance de groupe annulée (`session:CANCELLED`) | ne part pas | oui |
 | Rappel de séance, la veille (`session:DAY_BEFORE`) | ne part pas | oui |
-| Rappel de séance, une heure avant (`session:HOUR_BEFORE`) | ne part pas | oui |
+| Rappel de séance, deux heures avant (`session:HOUR_BEFORE`) | ne part pas | oui |
+| Rappel de séance, dix minutes avant, sur le téléphone seulement (`session:SOON`) | ne part pas | oui |
 | Message de la semaine, par e-mail ou notification, et invitation après la date prévue (`weekly`) | ne part pas | oui |
 | Rappel qu'elle a demandé, par e-mail ou notification, sans dire de quoi (`visit-reminder`) | ne part pas | oui |
-<!-- /envois -->
 
 ### Connexion
 Fiches : Authentication, Forgot Password, Credential Stuffing Prevention. Code :

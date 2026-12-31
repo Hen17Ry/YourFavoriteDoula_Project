@@ -130,7 +130,7 @@ const leave = () => {
   drop()
   return navigateTo('/espace/rendez-vous/medicaux')
 }
-const download = () => downloadEvent({ id, moves: 0, startsAt: visit.value.startsAt!, endsAt: new Date(Date.parse(visit.value.startsAt!) + 3_600_000).toISOString(), title: text.visit.calendar.event, description: '' })
+const download = () => downloadEvent({ id, moves: 0, startsAt: new Date(visit.value.startsAt!), endsAt: new Date(Date.parse(visit.value.startsAt!) + 3_600_000), title: text.visit.calendar.event, description: '' })
 </script>
 
 <template>

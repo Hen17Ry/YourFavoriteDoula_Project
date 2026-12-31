@@ -7,7 +7,7 @@ import { readSettings } from '../../../utils/settings'
 export default defineEventHandler(async (event) => {
   await requireRole(event, 'ADMIN')
   return orUnavailable(async () => {
-    const { firstReminderHours, lastReminderMinutes } = await readSettings(usePrisma())
-    return { texts: await listMailTexts(usePrisma()), firstReminderHours, lastReminderMinutes }
+    const { firstReminderHours, lastReminderMinutes, pushReminderMinutes } = await readSettings(usePrisma())
+    return { texts: await listMailTexts(usePrisma()), firstReminderHours, lastReminderMinutes, pushReminderMinutes }
   })
 })

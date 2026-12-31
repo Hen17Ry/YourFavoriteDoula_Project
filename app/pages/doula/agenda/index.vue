@@ -24,6 +24,14 @@ watch(open, () => {
   mode.value = null
   problem.value = null
 })
+/** Un lien d'e-mail ouvre la bonne ligne. Il ne change rien : elle confirme ici, connectée. */
+onMounted(async () => {
+  const { deplacer, annuler } = useRoute().query, item = agenda.value.upcoming.find(({ id }) => id === deplacer || id === annuler)
+  if (!item) return
+  open.value = item.id
+  await nextTick()
+  mode.value = item.id === deplacer ? 'move' : 'cancel'
+})
 const refusal = computed(() => te(`doula.agenda.refused.${problem.value}`) ? t(`doula.agenda.refused.${problem.value}`) : '')
 async function finish(where: keyof typeof statuses, message: string) {
   await refresh()
@@ -153,6 +161,11 @@ const isFuture = (row: Row) => Date.parse(row.startsAt) > Date.parse(agenda.valu
                   class="lien"
                   :to="`/doula/groupes/${item.session.cohort.id}`"
                 >{{ t('doula.agenda.seeGroup') }}</NuxtLink>
+                <AgendaAdd
+                  v-if="item.status === 'SCHEDULED'"
+                  :item="item"
+                  side="doula"
+                />
               </div>
             </template>
             <template v-else>
@@ -202,6 +215,10 @@ const isFuture = (row: Row) => Date.parse(row.startsAt) > Date.parse(agenda.valu
                     class="lien"
                     :to="`/doula/messages/${item.appointment!.client.id}`"
                   >{{ t('doula.agenda.write') }}</NuxtLink>
+                  <AgendaAdd
+                    :item="item"
+                    side="doula"
+                  />
                   <button
                     class="lien"
                     type="button"

@@ -78,12 +78,12 @@ describe('processus d\'envoi', () => {
     expect(dump).not.toMatch(/secret|@|sealed/i)
   })
 
-  /** Un appel dans une heure et quelques secondes : son rappel doit partir dans `delay` ms. */
+  /** Un appel dans deux heures et quelques secondes, réservé il y a une heure : son rappel doit partir dans `delay` ms. */
   async function callSoon(delay: number, email = `${randomUUID()}@example.com`) {
     const doula = await createCallDoula()
-    const startsAt = new Date(Date.now() + 3_600_000 + delay)
+    const startsAt = new Date(Date.now() + 7_200_000 + delay)
     const call = await db.discoveryCall.create({ data: { firstName: 'Nina', email, timezone: 'Europe/Paris', doulaId: doula.id, startsAt, endsAt: new Date(startsAt.getTime() + 1_200_000) } })
-    await db.$transaction(tx => planNotices(tx, call, 'BOOKED', ['GUEST'], new Date()))
+    await db.$transaction(tx => planNotices(tx, call, 'BOOKED', ['GUEST'], new Date(Date.now() - 3_600_000)))
     return { email, call }
   }
 

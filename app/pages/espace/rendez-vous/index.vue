@@ -20,7 +20,6 @@ const doula = computed(() => agenda.value.booking?.doula ?? agenda.value.session
 const isPaused = computed(() => agenda.value.booking?.state === 'suspended' || agenda.value.sessions.some(({ isSuspended }) => isSuspended))
 const tag = (session: Session) => session.status === 'CANCELLED' ? t('agenda.sessionStates.cancelled') : isOver(session) ? t('agenda.sessionStates.past') : isOn(session) ? t('agenda.sessionStates.now') : session.moves ? t('agenda.sessionStates.moved') : undefined
 const when = (item: Session | Appointment) => formatMoment(Date.parse(item.startsAt), zone.value)
-const addToCalendar = ({ id, moves, startsAt, endsAt }: Session | Appointment) => downloadEvent({ id, moves, startsAt, endsAt, title: t('agenda.event'), description: t('agenda.eventText') })
 
 /** Un seul formulaire ouvert à la fois. */
 const open = ref<{ kind: 'book' | 'move' | 'cancel', id: string } | null>(null)
@@ -33,6 +32,11 @@ function show(kind: 'book' | 'move' | 'cancel', id = '') {
   status.value = ''
   open.value = { kind, id }
 }
+/** Un lien d'e-mail ouvre le bon formulaire. Il ne change rien : elle confirme ici, connectée. */
+onMounted(() => {
+  const { deplacer, annuler } = useRoute().query, item = upcoming.value.find(({ id, canChange }) => canChange && (id === deplacer || id === annuler))
+  if (item && !isPaused.value) show(item.id === deplacer ? 'move' : 'cancel', item.id)
+})
 async function finish(message = '') {
   await refresh()
   open.value = null
@@ -115,15 +119,11 @@ async function cancel(id: string) {
                   :href="`/espace/appel/${session.id}`"
                 >{{ t('agenda.prepare') }}</a>
               </template>
-              <button
+              <AgendaAdd
                 v-if="session.status === 'SCHEDULED' && !isOver(session)"
-                class="lien"
-                type="button"
-                :aria-label="t('agenda.calendarOf', { when: when(session) })"
-                @click="addToCalendar(session)"
-              >
-                {{ t('agenda.calendar') }}
-              </button>
+                :item="session"
+                :label="t('agenda.calendarOf', { when: when(session) })"
+              />
             </AgendaMoment>
           </li>
         </ol>
@@ -183,14 +183,10 @@ async function cancel(id: string) {
                   v-if="!isOpen('move', item.id) && !isOpen('cancel', item.id)"
                   class="choices"
                 >
-                  <button
-                    class="lien"
-                    type="button"
-                    :aria-label="t('agenda.calendarOf', { when: when(item) })"
-                    @click="addToCalendar(item)"
-                  >
-                    {{ t('agenda.calendar') }}
-                  </button>
+                  <AgendaAdd
+                    :item="item"
+                    :label="t('agenda.calendarOf', { when: when(item) })"
+                  />
                   <template v-if="item.canChange">
                     <button
                       v-if="!isPaused"

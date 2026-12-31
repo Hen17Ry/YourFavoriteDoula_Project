@@ -80,21 +80,22 @@ describe('accueil selon la situation', () => {
   })
 })
 
+const NOTHING = { reason: '', message: '', lead: null }
 describe('après un appel : pas adapté', () => {
   it('seulement un appel fait, à elle, sans proposition en cours', async () => {
     const [a, b] = [await createCallDoula(), await createCallDoula()], done = await createDoneCall(a.id), booked = await bookFor(a.id, {})
-    expect(await markUnsuitable(db, b.id, done.id, true)).toBe(false)
-    expect(await markUnsuitable(db, a.id, booked.id, true)).toBe(false)
-    expect(await markUnsuitable(db, a.id, done.id, true)).toBe(true)
+    expect(await markUnsuitable(db, b.id, done.id, NOTHING)).toBe(false)
+    expect(await markUnsuitable(db, a.id, booked.id, NOTHING)).toBe(false)
+    expect(await markUnsuitable(db, a.id, done.id, NOTHING)).toBe(true)
     expect((await db.discoveryCall.findUniqueOrThrow({ where: { id: done.id } })).notSuitableAt).not.toBeNull()
-    expect(await markUnsuitable(db, a.id, done.id, false)).toBe(true)
+    expect(await markUnsuitable(db, a.id, done.id, null)).toBe(true)
     await propose(done.id, a.id)
-    expect(await markUnsuitable(db, a.id, done.id, true)).toBe(false)
+    expect(await markUnsuitable(db, a.id, done.id, NOTHING)).toBe(false)
   })
 
   it('la mère n\'en lit rien', async () => {
     const mother = await createUser(), doula = await createCallDoula(), done = await createDoneCall(doula.id, { userId: mother.id })
-    await markUnsuitable(db, doula.id, done.id, true)
+    await markUnsuitable(db, doula.id, done.id, NOTHING)
     expect(await readSituation(db, mother.id)).toEqual({ state: 'free' })
   })
 })

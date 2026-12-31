@@ -12,7 +12,7 @@ import { forgetSite, saveCompanySettings, switchOption } from '../../../utils/se
 const schema = z.union([
   z.strictObject({ minNoticeHours: z.number().int().min(1).max(336), openDays: z.number().int().min(1).max(90) }),
   z.strictObject({ callMinutes: z.number().int().refine(value => CALL_LENGTHS.includes(value)) }),
-  z.strictObject({ firstReminderHours: z.number().int().min(3).max(72), lastReminderMinutes: z.number().int().min(15).max(120) }),
+  z.strictObject({ firstReminderHours: z.number().int().min(3).max(72), lastReminderMinutes: z.number().int().min(15).max(120), pushReminderMinutes: z.number().int().min(5).max(30) }).refine(({ lastReminderMinutes, pushReminderMinutes }) => pushReminderMinutes < lastReminderMinutes),
   z.strictObject({ moduleLeadDays: z.number().int().min(LEAD_DAYS.min).max(LEAD_DAYS.max) }),
   z.strictObject({ contactEmail: emailSchema.nullable() }),
   z.strictObject({ replyHours: z.number().int().min(1).max(240) }),

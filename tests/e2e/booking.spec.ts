@@ -52,10 +52,16 @@ test('réserver, déplacer, puis annuler, en moins d\'une minute', { tag: '@lour
   await expect(page.getByText(`${when(slot!)}, heure de Toronto.`)).toBeVisible()
   await check(page, '03-reserve')
 
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: fr.agenda.calendar }).click()])
+  await page.getByRole('button', { name: fr.agenda.calendar }).click()
+  // Google et Outlook : le même titre, la même heure, et une adresse qui demande d'être connectée
+  const google = new URL((await page.getByRole('link', { name: fr.agenda.add.google }).getAttribute('href'))!)
+  expect(google.searchParams.get('text')).toBe('Rendez-vous YourFavoriteDoula')
+  expect(google.searchParams.get('location')).toMatch(/\/espace\/appel\/[\w-]+$/)
+  await check(page, '03b-agenda')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: fr.agenda.add.file }).click()])
   const file = await readFile(await download.path(), 'utf8')
   expect(file).toContain(`DTSTART:${slot!.replace(/[-:]|\.000/g, '')}`)
-  expect(file).not.toMatch(/doula|grossesse|bébé/i)
+  expect(file.replace(/YourFavoriteDoula/g, '')).not.toMatch(/doula|grossesse|bébé/i)
   const mail = await waitMail(email, 'Votre appel')
   expect(mail.subject).toBe(`Votre appel : ${when(slot!)}`)
   expect(mail.files[0]).toContain(`UID:${file.match(/UID:(\S+)/)![1]}`)

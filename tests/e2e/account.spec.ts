@@ -33,7 +33,7 @@ test('une mère règle ses informations', async ({ page }) => {
   await open(page, client, '/espace')
   await openFromMenu(page, '/espace/compte')
   await expect(page.getByRole('heading', { level: 1, name: t.title })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.journey.title, fr.mother.weekly.title, t.security.title, t.data.title])
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.journey.title, fr.mother.weekly.title, t.device.title, t.security.title, t.data.title])
   await page.waitForLoadState('networkidle')
   await check(page, '01-compte')
   for (const link of await page.getByRole('link').all()) expect(['/espace', '/espace/programme', '/espace/rendez-vous', '/espace/messages', '/espace/achats', '/espace/carnet', '/espace/compte', '/espace/aide', '/espace/pause', '/signes-alerte', '#contenu']).toContain(await link.getAttribute('href'))
@@ -268,7 +268,7 @@ test('télécharger ses données, puis supprimer son compte', async ({ page, con
 test('la doula ne voit que ses informations et sa sécurité', async ({ page }) => {
   const { client } = await loginDoula()
   await open(page, client, '/doula/compte')
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.security.title])
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([t.profile.title, t.device.title, t.security.title])
   await expect(page.getByText(t.security.requiredOn)).toBeVisible()
   await expect(page.getByRole('button', { name: new RegExp(t.security.disable) })).toHaveCount(0)
   await check(page, '20-compte-doula')

@@ -62,7 +62,7 @@ export function findNext({ sessions, appointments, now }: MotherAgenda) {
 }
 
 const CLIENT = { select: { id: true, user: { select: { firstName: true } } } } as const
-const APPOINTMENT = { id: true, startsAt: true, endsAt: true, status: true, enrollment: CLIENT } satisfies Prisma.AppointmentSelect
+const APPOINTMENT = { id: true, startsAt: true, endsAt: true, status: true, moves: true, enrollment: CLIENT } satisfies Prisma.AppointmentSelect
 const flatten = ({ enrollment, ...row }: Prisma.AppointmentGetPayload<{ select: typeof APPOINTMENT }>) => ({ ...row, client: { id: enrollment.id, firstName: enrollment.user.firstName } })
 
 /** L'agenda d'une doula : ses clientes et ses groupes actuels seulement. Une cliente confiée à une autre disparaît aussitôt d'ici. */
@@ -72,7 +72,7 @@ export async function readDoulaAgenda(db: PrismaClient, doulaId: string, now = n
   const rows = (await db.appointment.findMany({ where: { enrollment: mine, endsAt: { gt: new Date(now.getTime() - 90 * DAY) } }, orderBy: { startsAt: 'asc' }, select: APPOINTMENT })).map(flatten)
   const sessions = await db.cohortSession.findMany({
     where: { cohort: { doulaId, ...currentCohort(now) }, endsAt: { gt: now } }, orderBy: { startsAt: 'asc' },
-    select: { id: true, position: true, startsAt: true, endsAt: true, status: true, cohort: { select: { id: true, name: true } } },
+    select: { id: true, position: true, startsAt: true, endsAt: true, status: true, moves: true, cohort: { select: { id: true, name: true } } },
   })
   const absent = await db.enrollment.findMany({ where: { ...mine, appointments: { some: { status: 'NO_SHOW' } } }, select: { bookingReopenedAt: true, ...CLIENT.select } })
   const blocked = [], limit = await readAbsenceLimit(db)

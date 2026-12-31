@@ -683,9 +683,9 @@
       "lead": "Un texte changé vaut pour les prochains envois.",
       "delays": "Rappels",
       "reminders": "Rappels d’un rendez-vous",
-      "remindersValue": "Le premier {first} avant, le second {last} avant.",
-      "first": "Premier rappel, avant le rendez-vous",
-      "last": "Second rappel, avant le rendez-vous",
+      "remindersValue": "Par e-mail : {first} puis {last} avant. Sur le téléphone : {push} avant, si la personne l’a activé.",
+      "first": "Premier rappel par e-mail, avant le rendez-vous",
+      "last": "Second rappel par e-mail, avant le rendez-vous",
       "subjects": "Sujet des e-mails",
       "groups": {
         "call": "Appel découverte",
@@ -742,8 +742,13 @@
         "SUSPENDED": "Programme suspendu",
         "REFUNDED": "Remboursement",
         "PROBLEM": "Paiement sans accès",
-        "HELP": "Demande d’aide d’une doula"
-      }
+        "HELP": "Demande d’aide d’une doula",
+        "MISSED": "Après une absence",
+        "FOLLOW_UP": "Mot de la doula après un appel",
+        "ARTICLES": "Autre piste : des lectures",
+        "DOULAS": "Autre piste : une autre doula"
+      },
+      "push": "Notification sur le téléphone, avant le rendez-vous"
     },
     "program": {
       "edit": "Modifier les étapes"
@@ -818,12 +823,35 @@
       "gone": "Cet appel a déjà commencé ou changé. La liste vient d’être mise à jour.",
       "keep": "Garder l’appel",
       "after": "Et maintenant ?",
-      "afterText": "Vous pouvez envoyer une formule à {name}, ou noter que ce n’est pas adapté.",
+      "afterText": "Vous pouvez envoyer une formule à {name}, ou lui écrire que ce n’est pas la bonne formule pour elle.",
       "unsuitable": "Ce n’est pas adapté",
       "unsuitableDone": "Pas adapté",
-      "unsuitableText": "Vous avez noté que ce n’est pas adapté. Aucun e-mail n’est parti.",
+      "unsuitableText": "Vous avez noté que ce n’est pas adapté. {name} ne voit pas cette note.",
       "unsuitableUndo": "Changer d’avis",
-      "seeHours": "Vérifier mes horaires"
+      "seeHours": "Vérifier mes horaires",
+      "unsuitableTitle": "Écrire à {name}",
+      "unsuitableLead": "Elle ne verra jamais « pas adapté ». Elle reçoit seulement votre mot, par e-mail.",
+      "message": "Votre mot pour elle",
+      "messageHelp": "Ce modèle est à vous : changez-le. Il part par e-mail : pas de détail de santé, ni adresse, ni lien. {n} lettres au plus. Vide, aucun e-mail ne part.",
+      "messageError": "Ce mot contient une adresse, un lien ou un signe refusé. Retirez-le.",
+      "lead": "Lui proposer une autre piste",
+      "leads": {
+        "none": "Aucune",
+        "ARTICLES": "Des lectures du site",
+        "DOULAS": "Une autre doula de l’équipe"
+      },
+      "reason": "Note pour vous (facultatif)",
+      "reasonHelp": "Courte et neutre, 200 lettres au plus. Attention : si elle demande une copie de ses données, elle y lira cette note.",
+      "reasonOwn": "Votre note : {text}",
+      "unsuitableSubmit": "Noter et envoyer le mot",
+      "unsuitableSubmitAlone": "Noter, sans e-mail",
+      "unsuitableBack": "Revenir",
+      "followUp": {
+        "pending": "Votre mot part dans dix minutes. Changez d’avis d’ici là, et il ne partira pas.",
+        "sent": "Votre mot est parti.",
+        "none": "Aucun e-mail n’est parti."
+      },
+      "absentHelp": "Elle recevra un mot sans reproche, avec de quoi reprendre rendez-vous."
     },
     "hours": {
       "title": "Mes horaires",

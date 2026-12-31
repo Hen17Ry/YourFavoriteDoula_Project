@@ -1,7 +1,8 @@
 import type { Redis } from 'ioredis'
 import type { CallChannel, DiscoveryCall, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { isJoinable } from '../../shared/utils/agenda'
-import { planHandover, planNotices } from './call-notices'
+import type { Lead } from '../../shared/utils/calls'
+import { dropFollowUp, planFollowUp, planHandover, planMissed, planNotices } from './call-notices'
 import { isBookable, listBookableDoulas, tellApart } from './doulas'
 import { dropHold, CALL_HOLD_MINUTES, listHolds, MAX_HOLDS, readHeld, toBusy, writeHold } from './holds'
 import type { Hold } from './holds'
@@ -214,20 +215,20 @@ export async function moveCall(db: PrismaClient, redis: Redis, { id, doulaId }: 
 
 type Canceller = 'GUEST' | 'DOULA' | { adminId: string }
 
-/** Annule un appel à venir. La doula n'est prévenue que si l'annulation ne vient pas d'elle. Renvoie false s'il n'est plus annulable. */
+/** Annule un appel à venir. Les deux reçoivent l'annulation : elle retire aussi l'heure de leur calendrier. Renvoie false s'il n'est plus annulable. */
 export function cancelCall(db: PrismaClient, { id, doulaId }: Pick<DiscoveryCall, 'id' | 'doulaId'>, by: Canceller, note?: string, now = new Date()): Promise<boolean> {
   return db.$transaction(async (tx) => {
     await lockAgendas(tx, doulaId)
-    const { count } = await tx.discoveryCall.updateMany({ where: { id, doulaId, status: 'BOOKED', startsAt: { gt: now } }, data: { status: 'CANCELLED' } })
+    const { count } = await tx.discoveryCall.updateMany({ where: { id, doulaId, status: 'BOOKED', startsAt: { gt: now } }, data: { status: 'CANCELLED', moves: { increment: 1 } } })
     if (!count) return false
     const call = await tx.discoveryCall.findUniqueOrThrow({ where: { id } })
-    await planNotices(tx, call, 'CANCELLED', by === 'DOULA' ? ['GUEST'] : ['GUEST', 'DOULA'], now, note || undefined)
+    await planNotices(tx, call, 'CANCELLED', ['GUEST', 'DOULA'], now, note || undefined)
     if (typeof by === 'object') await recordEvent(tx, { actorId: by.adminId, action: 'call_cancelled', targetId: id, details: { startsAt: call.startsAt.toISOString(), doulaId } })
     return true
   })
 }
 
-const forDoula = { id: true, firstName: true, email: true, phone: true, channel: true, timezone: true, startsAt: true, endsAt: true, status: true, notSuitableAt: true } as const
+const forDoula = { id: true, firstName: true, email: true, phone: true, channel: true, timezone: true, startsAt: true, endsAt: true, status: true, moves: true, notSuitableAt: true, notSuitableNote: true, notices: { where: { kind: 'FOLLOW_UP', cancelledAt: null }, select: { sentAt: true } } } satisfies Prisma.DiscoveryCallSelect
 
 export const listUpcomingCalls = (db: PrismaClient, doulaId: string, now = new Date(), take?: number) =>
   db.discoveryCall.findMany({ where: { doulaId, status: 'BOOKED', endsAt: { gt: now } }, orderBy: { startsAt: 'asc' }, select: forDoula, take })
@@ -236,19 +237,29 @@ export const listUpcomingCalls = (db: PrismaClient, doulaId: string, now = new D
 export const listPastCalls = (db: PrismaClient, doulaId: string, now = new Date()) =>
   db.discoveryCall.findMany({ where: { doulaId, OR: [{ endsAt: { lte: now } }, { status: { not: 'BOOKED' } }] }, orderBy: { startsAt: 'desc' }, select: forDoula, take: 50 })
 
-/** « Fait » ou « absente », une fois l'appel commencé. Peut se corriger. */
-export async function markCall(db: PrismaClient, doulaId: string, id: string, status: 'COMPLETED' | 'NO_SHOW', now = new Date()): Promise<boolean> {
-  const { count } = await db.discoveryCall.updateMany({ where: { id, doulaId, status: { not: 'CANCELLED' }, startsAt: { lte: now } }, data: { status, ...status === 'NO_SHOW' ? { notSuitableAt: null } : {} } })
-  return count === 1
-}
+/** « Fait » ou « absente », une fois l'appel commencé. Peut se corriger. Une absence prévoit un mot sans reproche pour la mère. */
+export const markCall = (db: PrismaClient, doulaId: string, id: string, status: 'COMPLETED' | 'NO_SHOW', now = new Date()): Promise<boolean> => db.$transaction(async (tx) => {
+  const { count } = await tx.discoveryCall.updateMany({ where: { id, doulaId, status: { not: 'CANCELLED' }, startsAt: { lte: now } }, data: { status, ...status === 'NO_SHOW' ? { notSuitableAt: null, notSuitableNote: null } : {} } })
+  if (!count) return false
+  if (status === 'NO_SHOW') await planMissed(tx, await tx.discoveryCall.findUniqueOrThrow({ where: { id } }), now)
+  return true
+})
 
-/** « Ce n'est pas adapté », après un appel fait. Refusé si une proposition est encore ouverte ou acceptée. Peut se corriger. */
-export async function markUnsuitable(db: PrismaClient, doulaId: string, id: string, on: boolean, now = new Date()): Promise<boolean> {
-  const { count } = await db.discoveryCall.updateMany({
-    where: { id, doulaId, status: 'COMPLETED', proposals: { none: { OR: [{ status: 'ACCEPTED' }, { status: 'SENT', expiresAt: { gt: now } }] } } }, data: { notSuitableAt: on ? now : null },
-  })
-  return count === 1
-}
+/** `reason` : une note courte pour la doula, dans l'export de la mère. `message` : le mot que la mère reçoit. Vides, rien ne part. */
+export interface Unsuitable { reason: string, message: string, lead: Lead | null }
+/**
+ * « Ce n'est pas adapté », après un appel fait. Refusé si une proposition est encore ouverte ou acceptée. La mère ne voit jamais ces
+ * mots. `null` : la doula change d'avis, et un mot encore en attente ne part pas.
+ */
+export const markUnsuitable = (db: PrismaClient, doulaId: string, id: string, choice: Unsuitable | null, now = new Date()): Promise<boolean> => db.$transaction(async (tx) => {
+  const free = { id, doulaId, status: 'COMPLETED', proposals: { none: { OR: [{ status: 'ACCEPTED' }, { status: 'SENT', expiresAt: { gt: now } }] } } } satisfies Prisma.DiscoveryCallWhereInput
+  // Déjà noté : un double appui ne prévoit pas un second mot
+  const { count } = await tx.discoveryCall.updateMany({ where: { ...free, ...choice ? { notSuitableAt: null } : {} }, data: { notSuitableAt: choice ? now : null, notSuitableNote: choice?.reason || null } })
+  if (!count) return await tx.discoveryCall.count({ where: free }) === 1
+  if (!choice) await dropFollowUp(tx, id, now)
+  else if (choice.message) await planFollowUp(tx, await tx.discoveryCall.findUniqueOrThrow({ where: { id } }), { note: choice.message, lead: choice.lead }, now)
+  return true
+})
 
 /** Appels déjà pris qui ne tiennent plus dans les horaires. Ils restent prévus : à la doula de décider. */
 export async function listConflicts(db: PrismaClient, doulaId: string, now = new Date()): Promise<string[]> {

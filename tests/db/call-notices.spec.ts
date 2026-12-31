@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
-import { deliverNotice, findDueNotices } from '../../server/utils/call-notices'
+import { deliverNotice, findDueNotices, planNotices } from '../../server/utils/call-notices'
 import { countOldCalls, purgeCalls } from '../../server/utils/call-retention'
 import { randomToken, sha256 } from '../../server/utils/crypto'
 import { findProposalByToken, readProposal, sendProposal } from '../../server/utils/proposals'
+import { pauseJourney } from '../../server/utils/pause'
 import { deliverSaleNotice } from '../../server/utils/sale-notices'
-import { bookCall, cancelCall, moveCall } from '../../server/utils/calls'
+import { buildExport } from '../../server/utils/export'
+import { bookCall, cancelCall, markCall, markUnsuitable, moveCall } from '../../server/utils/calls'
 import type { Mail } from '../../server/utils/mail'
 import { fromLocal } from '../../shared/utils/zones'
 import { createCallDoula, createDoneCall, createOrder, createSoloOffer, createUser, db, disconnect, newCall, redis } from './factories'
@@ -42,19 +44,19 @@ const subjects = (mails: Mail[]) => mails.map(({ subject }) => subject.split(' :
 const before = (call: { startsAt: Date }, ms: number) => new Date(call.startsAt.getTime() - ms)
 
 describe('messages', () => {
-  it('confirmation tout de suite, rappels 24 h et 1 h avant, chacun une seule fois', async () => {
+  it('confirmation tout de suite, rappels 24 h et 2 h avant, chacun une seule fois', async () => {
     const { id, call, email, doula } = await booked()
     const first = await runAt(id, now)
     expect(subjects(first)).toEqual(['Nouvel appel', 'Votre appel'])
     expect(first.map(({ to }) => to).sort()).toEqual([email, doula.email].sort())
-    expect(first.find(({ to }) => to === email)!.calendar).toContain('BEGIN:VEVENT')
+    expect(first.find(({ to }) => to === email)!.calendar).toMatchObject({ method: 'REQUEST', event: { id, moves: 0 } })
     expect(await runAt(id, now)).toEqual([])
     expect(await runAt(id, before(call, DAY + MINUTE))).toEqual([])
     expect(subjects(await runAt(id, before(call, DAY)))).toEqual(['Rappel, appel', 'Rappel, votre appel'])
     expect(await runAt(id, before(call, DAY - MINUTE))).toEqual([])
-    expect(await runAt(id, before(call, HOUR + MINUTE))).toEqual([])
-    expect(await runAt(id, before(call, HOUR))).toHaveLength(2)
-    expect(await runAt(id, before(call, HOUR - MINUTE))).toEqual([])
+    expect(await runAt(id, before(call, 2 * HOUR + MINUTE))).toEqual([])
+    expect(await runAt(id, before(call, 2 * HOUR))).toHaveLength(2)
+    expect(await runAt(id, before(call, 2 * HOUR - MINUTE))).toEqual([])
   })
 
   it('l\'e-mail mène à son espace, où il faut être connectée : aucun lien secret', async () => {
@@ -65,13 +67,15 @@ describe('messages', () => {
   })
 
   it('après une annulation : les deux avis, et aucun rappel', async () => {
-    const { id, call } = await booked()
+    const { id, call, email, doula } = await booked()
     await runAt(id, now)
     await cancelCall(db, call, 'DOULA', 'Je suis malade.')
     const later = new Date(Date.now() + 1000)
     const mails = await runAt(id, later)
-    expect(subjects(mails)).toEqual(['Appel annulé'])
-    expect(mails[0]!.text).toContain('Je suis malade.')
+    expect(subjects(mails)).toEqual(['Appel annulé', 'Appel annulé'])
+    // Le mot est pour la mère. Les deux calendriers retirent le même événement
+    expect(mails.map(({ to, text }) => [to, text.includes('Je suis malade.')]).sort()).toEqual([[doula.email, false], [email, true]].sort())
+    for (const { calendar } of mails) expect(calendar).toMatchObject({ method: 'CANCEL', event: { id, moves: 1 } })
     expect(await db.callNotice.count({ where: { callId: id, note: { not: null } } })).toBe(0)
     for (const ms of [DAY, HOUR, 0]) expect(await runAt(id, before(call, ms))).toEqual([])
   })
@@ -103,7 +107,7 @@ describe('messages', () => {
     expect(await moveCall(db, redis, call, paris(5, 10), time)).toEqual({ status: 'moved' })
     expect(await moveCall(db, redis, call, call.startsAt, time)).toEqual({ status: 'moved' })
     expect(subjects(await runAt(id, new Date(time.getTime() + MINUTE)))).toEqual(['Appel déplacé', 'Nouvelle heure pour votre appel'])
-    expect(await runAt(id, before(call, HOUR))).toHaveLength(2)
+    expect(await runAt(id, before(call, 2 * HOUR))).toHaveLength(2)
   })
 
   it('processus arrêté : un rappel en retard part encore avant l\'appel, jamais après', async () => {
@@ -134,7 +138,7 @@ describe('messages', () => {
     await runAt(id, time, fail({ code: 'ETIMEDOUT', timeoutType: 'SOCKET_TIMEOUT' }))
     expect(await runAt(id, new Date(time.getTime() + HOUR))).toEqual([])
     // Le suivant part normalement
-    expect(await runAt(id, before(call, HOUR))).toHaveLength(2)
+    expect(await runAt(id, before(call, 2 * HOUR))).toHaveLength(2)
   })
 
   it('adresse refusée : on n\'insiste pas ; confirmation à l\'issue inconnue : un seul autre essai', async () => {
@@ -151,6 +155,92 @@ describe('messages', () => {
     tries = 0
     for (const minutes of [0, 1, 6, 12, 18]) await runAt(unknown.id, new Date(now.getTime() + minutes * MINUTE), send({ code: 'ECONNECTION' }))
     expect(tries).toBe(4)
+  })
+})
+
+describe('juste avant, et juste après', () => {
+  const pushed = async (callId: string, time: Date, isReceived = true) => {
+    const users: string[] = []
+    for (const { id } of await db.callNotice.findMany({ where: { callId, kind: 'SOON' } })) {
+      await deliverNotice(db, id, async () => {
+        throw new Error('aucun e-mail')
+      }, SITE, time, async (userId) => {
+        users.push(userId)
+        return isReceived
+      })
+    }
+    return users
+  }
+
+  it('dix minutes avant : une notification à chacune, une seule fois, et jamais un e-mail à la place', async () => {
+    const { id, call, doula } = await booked()
+    expect(await pushed(id, before(call, 11 * MINUTE))).toEqual([])
+    expect((await pushed(id, before(call, 10 * MINUTE))).sort()).toEqual([call.userId, doula.id].sort())
+    expect(await pushed(id, before(call, 9 * MINUTE))).toEqual([])
+    const other = await booked()
+    expect(await pushed(other.id, before(other.call, 10 * MINUTE), false)).toHaveLength(2)
+    expect(await db.callNotice.count({ where: { callId: other.id, kind: 'SOON', sentAt: { not: null } } })).toBe(0)
+  })
+
+  it('déplacé, annulé, ou parcours en pause : la notification ne part pas', async () => {
+    const moved = await booked(), cancelled = await booked(), paused = await booked()
+    await moveCall(db, redis, moved.call, paris(5, 10), now)
+    await cancelCall(db, cancelled.call, 'GUEST')
+    await pauseJourney(db, paused.call.userId!, true, now)
+    expect(await pushed(moved.id, before(moved.call, 10 * MINUTE))).toEqual([])
+    expect(await pushed(cancelled.id, before(cancelled.call, 10 * MINUTE))).toEqual([])
+    expect(await pushed(paused.id, before(paused.call, 10 * MINUTE))).toEqual([paused.doula.id])
+  })
+
+  it('réservé tard : seulement les rappels encore utiles', async () => {
+    const kinds = async (ms: number) => {
+      const { call } = await booked(), callId = call.id
+      await db.callNotice.deleteMany({ where: { callId } })
+      await db.$transaction(tx => planNotices(tx, call, 'BOOKED', ['GUEST'], before(call, ms)))
+      return (await db.callNotice.findMany({ where: { callId } })).map(({ kind }) => kind).sort()
+    }
+    expect(await kinds(2 * DAY)).toEqual(['BOOKED', 'DAY_BEFORE', 'HOUR_BEFORE', 'SOON'])
+    expect(await kinds(DAY + 20 * MINUTE)).toEqual(['BOOKED', 'HOUR_BEFORE', 'SOON'])
+    expect(await kinds(2 * HOUR + 20 * MINUTE)).toEqual(['BOOKED', 'SOON'])
+    expect(await kinds(9 * MINUTE)).toEqual(['BOOKED'])
+  })
+
+  it('une absence : un mot sans reproche, dix minutes après, et rien si la doula corrige', async () => {
+    const { id, call, email, doula } = await booked(), ended = new Date(call.endsAt.getTime() + MINUTE), later = (ms: number) => new Date(ended.getTime() + ms)
+    expect(await markCall(db, doula.id, id, 'NO_SHOW', ended)).toBe(true)
+    expect(await runAt(id, later(9 * MINUTE))).toEqual([])
+    const mails = await runAt(id, later(10 * MINUTE))
+    expect(mails.map(({ to }) => to)).toEqual([email])
+    expect(mails[0]!.text).toContain(`${SITE}/reserver`)
+    expect(await runAt(id, later(HOUR))).toEqual([])
+    const wrong = await booked()
+    await markCall(db, wrong.doula.id, wrong.id, 'NO_SHOW', new Date(wrong.call.endsAt.getTime() + MINUTE))
+    await markCall(db, wrong.doula.id, wrong.id, 'COMPLETED', new Date(wrong.call.endsAt.getTime() + 2 * MINUTE))
+    expect(await runAt(wrong.id, new Date(wrong.call.endsAt.getTime() + 20 * MINUTE))).toEqual([])
+  })
+
+  it('pas adapté : un seul mot, même après un double appui ; elle change d\'avis, il ne part pas ; la note est dans l\'export', async () => {
+    const letter = { reason: 'Demande un suivi à domicile.', message: 'Merci pour ce moment.', lead: 'DOULAS' as const }
+    const { id, call, email, doula } = await booked(), ended = new Date(call.endsAt.getTime() + MINUTE), later = (ms: number) => new Date(ended.getTime() + ms)
+    await markCall(db, doula.id, id, 'COMPLETED', ended)
+    expect(await markUnsuitable(db, (await createCallDoula()).id, id, letter, ended)).toBe(false)
+    expect(await Promise.all([markUnsuitable(db, doula.id, id, letter, ended), markUnsuitable(db, doula.id, id, letter, ended)])).toEqual([true, true])
+    expect(await runAt(id, later(9 * MINUTE))).toEqual([])
+    const mails = await runAt(id, later(10 * MINUTE))
+    expect(mails.map(({ to }) => to)).toEqual([email])
+    expect(mails[0]!.text).toContain('Merci pour ce moment.')
+    expect(mails[0]!.text).toContain(`${SITE}/doulas`)
+    expect(mails[0]!.text).not.toMatch(/adapté|domicile/)
+    // Le mot ne reste pas dans la base après l'envoi. La note, elle, est dans la copie de ses données
+    expect(await db.callNotice.count({ where: { callId: id, note: { not: null } } })).toBe(0)
+    expect(JSON.stringify(await buildExport(db, call.userId!, []))).toContain('Demande un suivi à domicile.')
+
+    const undone = await booked(), end = new Date(undone.call.endsAt.getTime() + MINUTE)
+    await markCall(db, undone.doula.id, undone.id, 'COMPLETED', end)
+    await markUnsuitable(db, undone.doula.id, undone.id, letter, end)
+    expect(await markUnsuitable(db, undone.doula.id, undone.id, null, end)).toBe(true)
+    expect(await runAt(undone.id, new Date(end.getTime() + 20 * MINUTE))).toEqual([])
+    expect(await db.discoveryCall.findUnique({ where: { id: undone.id } })).toMatchObject({ notSuitableAt: null, notSuitableNote: null })
   })
 })
 

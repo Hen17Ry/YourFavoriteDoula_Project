@@ -6,7 +6,8 @@ export const isInstalled = () => window.matchMedia('(display-mode: standalone)')
 export async function subscribeDevice(applicationServerKey: string): Promise<{ endpoint: string } | { problem: 'refused' | 'failed' }> {
   if (await Notification.requestPermission() !== 'granted') return { problem: 'refused' }
   try {
-    const { pushManager } = await navigator.serviceWorker.ready
+    // Sans page hors connexion installée, cette attente ne finirait jamais : le bouton resterait sans réponse
+    const { pushManager } = await Promise.race([navigator.serviceWorker.ready, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('absent')), 10_000))])
     const { endpoint } = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })
     return { endpoint }
   }

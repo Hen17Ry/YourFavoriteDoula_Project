@@ -430,6 +430,8 @@ model CallNotice {
   expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
   /// Court message de la doula, effacé après l'envoi.
   note        String?
+  /// L'autre piste proposée avec le mot d'après l'appel : « ARTICLES » ou « DOULAS ».
+  lead        String?
   /// Pris par un processus. Un rappel pris n'est jamais repris : il pourrait partir deux fois.
   claimedAt   DateTime?      @map("claimed_at") @db.Timestamptz(3)
   /// Envois dont l'issue est inconnue. Limités : un message ne se répète pas sans fin.

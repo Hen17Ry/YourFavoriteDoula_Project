@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis'
 import type { AppointmentStatus, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { APPOINTMENT_MINUTES, canChange } from '../../shared/utils/agenda'
-import { planAgendaNotices } from './agenda-notices'
+import { planAgendaNotices, planMissedAppointment } from './agenda-notices'
 import { lockAgendas, takenOnOverlap } from './calls'
 import { currentEnrollment, isBookable } from './doulas'
 import { readHeld } from './holds'
@@ -128,9 +128,9 @@ export const moveAppointment = (db: PrismaClient, redis: Redis, actor: Actor, id
 
 export const cancelAppointment = (db: PrismaClient, actor: Actor, id: string, now = new Date()): Promise<ChangeResult> =>
   withUpcoming(db, actor, id, now, async (tx, { enrollment, startsAt }) => {
-    await tx.appointment.update({ where: { id }, data: { status: 'CANCELLED' } })
-    // Celle qui annule n'a pas besoin d'un e-mail si c'est la doula ; la mère en garde toujours une trace
-    await planAgendaNotices(tx, { kind: 'CANCELLED', userIds: [enrollment.userId, ...'motherId' in actor ? [enrollment.doulaId] : []], appointmentId: id, forStart: startsAt }, now)
+    await tx.appointment.update({ where: { id }, data: { status: 'CANCELLED', moves: { increment: 1 } } })
+    // Les deux, même celle qui annule : cet e-mail retire aussi l'heure de son calendrier
+    await planAgendaNotices(tx, { kind: 'CANCELLED', userIds: [enrollment.userId, enrollment.doulaId], appointmentId: id, forStart: startsAt }, now)
     return 'done'
   })
 
@@ -140,7 +140,7 @@ export async function cancelUpcoming(tx: Prisma.TransactionClient, enrollmentId:
   const { userId, doulaId } = await tx.enrollment.findUniqueOrThrow({ where: { id: enrollmentId }, select: { userId: true, doulaId: true } })
   const rows = await tx.appointment.findMany({ where: { enrollmentId, status: 'SCHEDULED', startsAt: { gt: now } }, select: { id: true, startsAt: true } })
   for (const { id, startsAt } of rows) {
-    await tx.appointment.update({ where: { id }, data: { status: 'CANCELLED' } })
+    await tx.appointment.update({ where: { id }, data: { status: 'CANCELLED', moves: { increment: 1 } } })
     await planAgendaNotices(tx, { kind: 'CANCELLED', userIds: [userId, doulaId], appointmentId: id, forStart: startsAt }, now)
   }
   return rows.length
@@ -173,7 +173,7 @@ export async function handOverAppointments(tx: Prisma.TransactionClient, enrollm
     if (to === 'keep' && !isFree && given) return 'taken'
     if (isFree) await tx.appointment.update({ where: { id }, data: { doulaId } })
     else {
-      await tx.appointment.update({ where: { id }, data: { status: 'CANCELLED' } })
+      await tx.appointment.update({ where: { id }, data: { status: 'CANCELLED', moves: { increment: 1 } } })
       await planAgendaNotices(tx, { kind: 'CANCELLED', userIds: users, appointmentId: id, forStart: startsAt }, now)
     }
   }
@@ -225,10 +225,11 @@ export async function markAppointment(db: PrismaClient, doulaId: string, id: str
     if (status === 'SCHEDULED') {
       if (row.enrollment.status !== 'ACTIVE' || row.endsAt > row.enrollment.endsAt) return 'closed'
       await tx.appointment.update({ where: { id }, data: { status, doulaId, datedAt: now, moves: { increment: 1 } } })
-      await planAgendaNotices(tx, { kind: 'BOOKED', userIds: [row.enrollment.userId], appointmentId: id, forStart: row.startsAt }, now)
+      await planAgendaNotices(tx, { kind: 'BOOKED', userIds: [row.enrollment.userId, doulaId], appointmentId: id, forStart: row.startsAt }, now)
       return 'done'
     }
     await tx.appointment.update({ where: { id }, data: { status } })
+    if (status === 'NO_SHOW') await planMissedAppointment(tx, { id, startsAt: row.startsAt, motherId: row.enrollment.userId }, now)
     return 'done'
   }))
   return typeof result === 'object' ? 'taken' : result

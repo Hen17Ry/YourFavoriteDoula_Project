@@ -22,6 +22,7 @@ export async function readRoomPage(db: PrismaClient, who: Caller, id: string, no
   const { timezone } = await db.user.findUniqueOrThrow({ where: { id: who.userId }, select: { timezone: true } })
   const members = room && isDoula ? await db.roomMember.findMany({ where: { roomId: room.id, excludedAt: { not: null } }, select: { identity: true, userId: true } }) : []
   const settings = await db.setting.findFirst({ select: { backupLinkEnabledAt: true } })
+  const own = room && !isDoula ? await db.roomMember.findUnique({ where: { roomId_userId: { roomId: room.id, userId: who.userId } }, select: { excludedAt: true } }) : null
   const state = getState(meeting, !isDoula && isEnded(room, meeting), now)
   return {
     now, timezone, kind: meeting.kind, position: meeting.position, startsAt: meeting.startsAt, endsAt: meeting.endsAt, state, isReady: hasRooms(), doula: meeting.doula.firstName,
@@ -29,8 +30,8 @@ export async function readRoomPage(db: PrismaClient, who: Caller, id: string, no
     /** Une mère ne voit jamais combien de personnes sont attendues, ni leurs noms, avant d'entrer. */
     guests: isDoula ? meeting.mothers.map(({ firstName }) => firstName) : [],
     out: members.map(({ identity, userId }) => ({ identity, firstName: meeting.mothers.find(({ id }) => id === userId)?.firstName ?? '' })),
-    /** Le lien externe : seulement si l'administrateur l'a activé, et seulement à l'heure. */
-    backupUrl: settings?.backupLinkEnabledAt && isOpenNow(meeting, now) ? meeting.doula.link : null,
+    /** Le lien externe : seulement si l'administrateur l'a activé, à l'heure, et jamais à une mère que la doula a fait sortir ni après la fin. */
+    backupUrl: settings?.backupLinkEnabledAt && isOpenNow(meeting, now) && state === 'open' && !own?.excludedAt ? meeting.doula.link : null,
     questions: isDoula ? [] : await listQuestions(db, who.userId, subject),
     shared: isDoula ? await listSharedQuestions(db, meeting.mothers, subject) : [],
     accepted: isDoula || await acceptsQuestions(db, who.userId),

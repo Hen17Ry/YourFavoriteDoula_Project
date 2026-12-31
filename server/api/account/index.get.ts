@@ -24,7 +24,10 @@ export default defineEventHandler(async (event) => {
       recentUntil: new Date(loginAt + RECENT_LOGIN).toISOString(),
       twoFactor: { enabled: Boolean(twoFactor), required: !isMother, recoveryCodes: twoFactor?._count.recoveryCodes ?? 0 },
       sessions: await listSessions(useRedis(), userId, token),
-      mother: isMother ? { journey: await readJourney(db, userId), marketing: await readMarketing(db, userId), weekly: await readWeeklyChoice(db, userId), pushKey: usePushSigner()?.publicKey ?? null } : null,
+      mother: isMother ? { journey: await readJourney(db, userId), marketing: await readMarketing(db, userId), weekly: await readWeeklyChoice(db, userId) } : null,
+      /** Notifications : pour une mère et une doula. Les derniers signes de chaque adresse suffisent à reconnaître cet appareil. */
+      pushKey: isMother || role === 'DOULA' ? usePushSigner()?.publicKey ?? null : null,
+      devices: (await db.pushSubscription.findMany({ where: { userId }, select: { endpoint: true } })).map(({ endpoint }) => endpoint.slice(-24)),
     }
   })
 })

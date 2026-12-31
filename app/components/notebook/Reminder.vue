@@ -37,7 +37,7 @@ async function save(chosen: Reminder | null) {
       error.value = t[device.problem]
       return
     }
-    if (!await send('/api/mother/weekly/device', device)) {
+    if (!await send('/api/account/device', device)) {
       if (problem.value === 'invalid') error.value = t.failed
       return
     }

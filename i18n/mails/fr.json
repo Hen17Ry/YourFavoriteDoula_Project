@@ -54,26 +54,42 @@
       "CANCELLED": "Appel annulé : {when}",
       "DAY_BEFORE": "Rappel, votre appel : {when}",
       "HOUR_BEFORE": "Rappel, votre appel est à {time}",
-      "REASSIGNED": "Votre appel est maintenu : {when}"
+      "REASSIGNED": "Votre appel est maintenu : {when}",
+      "MISSED": "Votre appel, quand vous voulez",
+      "FOLLOW_UP": "Un mot après votre appel"
     },
     "text": {
       "BOOKED": "Votre appel de {n} minutes est réservé : {when}.",
       "MOVED": "Votre appel a changé d’heure. C’est maintenant : {when}.",
       "CANCELLED": "Votre appel prévu {when} est annulé.",
       "DAY_BEFORE": "On se parle bientôt : {when}.",
-      "HOUR_BEFORE": "On se parle aujourd’hui, à {time}.",
-      "REASSIGNED": "Votre appel garde la même heure : {when}. Un seul changement : c’est maintenant {doula} qui sera avec vous."
+      "HOUR_BEFORE": "On se parle bientôt : {when}.",
+      "REASSIGNED": "Votre appel garde la même heure : {when}. Un seul changement : c’est maintenant {doula} qui sera avec vous.",
+      "MISSED": "On ne s’est pas parlé comme prévu. Ça arrive, et ce n’est pas grave.",
+      "FOLLOW_UP": "{doula} vous a écrit un mot après votre appel :"
     },
     "zone": "C’est l’heure de {city}.",
     "phone": "{doula} vous appelle au {phone}.",
-    "video": "À l’heure dite, ouvrez ce lien :",
-    "join": "Ouvrir la visio",
-    "manage": "Un empêchement ? Vous pouvez changer d’heure ou annuler depuis votre espace :",
-    "manageButton": "Changer ou annuler",
+    "video": "L’appel s’ouvre dans votre espace, 10 minutes avant. Il n’y a rien à installer.",
+    "manage": "Un empêchement ? Vous changez d’heure ou vous annulez dans votre espace. Rien ne bouge avant votre confirmation.",
     "note": "Un mot de {doula} :",
-    "removeEvent": "Si vous l’aviez ajouté à votre calendrier, pensez à le retirer. Vous pouvez choisir une autre heure quand vous voulez :",
-    "again": "Choisir une autre heure",
-    "with": "Vous parlerez avec {doula}, votre doula pour cet appel."
+    "removeEvent": "Vous pouvez choisir une autre heure quand vous voulez :",
+    "with": "Vous parlerez avec {doula}, votre doula pour cet appel.",
+    "joinButton": "Rejoindre l’appel",
+    "seeButton": "Voir mon rendez-vous",
+    "moveButton": "Déplacer",
+    "cancelButton": "Annuler",
+    "againButton": "Choisir une autre heure",
+    "missed": "Si vous voulez, vous pouvez reprendre rendez-vous, au moment qui vous va.",
+    "lead": {
+      "ARTICLES": "Elle vous propose aussi quelques lectures :",
+      "DOULAS": "Elle vous propose aussi de rencontrer une autre doula de l’équipe :"
+    },
+    "leadButton": {
+      "ARTICLES": "Voir les lectures",
+      "DOULAS": "Voir l’équipe"
+    },
+    "followUp": "Merci pour ce moment ensemble. J’ai repensé à notre échange, et je crois qu’un autre accompagnement vous aiderait mieux que le nôtre. Votre demande était juste, et vous avez bien fait d’en parler. Je vous souhaite le meilleur pour la suite."
   },
   "callDoula": {
     "subject": {
@@ -87,15 +103,16 @@
     "text": {
       "BOOKED": "{name} a réservé un appel : {when}, heure de {city}.",
       "MOVED": "{name} a déplacé son appel. C’est maintenant : {when}, heure de {city}.",
-      "CANCELLED": "{name} a annulé son appel prévu {when}, heure de {city}. L’heure est de nouveau libre.",
+      "CANCELLED": "L’appel avec {name}, prévu {when}, heure de {city}, est annulé. L’heure est de nouveau libre.",
       "DAY_BEFORE": "Vous avez un appel avec {name} : {when}, heure de {city}.",
-      "HOUR_BEFORE": "Vous avez un appel avec {name} aujourd’hui, à {time}, heure de {city}.",
+      "HOUR_BEFORE": "Vous avez bientôt un appel avec {name} : {when}, heure de {city}.",
       "HANDED_OVER": "L’appel avec {name}, prévu {when}, heure de {city}, est maintenant avec une autre doula. Vous n’avez rien à faire."
     },
-    "video": "C’est un appel en visio, sur votre lien habituel.",
-    "phone": "C’est un appel par téléphone. Son numéro est dans votre espace.",
+    "video": "C’est un appel de {n} minutes, en vidéo. Il s’ouvre dans votre espace, 10 minutes avant.",
+    "phone": "C’est un appel de {n} minutes, par téléphone. Son numéro est dans votre espace.",
     "theirs": "Chez elle, ce sera {when}, heure de {city}.",
-    "button": "Voir mes appels"
+    "button": "Voir mes appels",
+    "manageButton": "Voir ou annuler cet appel"
   },
   "callLimit": {
     "subject": "Beaucoup de réservations aujourd’hui",
@@ -115,7 +132,7 @@
     "subject": "Votre invitation sur YourFavoriteDoula",
     "text": "Vous êtes invitée à rejoindre l’équipe de YourFavoriteDoula. Ouvrez ce lien pour créer votre accès.",
     "button": "Créer mon accès",
-    "steps": "Vous protégerez votre accès avec une application de codes. Ensuite, vous choisirez votre fuseau, vos horaires et votre lien visio. Comptez environ dix minutes.",
+    "steps": "Vous protégerez votre accès avec une application de codes. Ensuite, vous choisirez votre fuseau et vos horaires. Comptez environ dix minutes.",
     "expires": "Le lien marche une seule fois, pendant 48 heures.",
     "secret": "Ce lien est personnel. Ne le donnez à personne.",
     "ignore": "Vous n’attendiez pas cette invitation ? Vous pouvez oublier ce message."
@@ -228,24 +245,36 @@
       "MOVED": "Nouvelle heure : {when}",
       "CANCELLED": "Annulé : {when}",
       "DAY_BEFORE": "Rappel : {when}",
-      "HOUR_BEFORE": "Rappel : aujourd’hui à {time}"
+      "HOUR_BEFORE": "Rappel : à {time}",
+      "MISSED": "On reprend quand vous voulez"
     },
     "solo": {
-      "BOOKED": "Un rendez-vous d’une heure et demie est réservé : {when}.",
+      "BOOKED": "Un rendez-vous est réservé : {when}.",
       "MOVED": "Le rendez-vous a changé d’heure. C’est maintenant : {when}.",
       "CANCELLED": "Le rendez-vous prévu {when} est annulé.",
       "DAY_BEFORE": "Un rendez-vous vous attend : {when}.",
-      "HOUR_BEFORE": "Un rendez-vous vous attend aujourd’hui, à {time}."
+      "HOUR_BEFORE": "Un rendez-vous vous attend bientôt : {when}.",
+      "MISSED": "On ne s’est pas vues comme prévu. Ça arrive, et ce n’est pas grave."
     },
     "group": {
       "MOVED": "Une séance de groupe a changé de date. C’est maintenant : {when}.",
       "CANCELLED": "La séance de groupe prévue {when} n’aura pas lieu à cette date.",
       "DAY_BEFORE": "Une séance de groupe vous attend : {when}.",
-      "HOUR_BEFORE": "Une séance de groupe vous attend aujourd’hui, à {time}."
+      "HOUR_BEFORE": "Une séance de groupe vous attend bientôt : {when}."
     },
     "zone": "C’est l’heure de {city}.",
-    "join": "Le lien de la visio apparaît dans votre espace, 15 minutes avant.",
-    "button": "Voir mes rendez-vous"
+    "join": "L’appel s’ouvre dans votre espace, 10 minutes avant. Il n’y a rien à installer.",
+    "button": "Voir mes rendez-vous",
+    "with": "Avec {doula}, pendant {n} minutes.",
+    "length": "Durée : {n} minutes.",
+    "joinButton": "Rejoindre l’appel",
+    "manage": "Un empêchement ? Rien ne bouge avant votre confirmation, dans votre espace.",
+    "moveButton": "Déplacer",
+    "cancelButton": "Annuler",
+    "late": "C’est dans moins de 24 heures. Un empêchement ? Dites-le à votre doula.",
+    "writeButton": "Écrire à ma doula",
+    "again": "Ce rendez-vous ne compte pas. Vous pouvez en choisir un autre, au moment qui vous va.",
+    "againButton": "Choisir une autre heure"
   },
   "reminder": {
     "text": "Vous avez un rappel dans YourFavoriteDoula",
@@ -340,5 +369,12 @@
     "textKnown": "Il reste à confirmer que c’est bien vous. Votre heure est gardée 15 minutes : ouvrez ce lien, ou écrivez le code plus bas. Il vous connecte aussi à votre espace.",
     "button": "Confirmer mon rendez-vous",
     "ignore": "Vous n’avez rien demandé ? Oubliez ce message : rien ne sera réservé, et aucun compte ne sera créé."
+  },
+  "calendar": {
+    "add": "Le rendez-vous n’apparaît pas dans votre agenda ? Ajoutez-le ici :",
+    "google": "Google Agenda",
+    "outlook": "Outlook",
+    "moved": "L’invitation jointe met votre agenda à jour. Si vous aviez ajouté le rendez-vous à la main, changez l’heure à la main aussi.",
+    "removed": "L’invitation jointe le retire de votre agenda. Si vous l’aviez ajouté à la main, retirez-le à la main aussi."
   }
 }

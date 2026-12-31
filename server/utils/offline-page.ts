@@ -79,7 +79,8 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(self.clients.openWindow('/espace'))
+  // L'accueil de chacune : cette page y mène une personne connectée, mère ou doula
+  event.waitUntil(self.clients.openWindow('/connexion'))
 })
 `
   // Une page ou un script changé donne un autre nom : l'ancienne copie disparaît

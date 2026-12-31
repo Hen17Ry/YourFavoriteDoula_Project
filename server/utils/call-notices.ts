@@ -1,14 +1,22 @@
-import type { CallNoticeKind, CallParty, DiscoveryCall, Prisma, PrismaClient } from '../../prisma/generated/client'
+import type { CallNoticeKind, CallParty, DiscoveryCall, DiscoveryCallStatus, Prisma, PrismaClient } from '../../prisma/generated/client'
+import type { Lead } from '../../shared/utils/calls'
 import { buildCallMail } from './call-mails'
 import type { SealedMail } from './mail'
 import { maySend, seal } from './may-send'
 import { logSecurity } from './security-log'
 import { readSettings } from './settings'
+import type { WeeklySenders } from './weekly'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
-const REMINDERS: CallNoticeKind[] = ['DAY_BEFORE', 'HOUR_BEFORE']
+const REMINDERS: CallNoticeKind[] = ['DAY_BEFORE', 'HOUR_BEFORE', 'SOON']
+/** Un rappel si près de la confirmation n'apprend rien. Celui du téléphone, lui, sert toujours. */
+export const REMINDER_GAP = 30 * MINUTE
+/** La doula a pu se tromper de bouton : ces deux messages attendent un peu avant de partir. */
+export const SECOND_THOUGHTS = 10 * MINUTE
+/** Noté des jours plus tard, un mot sur une absence ne sert plus à rien. */
+export const MISSED_UNTIL = 3 * DAY
 /** Un message pris par un processus qui s'est arrêté peut repartir après ce temps. Jamais un rappel. */
 const STALE = 5 * MINUTE
 
@@ -16,15 +24,16 @@ type Call = Pick<DiscoveryCall, 'id' | 'startsAt' | 'doulaId'>
 
 /** Un appel annulé ou déplacé : plus aucun ancien message ne part. Sauf « cet appel n'est plus à toi », qui reste vrai. */
 const dropPending = (tx: Prisma.TransactionClient, callId: string, now: Date) =>
-  tx.callNotice.updateMany({ where: { callId, sentAt: null, cancelledAt: null, kind: { not: 'HANDED_OVER' } }, data: { cancelledAt: now, note: null } })
+  tx.callNotice.updateMany({ where: { callId, sentAt: null, cancelledAt: null, kind: { not: 'HANDED_OVER' } }, data: { cancelledAt: now, note: null, lead: null } })
 
-/** Les deux rappels, aux délais choisis dans « E-mails et rappels ». Un rappel déjà en retard ne sert à rien : la confirmation vient de partir. */
+/** Les trois rappels, aux délais choisis dans « E-mails et rappels ». Un rappel déjà en retard ne sert à rien : la confirmation vient de partir. */
 async function getReminders(tx: Prisma.TransactionClient, base: { callId: string, party: CallParty, doulaId: string | null, forStart: Date }[], start: number, now: Date): Promise<Prisma.CallNoticeCreateManyInput[]> {
-  const { firstReminderHours, lastReminderMinutes } = await readSettings(tx)
-  const first = start - firstReminderHours * HOUR, last = start - lastReminderMinutes * MINUTE
+  const { firstReminderHours, lastReminderMinutes, pushReminderMinutes } = await readSettings(tx)
+  const first = start - firstReminderHours * HOUR, last = start - lastReminderMinutes * MINUTE, push = start - pushReminderMinutes * MINUTE
   return [
-    ...first > now.getTime() ? base.map(item => ({ ...item, kind: 'DAY_BEFORE' as const, sendAt: new Date(first), expiresAt: new Date(start - 2 * HOUR) })) : [],
-    ...last > now.getTime() ? base.map(item => ({ ...item, kind: 'HOUR_BEFORE' as const, sendAt: new Date(last), expiresAt: new Date(start) })) : [],
+    ...first > now.getTime() + REMINDER_GAP ? base.map(item => ({ ...item, kind: 'DAY_BEFORE' as const, sendAt: new Date(first), expiresAt: new Date(last) })) : [],
+    ...last > now.getTime() + REMINDER_GAP ? base.map(item => ({ ...item, kind: 'HOUR_BEFORE' as const, sendAt: new Date(last), expiresAt: new Date(start) })) : [],
+    ...push > now.getTime() ? base.map(item => ({ ...item, kind: 'SOON' as const, sendAt: new Date(push), expiresAt: new Date(start) })) : [],
   ]
 }
 const addressTo = (call: Call, party: CallParty) => ({ callId: call.id, party, doulaId: party === 'DOULA' ? call.doulaId : null, forStart: call.startsAt })
@@ -43,6 +52,19 @@ export async function planNotices(tx: Prisma.TransactionClient, call: Call, kind
   // Un appel remis à une heure dont le rappel est déjà parti : l'index unique garde un seul rappel
   await tx.callNotice.createMany({ data: planned, skipDuplicates: true })
 }
+
+/** Elle n'était pas là : un mot sans reproche, avec de quoi reprendre rendez-vous. */
+export async function planMissed(tx: Prisma.TransactionClient, call: Call, now: Date): Promise<void> {
+  if (now.getTime() - call.startsAt.getTime() > MISSED_UNTIL) return
+  await tx.callNotice.createMany({ data: [{ ...addressTo(call, 'GUEST'), kind: 'MISSED', sendAt: new Date(now.getTime() + SECOND_THOUGHTS), expiresAt: new Date(now.getTime() + DAY) }], skipDuplicates: true })
+}
+
+/** Le mot de la doula après l'appel. Il attend dix minutes : d'ici là, elle peut encore changer d'avis. */
+export async function planFollowUp(tx: Prisma.TransactionClient, call: Call, { note, lead }: { note: string, lead: Lead | null }, now: Date): Promise<void> {
+  await tx.callNotice.createMany({ data: [{ ...addressTo(call, 'GUEST'), kind: 'FOLLOW_UP', note, lead, sendAt: new Date(now.getTime() + SECOND_THOUGHTS), expiresAt: new Date(now.getTime() + 2 * DAY) }], skipDuplicates: true })
+}
+export const dropFollowUp = (tx: Prisma.TransactionClient, callId: string, now: Date) =>
+  tx.callNotice.updateMany({ where: { callId, kind: 'FOLLOW_UP', sentAt: null, cancelledAt: null }, data: { cancelledAt: now, note: null, lead: null } })
 
 /** L'appel change de doula : la mère, la nouvelle doula et l'ancienne reçoivent chacune leur message. */
 export async function planHandover(tx: Prisma.TransactionClient, previous: Call, moved: Call, now: Date): Promise<void> {
@@ -83,7 +105,9 @@ export const findDueNotices = (db: PrismaClient, now: Date, ahead = 10 * MINUTE)
   orderBy: { sendAt: 'asc' }, take: 500, select: { id: true, sendAt: true },
 })
 
-const DOULA = { email: true, firstName: true, timezone: true, staffStatus: true, calendar: { select: { meetingUrl: true } } } as const
+const DOULA = { email: true, firstName: true, timezone: true, staffStatus: true } as const
+/** L'état de l'appel que chaque message annonce. */
+const STATUS: Partial<Record<CallNoticeKind, DiscoveryCallStatus>> = { CANCELLED: 'CANCELLED', MISSED: 'NO_SHOW', FOLLOW_UP: 'COMPLETED' }
 
 /** Refus définitif, par exemple une adresse qui n'existe pas : réessayer ne servirait à rien. */
 export const isRefused = (error: unknown) => Number((error as { responseCode?: unknown } | null)?.responseCode) >= 500
@@ -99,7 +123,7 @@ export function isSurelyNotSent(error: unknown): boolean {
  * Envoie un message, une seule fois. La base est relue ici : une annulation arrivée entre-temps l'arrête.
  * Lève une erreur sans détail si un nouvel essai est utile.
  */
-export async function deliverNotice(db: PrismaClient, id: string, send: (mail: SealedMail) => Promise<void>, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
+export async function deliverNotice(db: PrismaClient, id: string, send: (mail: SealedMail) => Promise<void>, siteUrl: string, now = new Date(), push: WeeklySenders['push'] = async () => false): Promise<'sent' | 'skipped'> {
   const claimedAt = now
   const { count } = await db.callNotice.updateMany({ where: { id, ...isWaiting(now), sendAt: { lte: new Date(now.getTime() + 1000) } }, data: { claimedAt, tries: { increment: 1 } } })
   if (!count) return 'skipped'
@@ -113,28 +137,35 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: S
   const isStale = reader?.staffStatus === 'DISABLED' || (notice.kind === 'HANDED_OVER'
     // Revenu chez elle entre-temps, à la même heure
     ? isHers && call.status === 'BOOKED'
-    : call.startsAt.getTime() !== notice.forStart.getTime() || (reader && !isHers) || (call.status !== 'BOOKED' && notice.kind !== 'CANCELLED'))
+    : call.startsAt.getTime() !== notice.forStart.getTime() || (reader && !isHers) || call.status !== (STATUS[notice.kind] ?? 'BOOKED') || (notice.kind === 'FOLLOW_UP' && !call.notSuitableAt))
   // Un appel pris sans compte peut être celui d'une mère : son adresse la retrouve
-  const permit = isStale || notice.cancelledAt ? null : await maySend(db, `call:${notice.kind}`, reader ? { userId: notice.doulaId, email: reader.email } : { userId: call.userId, email: call.email }, now)
-  if (!permit) {
-    await db.callNotice.update({ where: { id }, data: { cancelledAt: notice.cancelledAt ?? now, note: null } })
+  const person = reader ? { userId: notice.doulaId, email: reader.email } : { userId: call.userId, email: call.email }
+  // Le rappel du téléphone n'a pas d'e-mail de secours : celui d'avant est déjà parti
+  const isPush = notice.kind === 'SOON'
+  const permit = isStale || notice.cancelledAt || (isPush && !person.userId) ? null : await maySend(db, `call:${notice.kind}`, { ...person, ...isPush ? { push: true } : {} }, now)
+  if (!permit || (isPush && !await push(person.userId!, permit))) {
+    await db.callNotice.update({ where: { id }, data: { cancelledAt: notice.cancelledAt ?? now, note: null, lead: null } })
     return 'skipped'
+  }
+  if (isPush) {
+    await db.callNotice.updateMany({ where: { id }, data: { sentAt: new Date() } })
+    return 'sent'
   }
 
   try {
-    await send(seal(buildCallMail({ ...notice, call, reader: reader ?? call.doula, siteUrl }), permit, siteUrl))
+    await send(seal(buildCallMail({ ...notice, lead: notice.lead as Lead | null, call, reader: reader ?? call.doula, siteUrl }), permit, siteUrl))
   }
   catch (error) {
     const code = (error as { code?: unknown } | null)?.code
     const again = isSurelyNotSent(error) && !isRefused(error)
     logSecurity('call_mail_failed', { reason: `${typeof code === 'string' && /^\w+$/.test(code) ? code : 'error'}${again ? '' : ' uncertain'}` })
-    if (isRefused(error)) await db.callNotice.update({ where: { id }, data: { cancelledAt: now, note: null } })
+    if (isRefused(error)) await db.callNotice.update({ where: { id }, data: { cancelledAt: now, note: null, lead: null } })
     if (!again) return 'skipped'
     await db.callNotice.updateMany({ where: { id, claimedAt }, data: { claimedAt: null, tries: { decrement: 1 } } })
     // Sans la cause : la file garde le message d'erreur dans Redis, et il peut contenir une adresse
     // eslint-disable-next-line preserve-caught-error
     throw new Error('Envoi impossible')
   }
-  await db.callNotice.updateMany({ where: { id }, data: { sentAt: new Date(), note: null } })
+  await db.callNotice.updateMany({ where: { id }, data: { sentAt: new Date(), note: null, lead: null } })
   return 'sent'
 }

@@ -70,7 +70,7 @@ test('dates : refusées sans accord, effacées au retrait, historique gardé', a
   expect((await client.send('GET', '/api/account')).data.mother).toEqual({
     journey: { consent: true, ...dates }, marketing: false,
     // L'accord parle du message de la semaine : il part par e-mail, jusqu'à un autre choix
-    weekly: { choice: 'EMAIL', weekday: 2, moment: 'MORNING' }, pushKey: expect.any(String),
+    weekly: { choice: 'EMAIL', weekday: 2, moment: 'MORNING' },
   })
   expect((await client.send('DELETE', '/api/account/journey')).status).toBe(200)
   expect((await client.send('GET', '/api/account')).data.mother).toMatchObject({ journey: { consent: false, dueDate: null, birthDate: null } })

@@ -71,10 +71,6 @@ async function openProposal() {
   if (answer) await openPage(answer.to)
   else if (problem.value === 'expired') await refresh()
 }
-const addToCalendar = () => {
-  const { id, moves, startsAt, endsAt } = next.value!
-  downloadEvent({ id, moves, startsAt, endsAt, title: t('agenda.event'), description: t('agenda.eventText') })
-}
 </script>
 
 <template>
@@ -112,13 +108,10 @@ const addToCalendar = () => {
             class="btn"
             to="/espace/rendez-vous"
           >{{ t('mother.seeAgenda') }}</NuxtLink>
-          <button
-            class="btn line"
-            type="button"
-            @click="addToCalendar"
-          >
-            {{ t('mother.event.calendar') }}
-          </button>
+          <AgendaAdd
+            :item="next!"
+            plain
+          />
         </template>
         <a
           v-else-if="banner.join"

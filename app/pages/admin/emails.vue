@@ -30,12 +30,12 @@ const status = useStatusOf(open), timing = useStatusOf(open)
 const frame = useTemplateRef('frame')
 const { pending, problem, minutes, send } = useAuthRequest(() => frame.value!.confirmIdentity())
 const draft = ref(''), refused = ref('')
-const FIRST = [3, 6, 12, 24, 48, 72], LAST = [15, 30, 60, 120]
+const FIRST = [3, 6, 12, 24, 48, 72], LAST = [30, 60, 90, 120], PUSH = [5, 10, 15]
 const withCurrent = (choices: number[], current: number) => [...new Set([...choices, current])].sort((a, b) => a - b)
-const delays = reactive({ firstReminderHours: 24, lastReminderMinutes: 60 })
+const delays = reactive({ firstReminderHours: 24, lastReminderMinutes: 120, pushReminderMinutes: 10 })
 watch(open, (name) => {
   draft.value = toWords(list.value.texts.find(({ key }) => key === name)?.text ?? '')
-  Object.assign(delays, { firstReminderHours: list.value.firstReminderHours, lastReminderMinutes: list.value.lastReminderMinutes })
+  Object.assign(delays, { firstReminderHours: list.value.firstReminderHours, lastReminderMinutes: list.value.lastReminderMinutes, pushReminderMinutes: list.value.pushReminderMinutes })
   refused.value = ''
   problem.value = null
 }, { immediate: true })
@@ -74,7 +74,7 @@ async function saveDelays() {
       <AccountRow
         name="delays"
         :label="t('admin.mails.reminders')"
-        :value="t('admin.mails.remindersValue', { first: t('doula.hours.minNoticeValue', { n: list.firstReminderHours }, list.firstReminderHours), last: t('doula.hours.breakValue', { n: list.lastReminderMinutes }, list.lastReminderMinutes) })"
+        :value="t('admin.mails.remindersValue', { first: t('doula.hours.minNoticeValue', { n: list.firstReminderHours }, list.firstReminderHours), last: t('doula.hours.breakValue', { n: list.lastReminderMinutes }, list.lastReminderMinutes), push: t('doula.hours.breakValue', { n: list.pushReminderMinutes }, list.pushReminderMinutes) })"
         :action="t('account.edit')"
       >
         <form @submit.prevent="saveDelays">
@@ -101,6 +101,21 @@ async function saveDelays() {
             >
               <option
                 v-for="n in withCurrent(LAST, list.lastReminderMinutes)"
+                :key="n"
+                :value="n"
+              >
+                {{ t('doula.hours.breakValue', { n }, n) }}
+              </option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="push">{{ t('admin.mails.push') }}</label>
+            <select
+              id="push"
+              v-model="delays.pushReminderMinutes"
+            >
+              <option
+                v-for="n in withCurrent(PUSH, list.pushReminderMinutes)"
                 :key="n"
                 :value="n"
               >

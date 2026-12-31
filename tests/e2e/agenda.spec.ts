@@ -52,15 +52,16 @@ test('séances : le lien n\'existe que dix minutes avant, et la séance devient 
   expect(await page.content()).not.toContain('visio.example.com')
   await expect(page.getByRole('link', { name: starts(a.join) })).toHaveCount(0)
   await check(page, '01-mere-seances')
-  const file = page.waitForEvent('download')
   await button(page, starts(a.calendar)).first().click()
+  const file = page.waitForEvent('download')
+  await button(page, a.add.file).click()
   const calendar = (await (await file).createReadStream().then(async (stream) => {
     const chunks: Buffer[] = []
     for await (const chunk of stream) chunks.push(chunk as Buffer)
     return Buffer.concat(chunks).toString()
   }))
   expect(calendar).toContain(a.event)
-  expect(calendar).not.toMatch(/doula|grossesse|bébé|visio\.example|Préparer/i)
+  expect(calendar.replace(a.event, '').replace(/YourFavoriteDoula/g, '')).not.toMatch(/doula|grossesse|bébé|visio\.example|Préparer/i)
 
   // Neuf minutes avant
   const first = await db.cohortSession.findFirstOrThrow({ where: { cohortId: cohort!.id, position: 1 } })

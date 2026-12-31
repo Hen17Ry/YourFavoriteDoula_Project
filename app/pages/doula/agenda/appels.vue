@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CALL_NOTE_MAX, callNoteSchema } from '#shared/utils/calls'
+import { CALL_NOTE_MAX, callNoteSchema, FOLLOW_UP_MAX, followUpSchema, LEADS } from '#shared/utils/calls'
 import { formatMoment, getZoneCity } from '#shared/utils/zones'
 
 definePageMeta({ access: 'doula' })
@@ -26,6 +26,7 @@ watch(note, () => noteError.value = '')
 const cancelling = ref(false), proposing = ref(false)
 watch(open, () => {
   proposing.value = false
+  writing.value = false
   note.value = ''
   cancelling.value = false
   now.value = Date.now()
@@ -55,13 +56,29 @@ async function mark(call: Call, status: 'COMPLETED' | 'NO_SHOW') {
   await nextTick()
   pastStatus.value = t('doula.calls.marked')
 }
+/** « Pas adapté » : une note pour elle, et un mot pour la mère, à partir du modèle de l'équipe. */
+const writing = ref(false), letter = reactive({ reason: '', message: '', lead: '' }), letterErrors = reactive({ reason: '', message: '' })
+watch(() => letter.message, () => letterErrors.message = '')
+watch(() => letter.reason, () => letterErrors.reason = '')
+function write() {
+  Object.assign(letter, { reason: '', message: list.value.followUp, lead: '' })
+  Object.assign(letterErrors, { reason: '', message: '' })
+  writing.value = true
+}
 async function unsuitable(call: Call, on: boolean) {
-  if (!await send('/api/doula/calls/unsuitable', { id: call.id, on })) return
+  if (on) {
+    letterErrors.message = followUpSchema.safeParse(letter.message).success ? '' : t('doula.calls.messageError')
+    letterErrors.reason = callNoteSchema.safeParse(letter.reason).success ? '' : t('doula.calls.messageError')
+    const wrong = letterErrors.message ? 'message' : letterErrors.reason ? 'reason' : null
+    if (wrong) return document.getElementById(`${wrong}-${call.id}`)?.focus()
+  }
+  if (!await send('/api/doula/calls/unsuitable', on ? { id: call.id, on, reason: letter.reason, message: letter.message, lead: letter.message.trim() && letter.lead ? letter.lead : null } : { id: call.id, on })) return
   await refresh()
   open.value = null
   await nextTick()
   pastStatus.value = t('doula.calls.marked')
 }
+const followUpOf = ({ notices }: Call) => notices.some(({ sentAt }) => sentAt) ? 'sent' : notices.length ? 'pending' : 'none'
 async function proposed(message: 'sent' | 'stale') {
   await refresh()
   open.value = null
@@ -160,6 +177,12 @@ async function proposed(message: 'sent' | 'stale') {
             class="btn"
             :href="`/doula/appel/${call.id}`"
           >{{ t('doula.calls.join') }}</a>
+          <AgendaAdd
+            v-if="kind === 'upcoming'"
+            :item="call"
+            :room="call.channel === 'VIDEO'"
+            side="doula"
+          />
           <template v-if="call.status === 'COMPLETED' && (!list.proposals[call.id] || list.proposals[call.id] === 'expired')">
             <DoulaProposal
               v-if="proposing"
@@ -175,7 +198,11 @@ async function proposed(message: 'sent' | 'stale') {
               v-else-if="call.notSuitableAt"
               class="after"
             >
-              <p>{{ t('doula.calls.unsuitableText') }}</p>
+              <p>{{ t('doula.calls.unsuitableText', { name: call.firstName }) }}</p>
+              <p>{{ t(`doula.calls.followUp.${followUpOf(call)}`) }}</p>
+              <p v-if="call.notSuitableNote">
+                {{ t('doula.calls.reasonOwn', { text: call.notSuitableNote }) }}
+              </p>
               <button
                 class="lien"
                 type="button"
@@ -185,6 +212,65 @@ async function proposed(message: 'sent' | 'stale') {
                 {{ t('doula.calls.unsuitableUndo') }}
               </button>
             </div>
+            <form
+              v-else-if="writing"
+              @submit.prevent="unsuitable(call, true)"
+            >
+              <h3>{{ t('doula.calls.unsuitableTitle', { name: call.firstName }) }}</h3>
+              <p>{{ t('doula.calls.unsuitableLead') }}</p>
+              <div
+                v-for="field in (['message', 'reason'] as const)"
+                :key="field"
+                class="field"
+              >
+                <label :for="`${field}-${call.id}`">{{ t(`doula.calls.${field}`) }}</label>
+                <textarea
+                  :id="`${field}-${call.id}`"
+                  v-model="letter[field]"
+                  :class="{ long: field === 'message' }"
+                  :maxlength="field === 'message' ? FOLLOW_UP_MAX : CALL_NOTE_MAX"
+                  :aria-invalid="letterErrors[field] ? 'true' : undefined"
+                  :aria-describedby="`${field}-help-${call.id} ${field}-error-${call.id}`"
+                />
+                <p :id="`${field}-help-${call.id}`">
+                  {{ t(`doula.calls.${field}Help`, { n: FOLLOW_UP_MAX }) }}
+                </p>
+                <p
+                  :id="`${field}-error-${call.id}`"
+                  class="problem"
+                  role="alert"
+                >
+                  {{ letterErrors[field] }}
+                </p>
+              </div>
+              <div
+                v-if="letter.message.trim()"
+                class="field"
+              >
+                <label :for="`lead-${call.id}`">{{ t('doula.calls.lead') }}</label>
+                <select
+                  :id="`lead-${call.id}`"
+                  v-model="letter.lead"
+                >
+                  <option value="">
+                    {{ t('doula.calls.leads.none') }}
+                  </option>
+                  <option
+                    v-for="lead in LEADS"
+                    :key="lead"
+                    :value="lead"
+                  >
+                    {{ t(`doula.calls.leads.${lead}`) }}
+                  </option>
+                </select>
+              </div>
+              <AccountActions
+                :label="t(letter.message.trim() ? 'doula.calls.unsuitableSubmit' : 'doula.calls.unsuitableSubmitAlone')"
+                :pending="pending"
+                :back="t('doula.calls.unsuitableBack')"
+                @cancel="writing = false"
+              />
+            </form>
             <div
               v-else
               class="after"
@@ -202,8 +288,7 @@ async function proposed(message: 'sent' | 'stale') {
                 <button
                   class="btn line"
                   type="button"
-                  :aria-disabled="pending"
-                  @click="unsuitable(call, true)"
+                  @click="write"
                 >
                   {{ t('doula.calls.unsuitable') }}
                 </button>
@@ -211,7 +296,7 @@ async function proposed(message: 'sent' | 'stale') {
             </div>
           </template>
           <div
-            v-if="hasStarted(call) && !list.proposals[call.id] && !proposing && !call.notSuitableAt"
+            v-if="hasStarted(call) && !list.proposals[call.id] && !proposing && !writing && !call.notSuitableAt"
             class="mark"
             role="group"
             :aria-label="t('doula.calls.how')"
@@ -232,6 +317,9 @@ async function proposed(message: 'sent' | 'stale') {
             >
               {{ t('doula.calls.absent') }}
             </button>
+            <p class="help">
+              {{ t('doula.calls.absentHelp') }}
+            </p>
           </div>
           <template v-else-if="!hasStarted(call)">
             <button
@@ -306,6 +394,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .after .actions { margin-top: .5rem; }
 .mark { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; margin-top: 1rem; }
 .mark p { width: 100%; font-weight: 600; }
+.mark .help { font-weight: 400; }
+.field .long { min-height: 13rem; }
 .after + .mark { padding-top: 1rem; border-top: 1px solid var(--trait); }
 @media (min-width: 75rem) { .front { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem; } }
 </style>

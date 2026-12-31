@@ -65,6 +65,8 @@ export async function dropClosedPush(db: PrismaClient, redis: Redis, userId: str
 }
 
 interface PushOptions { db: PrismaClient, redis: Redis, signer: PushSigner | null, request?: typeof fetch }
+/** Un rappel juste avant l'heure : tout de suite, ou plus du tout. */
+const isSoon = ({ type }: Permit) => type.endsWith(':SOON')
 
 /**
  * Prévient chaque appareil encore connecté. Le message est vide : le texte, toujours le même, est écrit dans /sw.js. Aucun
@@ -80,7 +82,7 @@ export async function sendPush(userId: string, permit: Permit, { db, redis, sign
     try {
       const { ok, status } = await request(endpoint, {
         method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(10_000),
-        headers: { 'Authorization': signer.authorize(endpoint), 'TTL': '43200', 'Urgency': 'normal', 'Content-Length': '0' },
+        headers: { 'Authorization': signer.authorize(endpoint), 'TTL': isSoon(permit) ? '600' : '43200', 'Urgency': isSoon(permit) ? 'high' : 'normal', 'Content-Length': '0' },
       })
       if (ok) isReceived = true
       else if (status === 404 || status === 410) await db.pushSubscription.deleteMany({ where: { id } })

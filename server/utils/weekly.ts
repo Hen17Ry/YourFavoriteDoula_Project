@@ -97,14 +97,12 @@ export async function deliverWeekly(db: PrismaClient, userId: string, send: Week
 /** Arrêt depuis l'e-mail, sans connexion. Un lien inconnu répond pareil : il n'y a alors plus rien à arrêter. */
 export async function stopWeekly(db: PrismaClient, token: string): Promise<void> {
   await db.messagePreference.updateMany({ where: { user: { weeklyDeliveries: { some: { tokenHash: sha256(token) } } } }, data: { choice: 'NONE' } })
-  await db.pushSubscription.deleteMany({ where: { user: { weeklyDeliveries: { some: { tokenHash: sha256(token) } } } } })
 }
 
 export const readWeeklyChoice = (db: PrismaClient, userId: string) => db.messagePreference.findUnique({ where: { userId }, select: { choice: true, weekday: true, moment: true } })
 export type WeeklyChoice = NonNullable<Awaited<ReturnType<typeof readWeeklyChoice>>>
 export async function saveWeeklyChoice(db: PrismaClient, userId: string, choice: WeeklyChoice): Promise<void> {
   await db.messagePreference.upsert({ where: { userId }, create: { userId, ...choice }, update: choice })
-  if (choice.choice !== 'WEB_PUSH') await db.pushSubscription.deleteMany({ where: { userId } })
 }
 
 /** Ce que l'accueil montre : le dernier message, pendant sept jours, ou comment le recevoir. Null : rien à dire. */

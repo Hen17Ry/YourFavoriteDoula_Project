@@ -54,25 +54,31 @@ test('désinscription : une visite ne fait rien, la messagerie envoie un POST, s
 
 test('notifications : seulement les services connus, et l\'abonnement part avec la session', async () => {
   const { client, user } = await loginMother()
-  for (const url of ['https://127.0.0.1/x', 'https://localhost:3100/', 'http://fcm.googleapis.com/x', 'https://exemple.fr/', 'https://fcm.googleapis.com:6379/x']) expect((await client.send('POST', '/api/mother/weekly/device', { endpoint: url })).status, url).toBe(400)
+  for (const url of ['https://127.0.0.1/x', 'https://localhost:3100/', 'http://fcm.googleapis.com/x', 'https://exemple.fr/', 'https://fcm.googleapis.com:6379/x']) expect((await client.send('POST', '/api/account/device', { endpoint: url })).status, url).toBe(400)
   const count = () => db.pushSubscription.count({ where: { userId: user.id } })
-  const save = async (who = client) => expect((await who.send('POST', '/api/mother/weekly/device', { endpoint: endpoint() })).status).toBe(200)
+  const save = async (who = client) => expect((await who.send('POST', '/api/account/device', { endpoint: endpoint() })).status).toBe(200)
   await save()
   expect(await count()).toBe(1)
-  // Un autre choix, puis la pause, puis la déconnexion
+  // Le message de la semaine par e-mail : les rappels d'appel de cet appareil restent. Il se retire à part
   await client.send('PUT', '/api/mother/weekly', { choice: 'EMAIL', weekday: 2, moment: 'NOON' })
+  expect(await count()).toBe(1)
+  const { endpoint: mine } = await db.pushSubscription.findFirstOrThrow({ where: { userId: user.id } }), { client: stranger } = await loginMother()
+  await stranger.send('DELETE', '/api/account/device', { endpoint: mine })
+  expect(await count(), 'une autre ne retire rien').toBe(1)
+  await client.send('DELETE', '/api/account/device', { endpoint: mine })
   expect(await count()).toBe(0)
+  // Puis la pause, puis la déconnexion
   await save()
   await client.send('POST', '/api/mother/pause', { contact: true })
   expect(await count()).toBe(0)
-  expect((await client.send('POST', '/api/mother/weekly/device', { endpoint: endpoint() })).status, 'refusé en pause').toBe(409)
+  expect((await client.send('POST', '/api/account/device', { endpoint: endpoint() })).status, 'refusé en pause').toBe(409)
   await client.send('DELETE', '/api/mother/pause', {})
   await save()
   await client.send('POST', '/api/auth/logout', {})
   expect(await count()).toBe(0)
   // Un abonnement repris par une autre personne sur le même appareil change de propriétaire
   const [a, b] = [await loginMother(), await loginMother()], shared = endpoint()
-  for (const { client: someone } of [a, b]) await someone.send('POST', '/api/mother/weekly/device', { endpoint: shared })
+  for (const { client: someone } of [a, b]) await someone.send('POST', '/api/account/device', { endpoint: shared })
   expect(await db.pushSubscription.findMany({ where: { endpoint: shared }, select: { userId: true } })).toEqual([{ userId: b.user.id }])
 })
 

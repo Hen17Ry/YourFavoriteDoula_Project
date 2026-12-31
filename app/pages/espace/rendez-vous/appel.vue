@@ -39,6 +39,12 @@ async function go(next: typeof step.value, message = '') {
   await nextTick()
   top.value?.focus()
 }
+/** Un lien d'e-mail ouvre l'étape demandée. Il ne change rien : elle confirme ici, connectée. */
+const asked = { deplacer: 'move', annuler: 'cancel' } as const
+onMounted(() => {
+  const action = asked[useRoute().query.action as keyof typeof asked]
+  if (action && call.value?.canChange && !waiting.value) void go(action)
+})
 async function move() {
   if (!slot.value) {
     pickError.value = t('site.booking.pick')
@@ -70,10 +76,6 @@ async function confirm(accept: boolean) {
   isNew.value = state.value === 'nouveau'
   await refresh()
   await go('view', result && !accept ? t('call.waiting.refused') : '')
-}
-const addToCalendar = () => {
-  const { id, moves, startsAt, endsAt } = call.value!
-  downloadEvent({ id, moves, startsAt, endsAt, title: t('agenda.event'), description: t('agenda.eventText') })
 }
 </script>
 
@@ -161,14 +163,11 @@ const addToCalendar = () => {
           class="btn line"
           :href="`/espace/appel/${call.id}`"
         >{{ t('agenda.prepare') }}</a>
-        <button
-          class="btn"
-          :class="{ line: call.joinUrl }"
-          type="button"
-          @click="addToCalendar"
-        >
-          {{ t('agenda.calendar') }}
-        </button>
+        <AgendaAdd
+          :item="call"
+          :room="call.channel === 'VIDEO'"
+          plain
+        />
         <template v-if="call.canChange">
           <button
             class="lien"

@@ -74,10 +74,10 @@ export async function startMailer({ db, redisUrl, siteUrl, send, push = async ()
   const worker = new Worker<{ id: string }>(CALL_QUEUE, async (job) => {
     try {
       await refreshMailTexts(db).catch(() => {})
-      if (job.name === 'send') await deliverNotice(db, job.data.id, send, siteUrl)
+      if (job.name === 'send') await deliverNotice(db, job.data.id, send, siteUrl, new Date(), push)
       else if (job.name === 'letter') await deliverAccountNotice(db, job.data.id, send, siteUrl)
       else if (job.name === 'sale') await deliverSaleNotice(db, job.data.id, send, siteUrl)
-      else if (job.name === 'agenda') await deliverAgendaNotice(db, job.data.id, send, siteUrl)
+      else if (job.name === 'agenda') await deliverAgendaNotice(db, job.data.id, send, siteUrl, new Date(), push)
       else if (job.name === 'weekly') await deliverWeekly(db, job.data.id, { mail: send, push }, siteUrl)
       else if (job.name === 'reminder') await deliverReminder(db, job.data.id, { mail: send, push }, siteUrl)
       else if (job.name === 'payment') {

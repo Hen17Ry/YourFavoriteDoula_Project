@@ -178,7 +178,6 @@
       "appointment": "Rendez-vous en visio, {length}.",
       "joinsession": "Rejoindre la séance",
       "joinappointment": "Rejoindre le rendez-vous",
-      "calendar": "Ajouter à mon agenda",
       "soon": "La salle ouvre ici 10 minutes avant."
     },
     "week": "Cette semaine",
@@ -460,6 +459,22 @@
       "login": "Il faut d’abord vous connecter",
       "loginText": "Pour vous protéger, ce lien marche seulement sur un appareil où vous êtes connectée. Connectez-vous avec votre adresse actuelle, puis rouvrez le lien.",
       "loginAction": "Me connecter"
+    },
+    "device": {
+      "title": "Rappels sur cet appareil",
+      "label": "Dix minutes avant un rendez-vous",
+      "on": "Activés sur cet appareil",
+      "off": "Pas activés sur cet appareil",
+      "edit": "Régler",
+      "text": "Une notification courte, toujours la même : « Vous avez un rappel dans YourFavoriteDoula ». Elle ne dit ni avec qui, ni pourquoi. Les rappels par e-mail partent aussi.",
+      "turnOn": "Activer sur cet appareil",
+      "turnOff": "Arrêter sur cet appareil",
+      "refused": "Votre navigateur bloque les notifications de ce site. Autorisez-les dans ses réglages, puis recommencez.",
+      "failed": "Les notifications n’ont pas pu être activées. Les rappels par e-mail, eux, continuent.",
+      "iphone": "Sur iPhone et iPad, ajoutez d’abord le site à l’écran d’accueil, puis ouvrez-le depuis cette icône.",
+      "no": "Ce navigateur ne permet pas les notifications. Les rappels par e-mail, eux, partent.",
+      "savedOn": "C’est activé sur cet appareil.",
+      "savedOff": "C’est arrêté sur cet appareil."
     }
   },
   "landing": {
@@ -827,7 +842,7 @@
     "noneText": "Vous pouvez réserver un appel gratuit quand vous voulez.",
     "next": "Et maintenant ?",
     "steps": {
-      "mail": "Un e-mail confirme l’heure. Un rappel part la veille, puis un autre le jour même.",
+      "mail": "Un e-mail confirme l’heure. Un rappel part la veille, puis un autre deux heures avant.",
       "video": "À l’heure dite, entrez dans l’appel depuis cette page. {doula} vous y retrouve.",
       "phone": "À l’heure dite, gardez votre téléphone près de vous. {doula} vous appelle.",
       "after": "Vous racontez où vous en êtes, et vous décidez ensuite, sans vous presser."
@@ -1167,7 +1182,7 @@
     "joinSoon": "La salle ouvre ici 10 minutes avant.",
     "calendar": "Ajouter à mon agenda",
     "calendarOf": "Ajouter à mon agenda : {when}",
-    "event": "Rendez-vous en visio",
+    "event": "Rendez-vous YourFavoriteDoula",
     "eventText": "L’appel s’ouvre dans votre espace, 10 minutes avant.",
     "with": "Avec {doula}",
     "at": "{time}, {length}",
@@ -1238,7 +1253,15 @@
     "next": "Le prochain",
     "noneTitle": "Rien de prévu pour l’instant",
     "soloTitle": "Vos rendez-vous individuels",
-    "prepare": "Préparer mes questions"
+    "prepare": "Préparer mes questions",
+    "eventPhone": "On vous appelle à l’heure prévue.",
+    "add": {
+      "file": "Télécharger le fichier d’agenda",
+      "google": "Google Agenda",
+      "outlook": "Outlook",
+      "note": "Si l’heure change, l’e-mail que vous recevrez met à jour l’invitation. Un rendez-vous ajouté ici se corrige à la main.",
+      "new": "nouvelle fenêtre"
+    }
   },
   "messages": {
     "title": "Messages",

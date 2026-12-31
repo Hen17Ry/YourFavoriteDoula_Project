@@ -36,12 +36,12 @@ async function save() {
   status.value = ''
   error.value = ''
   if (draft.choice === 'WEB_PUSH') {
-    const device = await subscribeDevice(account.value.mother!.pushKey!)
+    const device = await subscribeDevice(account.value.pushKey!)
     if ('problem' in device) {
       error.value = device.problem === 'refused' ? text.pushRefused : text.pushFailed
       return
     }
-    if (!await send('/api/mother/weekly/device', device)) {
+    if (!await send('/api/account/device', device)) {
       if (problem.value === 'invalid') error.value = text.pushFailed
       return
     }
@@ -80,7 +80,7 @@ function close() {
             value="EMAIL"
           > <span>{{ text.email }}</span></label>
           <label
-            v-if="account.mother!.pushKey && support === 'yes'"
+            v-if="account.pushKey && support === 'yes'"
             class="check"
           ><input
             v-model="draft.choice"
@@ -98,7 +98,7 @@ function close() {
         <p v-if="draft.choice === 'WEB_PUSH'">
           {{ text.pushText }}
         </p>
-        <p v-else-if="account.mother!.pushKey && support !== 'yes'">
+        <p v-else-if="account.pushKey && support !== 'yes'">
           {{ support === 'iphone' ? text.pushIphone : text.pushNo }}
         </p>
         <div

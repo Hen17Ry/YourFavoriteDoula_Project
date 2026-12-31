@@ -32,10 +32,10 @@ async function withSession(db: PrismaClient, { userId, role }: SessionActor, id:
   return typeof result === 'object' ? 'taken' : result
 }
 
-/** Toutes les inscrites, suspendues comprises, et la doula si le changement ne vient pas d'elle. */
-async function tellEveryone(tx: Prisma.TransactionClient, kind: 'MOVED' | 'CANCELLED', { userId, role }: SessionActor, { id, cohort }: Row, forStart: Date, now: Date): Promise<void> {
+/** Toutes les inscrites, suspendues comprises, et la doula, même si le changement vient d'elle : l'e-mail met aussi son calendrier à jour. */
+async function tellEveryone(tx: Prisma.TransactionClient, kind: 'MOVED' | 'CANCELLED', { userId }: SessionActor, { id, cohort }: Row, forStart: Date, now: Date): Promise<void> {
   const clients = await tx.enrollment.findMany({ where: { cohortId: cohort.id, ...currentEnrollment(now) }, select: { userId: true } })
-  await planAgendaNotices(tx, { kind, sessionId: id, forStart, userIds: [...clients.map(client => client.userId), ...role === 'ADMIN' ? [cohort.doulaId] : []] }, now)
+  await planAgendaNotices(tx, { kind, sessionId: id, forStart, userIds: [...clients.map(client => client.userId), cohort.doulaId] }, now)
   await recordEvent(tx, { actorId: userId, action: kind === 'MOVED' ? 'session_moved' : 'session_cancelled', targetId: cohort.id, details: { startsAt: forStart.toISOString() } })
 }
 
@@ -63,7 +63,7 @@ export async function moveSession(db: PrismaClient, actor: SessionActor, id: str
 export const cancelSession = (db: PrismaClient, actor: SessionActor, id: string, now = new Date()): Promise<SessionResult> =>
   withSession(db, actor, id, async (tx, row) => {
     if (row.status !== 'SCHEDULED' || row.startsAt <= now) return 'past'
-    await tx.cohortSession.update({ where: { id }, data: { status: 'CANCELLED' } })
+    await tx.cohortSession.update({ where: { id }, data: { status: 'CANCELLED', moves: { increment: 1 } } })
     await tellEveryone(tx, 'CANCELLED', actor, row, row.startsAt, now)
     return 'done'
   })

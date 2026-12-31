@@ -3,19 +3,24 @@ import type { Transporter } from 'nodemailer'
 import { getEnv } from './env'
 import { spendMailPermit } from './may-send'
 import type { Permit } from './may-send'
+import { buildCalendar } from '../../shared/utils/calendar'
+import type { CalendarEvent } from '../../shared/utils/calendar'
 
 export interface Mail {
   to: string
   subject: string
   text: string
   html: string
-  /** Fichier calendrier joint. */
-  calendar?: string
+  /** Invitation jointe : ajoute, remplace ou retire le rendez-vous dans le calendrier. */
+  calendar?: { method: 'REQUEST' | 'CANCEL', event: CalendarEvent }
   headers?: Record<string, string>
 }
 
 /** Un e-mail que maySend() vient d'autoriser. Sans autorisation, sendMail() refuse. */
 export interface SealedMail extends Mail { permit: Permit }
+
+/** « Nom <adresse> » ou « adresse ». */
+const getAddress = (from: string) => /<([^<>]+)>/.exec(from)?.[1] ?? from.trim()
 
 let transport: Transporter | undefined
 
@@ -40,6 +45,6 @@ export async function sendMail(mail: SealedMail): Promise<void> {
   await transport.sendMail({
     from: MAIL_FROM,
     to, subject, text, html, headers,
-    attachments: calendar ? [{ filename: 'appel.ics', content: calendar, contentType: 'text/calendar; charset=utf-8; method=PUBLISH' }] : undefined,
+    icalEvent: calendar ? { method: calendar.method, filename: 'rendez-vous.ics', content: buildCalendar(calendar.event, { method: calendar.method, organizer: getAddress(MAIL_FROM), attendee: to }) } : undefined,
   })
 }

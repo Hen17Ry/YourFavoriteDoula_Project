@@ -6,7 +6,7 @@ import type { Mail } from './mail'
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
 
-export type MailBlock = string | { title: string } | { link: string, button: string } | { code: string } | { note: string } | { small: string, link: string, label: string }
+export type MailBlock = string | { title: string } | { link: string, button: string } | { links: { link: string, label: string }[] } | { code: string } | { note: string } | { small: string, link: string, label: string }
 
 const END = '</td></tr></table></td></tr></table></body></html>'
 
@@ -16,6 +16,7 @@ export function buildMail(to: string, subject: string, blocks: MailBlock[], prev
     if (typeof block === 'string') return block
     if ('title' in block) return block.title
     if ('small' in block) return `${block.small} ${block.link}`
+    if ('links' in block) return block.links.map(({ link, label }) => `${label} : ${link}`).join('\n')
     if ('link' in block) return block.link
     return 'code' in block ? spaced(block.code) : block.note
   }), fr.home.title].join('\n\n')
@@ -25,6 +26,7 @@ export function buildMail(to: string, subject: string, blocks: MailBlock[], prev
     if (typeof block === 'string') return p(escapeHtml(block))
     if ('title' in block) return p(escapeHtml(block.title), 'font-size:24px;font-weight:bold')
     if ('small' in block) return p(`${escapeHtml(block.small)} <a href="${escapeHtml(block.link)}" style="color:#3a2e4a">${escapeHtml(block.label)}</a>`, 'font-size:15px')
+    if ('links' in block) return p(block.links.map(({ link, label }) => `<a href="${escapeHtml(link)}" style="display:inline-block;margin:0 20px 0 0;padding:10px 0;color:#3a2e4a;font-weight:bold">${escapeHtml(label)}</a>`).join(' '))
     if ('link' in block) return p(`<a href="${escapeHtml(block.link)}" style="display:inline-block;padding:16px 28px;background:#3a2e4a;color:#fffbf6;font-weight:bold;text-decoration:none">${escapeHtml(block.button)}</a>`)
     if ('code' in block) return p(spaced(block.code), 'font-size:34px;font-weight:bold;letter-spacing:4px')
     return p(escapeHtml(block.note), 'padding:12px 16px;background:#fbebbe;font-weight:bold')

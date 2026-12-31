@@ -162,8 +162,8 @@ describe('après le rendez-vous', () => {
     await db.enrollment.update({ where: { id: enrollment.id }, data: { endsAt: paris(20) } })
     expect(await Promise.all([restore(), restore()])).toEqual(['done', 'done'])
     expect(await getAppointmentBalance(db, enrollment.id)).toEqual({ remaining: 1, bookable: 0 })
-    // Une seule fois prévenue, et plus rien à remettre une fois l'heure passée
-    expect(await db.agendaNotice.count({ where: { appointmentId: cancelled.id, kind: 'BOOKED', cancelledAt: null } })).toBe(1)
+    // Chacune une seule fois prévenue, et plus rien à remettre une fois l'heure passée
+    expect(await db.agendaNotice.count({ where: { appointmentId: cancelled.id, kind: 'BOOKED', cancelledAt: null } })).toBe(2)
     expect(await restore(paris(5, 9.5))).toBe('done')
     expect(await markAppointment(db, doula.id, cancelled.id, 'COMPLETED', paris(4))).toBe('ended')
   })

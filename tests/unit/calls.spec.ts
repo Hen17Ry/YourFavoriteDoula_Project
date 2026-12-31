@@ -3,7 +3,8 @@ import { buildCallMail } from '../../server/utils/call-mails'
 import type { CallMail } from '../../server/utils/call-mails'
 import { getRetentionDays } from '../../server/utils/call-retention'
 import { describeUncaught } from '../../server/utils/uncaught'
-import { buildCalendar, exceptionSchema, firstNameSchema, meetingUrlSchema, phoneSchema, weeklyHoursSchema, zoneSchema } from '../../shared/utils/calls'
+import { buildCalendar, getCalendarLinks } from '../../shared/utils/calendar'
+import { exceptionSchema, firstNameSchema, meetingUrlSchema, phoneSchema, weeklyHoursSchema, zoneSchema } from '../../shared/utils/calls'
 
 const ok = (schema: { safeParse: (value: unknown) => { success: boolean } }, value: unknown) => schema.safeParse(value).success
 
@@ -36,19 +37,36 @@ describe('saisies', () => {
 })
 
 describe('fichier calendrier', () => {
-  const event = { uid: 'abc', startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), title: 'Appel', description: 'Appel, en visio ; à\nl’heure', url: `https://visio.example.com/${'é'.repeat(60)}`, sequence: 2 }
+  const event = { id: 'abc', startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), title: 'Appel', description: 'Appel, en visio ; à\nl’heure', url: `https://visio.example.com/${'é'.repeat(60)}`, moves: 2 }
   it('échappe le texte, coupe les lignes et garde l\'heure universelle', () => {
-    const file = buildCalendar(event, new Date('2027-03-01T00:00:00Z'))
+    const file = buildCalendar(event, undefined, new Date('2027-03-01T00:00:00Z'))
     expect(file).toContain('DTSTART:20270315T140000Z\r\nDTEND:20270315T142000Z')
     expect(file).toContain('SEQUENCE:2')
     expect(file).toContain('DESCRIPTION:Appel\\, en visio \\; à\\nl’heure')
     for (const line of file.split('\r\n')) expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75)
   })
+  it('déplacé puis annulé : le même événement, avec un numéro qui monte ; l\'annulation ne mène plus à la salle', () => {
+    const people = { organizer: 'bonjour@site.example', attendee: 'nina@example.com' }
+    const [first, moved, gone] = [buildCalendar({ ...event, moves: 0 }, { method: 'REQUEST', ...people }), buildCalendar({ ...event, moves: 1 }, { method: 'REQUEST', ...people }), buildCalendar({ ...event, moves: 2 }, { method: 'CANCEL', ...people })]
+    for (const [file, moves] of [[first, 0], [moved, 1], [gone, 2]] as const) {
+      expect(file).toContain(`UID:abc@appel\r\nSEQUENCE:${moves}\r\n`)
+      expect(file.replaceAll('\r\n ', '')).toContain('mailto:nina@example.com')
+    }
+    expect(gone).toContain('METHOD:CANCEL')
+    expect(gone).toContain('STATUS:CANCELLED')
+    expect(gone).not.toContain('visio.example.com')
+  })
+  it('Google et Outlook : la même heure, universelle', () => {
+    const { google, outlook } = getCalendarLinks(event)
+    expect(new URL(google).searchParams.get('dates')).toBe('20270315T140000Z/20270315T142000Z')
+    expect(new URL(outlook).searchParams.get('startdt')).toBe('2027-03-15T14:00:00.000Z')
+    expect([new URL(google).hostname, new URL(outlook).hostname]).toEqual(['calendar.google.com', 'outlook.live.com'])
+  })
 })
 
 describe('e-mails', () => {
-  const call = { id: 'x', firstName: 'Nina', email: 'nina@example.com', channel: 'VIDEO', phone: null, timezone: 'America/Toronto', doulaId: 'd', userId: null, startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), status: 'BOOKED', moves: 0, notSuitableAt: null, notSuitableNote: null, createdAt: new Date(), updatedAt: new Date(), doula: { email: 'doula@example.com', firstName: 'Awa', timezone: 'Europe/Paris', calendar: { meetingUrl: 'https://visio.example.com/appel' } } } satisfies CallMail['call']
-  const base = { note: null, forStart: call.startsAt, reader: call.doula, siteUrl: 'https://site.example' }
+  const call = { id: 'x', firstName: 'Nina', email: 'nina@example.com', channel: 'VIDEO', phone: null, timezone: 'America/Toronto', doulaId: 'd', userId: null, startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), status: 'BOOKED', moves: 0, notSuitableAt: null, notSuitableNote: null, createdAt: new Date(), updatedAt: new Date(), doula: { email: 'doula@example.com', firstName: 'Awa', timezone: 'Europe/Paris' } } satisfies CallMail['call']
+  const base = { note: null, lead: null, forStart: call.startsAt, reader: call.doula, siteUrl: 'https://site.example' }
   const kinds = ['BOOKED', 'MOVED', 'CANCELLED', 'DAY_BEFORE', 'HOUR_BEFORE', 'REASSIGNED', 'HANDED_OVER'] as const
 
   it('chacune lit l\'heure de son fuseau', () => {
@@ -66,8 +84,12 @@ describe('e-mails', () => {
       for (const party of ['GUEST', 'DOULA'] as const) {
         // Chaque message n'a qu'un seul lecteur possible
         if ((party === 'GUEST' && kind === 'HANDED_OVER') || (party === 'DOULA' && kind === 'REASSIGNED')) continue
-        const { subject, calendar = '' } = buildCallMail({ ...base, call, kind, party })
-        expect(subject + calendar, kind).not.toMatch(/doula|grossesse|enceinte|bébé|bebe|naissance|accouch|mère|maman/i)
+        const { subject, calendar } = buildCallMail({ ...base, call, kind, party })
+        // La marque seule, et l'adresse de son espace
+        const event = calendar ? `${calendar.event.title} ${calendar.event.description}`.replace('YourFavoriteDoula', '') : ''
+        expect(calendar?.event.title ?? 'Rendez-vous YourFavoriteDoula').toBe('Rendez-vous YourFavoriteDoula')
+        expect(calendar?.event.url ?? '').not.toMatch(/[?#]|token|jeton/)
+        expect(subject + event, kind).not.toMatch(/doula|grossesse|enceinte|bébé|bebe|naissance|accouch|mère|maman/i)
         expect(subject, kind).not.toMatch(/undefined|\{|Nina/)
       }
     }
@@ -76,7 +98,23 @@ describe('e-mails', () => {
   it('l\'annulation porte le mot de la doula, échappé', () => {
     const mail = buildCallMail({ ...base, call, kind: 'CANCELLED', party: 'GUEST', note: 'Je suis "malade" & désolée' })
     expect(mail.html).toContain('&#34;malade&#34; &#38;')
-    expect(mail.calendar).toBeUndefined()
+    expect(mail.calendar).toMatchObject({ method: 'CANCEL', event: { id: 'x' } })
+  })
+
+  it('un rappel mène à la salle, et propose de déplacer ou d\'annuler dans l\'espace', () => {
+    const { text, calendar } = buildCallMail({ ...base, call, kind: 'HOUR_BEFORE', party: 'GUEST' })
+    for (const path of ['/espace/appel/x', '/espace/rendez-vous/appel?action=deplacer', '/espace/rendez-vous/appel?action=annuler']) expect(text).toContain(`https://site.example${path}`)
+    expect(calendar).toBeUndefined()
+  })
+
+  it('le mot après l\'appel : celui de la doula, une autre piste, et jamais l\'étiquette', () => {
+    const mail = buildCallMail({ ...base, call: { ...call, notSuitableNote: 'NOTE-INTERNE' }, kind: 'FOLLOW_UP', party: 'GUEST', note: 'Merci pour ce moment.', lead: 'ARTICLES' })
+    expect(mail.text).toContain('Merci pour ce moment.')
+    expect(mail.text).toContain('https://site.example/articles')
+    for (const kind of ['FOLLOW_UP', 'MISSED'] as const) {
+      const { text, subject } = buildCallMail({ ...base, call: { ...call, notSuitableNote: 'NOTE-INTERNE' }, kind, party: 'GUEST' })
+      expect(text + subject).not.toMatch(/adapté|NOTE-INTERNE|absen|manqué|oubli/i)
+    }
   })
 })
 

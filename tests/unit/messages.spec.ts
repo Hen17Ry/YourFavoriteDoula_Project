@@ -104,7 +104,7 @@ describe('séance déplacée et module', () => {
 describe('e-mails', () => {
   it('ne disent ni de quoi il s\'agit, ni avec qui, ni où', () => {
     const mails = (['BOOKED', 'MOVED', 'CANCELLED', 'DAY_BEFORE', 'HOUR_BEFORE'] as const).flatMap(kind => [true, false].flatMap(isDoula => (kind === 'BOOKED' ? [false] : [true, false]).map(isGroup =>
-      buildAgendaMail({ kind, to: 'a@example.com', zone: 'America/Toronto', startsAt: d('2027-03-14T14:00:00Z'), isGroup, isDoula, siteUrl: 'https://site.example' }))))
+      buildAgendaMail({ kind, to: 'a@example.com', zone: 'America/Toronto', event: { id: 'x', moves: 0, startsAt: d('2027-03-14T14:00:00Z'), endsAt: d('2027-03-14T15:30:00Z') }, doula: 'Awa', isGroup, isDoula, siteUrl: 'https://site.example' }))))
     for (const { subject, text, html } of [...mails, ...[true, false].map(isDoula => buildWaitingMail('message', { to: 'a@example.com', isDoula, siteUrl: 'https://site.example' }))]) {
       expect(subject).not.toMatch(/doula|grossesse|bébé|groupe/i)
       expect(`${text} ${html}`).not.toMatch(/visio\.|undefined|null|\{\w+\}/)
