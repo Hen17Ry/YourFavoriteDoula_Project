@@ -11,5 +11,5 @@ for chemin in "$dossier"/*/migration.sql; do
   nom="$(basename "$(dirname "$chemin")")"
   grep -qxF "$nom" <<<"$faites" && continue
   # Une colonne obligatoire sans valeur de départ : l'ancienne version n'écrirait plus dans cette table
-  if grep -qiE "$durs" "$chemin" || grep -iE 'ADD COLUMN.*NOT NULL' "$chemin" | grep -qviE 'DEFAULT'; then echo "sans-retour $nom"; else echo "retour $nom"; fi
+  if grep -qiE "$durs" "$chemin" || grep -iE 'ADD COLUMN.*NOT NULL' "$chemin" | grep -viE 'DEFAULT' >/dev/null; then echo "sans-retour $nom"; else echo "retour $nom"; fi
 done

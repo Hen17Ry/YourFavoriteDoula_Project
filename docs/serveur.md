@@ -44,7 +44,7 @@ leur propre jeton.
 `yfd deployer VERSION` fait, dans l'ordre : images, sauvegarde vérifiée, migration, démarrage, contrôle par l'adresse publique. Un échec remet l'ancienne version toute seule.
 
 **Quand une migration ne peut pas revenir en arrière.** Avant de toucher à la base, `yfd` lit les migrations qui attendent. Une table ou une colonne ajoutée ne gêne pas l'ancienne version : le retour est
-simple. Une colonne retirée, renommée ou devenue obligatoire, oui. Dans ce cas il s'arrête, le dit, et demande `--sans-retour`. Il ferme alors le site le temps de la mise à jour :
+simple. Le site ferme seulement le temps de la copie et de la migration. Une colonne retirée, renommée ou devenue obligatoire, oui. Dans ce cas il s'arrête, le dit, et demande `--sans-retour`. Il ferme alors le site le temps de la mise à jour :
 
 - échec pendant la mise à jour : la base d'avant revient toute seule, rien n'est perdu ;
 - problème découvert plus tard : `yfd revenir --avec-base` remet la base d'avant. **Ce qui a été écrit entre-temps disparaît du site.** Mieux vaut souvent corriger et redéployer.

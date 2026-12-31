@@ -10,7 +10,7 @@ set -euo pipefail
 
 COMPTE=deploiement
 SSH_CONF=/etc/ssh/sshd_config.d/10-yfd.conf
-dire() { printf '%s\n' "$*"; }
+dire() { printf '%s\n' "$@"; }
 rater() { printf '\nARRÊT : %s\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || rater 'lancez cette commande avec sudo'
 # shellcheck disable=SC1091
@@ -72,7 +72,7 @@ F
 
   dire '5. Pare-feu'
   # SSH d'abord : activer le pare-feu avant couperait la connexion en cours
-  ufw limit 22/tcp comment 'SSH, essais rapprochés ralentis' >/dev/null
+  ufw allow 22/tcp comment 'SSH, surveillé par fail2ban' >/dev/null
   ufw allow 80/tcp comment 'Certificats et redirection' >/dev/null
   ufw allow 443/tcp comment 'Site et connexion aux appels' >/dev/null
   ufw allow 7882/udp comment 'Appels : son et image' >/dev/null
@@ -142,12 +142,13 @@ F
   systemctl daemon-reload
   systemctl enable --now yfd-nuit.timer >/dev/null 2>&1
   # Assez de mémoire de réserve pour un moment difficile
-  if ! swapon --show | grep -q .; then
+  if ! swapon --show | grep . >/dev/null; then
     fallocate -l 2G /swap-yfd; chmod 600 /swap-yfd; mkswap /swap-yfd >/dev/null; swapon /swap-yfd
     grep -q '^/swap-yfd ' /etc/fstab || echo '/swap-yfd none swap sw 0 0' >> /etc/fstab
   fi
   echo 'vm.swappiness=10' | poser /etc/sysctl.d/90-yfd.conf 644 && sysctl -q --system || true
 
+  if grep -q '^PasswordAuthentication no' "$SSH_CONF"; then dire '' 'Terminé. Le mot de passe SSH reste coupé.'; return; fi
   dire '' 'Terminé. Le mot de passe SSH marche encore, exprès.' '' \
     'Maintenant, SANS fermer cette fenêtre, ouvrez un second terminal sur votre ordinateur :' "    ssh $COMPTE@$(hostname -I | awk '{ print $1 }')" \
     'Si vous entrez, tapez dans ce second terminal :' '    sudo bash preparer.sh fermer'
@@ -161,7 +162,8 @@ recharger_ssh() {
 # La preuve que la clé marche : cette connexion-ci, ouverte par « deploiement », a été acceptée par sa clé.
 entre_par_cle() {
   [ "${SUDO_USER:-}" = "$COMPTE" ] || return 1
-  journalctl -u ssh -u ssh.socket --since '-12 hours' --no-pager -o cat 2>/dev/null | grep -q "Accepted publickey for $COMPTE from "
+  # Pas de « grep -q » : il ferme le journal trop tôt, et pipefail en ferait un échec
+  journalctl -u ssh -u ssh.socket --since '-12 hours' --no-pager -o cat 2>/dev/null | grep "Accepted publickey for $COMPTE from " >/dev/null
 }
 fermer() {
   [ -s "/home/$COMPTE/.ssh/authorized_keys" ] || rater 'aucune clé n'\''est enregistrée. Le mot de passe reste ouvert.'
@@ -180,7 +182,7 @@ X11Forwarding no
 F
   recharger_ssh
   # Hostinger ou cloud-init peuvent garder leur propre réglage, lu avant le nôtre
-  if sshd -T 2>/dev/null | grep -qi '^passwordauthentication yes'; then dire 'ATTENTION : un autre fichier de /etc/ssh/sshd_config.d garde le mot de passe ouvert. Regardez : grep -ri password /etc/ssh/sshd_config.d'; exit 1; fi
+  if sshd -T 2>/dev/null | grep -i '^passwordauthentication yes' >/dev/null; then dire 'ATTENTION : un autre fichier de /etc/ssh/sshd_config.d garde le mot de passe ouvert. Regardez : grep -ri password /etc/ssh/sshd_config.d'; exit 1; fi
   dire 'Le mot de passe SSH est coupé. Gardez cette fenêtre ouverte et vérifiez une dernière fois, dans une autre, que votre clé entre.' \
     'Clé perdue un jour ? Console de Hostinger (hPanel, VPS, « Terminal »), puis : bash preparer.sh rouvrir'
 }

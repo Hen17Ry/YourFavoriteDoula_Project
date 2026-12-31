@@ -272,6 +272,13 @@ fermer() {
   composer up -d --no-deps --force-recreate --wait caddy
   dire 'Le site est fermé : il demande le mot de passe de « yfd porte ». Les paiements déjà faits et les e-mails continuent.'
 }
+# Remet la base d'avant, sans faire revenir un compte supprimé entre-temps. Le site est arrêté.
+reprendre_base() { # version qui rouvrira
+  composer run --rm --no-deps -T sauvegarde bash /outils/sauvegarde/suppressions.sh >/dev/null 2>&1 || dire '   La base actuelle ne se lit plus : la dernière liste de suppressions, d'\''une heure au plus, servira.'
+  remettre_base
+  echo "$1" > "$YFD_ETAT/version"
+  [ ! -s "$YFD_ETAT/sauvegardes/suppressions.txt" ] || bash "$ICI/yfd" rejouer-suppressions
+}
 deployer() {
   local neuve="${1:-}" accord="${2:-}"
   [[ "$neuve" =~ ^[A-Za-z0-9._-]{3,64}$ ]] || rater 'usage : yfd deployer <version>'
@@ -310,12 +317,16 @@ deployer() {
     dire '3. Sauvegarde, restaurée et vérifiée'
     if [ -n "$dures" ]; then VERSION="$ancienne" composer stop site worker >/dev/null 2>&1; dire '   Site fermé pendant la mise à jour.'; fi
     composer run --rm --no-deps -T sauvegarde bash /outils/sauvegarde/sauvegarder.sh deploiement || { rouvrir "$ancienne"; rater 'la sauvegarde ne passe pas. Rien n'\''a été mis à jour.'; }
-    if [ -n "$attente" ]; then copier_base site site_avant; date +%s > "$YFD_ETAT/etat/copie-avant"; avant_base=oui; fi
+    if [ -n "$attente" ]; then
+      # Fermé avant la copie, même pour une migration simple : si elle échoue, rien d'écrit entre-temps ne se perd
+      VERSION="$ancienne" composer stop site worker >/dev/null 2>&1
+      copier_base site site_avant; date +%s > "$YFD_ETAT/etat/copie-avant"; avant_base=oui
+    fi
   fi
 
   dire "4. Migrations : $(grep -c . <<<"$attente" || true)"
   if [ -n "$attente" ] && ! composer run --rm --no-deps -T migration; then
-    if [ -n "$avant_base" ]; then VERSION="$ancienne" composer stop site worker >/dev/null 2>&1 || true; remettre_base; oublier_ecartee; fi
+    if [ -n "$avant_base" ]; then VERSION="$ancienne" composer stop site worker >/dev/null 2>&1 || true; reprendre_base "$ancienne"; oublier_ecartee; fi
     [ -n "$premiere" ] || rouvrir "$ancienne"
     rater "la migration a échoué. $([ -n "$premiere" ] || echo "La base d'avant est revenue, et la version $ancienne tourne.")"
   fi
@@ -334,9 +345,10 @@ deployer() {
   [ -z "$premiere" ] || rater 'le premier démarrage ne répond pas. « yfd journaux site » et « yfd journaux caddy » disent pourquoi.'
   dire "La nouvelle version ne peut pas être mise en ligne. Retour à $ancienne."
   composer stop site worker >/dev/null 2>&1 || true
-  if [ -n "$dures" ]; then remettre_base; oublier_ecartee; fi
+  # La base écartée reste une semaine : la version ratée a pu recevoir quelques visites avant d'être arrêtée
+  if [ -n "$dures" ]; then reprendre_base "$ancienne"; fi
   rouvrir "$ancienne"
-  rater "la version $neuve n'est pas en ligne. La version $ancienne est de nouveau en ligne$([ -n "$dures" ] && echo ', avec sa base'). Rien n'est perdu."
+  rater "la version $neuve n'est pas en ligne. La version $ancienne est de nouveau en ligne$([ -n "$dures" ] && echo ", avec sa base d'avant. Ce qui a pu être écrit pendant l'essai est gardé une semaine dans « site_ecartee »")."
 }
 rouvrir() {
   VERSION="$1"
@@ -356,9 +368,8 @@ revenir() {
   if [ "${1:-}" = --avec-base ]; then
     [ "$(en_base -d postgres -c "SELECT 1 FROM pg_database WHERE datname = 'site_avant'")" = 1 ] || rater 'la copie de la base n'\''existe plus. Utilisez une sauvegarde : yfd restaurer'
     composer stop site worker >/dev/null 2>&1
-    remettre_base
     # Avant de rouvrir : personne ne doit revoir un compte supprimé, même une minute
-    echo "$avant" > "$YFD_ETAT/version"; bash "$ICI/yfd" rejouer-suppressions
+    reprendre_base "$avant"
   fi
   rouvrir "$avant"
   echo "$avant" > "$YFD_ETAT/version"; echo "$actuelle" > "$YFD_ETAT/version-precedente"; : > "$YFD_ETAT/sans-retour"

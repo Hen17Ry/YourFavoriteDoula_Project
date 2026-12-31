@@ -12,8 +12,19 @@
 		}
 	}
 	metrics
+	# Les erreurs aussi passent par le filtre : une adresse peut contenir un jeton d'appel ou un lien de connexion
 	log {
 		level WARN
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask 16 32
+				request>client_ip ip_mask 16 32
+				request>uri regexp \?.* ?…
+				request>headers delete
+				request>tls delete
+			}
+		}
 	}
 }
 
