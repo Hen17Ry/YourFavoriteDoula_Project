@@ -153,7 +153,7 @@ export async function bookCall(db: PrismaClient, redis: Redis, doulaId: string, 
     await lockAgendas(tx, doulaId)
     // Deux demandes de la même personne chez deux doulas : la seconde doit voir la première
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${data.email}, 6))`
-    if (await tx.discoveryCall.findFirst({ where: { OR: [{ userId: data.userId }, { email: data.email }], status: 'BOOKED', startsAt: { gt: now } }, select: { id: true } })) return { status: 'existing' }
+    if (await tx.discoveryCall.findFirst({ where: { OR: [{ userId: data.userId }, { email: data.email, userId: null }], status: 'BOOKED', startsAt: { gt: now } }, select: { id: true } })) return { status: 'existing' }
     // Relu sous le verrou : une doula désactivée pendant la réservation n'en reçoit plus
     if (!await isBookable(tx, doulaId)) return { status: 'taken' }
     const extraBusy = await readHeld(redis, doulaId, now, holdId)
@@ -168,10 +168,10 @@ export async function bookCall(db: PrismaClient, redis: Redis, doulaId: string, 
   return result
 }
 
-/** Son appel à venir ou en cours : par son compte, ou par son adresse, qu'elle a confirmée. */
+/** Son appel à venir ou en cours : par son compte, ou par son adresse confirmée si l’appel n’a pas de compte. */
 export async function findOwnCall(db: Prisma.TransactionClient | PrismaClient, userId: string, now = new Date()) {
   const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
-  return db.discoveryCall.findFirst({ where: { status: 'BOOKED', endsAt: { gt: now }, OR: [{ userId }, { email }] }, orderBy: { startsAt: 'asc' }, include: { doula: { select: { firstName: true } } } })
+  return db.discoveryCall.findFirst({ where: { status: 'BOOKED', endsAt: { gt: now }, OR: [{ userId }, { email, userId: null }] }, orderBy: { startsAt: 'asc' }, include: { doula: { select: { firstName: true } } } })
 }
 
 /** La page d'appel, une fois la salle ouverte. Un appel par téléphone n'en a pas. */

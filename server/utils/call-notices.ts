@@ -170,12 +170,15 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: S
   return 'sent'
 }
 
-/** Le mot d'une doula, après un appel ou avec une annulation, reste lisible ce temps-là dans l'espace de la mère. Ensuite, il s'efface. */
+/**
+ * L'adresse ne compte que pour un appel sans compte : une ancienne adresse peut être reprise par quelqu'un d'autre.
+ * Le mot d'une doula, après un appel ou avec une annulation, reste lisible ce temps-là dans l'espace de la mère. Ensuite, il s'efface.
+ */
 const WORD_LIFE = 30 * DAY
 export async function readWord(db: PrismaClient, userId: string, now = new Date()) {
   const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
   const row = await db.callNotice.findFirst({
-    where: { party: 'GUEST', note: { not: null }, kind: { in: ['FOLLOW_UP', 'CANCELLED'] }, sentAt: { gt: new Date(now.getTime() - WORD_LIFE) }, call: { is: { OR: [{ userId }, { email }] } } },
+    where: { party: 'GUEST', note: { not: null }, kind: { in: ['FOLLOW_UP', 'CANCELLED'] }, sentAt: { gt: new Date(now.getTime() - WORD_LIFE) }, call: { is: { OR: [{ userId }, { email, userId: null }] } } },
     orderBy: { sentAt: 'desc' }, select: { note: true, lead: true, call: { select: { doula: { select: { firstName: true } } } } },
   })
   return row && { note: row.note!, lead: row.lead as Lead | null, doula: row.call.doula.firstName }

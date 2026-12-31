@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
+import { changeEmail } from '../../server/utils/account'
 import { deliverNotice, findDueNotices, planNotices, purgeWords, readWord } from '../../server/utils/call-notices'
 import { countOldCalls, purgeCalls } from '../../server/utils/call-retention'
 import { randomToken, sha256 } from '../../server/utils/crypto'
@@ -7,7 +8,9 @@ import { findProposalByToken, readProposal, sendProposal } from '../../server/ut
 import { pauseJourney } from '../../server/utils/pause'
 import { deliverSaleNotice } from '../../server/utils/sale-notices'
 import { buildExport } from '../../server/utils/export'
-import { bookCall, cancelCall, markCall, markUnsuitable, moveCall } from '../../server/utils/calls'
+import { deleteAccount } from '../../server/utils/accounts'
+import { findMeeting } from '../../server/utils/rooms/seats'
+import { bookCall, cancelCall, findOwnCall, markCall, markUnsuitable, moveCall } from '../../server/utils/calls'
 import type { Mail } from '../../server/utils/mail'
 import { fromLocal } from '../../shared/utils/zones'
 import { createCallDoula, createDoneCall, createOrder, createSoloOffer, createUser, db, disconnect, newCall, redis } from './factories'
@@ -220,6 +223,19 @@ describe('juste avant, et juste après', () => {
     expect(await runAt(wrong.id, new Date(wrong.call.endsAt.getTime() + 20 * MINUTE))).toEqual([])
   })
 
+  it('une ancienne adresse reprise par une autre personne n\'ouvre ni l\'appel, ni la salle, et ne supprime rien', async () => {
+    const { id, call, email } = await booked()
+    await changeEmail(db, call.userId!, `${randomUUID()}@example.com`)
+    const next = await createUser()
+    await db.user.update({ where: { id: next.id }, data: { email } })
+    expect((await findOwnCall(db, call.userId!, now))?.id).toBe(id)
+    expect(await findOwnCall(db, next.id, now)).toBeNull()
+    expect(await findMeeting(db, { userId: call.userId!, role: 'MOTHER' }, id, now)).not.toBeNull()
+    expect(await findMeeting(db, { userId: next.id, role: 'MOTHER' }, id, now)).toBeNull()
+    expect(await deleteAccount(db, redis, next.id)).toEqual([])
+    expect(await db.discoveryCall.count({ where: { id } })).toBe(1)
+  })
+
   it('pas adapté : un seul mot, même après un double appui ; elle change d\'avis, il ne part pas ; la note est dans l\'export', async () => {
     const letter = { reason: 'Demande un suivi à domicile.', message: 'Merci pour ce moment.', lead: 'DOULAS' as const }
     const { id, call, email, doula } = await booked(), ended = new Date(call.endsAt.getTime() + MINUTE), later = (ms: number) => new Date(ended.getTime() + ms)
@@ -234,6 +250,12 @@ describe('juste avant, et juste après', () => {
     // Le mot se lit dans son espace, par elle seule, pendant 30 jours. Il est dans la copie de ses données, avec la note
     expect(await readWord(db, call.userId!)).toMatchObject({ note: 'Merci pour ce moment.', lead: 'DOULAS' })
     expect(await readWord(db, (await createUser()).id)).toBeNull()
+    // Elle change d'adresse, et quelqu'un d'autre reprend l'ancienne : le mot ne la suit pas
+    await changeEmail(db, call.userId!, `${randomUUID()}@example.com`)
+    const next = await createUser()
+    await db.user.update({ where: { id: next.id }, data: { email } })
+    expect(await readWord(db, next.id)).toBeNull()
+    expect(await readWord(db, call.userId!)).toMatchObject({ lead: 'DOULAS' })
     const copy = JSON.stringify(await buildExport(db, call.userId!, []))
     for (const part of ['Demande un suivi à domicile.', 'Merci pour ce moment.']) expect(copy).toContain(part)
     await db.callNotice.updateMany({ where: { callId: id, note: { not: null } }, data: { sentAt: new Date(Date.now() - 31 * DAY) } })

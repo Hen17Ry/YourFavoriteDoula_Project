@@ -5,7 +5,7 @@ import { findCare } from './care'
 
 /**
  * Où en est une mère, pour choisir son accueil. Une seule réponse, la plus avancée. Un appel ou une proposition est à elle par son
- * compte ou par son adresse, qu'elle a confirmée : la page ne donne jamais ceux d'une autre.
+ * compte, ou par son adresse confirmée si l'appel n'a pas de compte : la page ne donne jamais ceux d'une autre.
  */
 export type Situation
   = | { state: 'care' }
@@ -18,7 +18,7 @@ export type Situation
 const findProposal = async (db: PrismaClient, userId: string, now: Date) => {
   const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
   return db.proposal.findFirst({
-    where: { status: 'SENT', expiresAt: { gt: now }, call: { is: { OR: [{ userId }, { email }] } } }, orderBy: { createdAt: 'desc' },
+    where: { status: 'SENT', expiresAt: { gt: now }, call: { is: { OR: [{ userId }, { email, userId: null }] } } }, orderBy: { createdAt: 'desc' },
     select: { id: true, expiresAt: true, offer: { select: { translations: { where: { locale: 'FR' }, select: { name: true } } } }, callDoula: { select: { firstName: true } } },
   })
 }
@@ -33,7 +33,7 @@ export async function readSituation(db: PrismaClient, userId: string, now = new 
   const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
   // Appel fait, et la doula n'a pas encore répondu. « Pas adapté » ne s'écrit jamais ici : la doula lui envoie un mot.
   const done = await db.discoveryCall.findFirst({
-    where: { status: 'COMPLETED', notSuitableAt: null, proposals: { none: {} }, startsAt: { gt: new Date(now.getTime() - 14 * 24 * 60 * 60_000) }, OR: [{ userId }, { email }] },
+    where: { status: 'COMPLETED', notSuitableAt: null, proposals: { none: {} }, startsAt: { gt: new Date(now.getTime() - 14 * 24 * 60 * 60_000) }, OR: [{ userId }, { email, userId: null }] },
     orderBy: { startsAt: 'desc' }, select: { doula: { select: { firstName: true } } },
   })
   return done ? { state: 'called', doula: done.doula.firstName } : { state: 'free' }

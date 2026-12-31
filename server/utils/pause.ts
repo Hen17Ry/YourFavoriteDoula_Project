@@ -41,8 +41,8 @@ async function dropWaiting(tx: Prisma.TransactionClient, userId: string, email: 
   await tx.medicalVisit.updateMany({ where: { userId, reminder: { not: null }, remindClaimedAt: null }, data: { reminder: null, reminderHours: null, remindAt: null, reminderStopped: true } })
   await tx.agendaNotice.updateMany({ where: { ...waiting, userId, appointmentId: { not: null }, kind: { in: kindsOf('appointment', isDropped) } }, data })
   await tx.agendaNotice.updateMany({ where: { ...waiting, userId, sessionId: { not: null }, kind: { in: kindsOf('session', isDropped) } }, data })
-  await tx.saleNotice.updateMany({ where: { ...waiting, kind: { in: kindsOf('sale', isDropped) }, OR: [{ order: { userId } }, { proposal: { call: { OR: [{ userId }, { email }] } } }] }, data })
-  await tx.callNotice.updateMany({ where: { ...waiting, party: 'GUEST', sendAt: { lte: now }, kind: { in: kindsOf('call', isDropped) }, call: { OR: [{ userId }, { email }] } }, data: { ...data, note: null } })
+  await tx.saleNotice.updateMany({ where: { ...waiting, kind: { in: kindsOf('sale', isDropped) }, OR: [{ order: { userId } }, { proposal: { call: { OR: [{ userId }, { email, userId: null }] } } }] }, data })
+  await tx.callNotice.updateMany({ where: { ...waiting, party: 'GUEST', sendAt: { lte: now }, kind: { in: kindsOf('call', isDropped) }, call: { OR: [{ userId }, { email, userId: null }] } }, data: { ...data, note: null } })
 }
 
 const lockMother = async (tx: Prisma.TransactionClient, userId: string) => {

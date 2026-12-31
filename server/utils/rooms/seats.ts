@@ -38,7 +38,7 @@ async function findCallMeeting(db: Db, { userId, role }: Caller, id: string): Pr
   const own = role === 'MOTHER' ? await db.user.findUnique({ where: { id: userId }, select: { email: true } }) : null
   if (role === 'MOTHER' && !own) return null
   const row = await db.discoveryCall.findFirst({
-    where: { id, ...own ? { OR: [{ userId }, { email: own.email }] } : { doulaId: userId } },
+    where: { id, ...own ? { OR: [{ userId }, { email: own.email, userId: null }] } : { doulaId: userId } },
     select: { id: true, startsAt: true, endsAt: true, status: true, channel: true, firstName: true, email: true, userId: true, doula: DOULA },
   })
   if (!row || !isActive(row.doula)) return null

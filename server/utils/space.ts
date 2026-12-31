@@ -29,7 +29,7 @@ export async function readGuide(db: PrismaClient, { userId, role }: Pick<Auth, '
     if (role === 'MOTHER') {
       const start = [
         { key: 'account', to: '/espace/compte', done: true },
-        { key: 'call', to: '/reserver', done: await some(db.discoveryCall.count({ where: { status: { not: 'CANCELLED' }, OR: [{ userId }, { email: user.email }] } })) || await some(db.enrollment.count({ where: { userId } })) },
+        { key: 'call', to: '/reserver', done: await some(db.discoveryCall.count({ where: { status: { not: 'CANCELLED' }, OR: [{ userId }, { email: user.email, userId: null }] } })) || await some(db.enrollment.count({ where: { userId } })) },
         { key: 'dates', to: '/espace/compte?ouvrir=dates', done: await some(db.journey.count({ where: { userId } })) },
       ]
       if (!await findCare(db, userId, now)) return start
