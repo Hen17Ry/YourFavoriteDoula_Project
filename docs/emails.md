@@ -40,7 +40,7 @@ Restent dans l'e-mail : l'adresse, le prénom de la personne, celui de sa doula,
 - **Un envoi, une fois.** Chaque message porte un numéro stable. Après une panne, il est renvoyé avec le même numéro, et Resend ne l'envoie pas deux fois (24 heures).
 - **Les codes d'abord.** Ils partent du site, sans passer par la file. Le worker se limite à 5 envois par seconde, la moitié de ce que Resend accepte.
 - **Limite.** À 80 % du jour ou du mois, chaque administrateur reçoit un e-mail, une fois par jour. À 90 %, seuls les codes et les alertes de sécurité partent. Le reste attend et repart seul, sauf si son heure est passée.
-- **Limites réglées :** `MAIL_DAILY_LIMIT` (100) et `MAIL_MONTHLY_LIMIT` (3 000), celles de l'offre gratuite. Un contrat payant : changez ces deux nombres. 0 : aucune limite.
+- **Limites réglées :** `MAIL_DAILY_LIMIT` (100) et `MAIL_MONTHLY_LIMIT` (3 000), celles de l'offre gratuite. L'offre payante « Pro » coûtait 20 dollars par mois pour 50 000 e-mails, sans limite par jour, en décembre 2026 : vérifiez le prix, puis changez ces deux nombres. 0 : aucune limite.
 - **Refus.** Une adresse qui refuse n'arrête pas la file. Elle se voit dans « E-mails et rappels », « Envois et réponses ». Une plainte arrête aussi le message de la semaine.
 - **Réponses.** L'adresse se règle au même endroit. Vide : l'adresse de contact.
 - **Logo :** joint au message, pas chargé depuis le site. Personne ne sait si l'e-mail a été ouvert. Il se refait avec `npx tsx scripts/mail-logo.ts`.

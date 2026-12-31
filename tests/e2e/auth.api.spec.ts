@@ -97,7 +97,7 @@ test.describe('connexion', () => {
   })
 
   test('retour après connexion : jamais vers un autre site', async () => {
-    for (const [returnTo, next] of [['/espace/plans', '/espace/plans'], ['https://autre.fr', '/espace'], ['//autre.fr', '/espace'], ['/\\autre.fr', '/espace'], ['/doula', '/espace']]) {
+    for (const [returnTo, next] of [['/espace/carnet', '/espace/carnet'], ['/espace/inconnue', '/espace'], ['https://autre.fr', '/espace'], ['//autre.fr', '/espace'], ['/\\autre.fr', '/espace'], ['/doula', '/espace']]) {
       const { email } = await createUser()
       const client = new Client()
       await client.start(email)

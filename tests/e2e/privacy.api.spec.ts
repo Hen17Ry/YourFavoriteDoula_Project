@@ -66,7 +66,9 @@ test('une donnée de santé, de la saisie à la suppression du compte', async ()
     // Où le compte est nommé avant, puis après sa suppression
     expect(await findInBase(user.id)).toEqual(expect.arrayContaining(['consents', 'journeys', 'medical_visits', 'messages', 'plans', 'users']))
     await send('POST', '/api/account/delete', { confirmation: 'supprimer' })
-    expect(await findInBase(user.id)).toEqual([])
+    // Seule trace voulue : un numéro et une date, pour refaire la suppression si une ancienne sauvegarde est restaurée
+    expect(await findInBase(user.id)).toEqual(['account_erasures'])
+    expect(await db.accountErasure.findUnique({ where: { userId: user.id } })).toEqual({ userId: user.id, erasedAt: expect.any(Date) })
     expect(await findInBase(user.email)).toEqual([])
     expect((await findInRedis(user.id)).filter(key => !key.startsWith('limit:'))).toEqual([])
     expect(await findInRedis(user.email)).toEqual([])
