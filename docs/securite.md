@@ -78,6 +78,8 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Sa liste « Pour commencer », et la masquer | non | le sien | le sien | le sien | non |
 | Voir, confirmer, déplacer ou annuler son propre appel découverte | non | le sien | non | non | non |
 | Entrer dans la salle de son propre appel, à l'heure, et préparer ses questions | non | le sien | non | non | non |
+| Accepter, refuser ou arrêter l'enregistrement du son de son rendez-vous ; lister et effacer les siens | non | le sien | non | non | non |
+| Écouter un enregistrement : la mère, les siens ; la doula, ceux faits avec une mère qu'elle accompagne encore | non | le sien | le sien | non | non |
 | Ouvrir sa propre proposition depuis son accueil | non | le sien | non | non | non |
 | Son accueil, ses dates de grossesse et ses accords | non | le sien | non | non | non |
 | Mettre son parcours en pause, choisir d'être contactée ou non, et reprendre | non | le sien | non | non | non |
@@ -100,6 +102,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Lire, sans rien changer, ce qu'une cliente actuelle lui partage de son carnet | non | non | le sien | non | non |
 | Voir, déplacer, annuler et noter les rendez-vous de ses clientes actuelles | non | non | le sien | non | non |
 | Ouvrir la salle de ses propres appels, couper un micro, faire sortir une mère, terminer | non | non | le sien | non | non |
+| Demander à enregistrer le son d'un rendez-vous, l'arrêter, lister ceux faits avec sa cliente actuelle | non | non | le sien | non | non |
 | Déplacer ou annuler une séance de ses groupes | non | non | le sien | non | non |
 | Lire et écrire à ses clientes actuelles | non | non | le sien | non | non |
 | Ses réponses types | non | non | le sien | non | non |

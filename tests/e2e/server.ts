@@ -12,6 +12,8 @@ export const BASE = 'https://localhost:3443'
 
 export const TEST_ROOMS = { LIVEKIT_URL: 'http://127.0.0.1:7890', LIVEKIT_PUBLIC_URL: 'wss://localhost:3443', LIVEKIT_API_KEY: 'cles_des_tests', LIVEKIT_API_SECRET: 'sans-secret-pour-les-tests-seulement-0123456789' }
 
+export const TEST_FILES = join(tmpdir(), 'yourfavoritedoula-e2e')
+
 /** Serveur de test : jamais la base ni le Redis du développement. */
 export function testServerEnv(port: number, appUrl = `http://127.0.0.1:${port}`): Record<string, string> {
   return {
@@ -23,11 +25,13 @@ export function testServerEnv(port: number, appUrl = `http://127.0.0.1:${port}`)
     // Fixe et sans secret : ces tests n'appellent jamais un vrai service de notification
     PUSH_KEY: Buffer.alloc(32, 9).toString('base64'),
     // Jamais les fichiers du développement
-    FILES_DIR: join(tmpdir(), 'yourfavoritedoula-e2e'),
+    FILES_DIR: TEST_FILES,
     // Caddy. Les serveurs lancés par startServer() n'en ont pas : le test écrit alors lui-même X-Forwarded-For.
     TRUSTED_PROXIES: '127.0.0.1',
     // Le LiveKit des tests : autres ports, clés fixes sans secret, et le même chemin que sur un vrai site, derrière Caddy
     ...TEST_ROOMS,
+    // Le vrai service d'enregistrement, seulement pour « pnpm recording:test »
+    RECORDING_DIR: process.env.TEST_RECORDING_DIR ?? '', RECORDING_HEALTH_URL: process.env.TEST_RECORDING_DIR ? 'http://127.0.0.1:7893' : '',
     // Jamais Stripe ni ses clés, même si le .env de cette machine les contient : ces tests passent sans Internet
     PAYMENT_PROVIDER: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', REAL_PAYMENTS: '',
   }

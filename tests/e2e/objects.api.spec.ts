@@ -4,10 +4,15 @@ import { NO_OWNER, OBJECTS } from '../objects'
 import { CONSENT_VERSIONS } from '../../shared/utils/consents'
 import { sealNote } from '../../server/utils/message-crypto'
 import { createMessage, createOpenCohort, createPlan, createSoloOffer, createVisit, createUser, db, giveProgram } from '../db/factories'
+import { createRecording } from '../db/rooms'
 import type { Client } from './client'
 import { loginDoula, loginMother, loginReviewer } from './client'
 import { putPart, writeArticle, writeProfile } from './contents'
+import { TEST_FILES } from './server'
 import { expect, test } from './test'
+
+// Un fichier écrit par ce test doit être celui que le serveur lit
+process.env.FILES_DIR = TEST_FILES
 
 const DAY = 86_400_000, after = (days: number) => new Date(Date.now() + days * DAY)
 
@@ -45,10 +50,14 @@ async function createVictims(admin: Client) {
   const questionId = randomUUID()
   const question = await db.callQuestion.create({ data: { id: questionId, userId: her.user.id, appointmentId: appointment.id, sharedAt: new Date(), ...sealNote({ text: 'TEMOIN' }, { table: 'question', id: questionId, userId: her.user.id }) } })
 
+  // Un vrai enregistrement, avec son fichier : seules elles deux l'ouvrent
+  const recordingId = randomUUID(), room = await db.room.create({ data: { appointmentId: appointment.id, name: randomBytes(24).toString('base64url') } })
+  const recording = await createRecording({ id: recordingId, roomId: room.id, motherId: her.user.id, doulaId }, 'TEMOIN')
+
   const ids: Ids = {
     appointment: appointment.id, message: message.id, doula: doulaId, plan: plan.id, visit: visit.id, order: order.id, payment: payment.id, enrollment: enrollment.id, call: call.id,
     cohort: cohort.id, session: session.id, template: template.id, exception: exception.id, offer: offer.id, profile, version: version!, file: await file(profile), comment: (await comment(version!)).id,
-    article, articleVersion: articleVersion!, articleFile: await file(article), articleComment: (await comment(articleVersion!)).id, device: sessions[0]!.id, question: question.id,
+    article, articleVersion: articleVersion!, articleFile: await file(article), articleComment: (await comment(articleVersion!)).id, device: sessions[0]!.id, question: question.id, recording: recording.id,
   }
   const contentId = { in: [profile, article] }, motherId = her.user.id
   /** Tout ce qui leur appartient, tel que la base le garde. */
@@ -58,7 +67,7 @@ async function createVictims(admin: Client) {
     db.notebookShare.findMany({ where: { doulaId }, orderBy: { id: 'asc' } }), db.enrollment.findMany({ where: { doulaId }, orderBy: { id: 'asc' } }), db.order.findMany({ where: { userId: motherId }, include: { payments: { include: { attempts: true }, orderBy: { id: 'asc' } }, cardChanges: true } }),
     db.discoveryCall.findMany({ where: { doulaId } }), db.proposal.findMany({ where: { callDoulaId: doulaId } }), db.cohortSession.findMany({ where: { cohortId: cohort.id }, orderBy: { id: 'asc' } }), db.replyTemplate.findMany({ where: { doulaId }, orderBy: { id: 'asc' } }),
     db.availabilityException.findMany({ where: { doulaId } }), db.content.findMany({ where: { id: contentId }, orderBy: { id: 'asc' } }), db.contentVersion.findMany({ where: { contentId }, include: { comments: true, reviews: true }, orderBy: { id: 'asc' } }),
-    db.contentFile.findMany({ where: { contentId }, orderBy: { id: 'asc' } }), db.callQuestion.findMany({ where: { userId: motherId } }), db.room.findMany({ where: { OR: [{ appointmentId: appointment.id }, { callId: call.id }, { sessionId: session.id }] }, include: { members: true } }),
+    db.contentFile.findMany({ where: { contentId }, orderBy: { id: 'asc' } }), db.callQuestion.findMany({ where: { userId: motherId } }), db.recording.findMany({ where: { motherId } }), db.room.findMany({ where: { OR: [{ appointmentId: appointment.id }, { callId: call.id }, { sessionId: session.id }] }, include: { members: true } }),
   ]))
   return { her, theirs, ids, read }
 }
@@ -108,6 +117,7 @@ test('le numéro d\'une autre répond comme un numéro inventé, sur chaque rout
   for (const [client, path] of [
     [her.client, `/api/mother/notebook/visits/detail?id=${ids.visit}`], [her.client, `/api/mother/notebook/sheet?id=${ids.plan}`], [theirs.client, `/api/doula/messages/thread?id=${ids.enrollment}`],
     [theirs.client, `/api/doula/clients/notebook?id=${ids.enrollment}`], [theirs.client, `/api/contents/detail?id=${ids.profile}`],
+    [her.client, `/api/recordings/file?id=${ids.recording}`], [theirs.client, `/api/recordings/file?id=${ids.recording}`],
   ] as const) expect(JSON.stringify((await client.send('GET', path)).data), path).toContain('TEMOIN')
   expect((await her.client.send('GET', '/api/account')).status, 'sa session est toujours ouverte').toBe(200)
 })

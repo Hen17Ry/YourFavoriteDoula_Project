@@ -31,7 +31,8 @@
       "enrolled": "Une personne est déjà inscrite. Les dates ne changent plus et le groupe ne peut pas être effacé.",
       "too-high": "Ce montant dépasse ce qui reste à rendre. Rien n’a été remboursé.",
       "busy": "Un paiement est en cours sur cette vente. Réessayez dans une demi-heure.",
-      "cohort-full": "Le groupe est complet. Rien n’a été envoyé."
+      "cohort-full": "Le groupe est complet. Rien n’a été envoyé.",
+      "recorder": "Le service d’enregistrement ne répond pas. Rien n’a été activé."
     },
     "home": {
       "todo": "À traiter",
@@ -320,7 +321,19 @@
       "backupOff": "Pas activé.",
       "backupText": "Les appels se font dans le site. Avec le secours, la page d’appel montre aussi le lien de la doula, à l’heure de l’appel seulement. Ce lien ouvre un autre site : nos règles de sécurité ne s’y appliquent plus.",
       "backupStart": "Activer le secours",
-      "backupStop": "Arrêter le secours"
+      "backupStop": "Arrêter le secours",
+      "recording": "Enregistrement des rendez-vous",
+      "recordingOn": "Activé, effacé après {n} jour. | Activé, effacé après {n} jours.",
+      "recordingOff": "Pas activé. Aucun bouton n’apparaît dans les appels.",
+      "recordingText": "Le son des rendez-vous individuels seulement. Jamais les appels découverte ni les groupes. La doula demande, la mère accepte ou refuse dans la salle, et chacune peut arrêter.",
+      "recordingAccess": "Vous ne pouvez ni écouter ni télécharger un enregistrement.",
+      "recordingLegal": "À VALIDER par un juriste avant d’activer : le texte de l’accord et la durée de conservation.",
+      "recordingMissing": "Le service d’enregistrement n’est pas installé, ou ne répond pas. Il ne peut pas être activé.",
+      "recordingDays": "Effacer après",
+      "recordingDaysValue": "{n} jour | {n} jours",
+      "recordingDaysHelp": "Compte pour les prochains enregistrements.",
+      "recordingStart": "Activer l’enregistrement",
+      "recordingStop": "Arrêter l’enregistrement"
     },
     "journal": {
       "title": "Journal",

@@ -1,17 +1,16 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { deleteAccount } from '../../server/utils/accounts'
 import { buildExport } from '../../server/utils/export'
 import { eraseNotebook } from '../../server/utils/notebook'
 import { pauseJourney } from '../../server/utils/pause'
 import { RoomsDown } from '../../server/utils/rooms/provider'
-import type { RoomProvider, Seat } from '../../server/utils/rooms/provider'
 import { addQuestion, changeQuestion, removeQuestion } from '../../server/utils/rooms/questions'
 import { applyRoomEvent, endRoom, enterRoom, excludeGuest, muteGuest, purgeRoomEvents, sweepRooms } from '../../server/utils/rooms/rooms'
 import { findMeeting } from '../../server/utils/rooms/seats'
 import { readRoomPage } from '../../server/utils/rooms/view'
 import { createCallDoula, createUser, db, disconnect, giveProgram, redis } from './factories'
-import { grantNotebook } from './rooms'
+import { fakeRooms, grantNotebook } from './rooms'
 
 /** Le service que la suppression d'un compte appelle elle-même. */
 const site = vi.hoisted(() => ({ rooms: null as unknown }))
@@ -23,33 +22,6 @@ const MINUTE = 60_000, DAY = 24 * 60 * MINUTE
 const start = new Date(Math.ceil((Date.now() + 40 * DAY) / MINUTE) * MINUTE)
 const at = (minutes: number) => new Date(start.getTime() + minutes * MINUTE)
 
-/** Le service vidéo, en mémoire : ce que l'application lui demande, et rien d'autre. */
-function fakeRooms() {
-  const people = new Map<string, Set<string>>(), seats: Seat[] = [], calls: string[] = []
-  let isDown = false
-  const ask = <T>(answer: T) => isDown ? Promise.reject(new RoomsDown()) : Promise.resolve(answer)
-  const rooms: RoomProvider = {
-    publicUrl: 'ws://test', isLocal: true,
-    open: async (room) => {
-      await ask(null)
-      if (!people.has(room)) people.set(room, new Set())
-    },
-    makeToken: async (seat) => {
-      people.get(seat.room)!.add(seat.identity)
-      return `jeton-${seats.push(seat)}`
-    },
-    listPeople: async room => ask(people.has(room) ? [...people.get(room)!].map(identity => ({ identity, mic: { id: 'micro', isMuted: false } })) : null),
-    remove: async (room, identity) => {
-      await ask(null)
-      people.get(room)?.delete(identity)
-    },
-    mute: async (_, { identity }) => void calls.push(await ask(`mute ${identity}`)),
-    close: async room => void people.delete(await ask(room)),
-    verifyEvent: async () => null, check: async () => void await ask(null),
-  }
-  const setDown = (value: boolean) => () => void (isDown = value)
-  return { rooms, people, seats, calls, stop: setDown(true), start: setDown(false) }
-}
 const mum = (userId: string) => ({ userId, role: 'MOTHER' as const }), host = (userId: string) => ({ userId, role: 'DOULA' as const })
 
 async function solo() {
@@ -314,6 +286,15 @@ describe('le lien de secours', () => {
     await set(new Date())
     expect(await read(start)).toEqual(Array(2).fill('https://visio.example.com/appel'))
     expect(await read(at(-11))).toEqual([null, null])
+    // Sortie par sa doula, ou appel terminé : le lien ne contourne pas la porte fermée
+    const room = await db.room.create({ data: { appointmentId: id, name: randomBytes(24).toString('base64url'), openedAt: at(-5) } })
+    const member = await db.roomMember.create({ data: { roomId: room.id, userId: mother.id, identity: randomBytes(12).toString('base64url'), excludedAt: at(1) } })
+    const link = 'https://visio.example.com/appel'
+    expect(await read(at(2))).toEqual([null, link])
+    await db.roomMember.update({ where: { id: member.id }, data: { excludedAt: null } })
+    expect(await read(at(2))).toEqual([link, link])
+    await db.room.update({ where: { id: room.id }, data: { endedAt: at(3) } })
+    expect(await read(at(4))).toEqual([null, link])
     await set(before?.backupLinkEnabledAt ?? null)
   })
 })

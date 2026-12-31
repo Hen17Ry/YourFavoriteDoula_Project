@@ -13,17 +13,17 @@ provide(openRowKey, open)
 /** Un message par partie : il s'affiche là où l'on vient d'enregistrer. */
 const statuses = { calls: useStatusOf(open), care: useStatusOf(open), site: useStatusOf(open), retention: useStatusOf(open) }
 type Part = keyof typeof statuses
-const partOf = (name: string | null): Part => name === 'limits' || name === 'length' || name === 'absences' || name === 'backup' ? 'calls' : name === 'lead' || name === 'reply' ? 'care' : name === 'contact' ? 'site' : 'retention'
+const partOf = (name: string | null): Part => name === 'limits' || name === 'length' || name === 'absences' || name === 'backup' || name === 'recording' ? 'calls' : name === 'lead' || name === 'reply' ? 'care' : name === 'contact' ? 'site' : 'retention'
 const page = useTemplateRef('page')
 const { pending, problem, minutes, send } = useAuthRequest(() => page.value!.confirmIdentity())
 
-const NOTICE = [1, 2, 4, 12, 24, 48, 72, 168], DAYS = [7, 14, 30, 60, 90], REPLY = [24, 48, 72], ABSENCES = [1, 2, 3, 4]
+const NOTICE = [1, 2, 4, 12, 24, 48, 72, 168], DAYS = [7, 14, 30, 60, 90], REPLY = [24, 48, 72], ABSENCES = [1, 2, 3, 4], KEPT = [7, 14, 30, 60, 90]
 const withCurrent = (list: number[], current: number) => [...new Set([...list, current])].sort((a, b) => a - b)
-const draft = reactive({ moduleLeadDays: 3, callMinutes: 20, minNoticeHours: 1, openDays: 90, replyHours: 24, absenceLimit: 2, contactEmail: '' })
+const draft = reactive({ moduleLeadDays: 3, callMinutes: 20, minNoticeHours: 1, openDays: 90, replyHours: 24, absenceLimit: 2, recordingDays: 30, contactEmail: '' })
 const wrong = ref<'contact' | null>(null)
 watch(open, () => {
-  const { callMinutes, minNoticeHours, openDays, replyHours, absenceLimit, contactEmail } = settings.value
-  Object.assign(draft, { moduleLeadDays: site.value.moduleLeadDays, callMinutes, minNoticeHours, openDays, replyHours, absenceLimit, contactEmail: contactEmail ?? '' })
+  const { callMinutes, minNoticeHours, openDays, replyHours, absenceLimit, recordingDays, contactEmail } = settings.value
+  Object.assign(draft, { moduleLeadDays: site.value.moduleLeadDays, callMinutes, minNoticeHours, openDays, replyHours, absenceLimit, recordingDays, contactEmail: contactEmail ?? '' })
   wrong.value = null
   problem.value = null
 }, { immediate: true })
@@ -192,6 +192,61 @@ async function finish(message: string) {
           />
           <AccountActions
             :label="t(settings.backupLinkEnabledAt ? 'admin.settings.backupStop' : 'admin.settings.backupStart')"
+            :pending="pending"
+            @cancel="open = null"
+          />
+        </form>
+      </AccountRow>
+      <AccountRow
+        name="recording"
+        :label="t('admin.settings.recording')"
+        :value="settings.recordingEnabledAt ? t('admin.settings.recordingOn', { n: settings.recordingDays }, settings.recordingDays) : t('admin.settings.recordingOff')"
+        :action="t('account.edit')"
+      >
+        <form @submit.prevent="save({ recordingDays: draft.recordingDays })">
+          <p>{{ t('admin.settings.recordingText') }}</p>
+          <p>{{ t('admin.settings.recordingAccess') }}</p>
+          <p>{{ t('admin.settings.recordingLegal') }}</p>
+          <p
+            v-if="!site.isRecorderReady"
+            class="notice"
+          >
+            {{ t('admin.settings.recordingMissing') }}
+          </p>
+          <button
+            v-if="settings.recordingEnabledAt || site.isRecorderReady"
+            class="btn line switch"
+            type="button"
+            :aria-disabled="pending"
+            @click="save({ recording: !settings.recordingEnabledAt })"
+          >
+            {{ t(settings.recordingEnabledAt ? 'admin.settings.recordingStop' : 'admin.settings.recordingStart') }}
+          </button>
+          <div class="field">
+            <label for="recording-days">{{ t('admin.settings.recordingDays') }}</label>
+            <select
+              id="recording-days"
+              v-model="draft.recordingDays"
+              aria-describedby="recording-days-help"
+            >
+              <option
+                v-for="n in withCurrent(KEPT, settings.recordingDays)"
+                :key="n"
+                :value="n"
+              >
+                {{ t('admin.settings.recordingDaysValue', { n }, n) }}
+              </option>
+            </select>
+            <p id="recording-days-help">
+              {{ t('admin.settings.recordingDaysHelp') }}
+            </p>
+          </div>
+          <AdminNotice
+            :problem="problem"
+            :minutes="minutes"
+          />
+          <AccountActions
+            :label="t('account.save')"
             :pending="pending"
             @cancel="open = null"
           />

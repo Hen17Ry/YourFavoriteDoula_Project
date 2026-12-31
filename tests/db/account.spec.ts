@@ -158,7 +158,7 @@ describe('export', () => {
     await db.twoFactor.create({ data: { userId: mother.id, lastUsedStep: 0, encryptedSecret: 'SECRET-CHIFFRE', recoverySalt: 'SEL-SECRET', recoveryCodes: { create: { codeHash: `EMPREINTE-${randomUUID()}` } } } })
 
     const data = JSON.parse(JSON.stringify(await buildExport(db, mother.id, [])))
-    expect(Object.keys(data)).toEqual(['aPropos', 'informations', 'dates', 'accords', 'securite', 'commandes', 'acces', 'programme', 'plans', 'rendezVousMedicaux', 'questionsPourMesAppels', 'presenceAuxAppels', 'messages', 'anciensMessagesPartages', 'messageDeLaSemaine', 'appareilsAvecNotifications', 'messagesHebdomadaires', 'appelsDecouverte'])
+    expect(Object.keys(data)).toEqual(['aPropos', 'informations', 'dates', 'accords', 'securite', 'commandes', 'acces', 'programme', 'plans', 'rendezVousMedicaux', 'questionsPourMesAppels', 'presenceAuxAppels', 'enregistrementsDeMesAppels', 'messages', 'anciensMessagesPartages', 'messageDeLaSemaine', 'appareilsAvecNotifications', 'messagesHebdomadaires', 'appelsDecouverte'])
     expect(data.informations).toEqual({ prenom: 'Test', email: mother.email, langue: 'FR', pays: 'FR', fuseauHoraire: 'Europe/Paris', compteCreeLe: mother.createdAt.toISOString(), versionDesTextesAcceptes: null, textesAcceptesLe: null })
     expect(data.dates).toEqual({ datePrevue: '2027-01-11', dateDeNaissance: null, pauseDepuis: null, contactAccepteEnPause: null })
     expect(data.accords).toEqual([{ sujet: 'HEALTH_DATA', versionDuTexte: 'v1', donneLe: at(0).toISOString(), retireLe: null }])

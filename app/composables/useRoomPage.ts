@@ -18,6 +18,8 @@ export interface RoomView {
   questions: { id: string, text: string, isShared: boolean, isDone: boolean }[]
   shared: { id: string, text: string, firstName: string, isDone: boolean }[]
   accepted: boolean
+  /** Null : rien à montrer. */
+  recording: { state: 'idle' | 'asked' | 'refused' | 'running', days: number, isMade: boolean } | null
 }
 
 /** L'heure du serveur, qui avance : un téléphone mal réglé n'ouvre pas la salle plus tôt. Relue quand la salle ouvre ou ferme. */

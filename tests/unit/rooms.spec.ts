@@ -6,7 +6,7 @@ import { buildCsp, getPermissions } from '../../server/utils/security-headers'
 import { formatLength, isRoomPath } from '../../shared/utils/rooms'
 
 const apiKey = 'cle_unitaire', apiSecret = 'x'.repeat(40)
-const rooms = createLivekit({ url: 'http://127.0.0.1:9', publicUrl: 'ws://127.0.0.1:9', apiKey, apiSecret, isLocal: true })
+const rooms = createLivekit({ url: 'http://127.0.0.1:9', publicUrl: 'ws://127.0.0.1:9', apiKey, apiSecret, isLocal: true, recording: null })
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
 /** Un jeton signé à la main, comme le ferait le service vidéo, ou une personne qui essaie de l'imiter. */
 function sign(claims: object, secret = apiSecret) {

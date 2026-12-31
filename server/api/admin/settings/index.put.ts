@@ -1,3 +1,4 @@
+import { createError } from 'h3'
 import { z } from 'zod'
 import { nameSchema, RETENTION } from '../../../../shared/utils/admin'
 import { CALL_LENGTHS } from '../../../../shared/utils/calls'
@@ -6,6 +7,8 @@ import { enforceLimit, orUnavailable, requireRecentLogin } from '../../../utils/
 import { emailSchema, readInput } from '../../../utils/input'
 import { saveLeadDays } from '../../../utils/module-openings'
 import { usePrisma } from '../../../utils/prisma'
+import { hasRooms, useRooms } from '../../../utils/rooms'
+import { isRecorderReady } from '../../../utils/rooms/recordings'
 import { logSecurity } from '../../../utils/security-log'
 import { forgetSite, saveCompanySettings, switchOption } from '../../../utils/settings'
 
@@ -17,6 +20,8 @@ const schema = z.union([
   z.strictObject({ contactEmail: emailSchema.nullable() }),
   z.strictObject({ replyHours: z.number().int().min(1).max(240) }),
   z.strictObject({ backupLink: z.boolean() }),
+  z.strictObject({ recording: z.boolean() }),
+  z.strictObject({ recordingDays: z.number().int().min(1).max(90) }),
   z.strictObject({ absenceLimit: z.number().int().min(1).max(10) }),
   z.strictObject({
     callRetentionDays: z.number().int().min(RETENTION[0]).max(RETENTION[1]),
@@ -38,6 +43,11 @@ export default defineEventHandler(async (event) => {
     await enforceLimit(event, 'writeByUser', userId)
     if ('moduleLeadDays' in patch) await saveLeadDays(usePrisma(), userId, patch.moduleLeadDays)
     else if ('backupLink' in patch) await switchOption(usePrisma(), userId, 'backupLink', patch.backupLink)
+    else if ('recording' in patch) {
+      // Sans service prêt, une séance promettrait un enregistrement qui n'existerait pas
+      if (patch.recording && !await isRecorderReady(hasRooms() ? useRooms() : null)) throw createError({ statusCode: 409, statusMessage: 'Conflict', data: { code: 'recorder' } })
+      await switchOption(usePrisma(), userId, 'recording', patch.recording)
+    }
     else await saveCompanySettings(usePrisma(), userId, patch)
     forgetSite()
     logSecurity('settings_changed', { userId })

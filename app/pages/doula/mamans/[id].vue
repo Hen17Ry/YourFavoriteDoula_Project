@@ -150,6 +150,11 @@ async function post(sendId: string, text: string) {
           </li>
         </ul>
       </section>
+      <CallRecordings
+        side="doula"
+        :zone="client.zone"
+        :client="id"
+      />
     </div>
     <div
       v-else

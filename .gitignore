@@ -42,3 +42,7 @@ sauvegardes
 # Fichiers envoyés depuis l’administration, à sauvegarder avec la base
 fichiers
 fichiers-*
+
+# Sons en cours d’enregistrement, en clair le temps d’être chiffrés
+enregistrements
+enregistrements-essai

@@ -71,9 +71,14 @@ async function askQuit() {
         <h1>{{ title }}</h1>
         <p>{{ elapsed }}</p>
       </div>
-      <p class="rec">
-        {{ t('room.live.notRecorded') }}
-      </p>
+      <CallRecording
+        :id="id"
+        :recording="view.recording"
+        :is-recorded="call.isRecorded.value"
+        :side="side"
+        :doula="view.doula"
+        @changed="emit('changed')"
+      />
       <button
         class="round side"
         type="button"
@@ -223,6 +228,12 @@ async function askQuit() {
             v-else
             :questions="view.shared"
             :is-group="isGroup"
+          />
+          <CallAsk
+            v-if="side === 'doula' && view.recording && panel === 'questions'"
+            :id="id"
+            :recording="view.recording"
+            @changed="emit('changed')"
           />
           <a
             class="lien s"
@@ -421,7 +432,6 @@ aside:focus { outline: none; }
   .controls em { right: .25rem; }
 }
 @media (max-width: 47.99rem) {
-  .rec { font-size: .8125rem; text-align: right; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(7.5rem, 1fr); }
   .controls .icon { width: 1.375rem; height: 1.375rem; }
 }

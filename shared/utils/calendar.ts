@@ -1,7 +1,7 @@
 /** Arrive dans les pages : pas de Zod ici. */
 export interface CalendarEvent { id: string, startsAt: Date, endsAt: Date, title: string, description: string, url?: string, moves: number }
 /** Une vraie invitation, envoyée par e-mail : le calendrier la reconnaît et la remplace. */
-export interface Invitation { method: 'REQUEST' | 'CANCEL', organizer: string, attendee: string }
+export interface CalendarInvitation { method: 'REQUEST' | 'CANCEL', organizer: string, attendee: string }
 
 const escapeText = (value: string) => value.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
 const stamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d+/g, '')
@@ -25,7 +25,7 @@ function fold(line: string): string {
  * Fichier calendrier. Le même identifiant partout, dans l'e-mail et dans l'application : une nouvelle heure remplace l'ancienne au
  * lieu d'ajouter un doublon. Un collègue peut voir l'écran : ni nom, ni thème, ni détail. L'adresse demande d'être connectée.
  */
-export function buildCalendar({ id, startsAt, endsAt, title, description, url, moves }: CalendarEvent, invitation?: Invitation, now = new Date()): string {
+export function buildCalendar({ id, startsAt, endsAt, title, description, url, moves }: CalendarEvent, invitation?: CalendarInvitation, now = new Date()): string {
   const isCancelled = invitation?.method === 'CANCEL'
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Agenda//FR', 'CALSCALE:GREGORIAN', `METHOD:${invitation?.method ?? 'PUBLISH'}`, 'BEGIN:VEVENT',

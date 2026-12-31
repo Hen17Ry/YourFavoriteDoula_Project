@@ -4,7 +4,8 @@ import { promisify } from 'node:util'
 import type { Browser, Page } from '@playwright/test'
 import room from '../../i18n/pages/appel.fr.json' with { type: 'json' }
 import { db } from '../db/factories'
-import { countVideoBytes, hearsSound, makeMeeting, openSeat, seesVideo } from './room'
+import { grantNotebook } from '../db/rooms'
+import { countVideoBytes, enter, hearsSound, makeMeeting, openSeat, seesVideo } from './room'
 import { checkScreen } from './screen'
 import { expect, test } from './test'
 
@@ -101,12 +102,6 @@ async function startCall(browser: Browser, kind: Parameters<typeof makeMeeting>[
   await seesVideo(mother.page)
   return { ...meeting, host, mother, close: () => Promise.all([host.close(), mother.close()]) }
 }
-async function enter(page: Page, path: string, name = r.enter.camera) {
-  await page.goto(path, { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name }).click()
-  await expect(page.locator('.call')).toBeVisible({ timeout: 20_000 })
-}
-
 test('le réseau se coupe, puis revient : la même place, sans rien toucher', { tag: '@lourd' }, async ({ browser, browserName, viewport }) => {
   test.skip(!hasRtc(browserName), 'Pas de WebRTC dans ce navigateur sous Linux')
   test.setTimeout(150_000)
@@ -267,4 +262,54 @@ test('panne du service vidéo : message clair, lien de secours s\'il est activé
   // Il revient : elle n'a rien à faire, elle attend sa doula
   if (hasRtc(browserName)) await expect(mother.page.getByRole('heading', { name: r.waiting.title })).toBeVisible({ timeout: 40_000 })
   await mother.close()
+})
+
+test('enregistrement : demander, le voyant des deux côtés, refuser sans conséquence', async ({ browser, browserName, viewport }) => {
+  test.skip(!hasRtc(browserName), 'Pas de WebRTC dans ce navigateur sous Linux')
+  test.setTimeout(90_000)
+  const { id, doula, mothers } = await makeMeeting('appointment'), q = r.recording
+  await grantNotebook(mothers[0]!.user.id)
+  const host = await openSeat(browser, doula.client, { viewport }), mother = await openSeat(browser, mothers[0]!.client, { viewport })
+  await enter(host.page, `/doula/appel/${id}`)
+  await enter(mother.page, `/espace/appel/${id}`)
+  await expect(host.page.locator('.tile.big')).toHaveCount(1, { timeout: 20_000 })
+  // Réglage éteint : aucun bouton, nulle part
+  await expect(host.page.getByText(q.ask.title)).toHaveCount(0)
+  // Le vrai service a son propre essai (pnpm recording:test). Ici, ses réponses sont remplacées pour voir chaque écran
+  let state = 'idle'
+  const sent: unknown[] = []
+  for (const { page } of [mother, host]) {
+    await page.route(/\/api\/(?:mother|doula)\/room\?/, async (route) => {
+      const answer = await route.fetch()
+      await route.fulfill({ response: answer, json: { ...await answer.json(), recording: { state, days: 30, isMade: false } } })
+    })
+    await page.route('**/room/recording', async (route) => {
+      const body = route.request().postDataJSON() as { action: string }
+      sent.push(body)
+      state = { ask: 'asked', refuse: 'refused', accept: 'running', stop: 'idle' }[body.action]!
+      await route.fulfill({ json: { ok: true } })
+    })
+  }
+  // La page de la doula se relit quand la mère change quelque chose : ici, une question ajoutée
+  const isNarrow = viewport!.width < 1024
+  if (isNarrow) for (const { page } of [mother, host]) await page.locator('header button.side').click()
+  await mother.page.getByRole('button', { name: r.questions.add }).click()
+  await mother.page.getByLabel(r.questions.label).fill('Une question')
+  await mother.page.getByRole('button', { name: r.questions.save, exact: true }).click()
+  if (isNarrow) await mother.page.getByRole('button', { name: r.live.close }).click()
+  await expect(host.page.getByRole('button', { name: q.ask.action })).toBeVisible()
+  await checkScreen(host.page, `${captures}/15-demander`)
+  await host.page.getByRole('button', { name: q.ask.action }).click()
+  await expect(host.page.getByText(q.ask.asked)).toBeVisible()
+  const question = mother.page.getByRole('dialog', { name: q.consent.title })
+  await expect(question).toBeVisible()
+  await expect(question).toContainText('30 jours')
+  await checkScreen(mother.page, `${captures}/16-accord`)
+  await question.getByRole('button', { name: q.consent.refuse }).click()
+  await expect(question).toHaveCount(0)
+  await expect(host.page.getByText(q.ask.refused)).toBeVisible()
+  await expect(mother.page.locator('.call')).toBeVisible()
+  await checkScreen(host.page, `${captures}/17-refus`)
+  expect(sent).toEqual([expect.objectContaining({ action: 'ask' }), expect.objectContaining({ action: 'refuse' })])
+  await Promise.all([host.close(), mother.close()])
 })

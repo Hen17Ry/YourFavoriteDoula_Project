@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test'
+import appel from '../../i18n/pages/appel.fr.json' with { type: 'json' }
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 import { db, createUser } from '../db/factories'
 import type { Client } from './client'
@@ -82,3 +84,10 @@ export const countVideoBytes = (page: Page) => page.evaluate(async () => {
 })
 /** Vrai quand un son arrive : la piste est lue. */
 export const hearsSound = (page: Page) => page.waitForFunction(() => [...document.querySelectorAll('audio')].some(audio => !audio.paused && audio.currentTime > 0.3), undefined, { timeout: 15_000 })
+
+/** Entre dans la salle, comme une personne. */
+export async function enter(page: Page, path: string, name = appel.room.enter.camera) {
+  await page.goto(path, { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name }).click()
+  await expect(page.locator('.call')).toBeVisible({ timeout: 20_000 })
+}

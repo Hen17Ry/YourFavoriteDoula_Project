@@ -9,6 +9,7 @@ import { alertAdmins } from './sale-notices'
 import { forgetWaiting } from './waiting-call'
 import { closeAllSessions } from './sessions'
 import { hasRooms, useRooms } from './rooms'
+import { eraseRecordingFiles } from './rooms/recordings'
 
 /**
  * Avant toute suppression : plus aucun prélèvement ne part, la carte est oubliée et l'administrateur est prévenu s'il
@@ -44,6 +45,7 @@ async function settlePendingInstallments(tx: Prisma.TransactionClient, { userId,
  */
 export async function deleteAccount(db: PrismaClient, redis: Redis, userId: string) {
   const rooms = await db.room.findMany({ where: { openedAt: { not: null }, endedAt: null, OR: [{ call: { userId } }, { appointment: { enrollment: { userId } } }] }, select: { name: true } })
+  const recordings = await db.recording.findMany({ where: { motherId: userId }, select: { id: true } })
   const { email, freed } = await db.$transaction(async (tx) => {
     const { email } = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
     await settlePendingInstallments(tx, { userId, email, now: new Date() })
@@ -64,6 +66,7 @@ export async function deleteAccount(db: PrismaClient, redis: Redis, userId: stri
   })
   // Un appel en cours s'arrête avec le compte. Service vidéo en panne : il n'y a plus d'appel
   if (rooms.length && hasRooms()) for (const { name } of rooms) await useRooms().close(name).catch(() => {})
+  await eraseRecordingFiles(hasRooms() ? useRooms() : null, recordings.map(({ id }) => id))
   // Même si Redis échoue ici, readAuth() refuse une session dont le compte n'existe plus.
   await closeAllSessions(redis, userId)
   await cancelAllLogins(redis, email)

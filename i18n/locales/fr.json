@@ -1340,5 +1340,22 @@
       "offer": "Ouvrir une formule avec son prix",
       "publish": "Mettre un premier texte en ligne"
     }
+  },
+  "recordings": {
+    "title": "Enregistrements",
+    "of": "Rendez-vous du {when}",
+    "minutes": "{n} minute de son | {n} minutes de son",
+    "until": "Effacé automatiquement le {when}.",
+    "preparing": "En préparation. Il sera prêt dans quelques minutes.",
+    "failed": "L’enregistrement n’a pas pu être gardé.",
+    "listen": "Écouter le {when}",
+    "download": "Télécharger",
+    "remove": "Effacer",
+    "removeText": "Il disparaît pour vous et pour votre doula. On ne peut pas revenir en arrière.",
+    "removeSure": "Oui, effacer",
+    "keep": "Le garder",
+    "removed": "C’est effacé.",
+    "about": "{action} : {what}",
+    "problem": "Ça n’a pas marché. Réessayez."
   }
 }

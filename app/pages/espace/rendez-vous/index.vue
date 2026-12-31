@@ -313,6 +313,11 @@ async function cancel(id: string) {
         </ul>
       </section>
     </div>
+    <CallRecordings
+      class="apart"
+      side="mother"
+      :zone="zone"
+    />
   </SpaceShell>
 </template>
 
@@ -320,6 +325,7 @@ async function cancel(id: string) {
 .notice { margin: 0 0 1.5rem; }
 .two { display: grid; gap: 2.5rem; align-items: start; }
 .two > section { min-width: 0; }
+.apart { margin-top: 2.5rem; }
 h2 { outline: none; }
 h3 { margin-top: 1.75rem; }
 .picker h3 { margin-top: 0; }

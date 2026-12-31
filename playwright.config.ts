@@ -46,7 +46,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: 'docker compose --profile e2e up --force-recreate --no-log-prefix caddy-e2e livekit-e2e',
+      command: `docker compose --profile e2e --profile recording-e2e up --force-recreate --no-log-prefix caddy-e2e livekit-e2e${process.env.TEST_RECORDING_DIR ? ' redis-video-e2e egress-e2e' : ''}`,
       url: BASE,
       ignoreHTTPSErrors: true,
       reuseExistingServer: false,

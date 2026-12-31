@@ -105,3 +105,15 @@ test('caméra et micro : permis par les en-têtes de la seule page d\'appel', as
   const stranger = await loginMother()
   expect((await open(stranger.client, `/espace/appel/${id}`))['permissions-policy']).toContain('camera=()')
 })
+
+test('enregistrement : sans service prêt, le réglage refuse de s\'allumer, et rien n\'apparaît dans l\'appel', async () => {
+  const { client } = await loginDoula('ADMIN'), { id, doula, mothers } = await makeMeeting('appointment')
+  expect((await client.send('GET', '/api/admin/settings')).data).toMatchObject({ isRecorderReady: false })
+  const answer = await client.send('PUT', '/api/admin/settings', { recording: true })
+  expect([answer.status, answer.data.data]).toEqual([409, { code: 'recorder' }])
+  for (const days of [0, 91, 1.5]) expect((await client.send('PUT', '/api/admin/settings', { recordingDays: days })).status).toBe(400)
+  for (const [person, side] of [[doula, 'doula'], [mothers[0]!, 'mother']] as const) expect((await person.client.send('GET', `/api/${side}/room?id=${id}`)).data).toMatchObject({ recording: null })
+  // Accepter demande la version exacte du texte affiché
+  for (const body of [{ id, action: 'accept' }, { id, action: 'accept', version: 'enregistrement-0' }]) expect((await mothers[0]!.client.send('POST', '/api/mother/room/recording', body)).status).toBe(400)
+  expect((await client.send('GET', `/api/recordings/file?id=${id}`)).status, 'jamais l\'administrateur').toBe(403)
+})

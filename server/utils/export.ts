@@ -52,6 +52,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
   })
   const plans = await listPlans(db, userId), visits = await listVisits(db, userId)
   const questions = await listCallQuestions(db, userId)
+  const recordings = await db.recording.findMany({ where: { motherId: userId, expiresAt: { gt: new Date() } }, orderBy: { startedAt: 'asc' }, select: { id: true, state: true, consentedAt: true, textVersion: true, startedAt: true, endedAt: true, expiresAt: true, room: { select: { appointment: { select: { startsAt: true } } } } } })
   const sharesOf = (id: string) => user.notebookShares.filter(({ planId, visitId }) => id === (planId ?? visitId)).map(s => ({ accepteLe: s.grantedAt, retireLe: s.withdrawnAt }))
   const STATES = { answered: 'répondu', unsure: 'je ne sais pas encore', ask: 'à demander à mon équipe' }, QUESTIONS = { todo: 'pas encore posée', asked: 'posée', moved: 'reportée' }
   const calls = await db.discoveryCall.findMany({
@@ -103,6 +104,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     })),
     questionsPourMesAppels: questions.map(q => ({ question: q.text, ecriteLe: q.createdAt, montreeLe: q.sharedAt, faiteLe: q.doneAt })),
     presenceAuxAppels: user.roomMembers.map(m => ({ arrivee: m.joinedAt, depart: m.leftAt })),
+    enregistrementsDeMesAppels: recordings.map(r => ({ rendezVous: r.room.appointment?.startsAt ?? null, accordDonneLe: r.consentedAt, versionDuTexte: r.textVersion, debut: r.startedAt, fin: r.endedAt, effaceLe: r.expiresAt, fichier: r.state === 'READY' ? `/api/recordings/file?id=${r.id}&download=1` : null })),
     messages: user.conversation.map(m => ({ de: m.senderId === userId ? 'moi' : 'la doula', texte: openMessage(m), envoyeLe: m.createdAt, corrigeLe: m.editedAt, luLe: m.readAt })),
     anciensMessagesPartages: user.messageShares.map(s => ({ accepteLe: s.grantedAt, retireLe: s.withdrawnAt })),
     messageDeLaSemaine: user.messagePreference && { choix: user.messagePreference.choice, jour: user.messagePreference.weekday, moment: user.messagePreference.moment, dernierEnvoi: user.messagePreference.lastSentAt },

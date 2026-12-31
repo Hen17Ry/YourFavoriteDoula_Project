@@ -17,10 +17,10 @@ const isDoula = side === 'doula', home = isDoula ? '/doula' : '/espace', isGroup
 const call = useCall({ side, id, isGroup, onQuestions: () => void refresh() })
 const { phase } = call
 
-/** Mes questions partagées changent : la doula les relit, sans que leur texte passe par la salle. */
+/** Mes questions ou l'enregistrement changent : l'autre relit la page, sans que rien ne passe par la salle. */
 async function changed() {
   await refresh()
-  if (!isDoula) call.tellQuestions()
+  if (!isGroup || !isDoula) call.tellOthers()
 }
 const name = computed(() => isDoula ? isGroup ? t('room.live.me').toLowerCase() : view.value.guests[0] ?? '' : view.value.doula)
 const title = computed(() => isDoula && isGroup ? t('room.group', { n: view.value.guests.length }, view.value.guests.length) : t(`room.with.${view.value.kind}`, { name: name.value }))
@@ -94,6 +94,9 @@ const writeTo = computed(() => isDoula ? view.value.kind === 'appointment' ? vie
           {{ isDoula ? t(hasEnded || phase === 'ended' ? 'room.after.doula.ended' : 'room.after.doula.title') : t(phase === 'ended' ? 'room.after.endedTitle' : 'room.after.mother.title') }}
         </h1>
         <p>{{ t(`room.after.${side}.${view.kind}`, { name: view.doula }) }}</p>
+        <p v-if="view.recording?.isMade || view.recording?.state === 'running'">
+          {{ t(`room.recording.after.${side}`) }}
+        </p>
         <div class="actions">
           <template v-if="isDoula">
             <a

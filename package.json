@@ -20,6 +20,8 @@
     "services:up": "tsx scripts/video-keys.ts --si-absentes && docker compose up -d --wait",
     "services:down": "docker compose down",
     "video:keys": "tsx scripts/video-keys.ts",
+    "recording:test": "tsx scripts/recording-test.ts",
+    "recording:up": "tsx scripts/recording-up.ts",
     "stripe:test": "tsx scripts/stripe-sandbox.ts",
     "db:generate": "prisma generate",
     "postinstall": "prisma generate && nuxt prepare",

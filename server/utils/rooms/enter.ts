@@ -6,6 +6,7 @@ import { logSecurity } from '../security-log'
 import { hasRooms, useRooms } from './index'
 import { RoomsDown } from './provider'
 import type { RoomProvider } from './provider'
+import type { AnswerResult, AskResult } from './recordings'
 import { enterRoom } from './rooms'
 import type { Caller } from './seats'
 
@@ -39,4 +40,11 @@ export function answerEntry(event: H3Event, who: Caller, id: string) {
     logSecurity('room_opened', { userId: who.userId })
     return { status: 'ready' as const, token: entry.token, url: rooms.publicUrl, isLocal: rooms.isLocal }
   })
+}
+
+/** Demande ou réponse d'enregistrement : la raison d'un échec, sans détail sur le service. */
+export function reportRecording(result: AskResult | AnswerResult) {
+  if (result === 'unknown') throw roomNotFound()
+  if (result !== 'done') throw refuse(409, `recording-${result}`)
+  return { ok: true }
 }

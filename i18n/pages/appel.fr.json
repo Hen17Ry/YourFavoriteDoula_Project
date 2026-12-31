@@ -196,6 +196,44 @@
       "failedTitle": "On n’arrive pas à vous connecter",
       "failedText": "Vérifiez votre connexion, puis réessayez. Votre place est gardée.",
       "removedCall": "Votre doula vous a fait sortir de cet appel."
+    },
+    "recording": {
+      "on": "Le son est enregistré",
+      "stop": "Arrêter",
+      "stopping": "L’enregistrement s’arrête…",
+      "stopFailed": "Ça n’a pas marché. Réessayez.",
+      "ask": {
+        "title": "Enregistrer le son",
+        "text": "Seulement le son, jamais l’image. Elle doit accepter, et chacune peut arrêter à tout moment.",
+        "action": "Lui demander",
+        "asked": "On attend sa réponse.",
+        "refused": "Elle préfère ne pas être enregistrée. L’appel continue comme d’habitude.",
+        "running": "Le son est enregistré.",
+        "alone": "Vous devez être toutes les deux dans la salle.",
+        "down": "L’enregistrement ne répond pas. L’appel, lui, continue.",
+        "off": "L’enregistrement n’est plus disponible.",
+        "failed": "Ça n’a pas marché. Réessayez."
+      },
+      "consent": {
+        "title": "Enregistrer le son de cet appel ?",
+        "who": "{name} vous le demande. Vous choisissez librement.",
+        "points": [
+          "Seulement le son de cet appel, jamais l’image.",
+          "Dans le site, seules vous et {name} pouvez l’écouter. Le fichier est chiffré.",
+          "Il s’efface seul après {days} jour. Vous pouvez l’effacer avant. | Il s’efface seul après {days} jours. Vous pouvez l’effacer avant.",
+          "Vous pouvez arrêter à tout moment, avec le bouton en haut de l’écran."
+        ],
+        "no": "Si vous dites non, rien ne change : l’appel continue.",
+        "accept": "Accepter",
+        "refuse": "Non merci",
+        "expired": "La demande n’est plus valable. L’appel continue, sans enregistrement.",
+        "down": "L’enregistrement ne marche pas. Rien n’a été enregistré.",
+        "failed": "Ça n’a pas marché. Réessayez."
+      },
+      "after": {
+        "mother": "L’enregistrement sera prêt dans quelques minutes, dans vos rendez-vous.",
+        "doula": "L’enregistrement sera prêt dans quelques minutes, sur sa page."
+      }
     }
   }
 }

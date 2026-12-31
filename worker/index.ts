@@ -19,6 +19,7 @@ import { catchUpEvents, handleEvent } from '../server/utils/payment-events'
 import { hasPayments, usePayments } from '../server/utils/payments'
 import { hasRooms, useRooms } from '../server/utils/rooms'
 import { purgeRoomEvents, sweepRooms } from '../server/utils/rooms/rooms'
+import { sweepRecordings } from '../server/utils/rooms/recordings'
 import { startMailer } from './mailer'
 
 /** Processus séparé du site : pnpm worker. Envoie les e-mails et les rappels, suit les échéances des ventes, et efface les anciens appels. */
@@ -82,9 +83,11 @@ void compare()
 const SWEEP = 10_000
 let isSweeping = false
 const sweep = async () => {
-  if (isSweeping || !hasRooms()) return
+  if (isSweeping) return
   isSweeping = true
-  await sweepRooms(db, useRooms()).catch((error: unknown) => console.error(describeUncaught('worker', error)))
+  if (hasRooms()) await sweepRooms(db, useRooms()).catch((error: unknown) => console.error(describeUncaught('worker', error)))
+  // Même sans service vidéo : ce qui a expiré s'efface
+  await sweepRecordings(db, hasRooms() ? useRooms() : null)
   isSweeping = false
 }
 const rooms = setInterval(sweep, SWEEP)

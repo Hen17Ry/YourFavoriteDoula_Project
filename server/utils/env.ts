@@ -43,6 +43,9 @@ const envSchema = z.object({
   /** Créées par « pnpm video:keys ». Vides : pas d'appel dans le site. */
   LIVEKIT_API_KEY: optional(z.string().regex(/^\w{8,}$/)),
   LIVEKIT_API_SECRET: optional(z.string().regex(/^[\w-]{32,}$/)),
+  /** Dossier commun avec le service d'enregistrement, et adresse où il dit s'il va bien. Vides : rien ne peut être enregistré. */
+  RECORDING_DIR: optional(z.string().refine(value => !/(?:^|\/)(?:public|\.output)(?:\/|$)/.test(value))),
+  RECORDING_HEALTH_URL: optional(z.url({ protocol: /^http$/ })),
   /** Fichiers envoyés depuis l'administration, et copie des numéros d'urgence. Hors du dossier public, compris dans la sauvegarde. */
   FILES_DIR: z.string().min(1).default('fichiers').refine(value => !/(?:^|\/)(?:public|\.output)(?:\/|$)/.test(value)),
   TRUSTED_PROXIES: z.string().default('')
@@ -63,6 +66,7 @@ const envSchema = z.object({
   // Le bac à sable accepte des cartes de test connues de tous : sur un vrai site, il donnerait lui aussi des accès sans argent
   .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.REAL_PAYMENTS || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
   .refine(env => Boolean(env.LIVEKIT_API_KEY) === Boolean(env.LIVEKIT_API_SECRET), { path: ['LIVEKIT_API_SECRET'] })
+  .refine(env => Boolean(env.RECORDING_DIR) === Boolean(env.RECORDING_HEALTH_URL), { path: ['RECORDING_HEALTH_URL'] })
   // Hors de cette machine, un appel passe toujours par une connexion chiffrée
   .refine(env => !env.LIVEKIT_API_KEY || isLocalSite(env.APP_URL) || env.LIVEKIT_PUBLIC_URL.startsWith('wss:'), { path: ['LIVEKIT_PUBLIC_URL'] })
   // Les médias locaux non plus : ils ne sont ni protégés ni diffusés comme il faut

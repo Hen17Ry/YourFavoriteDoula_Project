@@ -24,7 +24,25 @@ export interface RoomEvent {
   at: Date
 }
 
+/** Enregistre le son d'une salle dans un dossier commun. Le fichier y est en clair, le temps que le worker le chiffre. */
+export interface Recorder {
+  /** Le dossier, vu par ce serveur. */
+  readonly folder: string
+  getFileName(id: string): string
+  /** Vrai si tout est prêt : service, dossier, lien avec la salle. */
+  check(): Promise<boolean>
+  /** Commence, et renvoie le numéro du travail. Le son seulement, jamais l'image. */
+  start(room: string, id: string): Promise<string>
+  /** Déjà fini : rien. */
+  stop(job: string): Promise<void>
+  read(job: string): Promise<'running' | 'done' | 'failed'>
+  /** Les travaux en cours, avec leur salle. */
+  list(): Promise<{ id: string, room: string }[]>
+}
+
 export interface RoomProvider {
+  /** Null : ce site n'a pas de service d'enregistrement. */
+  readonly recorder: Recorder | null
   /** Adresse que le navigateur rejoint. */
   readonly publicUrl: string
   /** Vrai sur cette machine : aucun serveur extérieur ne sert à trouver le chemin entre les deux. */

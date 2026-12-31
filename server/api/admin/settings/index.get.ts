@@ -3,6 +3,8 @@ import { countOldCalls } from '../../../utils/call-retention'
 import { countOldMessages } from '../../../utils/message-retention'
 import { readLeadDays } from '../../../utils/module-openings'
 import { usePrisma } from '../../../utils/prisma'
+import { hasRooms, useRooms } from '../../../utils/rooms'
+import { isRecorderReady } from '../../../utils/rooms/recordings'
 import { getActiveMessageRetention, getActiveRetention, getReviewedMessageRetention, getReviewedRetention, PROPOSED_DAYS, readSettings } from '../../../utils/settings'
 
 export default defineEventHandler(async (event) => {
@@ -12,6 +14,8 @@ export default defineEventHandler(async (event) => {
     const proposedDays = settings.callRetentionDays ?? PROPOSED_DAYS.calls
     return {
       settings,
+      /** Le service d'enregistrement répond : sans lui, le réglage ne s'allume pas. */
+      isRecorderReady: await isRecorderReady(hasRooms() ? useRooms() : null),
       /** Un module s'ouvre ce nombre de jours avant sa séance. */
       moduleLeadDays: await readLeadDays(usePrisma()),
       fallback: { callRetentionDays: PROPOSED_DAYS.calls, messageRetentionDays: PROPOSED_DAYS.messages },

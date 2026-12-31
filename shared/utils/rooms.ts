@@ -19,6 +19,11 @@ export const isDoulaRoomPath = (path: string) => path.startsWith('/doula/') && i
 /** « 1 h 30 », « 45 min ». */
 export const formatLength = (minutes: number) => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}` : ''}`
 
+/** Texte de l'accord affiché à la mère. Modifié : il change de version. */
+export const RECORDING_VERSION = 'enregistrement-1'
+/** Temps pour répondre à la demande. Ensuite, elle disparaît. */
+export const ASK_SECONDS = 120
+
 export const CALL_QUESTION_MAX = 300
 export const CALL_QUESTIONS_MAX = 20
 /** Un message de la discussion écrite. Il passe d'un navigateur à l'autre et n'est gardé nulle part. */

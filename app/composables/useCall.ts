@@ -42,6 +42,8 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
   const mics = shallowRef<{ id: string, name: string }[]>([]), mic = ref('')
   const preview = shallowRef<LocalVideoTrack | null>(null), level = ref(0)
   const isMicOn = ref(false), isCameraOn = ref(false), isSharing = ref(false), hasHand = ref(false)
+  /** Dit par le service vidéo lui-même : vrai tant que le son est vraiment enregistré. */
+  const isRecorded = ref(false)
   /** Un geste a échoué : « micro », « caméra » ou « écran ». */
   const trouble = ref<'mic' | 'camera' | 'screen' | null>(null)
   const canShare = ref(false)
@@ -202,6 +204,7 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
     room = next
     phase.value = 'live'
     isReconnecting.value = false
+    isRecorded.value = next.isRecording
     canShare.value = side === 'doula' && 'getDisplayMedia' in (navigator.mediaDevices ?? {})
     needsSound.value = !next.canPlaybackAudio
     void keepAwake()
@@ -243,6 +246,10 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
       clearTimeout(lostTimer)
       isReconnecting.value = false
       read()
+    })
+    current.on(RoomEvent.RecordingStatusChanged, (isOn) => {
+      isRecorded.value = isOn
+      onQuestions()
     })
     current.on(RoomEvent.AudioPlaybackStatusChanged, () => needsSound.value = !current.canPlaybackAudio)
     current.on(RoomEvent.ConnectionQualityChanged, (quality, person) => {
@@ -313,7 +320,7 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
     chat.value = []
     unread.value = 0
     hands.clear()
-    isReconnecting.value = isWeak.value = isMicOn.value = isCameraOn.value = isSharing.value = hasHand.value = false
+    isReconnecting.value = isWeak.value = isMicOn.value = isCameraOn.value = isSharing.value = hasHand.value = isRecorded.value = false
     access.value = 'idle'
     phase.value = next
   }
@@ -406,8 +413,8 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
     await sendHand()
     read()
   }
-  /** Ma doula relit mes questions partagées : le message ne contient rien d'autre. */
-  const tellQuestions = () => void say('questions', {})?.catch(() => {})
+  /** L'autre page relit ce que le serveur lui permet de voir : le message ne contient rien d'autre. */
+  const tellOthers = () => void say('questions', {})?.catch(() => {})
   /** Le contenu vient d'un autre navigateur : rien n'est cru sans être vérifié. Le prénom vient du jeton, jamais du message. */
   function receive(bytes: Uint8Array, person: Participant, topic?: string) {
     let content: { text?: unknown, isUp?: unknown }
@@ -445,7 +452,7 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
 
   return {
     phase, access, isReconnecting, isWeak, isAudioOnly, needsSound, people, chat, unread, mics, mic, preview, level, isMicOn, isCameraOn, isSharing, hasHand, trouble, canShare,
-    askAccess, pickMic, playTest, stopPreview, join, leave, reset, setMic, setCamera, setScreen, setAudioOnly, setHand, write, tellQuestions, markRead, playSound,
+    askAccess, pickMic, playTest, stopPreview, join, leave, reset, setMic, setCamera, setScreen, setAudioOnly, setHand, write, tellOthers, isRecorded, markRead, playSound,
   }
 }
 export type Call = ReturnType<typeof useCall>
