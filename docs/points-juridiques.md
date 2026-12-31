@@ -158,6 +158,14 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Enregistrement du son (éteint) :** fichier chiffré, date et version de l'accord, début, fin, date d'effacement. Un refus n'est pas gardé en base : un drapeau sans nom reste six heures dans Redis, pour ne pas redemander.
   Effacé par la mère, après 30 jours (**À VALIDER**), ou avec le compte. L'export donne la liste et un lien vers chaque fichier. Détail et questions : [dossier-juriste.md](dossier-juriste.md), partie 6.
 
+## Données ajoutées par la mise en ligne (étape 13A)
+
+- **Comptes supprimés :** numéro interne et jour, dans `account_erasures` et dans une liste à côté des sauvegardes. Sert seulement à refaire la suppression après une restauration. Durée : un peu plus que celle des sauvegardes.
+- **Fréquentation :** totaux par jour dans `usage_days`, 13 mois. Ni personne, ni adresse, ni cookie.
+- **E-mails refusés :** le compte, le type d'envoi et la raison. Pas le texte.
+- **Suivi technique :** nombres seulement, 15 jours. Erreurs filtrées, 30 jours.
+- **Journal de Caddy :** pages demandées, sans la partie après « ? », avec une adresse IP raccourcie. Taille limitée, donc quelques jours ou semaines.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?

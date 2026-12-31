@@ -17,3 +17,6 @@ services:
   worker:
     environment: { NODE_EXTRA_CA_CERTS: /tls/mailpit.crt }
     volumes: ["${YFD_ETAT}/repetition/mailpit.crt:/tls/mailpit.crt:ro"]
+  commande:
+    environment: { NODE_EXTRA_CA_CERTS: /tls/mailpit.crt }
+    volumes: ["${YFD_ETAT}/repetition/mailpit.crt:/tls/mailpit.crt:ro"]

@@ -63,9 +63,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      # Preuve signée de l'origine de chaque image
-      id-token: write
-      attestations: write
     strategy:
       matrix: { cible: [site, outils] }
     steps:
@@ -97,12 +94,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # La version à donner à « yfd deployer » est l'empreinte du commit. L'attestation signée de GitHub n'existe pas pour un dépôt privé sans offre Entreprise.
       - name: Ranger l'image vérifiée
-        id: ranger
         run: |
           docker push "$IMAGES/${{ matrix.cible }}:$GITHUB_SHA"
-          echo "digest=$(docker inspect --format '{{ index .RepoDigests 0 }}' "$IMAGES/${{ matrix.cible }}:$GITHUB_SHA" | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
-      - uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4.2.1
-        with:
-          subject-name: ${{ env.IMAGES }}/${{ matrix.cible }}
-          subject-digest: ${{ steps.ranger.outputs.digest }}
+          echo "Version : \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"

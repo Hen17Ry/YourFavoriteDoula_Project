@@ -2,12 +2,15 @@ import 'dotenv/config'
 import { z } from 'zod'
 import { firstNameSchema } from '../shared/utils/calls'
 import { createAdmin } from '../server/utils/accounts'
+import { getEnv } from '../server/utils/env'
+import { buildAdminInvitationMail } from '../server/utils/mail-templates'
+import { sendNow } from '../server/utils/notify'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
 import { logSecurity } from '../server/utils/security-log'
 
 /**
  * Crée un administrateur : pnpm admin:create adresse@exemple.fr Prénom
- * C'est la seule façon d'en créer un. Il se connecte ensuite par la page de connexion, et active sa double
+ * C'est la seule façon d'en créer un. Il reçoit une invitation, se connecte avec cette adresse, et active sa double
  * authentification avant d'entrer.
  */
 async function main(): Promise<void> {
@@ -19,7 +22,9 @@ async function main(): Promise<void> {
   const userId = await createAdmin(usePrisma(), { email: email.data, firstName: firstName.data })
   if (!userId) throw new Error('Cette adresse a déjà un compte. Un compte a un seul rôle : choisissez une autre adresse.')
   logSecurity('admin_created', { userId })
-  console.log('Administrateur créé. Il peut se connecter : la double authentification lui sera demandée tout de suite.')
+  // Sans e-mail, l'accès existe quand même : la page de connexion suffit
+  const isSent = await sendNow('invitation', userId, buildAdminInvitationMail({ to: email.data, firstName: firstName.data, siteUrl: getEnv().APP_URL })).then(() => true, () => false)
+  console.log(`Administrateur créé. ${isSent ? 'Son invitation est partie' : 'ATTENTION : son invitation n\'est pas partie. Donnez-lui l\'adresse de la page de connexion'}. La double authentification lui sera demandée tout de suite.`)
 }
 
 main()

@@ -78,7 +78,6 @@ F
   ufw allow 7882/udp comment 'Appels : son et image' >/dev/null
   ufw allow 7881/tcp comment 'Appels : secours TCP' >/dev/null
   ufw allow 3478/udp comment 'Appels : TURN et STUN' >/dev/null
-  ufw allow 5349/tcp comment 'Appels : TURN chiffré' >/dev/null
   # Nos conteneurs joignent LiveKit et les mesures, sur l'adresse interne seulement
   ufw allow in on yfd0 to 10.77.0.1 port 7880,6789,9100,2020 proto tcp comment 'Conteneurs du site' >/dev/null
   ufw default deny incoming >/dev/null; ufw default allow outgoing >/dev/null
@@ -122,9 +121,11 @@ F
 
   dire '8. Dossier du site et tâche de la nuit'
   install -d -m 750 -o "$COMPTE" -g "$COMPTE" /srv/yfd
+  # Le dossier « deploiement » de votre ordinateur ira dans /srv/yfd/outil : docs/mise-en-ligne.md
+  ln -sfn /srv/yfd/outil/yfd /usr/local/bin/yfd
   poser /etc/systemd/system/yfd-nuit.service 644 <<F || true
 [Unit]
-Description=YourFavoriteDoula : certificat des appels, copies devenues inutiles
+Description=YourFavoriteDoula : copies devenues inutiles
 [Service]
 Type=oneshot
 User=$COMPTE

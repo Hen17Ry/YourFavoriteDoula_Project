@@ -87,8 +87,9 @@ done
 if [ -n "${S3_BUCKET:-}" ]; then
   etape='copie hors du serveur'
   copie='en échec'
-  bash /outils/sauvegarde/copier.sh "$nom"
-  copie='faite'
+  if bash /outils/sauvegarde/copier.sh "$nom"; then copie='faite'
+  # La copie du serveur est bonne : une mise à jour urgente n'attend pas le stockage. L'alerte part quand même.
+  elif [ "$motif" != deploiement ]; then false; fi
 fi
 etat bon terminée
 echo "[sauvegarde] bonne : $nom, $octets octets, $lignes lignes restaurées et comparées, copie extérieure : ${copie:-aucune}"

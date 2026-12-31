@@ -9,7 +9,7 @@ Tout ce qui tourne en ligne, et pourquoi. Pour l'installer pas à pas : [mise-en
 | Caddy | HTTPS, certificats, porte du site privé | 80, 443 |
 | Site et worker | Le même code, deux processus | Non |
 | PostgreSQL, Redis | Données. Aucun accès à Internet | Non |
-| LiveKit | Appels | 7882 UDP, 7881 TCP, 3478 UDP, 5349 TCP |
+| LiveKit | Appels | 7882 UDP, 7881 TCP, 3478 UDP |
 | Sauvegarde | [sauvegardes.md](sauvegardes.md) | Non |
 | Prometheus, Alertmanager, Grafana, GlitchTip | [suivi.md](suivi.md) | Non |
 
@@ -58,10 +58,11 @@ ordinateur, dont la mémoire est abîmée, ne construit rien pour le vrai site.
 
 ## Le port 443 et les réseaux très fermés
 
-Certains hôpitaux et entreprises ne laissent sortir que le port 443. Les appels y passeraient si TURN partageait ce port avec le site. Étudié, puis **écarté** :
+Certains hôpitaux et entreprises ne laissent sortir que le port 443. Les appels y passeraient avec TURN chiffré, à condition de l'avoir **sur ce port**. Étudié, puis **écarté** :
 
-- Caddy ne le fait qu'avec un module externe (`caddy-l4`), que ses auteurs disent expérimental. Il faudrait construire notre propre Caddy et le maintenir ; une erreur y couperait tout le site.
-- La bonne solution est une **seconde adresse IPv4**, avec TURN seul sur son port 443. À demander à Hostinger si des mères n'arrivent pas à entrer.
+- LiveKit annonce toujours TURN chiffré sur le port 443, quel que soit le réglage (lu dans son code, version 1.14.1). Un autre port, comme le 5349, ne servirait à rien : aucun navigateur ne l'essaierait.
+- Partager le 443 avec le site demande un module de Caddy (`caddy-l4`) que ses auteurs disent expérimental. Une erreur y couperait tout le site.
+- La bonne solution est une **seconde adresse IPv4**, avec TURN seul sur son port 443, un nom et un certificat. À demander à Hostinger si des mères n'arrivent pas à entrer.
 
-En attendant, trois chemins existent : UDP 7882, puis TCP 7881, puis TURN (3478 UDP, 5349 TCP chiffré). Un réseau qui ne laisse que le 443 **bloque l'appel** ; le reste du site marche. Le geste : passer du Wi-Fi au
+En attendant, trois chemins existent : UDP 7882, puis TCP 7881, puis TURN en UDP 3478. Un réseau qui ne laisse que le 443 **bloque l'appel** ; le reste du site marche. Le geste : passer du Wi-Fi au
 réseau mobile, ou activer le lien de secours de la doula.

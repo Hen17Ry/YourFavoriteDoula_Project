@@ -29,7 +29,6 @@ services:
       PORTE: ${PORTE}
       DOMAINE: ${DOMAINE}
       DOMAINE_APPELS: ${DOMAINE_APPELS}
-      DOMAINE_TURN: ${DOMAINE_TURN}
       CERTIFICATS: ${CERTIFICATS}
       ACME_EMAIL: ${ACME_EMAIL}
       ADRESSES: ${ADRESSES}
@@ -39,7 +38,7 @@ services:
       GOMEMLIMIT: 200MiB
     volumes:
       - ./caddy:/etc/caddy:ro
-      # Les certificats. LiveKit y lit celui de TURN
+      # Les certificats.
       - ${YFD_ETAT}/caddy:/data
     tmpfs: ["/config:uid=${YFD_UID},mode=0700"]
     mem_limit: 256m
@@ -198,14 +197,15 @@ services:
           node_ip: ${IP_PUBLIQUE}
           interfaces: { includes: ["${INTERFACE}"] }
           # Notre propre serveur STUN, pour ne donner l'adresse d'une mère à personne d'autre
-          stun_servers: ["${DOMAINE_TURN}:${PORT_TURN_UDP}"]
+          stun_servers: ["${IP_PUBLIQUE}:${PORT_TURN_UDP}"]
+        # En UDP seulement. LiveKit annonce toujours TURN chiffré sur le port 443, déjà pris par le site : docs/serveur.md
         turn:
-          enabled: ${TURN}
-          domain: ${DOMAINE_TURN}
+          enabled: true
           udp_port: ${PORT_TURN_UDP}
-          tls_port: ${PORT_TURN_TLS}
-          cert_file: /certificats/${DOSSIER_CERTIFICATS}/${DOMAINE_TURN}/${DOMAINE_TURN}.crt
-          key_file: /certificats/${DOSSIER_CERTIFICATS}/${DOMAINE_TURN}/${DOMAINE_TURN}.key
+          # Une seule adresse : sur toutes, la réponse pourrait partir d'une autre que celle appelée
+          bind_addresses: ["${IP_PUBLIQUE}"]
+          # Vide sur un vrai serveur. La répétition a une adresse privée, que TURN refuse sinon
+          allow_restricted_peer_cidrs: [${TURN_RESEAU_PRIVE:-}]
         room:
           auto_create: false
           enable_remote_unmute: false
@@ -217,7 +217,6 @@ services:
           urls: ["http://127.0.0.1:${PORT_SITE}/api/rooms/event"]
         logging:
           level: warn
-    volumes: ["${YFD_ETAT}/caddy/caddy/certificates:/certificats:ro"]
     mem_limit: 1g
     pids_limit: 300
     stop_grace_period: 30s
@@ -394,6 +393,7 @@ services:
   mesure-pages:
     <<: *commun
     image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+    user: "65534:65534"
     command: ["--config.file=/config/pages.yml"]
     volumes: ["./suivi/pages.yml:/config/pages.yml:ro"]
     networks: [base, dehors]

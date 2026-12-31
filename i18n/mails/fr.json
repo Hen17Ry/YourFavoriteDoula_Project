@@ -122,6 +122,13 @@
     "soloSubject": "Rendez-vous annulé : {when}",
     "solo": "Une personne a supprimé son compte. Son rendez-vous prévu {when}, heure de {city}, disparaît avec lui. L’heure est de nouveau libre."
   },
+  "adminInvitation": {
+    "subject": "Votre invitation à administrer YourFavoriteDoula",
+    "text": "Votre accès d’administration est prêt. Ouvrez la page de connexion et entrez cette adresse e-mail : vous recevrez un code.",
+    "button": "Me connecter",
+    "steps": "Vous devrez ensuite protéger votre accès avec une application de codes. Sans elle, rien ne s’ouvre.",
+    "ignore": "Vous n’attendiez pas cette invitation ? Prévenez la personne qui gère le site."
+  },
   "invitation": {
     "subject": "Votre invitation sur YourFavoriteDoula",
     "text": "Vous êtes invitée à rejoindre l’équipe de YourFavoriteDoula. Ouvrez ce lien pour créer votre accès.",

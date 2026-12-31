@@ -286,9 +286,9 @@ Pour recommencer : `Ctrl+C`, puis `pnpm essai --appel`. Un rendez-vous en cours 
 
 Ensuite, retirer `PAYMENT_PROVIDER=stripe` de `.env`. Autres cartes de test : [stripe.md](stripe.md). **Jamais une vraie carte.**
 
-## Séance T. À faire en préproduction, à l'étape 13
+## Séance T. À faire sur le site privé, à l'étape 13B
 
-Demande un vrai téléphone, Safari, un lecteur d'écran ou une adresse en https. Rien à faire maintenant.
+Les essais d'appel, de rappel et d'agenda sur deux vrais téléphones sont dans [mise-en-ligne.md](mise-en-ligne.md), avec un tableau à cocher. Ceux-ci viennent en plus.
 
 - [ ] Accueil sur un vrai iPhone et un vrai Android : fluide, le téléphone ne chauffe pas.
 - [ ] Toucher un numéro d'alerte : le bon numéro s'affiche. Ne pas appeler les urgences pour essayer.

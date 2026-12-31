@@ -22,7 +22,8 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 | 12 | Vérification complète, audit de sécurité, guide de tests, état avant déploiement | | Faite |
 | **12B** | Refonte des espaces mère, doula, administrateur et relecteur ; compte gratuit ; e-mails, rappels et durée des appels modifiables ; recherche ; « Pour commencer » ([inventaire-ecrans.md](inventaire-ecrans.md)) | E4, E11 | **Faite, à valider** |
 | **12C** | Appel confirmé par e-mail avant d'exister ; appels vidéo et audio dans le site ([appels-video.md](appels-video.md)) ; agenda, rappels, mot de la doula après un appel ; enregistrement prêt, éteint | E2, E6 | **Faite, à valider** |
-| 13 | Déploiement et vrai service vidéo, Bunny Stream : version 1.0 | | À faire |
+| **13A** | Préparer la mise en ligne : Resend, installation de production, deux phases, suivi, sauvegardes, sécurité du serveur, répétition ([mise-en-ligne.md](mise-en-ligne.md)) | | **Faite, à valider** |
+| 13B | Mise en ligne réelle, par vous, et essais sur de vrais téléphones | | À faire |
 | 14 | Version 1.1 : cercle, 3 h du matin, bien-être, cadeaux, anglais | N3 à N6 | À faire |
 
 ## Règles et décisions en attente
@@ -37,16 +38,17 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 - **9, décidé :** une pause prolonge la fin d'accès de sa durée exacte ; plusieurs pauses s'additionnent. L'e-mail reste le choix de départ du message de la semaine.
 - **10 :** les contenus s'écrivent dans l'administration ([guide-administrateur.md](guide-administrateur.md)). Les modules et les messages de la semaine restent vides : ils viennent de vous.
 - **10, à valider :** l'administrateur écrit tout sauf les profils ; une doula n'écrit que le sien. Les approbations d'une personne arrivée depuis moins d'un jour attendent.
-- **13 :** signer aussi les deux en-têtes de désinscription avec DKIM, et ne pas garder les adresses complètes dans le journal de Caddy. Essayer notifications et installation sur de vrais appareils.
+- **13B :** vérifier que les deux en-têtes de désinscription sont signés avec DKIM par Resend. Essayer notifications et installation sur de vrais appareils.
 - **8, à valider :** procédure « Demander de l'aide », durée de conservation des messages.
 - **11, décidé :** un partage vise un seul élément et une seule doula. Il s'arrête dès que la doula change.
 - **11, à valider :** les questions des deux plans et les idées de questions par un soignant ; l'accord « Mon carnet » et la durée de conservation par un juriste.
 - **11 :** toutes les notifications disent maintenant « Vous avez un rappel dans YourFavoriteDoula », message de la semaine compris : le téléphone ne révèle pas laquelle est arrivée.
-- **13 :** Bunny Stream, retenu dans [comparaison-video.md](comparaison-video.md). L'envoi direct (« tus ») s'ajoute dans `server/utils/media/` et `useUpload()`. Mettre `FILES_DIR` dans la sauvegarde. Le fournisseur local refuse de démarrer sur un vrai site.
+- **13A, décidé :** Bunny Stream est branché, éteint sans clés. L'envoi direct depuis le navigateur (« tus ») n'est pas fait : une vidéo passe par notre serveur.
+- **13A, décidé :** en phase 2, le site reste derrière un mot de passe jusqu'à `yfd ouvrir`, qui exige le contrôle de publication.
 - **12C, décidé :** un appel n'existe qu'après la confirmation de l'adresse. La confirmation ouvre aussi le compte gratuit.
 - **12C, décidé :** le lien externe de la doula n'est plus qu'un secours, éteint au départ. Il est facultatif, à l'installation comme dans les réglages de la doula.
 - **12C, à valider par un juriste :** l'enregistrement du son, son texte d'accord et les 30 jours ([dossier-juriste.md](dossier-juriste.md), partie 6). Il reste éteint d'ici là.
-- **13 :** ports, TURN, certificat et adresse des appels : [appels-video.md](appels-video.md). Essayer sur un vrai iPhone, un vrai Android et un réseau fermé.
+- **13A, décidé :** TURN chiffré n'est pas installé : LiveKit ne l'annonce que sur le port 443, pris par le site. Une seconde adresse IP le permettrait ([serveur.md](serveur.md)).
 - **12B, décidé :** le relecteur et la date s'affichent aussi sous le message de la semaine et les questions du carnet, après une vraie relecture. Sans son accord : « une personne soignante ».
 - **12B, à valider :** « vous » dans la connexion, les espaces et les e-mails ; « tu » sur les pages publiques et dans les contenus de santé.
 - **12C, décidé :** la mère ne voit jamais « pas adapté ». Sa doula lui écrit un mot, aidée par un modèle. L'export montre ce que la doula a noté.

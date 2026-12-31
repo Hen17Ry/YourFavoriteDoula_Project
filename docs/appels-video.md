@@ -56,16 +56,15 @@ Réglé dans `deploiement/compose.yml`, et essayé sur une machine locale. Le pa
 | 7882 (UDP) | Son et image | Oui |
 | 7881 (TCP) | Son et image quand l'UDP est bloqué | Oui |
 | 3478 (UDP) | TURN et STUN | Oui |
-| 5349 (TCP), mieux sur le 443 d'une seconde adresse IP | TURN chiffré, pour les réseaux très fermés : hôpital, hôtel, entreprise | Oui |
+| TURN chiffré | Seulement avec une seconde adresse IP, sur son port 443 : [serveur.md](serveur.md) | Pas installé |
 | 7880 | LiveKit sans protection | **Jamais** |
 | `/twirp` | Administration de LiveKit | **Jamais.** Le site y parle en interne |
 | 7883, 7980, 6381 | Enregistrement et son Redis | **Jamais.** Le port 7883 écoute sur toutes les adresses : le fermer dans le pare-feu |
 
-`yfd installer` et `yfd deployer` règlent tout cela : adresse publique du serveur, clés neuves, notre propre STUN, TURN et son certificat, que Caddy obtient et renouvelle. LiveKit ne lit un certificat
-qu'à son démarrage : une tâche de nuit le redémarre quand il a changé, jamais pendant un appel.
+`yfd installer` et `yfd deployer` règlent tout cela : adresse publique du serveur, clés neuves, notre propre STUN et TURN en UDP. Les trois chemins ont été essayés un par un, sur une machine locale.
 
 - **À essayer sur le vrai serveur :** un appel avec l'UDP coupé, et un appel depuis un réseau d'entreprise.
-- **Firefox derrière un proxy d'entreprise** ne passe que par TURN chiffré.
+- **Firefox derrière un proxy d'entreprise** ne passe que par TURN chiffré : l'appel ne marche pas là-bas.
 
 ### Quel serveur ?
 

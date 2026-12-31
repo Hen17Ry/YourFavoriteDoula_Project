@@ -220,16 +220,19 @@ verifier() {
   done
   return 1
 }
+# Une seule phase à la fois : elles ont la même adresse interne et les mêmes ports. Les données de l'autre restent là.
+laisser_place() {
+  local autre=essai; [ "$PHASE" = essai ] && autre=public
+  autre="${YFD_PROJET%"$PHASE"}$autre"
+  [ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$autre")$(docker network ls -q --filter "label=com.docker.compose.project=$autre")" ] || return 0
+  dire "   L'autre phase s'arrête. Ses données restent sur le serveur."
+  docker compose -p "$autre" --progress quiet down
+}
 demarrer() {
+  laisser_place
   rendre
   # Le réseau doit exister avant Caddy et LiveKit, qui écoutent sur son adresse
   composer create site >/dev/null 2>&1
-  # Caddy d'abord : TURN a besoin du certificat qu'il va chercher
-  composer up -d --no-deps caddy >/dev/null 2>&1 || true
-  if [ "$TURN" = true ]; then
-    for _ in $(seq 1 45); do [ -s "$YFD_ETAT/caddy/caddy/certificates/$DOSSIER_CERTIFICATS/$DOMAINE_TURN/$DOMAINE_TURN.crt" ] && break; sleep 2; done
-    [ -s "$YFD_ETAT/caddy/caddy/certificates/$DOSSIER_CERTIFICATS/$DOMAINE_TURN/$DOMAINE_TURN.crt" ] || { dire "Pas encore de certificat pour $DOMAINE_TURN : le secours TURN reste éteint. Vérifiez la ligne DNS, puis « yfd redemarrer »."; TURN=false; export TURN; }
-  fi
   composer up -d --wait --wait-timeout ${ATTENTE:-180} --remove-orphans site worker caddy livekit sauvegarde || return 1
   # Le suivi ensuite : en panne, il ne doit pas empêcher le site d'ouvrir
   composer up -d --wait --wait-timeout 180 || dire 'ATTENTION : le site marche, mais une partie du suivi technique ne répond pas. « yfd etat » dit laquelle.'
@@ -332,12 +335,18 @@ deployer() {
   fi
 
   dire '5. Démarrage'
-  if publiable && demarrer && verifier; then
+  if ! publiable; then
+    if [ -n "$dures" ]; then reprendre_base "$ancienne"; oublier_ecartee; fi
+    rouvrir "$ancienne"
+    rater "la version $neuve n'est pas publiable. La version $ancienne reste en ligne."
+  fi
+  if demarrer && verifier; then
     if [ "$ancienne" != "$neuve" ]; then echo "$ancienne" > "$YFD_ETAT/version-precedente"; fi
     echo "$neuve" > "$YFD_ETAT/version"
     printf '%s\n' "$dures" > "$YFD_ETAT/sans-retour"
     printf '%s %s\n' "$(date -u +%FT%TZ)" "$neuve" >> "$YFD_ETAT/historique"
     menage
+    actualiser_outil "$neuve"
     dire "6. La version $neuve est en ligne et répond : https://$DOMAINE"
     return
   fi
@@ -377,6 +386,12 @@ revenir() {
   dire "La version $avant est en ligne."
 }
 # Garde les trois dernières versions. N'efface que nos propres images et dossiers de version.
+# Cette commande vient avec chaque version : la suivante se sert de la plus récente.
+actualiser_outil() {
+  [ "$ICI" = "$RACINE/outil" ] || return 0
+  rm -rf "$RACINE/outil.neuf"; cp -r "$YFD_ETAT/versions/$1" "$RACINE/outil.neuf"
+  mv "$RACINE/outil" "$RACINE/outil.ancien"; mv "$RACINE/outil.neuf" "$RACINE/outil"; rm -rf "$RACINE/outil.ancien"
+}
 menage() {
   local v
   { cat "$YFD_ETAT/version" "$YFD_ETAT/version-precedente" 2>/dev/null; awk '{ print $2 }' "$YFD_ETAT/historique" | tail -3; } | sort -u > "$YFD_ETAT/.garder"
@@ -451,16 +466,6 @@ glitchtip() {
   dire 'GlitchTip est prêt. Son mot de passe est dans « yfd cles ». Faites « yfd redemarrer » pour y envoyer les erreurs.'
 }
 # LiveKit lit son certificat au démarrage. Lancé chaque nuit : ne redémarre que si le certificat a changé, et sans appel en cours.
-certificats() {
-  charger
-  [ "$TURN" = true ] || return 0
-  local f="$YFD_ETAT/caddy/caddy/certificates/$DOSSIER_CERTIFICATS/$DOMAINE_TURN/$DOMAINE_TURN.crt" vu
-  vu="$(sha256sum "$f" | cut -d' ' -f1)"
-  [ "$vu" != "$(cat "$YFD_ETAT/etat/certificat-turn" 2>/dev/null || true)" ] || return 0
-  [ "$(en_base -d site -c 'SELECT count(*) FROM rooms WHERE opened_at IS NOT NULL AND ended_at IS NULL')" = 0 ] || { dire 'Un appel est en cours : demain.'; return 0; }
-  composer restart livekit
-  echo "$vu" > "$YFD_ETAT/etat/certificat-turn"
-}
 # La copie prise avant une mise à jour contient encore des comptes supprimés depuis : une semaine suffit pour changer d'avis.
 copie_ancienne() {
   local prise; prise="$(cat "$YFD_ETAT/etat/copie-avant" 2>/dev/null || echo 0)"
@@ -519,7 +524,7 @@ case "$commande" in
   restaurer) restaurer "$@";;
   rejouer-suppressions) rejouer_suppressions;;
   oublier-ancien-etat) oublier_ancien_etat;;
-  nuit) certificats; copie_ancienne;;
+  nuit) charger; copie_ancienne;;
   etat) etat;;
   sauvegarder) charger; composer run --rm --no-deps -T sauvegarde bash /outils/sauvegarde/sauvegarder.sh main;;
   sauvegardes) charger; ls -lh "$YFD_ETAT/sauvegardes";;

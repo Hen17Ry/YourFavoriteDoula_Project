@@ -39,7 +39,8 @@ PostgreSQL, Redis, Mailpit et LiveKit ; Nuxt tourne directement sur la machine.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` : vérifications. La suite e2e complète, **WebKit compris**, passe à
   chaque étape. Un test marqué `@lourd` passe seul, après les autres : pour un test qui demande tout le processeur, jamais un délai plus long
 - `pnpm contents:prepare` : site neuf, contenus de départ en brouillon ; ne touche à rien d'existant
-- `pnpm check:publication` : même liste que `/admin/publication` (`listTasks()`). Obligatoire avant tout déploiement
+- `pnpm check:publication` : même liste que `/admin/publication` (`listTasks()`). Bloque la phase publique, pas le site d'essai
+- `pnpm build:tools` : worker et commandes en `.mjs` pour les images. Nouvelle commande de serveur : l'ajouter à `scripts/build-tools.ts`
 - `pnpm audit:deps` : failles connues des dépendances ; `pnpm test:design` : captures et contrôles des
   maquettes, avec `pnpm dev` lancé à côté
 - `pnpm db:migrate` : appliquer les migrations ; `pnpm db:seed` : données de test fictives
@@ -76,6 +77,19 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `docs/` : cahier des charges, `messages/` (messages de la semaine à écrire), `sources-lieux-ecoute.md`, `plan.md` (numéro et contenu des étapes, fait foi), `stripe.md`, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
   `points-juridiques.md`, `contenus-a-fournir.md`, `guide-administrateur.md`, `guide-doula.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
   s'en servir.
+
+## Mise en ligne
+
+- `deploiement/` : tout le serveur. `deploiement/yfd` est la seule commande (`yfd aide`). Guides : `docs/mise-en-ligne.md`, `serveur.md`, `suivi.md`, `sauvegardes.md`, `incident.md`, `dns.md`, `emails.md`.
+- Jamais de déploiement ni de `git push` sans accord. Images construites par GitHub Actions, jamais sur cet ordinateur, sauf pour une répétition.
+- Adresse `essai.…` ⇔ `SITE_STAGE=essai` : bac à sable et brouillons permis, jamais publiable. Une donnée d'essai n'entre jamais en phase publique.
+- Seuls Caddy et LiveKit sont publics, sur le réseau de la machine, derrière `ufw`. Tout autre port reste sur `127.0.0.1`.
+- Nouvelle table avec des données de personne : `buildExport()`, `deleteAccount()`, et penser à `replay-erasures.ts`. `revenir` et `restaurer` refont les suppressions avant de rouvrir.
+- Migration destructive : `sens.sh` la reconnaît et demande `--sans-retour`. Préférer ajouter, puis retirer dans une version suivante.
+- Nouvelle erreur suivie : seulement `reportError()` (`error-report.ts`), qui filtre. Nouveau total : `usage.ts`, jamais une personne.
+- TURN chiffré : LiveKit ne l'annonce que sur le port 443. Ne pas remettre 5349.
+- Dans un script avec `pipefail` : jamais `| grep -q`, qui peut faire échouer un contrôle réussi.
+- `shellcheck` sur `deploiement/` et `scripts/serveur/` après chaque changement. Répétition : `sauvegardes/outils/repet-init.sh`, hors de Git.
 
 ## Sécurité
 
@@ -263,7 +277,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 ### À faire dans les étapes suivantes
 
 - **Argent réel :** liste « Passer en réel » de `docs/stripe.md`. Faire valider `settlePendingInstallments()` et l'accès pendant une contestation.
-- **Étape 13 :** ports, TURN et certificat des appels (`docs/appels-video.md`). Bunny Stream est retenu (`docs/comparaison-video.md`). Sauvegardes chiffrées, clé gardée ailleurs.
+- **Étape 13B :** mise en ligne réelle avec `docs/mise-en-ligne.md`, essais sur de vrais téléphones, copie des sauvegardes en Europe.
 
 ## Règles permanentes
 

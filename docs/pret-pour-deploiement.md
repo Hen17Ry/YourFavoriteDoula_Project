@@ -1,7 +1,7 @@
 # Prêt pour le déploiement ?
 
-État au 29 décembre 2026, fin de l'étape 12. **Réponse courte : le code est prêt pour une préproduction fermée. Il ne l'est pas pour de vraies clientes.**
-Rien n'a été déployé.
+État au 31 décembre 2026, fin de l'étape 13A. **Réponse courte : tout est prêt pour le site privé. Pas encore pour de vraies clientes.**
+Rien n'a été déployé. L'installation complète a été répétée sur une machine locale : [mise-en-ligne.md](mise-en-ligne.md).
 
 ## Ce qui est prêt
 
@@ -28,14 +28,11 @@ Version de production lancée ici avec une configuration de serveur : base neuve
 | Politique de confidentialité et textes d'accord validés | Juriste |
 | Signes d'alerte, numéros et lieux d'écoute relus | Soignant |
 | Au moins une vraie doula, avec profil et horaires | Vous et la doula |
-| Serveur, nom de domaine, Caddy et vrai certificat | Étape 13 |
-| Appels vidéo : adresse, ports, TURN et certificat ([appels-video.md](appels-video.md)) ; `/twirp` fermé au public | Étape 13 |
-| Service d'e-mails, avec SPF, DKIM, et suivi des clics **désactivé** | Vous choisissez, étape 13 règle |
-| Sauvegarde quotidienne, chiffrée, copiée ailleurs, et restaurée une fois en vrai | Étape 13 |
-| Clés neuves, gardées hors du serveur (voir plus bas) | Vous et l'étape 13 |
-| Mot de passe pour Redis ; compte de base limité pour le site | Étape 13 |
-| Redémarrage automatique du site **et** du worker | Étape 13 |
-| Alerte quand un e-mail, un paiement ou le site échoue | Étape 13 |
+| Serveur, lignes DNS, vrais certificats | Vous, avec [mise-en-ligne.md](mise-en-ligne.md) |
+| Appels essayés par Internet, sur de vrais téléphones | Vous, en phase 1 |
+| Compte Resend vérifié, un vrai e-mail regardé dans Gmail, Outlook et Apple Mail | Vous |
+| Stockage européen pour la copie des sauvegardes. En attendant, une copie par semaine sur votre ordinateur | Vous choisissez |
+| Clés copiées dans KeePassXC | Vous |
 | Essais sur un vrai iPhone, un vrai Android et avec un lecteur d'écran | Vous, en préproduction |
 
 ## Ce qui bloque seulement la vente
@@ -47,7 +44,7 @@ Version de production lancée ici avec une configuration de serveur : base neuve
 | Conditions de vente, rétractation, paiement en trois fois, TVA | Juriste |
 | Compte Stripe vérifié, puis la liste « Passer en réel » de [stripe.md](stripe.md) | Vous |
 | Une contestation essayée jusqu'à l'alerte | Vous ([tests-manuels.md](tests-manuels.md), séance S) |
-| Bunny Stream branché | Étape 13 |
+| Compte Bunny Stream et ses clés | Vous |
 | Rémunération des doulas | Étape 10B |
 
 ## Ce qui est recommandé, sans bloquer

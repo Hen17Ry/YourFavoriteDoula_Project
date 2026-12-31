@@ -74,12 +74,6 @@ import /etc/caddy/porte-{$PORTE}.caddy
 	}
 }
 
-# Rien à voir ici : Caddy obtient seulement le certificat dont TURN a besoin.
-{$DOMAINE_TURN} {
-	import certificat
-	respond 404
-}
-
 # Mesures, pour Prometheus seulement : cette adresse n'existe que dans la machine.
 http://{$PASSERELLE}:2020 {
 	bind {$PASSERELLE}

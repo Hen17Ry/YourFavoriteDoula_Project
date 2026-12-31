@@ -162,7 +162,7 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Code pour confirmer son identité (`identity`) | part | non |
 | Lien vers une nouvelle adresse (`email-change`) | part | non |
 | Changement de sécurité du compte (`security-notice`) | part | non |
-| Invitation d'une doula (`invitation`) | part | non |
+| Invitation d'une doula, d'un relecteur ou d'un administrateur (`invitation`) | part | non |
 | Accès fermé, à une doula (`access-ended`) | part | non |
 | Trop de réservations, à une doula (`call-limit`) | part | non |
 | Heure libérée par une suppression de compte, à une doula (`hour-freed`) | part | non |
@@ -675,7 +675,8 @@ Fiche : Secrets Management.
   vraie valeur.
 - Jamais dans `runtimeConfig.public` ni dans un fichier de `app/` : tout y est visible.
 - Valeurs différentes en développement, en test et en production.
-- Un secret exposé est remplacé tout de suite, pas seulement effacé.
+- Un secret exposé est remplacé tout de suite, pas seulement effacé : [incident.md](incident.md).
+- Sur le serveur : créés par `yfd installer`, donnés par `yfd cle`, jamais affichés. Chaque phase a les siens.
 
 ### Journaux
 Fiches : Logging, Logging Vocabulary.
@@ -694,6 +695,8 @@ Fiches : Logging, Logging Vocabulary.
 - Une adresse mal encodée est remplacée avant d'arriver à Vue Router (`server/middleware/0.address.ts`), qui
   l'écrirait sinon telle quelle dans le journal.
 - Ne jamais écrire `console.error(error)` : un message de Prisma peut contenir la donnée refusée.
+- Sur le serveur, 50 Mo au plus par programme. Caddy raccourcit les adresses IP et retire ce qui suit « ? », erreurs comprises (essayé).
+- GlitchTip : `error-report.ts` reconstruit chaque envoi depuis une liste fermée. `tests/unit/watch.spec.ts` relit ce qui part.
 - **À VALIDER** : durée de conservation des journaux.
 
 ### Gestion des erreurs
@@ -896,14 +899,14 @@ WebRTC (V17) s'applique depuis cette étape. LiveKit est un logiciel extérieur 
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
-| V12.1.1, V12.1.2, V12.2.1, V12.2.2 | TLS et certificats | À faire |
+| V12.1.1, V12.1.2, V12.2.1, V12.2.2 | TLS et certificats | Installé et essayé avec des certificats locaux. À vérifier avec Let's Encrypt |
 | V4.1.2, V4.1.3, V15.3.4 | Caddy : redirections, vraie adresse IP | Testé en local derrière Caddy (`tests/e2e/proxy.api.spec.ts`). À revérifier sur le serveur, où l'adresse de Caddy doit figurer dans `TRUSTED_PROXIES` |
-| V4.2.1 | Caddy : requêtes bien délimitées | À faire |
-| V11.1.1, V13.3.1, V13.3.2 | Clés et secrets | À faire |
-| V13.2.2, V13.2.3 | Comptes PostgreSQL et Redis aux droits limités | À faire |
-| V13.4.1, V13.4.3 à V13.4.5 | Ni `.git`, ni liste de fichiers, ni TRACE, ni page de suivi publique | À faire |
-| V14.2.4 | Durées de conservation | À faire |
-| V16.1.1, V16.2.1 à V16.2.4, V16.4.1 à V16.4.3 | Inventaire, format et protection des journaux | À faire |
+| V4.2.1 | Caddy : requêtes bien délimitées | Laissé à Caddy et à Node, HTTP/1.1 et HTTP/2 seulement. Pas attaqué |
+| V11.1.1, V13.3.1, V13.3.2 | Clés et secrets | Fait : créés sur le serveur, lisibles par un seul compte, gardés à part des sauvegardes |
+| V13.2.2, V13.2.3 | Comptes PostgreSQL et Redis aux droits limités | Fait : cinq comptes PostgreSQL, un mot de passe Redis, aucun accès à Internet |
+| V13.4.1, V13.4.3 à V13.4.5 | Ni `.git`, ni liste de fichiers, ni TRACE, ni page de suivi publique | Essayé de l'extérieur pendant la répétition. TRACE à revérifier sur le serveur |
+| V14.2.4 | Durées de conservation | Suivi et sauvegardes : fait. Données des personnes : attend le juriste |
+| V16.1.1, V16.2.1 à V16.2.4, V16.4.1 à V16.4.3 | Inventaire, format et protection des journaux | En partie : format, filtre et taille. Une personne qui prend le serveur peut encore les effacer |
 
 Sans objet aujourd'hui : mots de passe (V6.2), OAuth (V10), GraphQL (V4.3). Jetons autonomes (V9), WebSocket (V4.4) et WebRTC (V17) ne servent qu'aux appels vidéo.
 

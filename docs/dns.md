@@ -13,7 +13,6 @@ un autre nom, sauf la ligne `A` de la phase 2.
 | --- | --- | --- | --- |
 | A | `essai` | `IP-DU-SERVEUR` | Le site d'essai |
 | A | `appels-essai` | `IP-DU-SERVEUR` | Connexion aux appels vidéo |
-| A | `turn-essai` | `IP-DU-SERVEUR` | Secours des appels sur un réseau fermé |
 
 ## Phase 1 et phase 2, e-mails
 
@@ -36,7 +35,6 @@ Le SPF, le MX et le DMARC du domaine principal ne changent pas.
 | A | `@` | `IP-DU-SERVEUR` | Le site. **Remplace** la ligne `A` actuelle, s'il y en a une : notez l'ancienne valeur avant |
 | A | `www` | `IP-DU-SERVEUR` | Redirigé vers l'adresse principale. Remplace un éventuel `CNAME www` |
 | A | `appels` | `IP-DU-SERVEUR` | Connexion aux appels vidéo |
-| A | `turn` | `IP-DU-SERVEUR` | Secours des appels |
 
 Pas de ligne `AAAA` (IPv6) pour le moment : les appels ne sont prêts que pour IPv4. Un `AAAA` déjà présent sur `@` ou `www` enverrait une partie des visiteuses ailleurs :
 dans ce cas seulement, demandez avant de le retirer.
@@ -48,13 +46,13 @@ dans ce cas seulement, demandez avant de le retirer.
 Depuis votre ordinateur, quelques minutes après :
 
 ```bash
-dig +short essai.yourfavouritedoula.com appels-essai.yourfavouritedoula.com turn-essai.yourfavouritedoula.com
+dig +short essai.yourfavouritedoula.com appels-essai.yourfavouritedoula.com
 dig +short TXT resend._domainkey.envoi.yourfavouritedoula.com
 dig +short MX yourfavouritedoula.com      # doit être comme avant
 ```
 
-Les trois premières réponses sont l'adresse du serveur. Rien ne répond après une heure : le nom a sans doute été écrit en entier dans hPanel, qui ajoute déjà le domaine.
+Les deux premières réponses sont l'adresse du serveur. Rien ne répond après une heure : le nom a sans doute été écrit en entier dans hPanel, qui ajoute déjà le domaine.
 
 ## Après la phase 2
 
-Retirez `essai`, `appels-essai` et `turn-essai` une fois le site d'essai éteint.
+Retirez `essai` et `appels-essai` une fois le site d'essai éteint.

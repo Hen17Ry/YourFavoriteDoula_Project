@@ -44,10 +44,10 @@ Suivi par un test, `tests/e2e/privacy.api.spec.ts`, avec un mot témoin écrit d
 | Base | Textes chiffrés. **En clair :** la date prévue, la date d'un rendez-vous médical, le type de plan, à qui un élément est partagé |
 | Redis et file d'attente | Rien : seulement des numéros internes |
 | Journaux | Rien |
-| E-mails et notifications | Texte neutre. **Exception :** le message de la semaine correspond à l'étape de la grossesse ; il part seulement avec l'accord |
+| E-mails et notifications | Texte neutre. Le message de la semaine se lit dans l'espace, plus dans l'e-mail. Reste visible : le nom du site, qui dit le genre de service |
 | Mémoire du navigateur | Pages jamais gardées. Un brouillon de message reste 7 jours sur l'appareil, ou jusqu'à la déconnexion |
 | Fichier exporté ou feuille imprimée | Tout, en clair. La mère en devient responsable, et l'écran le dit |
-| Sauvegardes | La même chose que la base, le temps qu'elles durent. Elles seront chiffrées en entier à l'étape 13 |
+| Sauvegardes | La même chose que la base, dans un fichier chiffré en entier, 30 jours. La clé qui l'ouvre n'est pas sur le serveur |
 
 ## 4. Ce qui reste après la suppression du compte
 
@@ -58,28 +58,35 @@ Suivi par un test, `tests/e2e/privacy.api.spec.ts`, avec un mot témoin écrit d
 | Historique du paiement, avec l'e-mail | Stripe | Nous ne pouvons pas l'effacer nous-mêmes |
 | Empreinte de l'e-mail pour les limites | Redis, 25 heures au plus | Éviter les abus |
 | Lignes de sécurité avec l'ancien numéro interne | Journal du serveur | Sécurité |
-| Copie complète | Anciennes sauvegardes | Elles s'effacent avec le temps, pas à la demande |
-| E-mails déjà reçus | Boîtes de la mère et de la doula, service d'envoi | Hors de notre portée |
+| Copie complète | Anciennes sauvegardes, 30 jours | Si l'une est restaurée, chaque compte supprimé depuis est supprimé de nouveau avant la réouverture |
+| Numéro interne et jour de la suppression, sans nom ni e-mail | Base et liste à part, le temps des sauvegardes | Refaire la suppression après une restauration |
+| E-mails déjà reçus | Boîtes de la mère et de la doula ; Resend, 30 jours | Hors de notre portée |
 
 ## 5. Qui reçoit des données
 
 | Service | Ce qu'il reçoit | Pays | État |
 | --- | --- | --- | --- |
-| Hébergeur (Hostinger prévu) | Tout | Union européenne à choisir. **Hébergeur certifié HDS nécessaire ?** | Pas commencé |
+| Hébergeur (Hostinger prévu) | Tout | Union européenne à choisir. **Hébergeur certifié HDS nécessaire ?** | Installation prête, rien en ligne |
 | Stripe | E-mail, montant, carte donnée directement chez lui | À préciser dans son contrat ; transferts possibles hors d'Europe | Bac à sable seulement |
-| Service d'e-mails (Brevo ou Resend) | Adresses et textes des e-mails | Selon le choix | À choisir |
-| Bunny Stream | Adresse IP, vidéo regardée | Slovénie, stockage à Francfort | Étape 13 |
+| Resend (e-mails) | Adresse, prénom, texte de chaque e-mail, heure d'un rendez-vous, montant d'un reçu. Jamais un message, un carnet ni une étape de grossesse | Envoi depuis l'Irlande, **mais compte et contenu gardés aux États-Unis, 30 jours** | Branché, jamais utilisé en vrai |
+| Bunny Stream | Adresse IP, vidéo regardée | Slovénie, stockage à Francfort | Branché, éteint sans clés |
+| GlitchTip (erreurs) | Rien ne sort : il tourne sur notre serveur. Il reçoit l'endroit de l'erreur dans le code, jamais un texte, un e-mail, une adresse IP ni un formulaire. 30 jours | Celui de l'hébergeur | Installé avec le serveur |
+| Contrôle extérieur (UptimeRobot proposé) | L'adresse publique du site, rien d'autre | À préciser | À choisir |
+| GitHub | Le code et les programmes construits. Aucune donnée de personne | États-Unis | Prêt |
 | Apple, Google, Mozilla, Microsoft | Qu'une notification part vers un appareil. Son texte est chiffré | États-Unis | Seulement si la mère l'active |
 | Appels vidéo | Le son et l'image passent par notre propre serveur, sans y rester | Celui de l'hébergeur | Personne d'autre ne les reçoit |
 | Service de visio de la doula | Ce que la mère y donne | Selon la doula | Secours seulement, éteint au départ |
 | Google Agenda, Outlook | Titre neutre, date, heure, si la mère touche ce lien | États-Unis | Seulement à sa demande |
-| Sauvegarde hors du serveur | Tout, chiffré | À choisir | Étape 13 |
+| Sauvegarde hors du serveur | Tout, chiffré avant de partir | Stockage européen à choisir | Prête, éteinte |
 
 Aucune publicité, aucune mesure d'audience, aucune police ni image venue d'un autre site. Un test le vérifie sur chaque page.
 
 ## 6. L'enregistrement du son : à décider avant de l'activer
 
 Il est écrit et éteint. Personne ne peut l'activer par erreur : le service n'est pas installé. **Rien ne doit être enregistré avant vos réponses.**
+
+**L'appel lui-même** n'est pas enregistré : le son et l'image traversent notre serveur et n'y restent pas. Ils sont chiffrés entre chaque personne et le serveur, pas « de bout en bout ». Le nouvel
+enregistreur est un programme séparé, **absent de l'installation du serveur**.
 
 **Ce qu'il fait :** le son d'un rendez-vous individuel, jamais un appel découverte ni un groupe. La doula demande, la mère accepte ou refuse dans la salle. L'accord est daté, porte la version du
 texte et vaut pour cet appel. Un refus n'est pas gardé. Un voyant reste visible, chacune peut arrêter. Le fichier est chiffré, la mère et sa doula actuelle l'écoutent, la mère peut l'effacer. Il
@@ -116,4 +123,6 @@ s'efface après 30 jours. Il est cité dans l'export, avec un lien pour le tél�
 - [ ] Oui ou non pour l'enregistrement du son (partie 6).
 - [ ] Relecture dans l'application : confidentialité, conditions de vente, mentions légales, textes d'accord. Un compte « relecteur juridique » suffit.
 - [ ] Contrats à signer avec chaque service du tableau 5.
-- [ ] Marche à suivre en cas de fuite de données : qui prévenir, en combien de temps.
+- [ ] Relecture de la marche à suivre en cas de fuite de données ([incident.md](incident.md)) : qui prévenir, en combien de temps.
+- [ ] Resend garde les e-mails aux États-Unis : base du transfert, contrat, et mention dans la confidentialité. Recevoir un e-mail de ce site suffit-il à révéler une grossesse ?
+- [ ] Une sauvegarde restaurée ramène un carnet ou un accord retirés entre-temps. Que faire, et qui prévenir ?

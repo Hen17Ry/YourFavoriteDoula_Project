@@ -107,6 +107,12 @@ export function buildInvitationMail({ to, firstName, link }: { to: string, first
   return buildMail(to, t.subject, [hello(firstName), t.text, { link, button: t.button }, t.steps, t.expires, { note: t.secret }, t.ignore])
 }
 
+/** Au premier administrateur. Aucun lien personnel : l'adresse elle-même, puis la double authentification, ouvrent l'accès. */
+export function buildAdminInvitationMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
+  const t = mails.adminInvitation
+  return buildMail(to, t.subject, [hello(firstName), t.text, { link: `${siteUrl}/connexion`, button: t.button }, t.steps, t.ignore])
+}
+
 /** À une mère : une autre doula prend la suite. */
 export function buildDoulaChangedMail({ to, firstName, siteUrl }: { to: string, firstName: string, siteUrl: string }): Mail {
   const t = mails.doulaChanged

@@ -3,6 +3,8 @@
 set -euo pipefail
 export RCLONE_CONFIG=/dev/null RCLONE_CONFIG_LOIN_TYPE=s3 RCLONE_CONFIG_LOIN_PROVIDER=Other
 export RCLONE_CONFIG_LOIN_ENDPOINT="$S3_ENDPOINT" RCLONE_CONFIG_LOIN_REGION="${S3_REGION:-}" RCLONE_CONFIG_LOIN_ACCESS_KEY_ID="$S3_ACCESS_KEY" RCLONE_CONFIG_LOIN_SECRET_ACCESS_KEY="$S3_SECRET_KEY"
+# Un stockage en panne échoue vite, au lieu de tout faire attendre
+export RCLONE_CONTIMEOUT=15s RCLONE_TIMEOUT=1m RCLONE_RETRIES=2 RCLONE_LOW_LEVEL_RETRIES=2
 [[ "$S3_ENDPOINT" == https://* || "${S3_ESSAI:-}" == oui ]] || { echo '[sauvegarde] adresse du stockage sans https : refusée' >&2; exit 1; }
 [ -z "${1:-}" ] || rclone copyto --s3-no-check-bucket "/sauvegardes/$1" "loin:$S3_BUCKET/$PHASE/$1"
 rclone copyto --s3-no-check-bucket /sauvegardes/suppressions.txt "loin:$S3_BUCKET/$PHASE/suppressions.txt"
