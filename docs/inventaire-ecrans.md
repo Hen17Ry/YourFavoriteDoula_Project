@@ -1,6 +1,6 @@
 # Inventaire des écrans
 
-État après l'étape 12B. Chaque écran a un but et une action principale. Quand rien n'est urgent, l'action principale peut être
+État après l'étape 12C. Chaque écran a un but et une action principale. Quand rien n'est urgent, l'action principale peut être
 de lire. Le menu de chaque espace est écrit dans `app/components/SpaceShell.vue`.
 
 ## Avant de se connecter
@@ -16,10 +16,11 @@ de lire. Le menu de chaque espace est écrit dans `app/components/SpaceShell.vue
 | `/invitation` | Accepter une invitation | Créer mon accès |
 | `/nouvelle-adresse` | Confirmer un changement d'e-mail | Confirmer |
 | `/proposition` | Répondre à une proposition | Payer |
+| `/reserver` | Choisir une heure, puis confirmer son adresse | Confirmer mon appel |
 | `/mon-appel` | Adresse des anciens e-mails | Se connecter |
 | `/arret-messages` | Arrêter un e-mail, sans se connecter | Arrêter |
 
-Les pages publiques (`/`, `/reserver`, `/doulas`, `/articles`, `/signes-alerte`, `/numeros`, pages juridiques) n'ont pas changé.
+Les autres pages publiques (`/`, `/doulas`, `/articles`, `/signes-alerte`, `/numeros`, pages juridiques) n'ont pas changé.
 
 ## Mère
 
@@ -30,6 +31,8 @@ Les pages publiques (`/`, `/reserver`, `/doulas`, `/articles`, `/signes-alerte`,
 | `/espace/programme/…` | Regarder, écouter ou lire une étape | J'ai fini cette étape |
 | `/espace/rendez-vous` | Séances et rendez-vous avec sa doula | Rejoindre, ou réserver |
 | `/espace/rendez-vous/medicaux` | Ses rendez-vous médicaux, à part | Ajouter un rendez-vous |
+| `/espace/rendez-vous/appel` | Son appel découverte : le voir, le déplacer, l'annuler | Ouvrir la salle |
+| `/espace/appel/…` (nouveau) | La salle : s'essayer, attendre, parler, puis la suite | Entrer avec la caméra |
 | `/espace/messages` | Parler avec sa doula | Envoyer |
 | `/espace/carnet` | Plan de naissance, plan pour l'après | Continuer le plan |
 | `/espace/feuille/…` | Une feuille à imprimer | Imprimer |
@@ -44,10 +47,11 @@ En pause, `/espace` devient un écran sobre : ni chemin, ni semaine, ni programm
 
 | Écran | But | Action principale |
 | --- | --- | --- |
-| `/doula` | Prochain rendez-vous, journée, choses à faire, mamans | Se préparer, ou ouvrir la visio |
+| `/doula` | Prochain rendez-vous, journée, choses à faire, mamans | Se préparer, ou ouvrir la salle |
 | `/doula/agenda` | Rendez-vous et séances | Noter, déplacer |
+| `/doula/appel/…` (nouveau) | La salle, avec ses mères | Entrer avec la caméra |
 | `/doula/agenda/appels` | Appels découverte, et la suite à donner | Proposer une offre |
-| `/doula/agenda/horaires` | Ses heures ouvertes, son lien visio | Enregistrer |
+| `/doula/agenda/horaires` | Ses heures ouvertes, son lien de secours | Enregistrer |
 | `/doula/mamans` | Les mères qu'elle suit | Ouvrir une fiche |
 | `/doula/mamans/…` | Une mère : où elle en est, prochaine séance, partages, messages, résumé | Préparer la séance |
 | `/doula/messages` | Qui attend une réponse | Répondre |
@@ -78,7 +82,7 @@ En pause, `/espace` devient un écran sobre : ni chemin, ni semaine, ni programm
 | Site | `/admin/emails` (nouveau) | Textes des e-mails, délais des rappels | Enregistrer |
 | Suivi | `/admin/service` (nouveau) | État du service | Lire |
 | Suivi | `/admin/journal` | Qui a changé quoi | Lire |
-| Suivi | `/admin/reglages` | Durée des appels, délais, contact, conservation | Enregistrer |
+| Suivi | `/admin/reglages` | Durée des appels, délais, contact, conservation, lien de secours, enregistrement (éteint) | Enregistrer |
 | Plus | `/admin/compte`, `/admin/aide` (nouveau) | Compte, comment ça marche | Modifier, lire |
 
 ## Relecteur

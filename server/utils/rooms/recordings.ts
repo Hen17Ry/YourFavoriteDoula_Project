@@ -130,7 +130,7 @@ async function close(db: PrismaClient, recorder: Recorder | null, { id, jobId }:
 
 const SHOWN = { id: true, state: true, startedAt: true, endedAt: true, expiresAt: true, size: true, room: { select: { appointment: { select: { startsAt: true } } } } } satisfies Prisma.RecordingSelect
 type Shown = Prisma.RecordingGetPayload<{ select: typeof SHOWN }>
-const show = ({ id, state, startedAt, endedAt, expiresAt, room }: Shown) => ({ id, state: state === 'RUNNING' ? 'CLOSING' as const : state, startsAt: room.appointment?.startsAt ?? startedAt, minutes: endedAt ? Math.max(1, Math.round((endedAt.getTime() - startedAt.getTime()) / MINUTE)) : null, expiresAt })
+const show = ({ id, state, startedAt, endedAt, expiresAt, room }: Shown) => ({ id, state: state === 'RUNNING' ? 'CLOSING' as const : state, startsAt: room.appointment?.startsAt ?? startedAt, minutes: endedAt ? Math.floor((endedAt.getTime() - startedAt.getTime()) / MINUTE) : null, expiresAt })
 /** Les siens pour la mère. Pour la doula : les siens aussi, et seulement tant qu'elle accompagne cette mère. */
 const visible = ({ userId, role }: Caller, now: Date): Prisma.RecordingWhereInput => ({
   expiresAt: { gt: now },

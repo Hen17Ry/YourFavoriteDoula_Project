@@ -1,9 +1,9 @@
 # Guide de tests manuels
 
-Pour une personne seule, sur cet ordinateur, sans téléphone. Douze séances de 20 à 30 minutes, dans l'ordre d'une vraie histoire.
+Pour une personne seule, sur cet ordinateur, sans téléphone. Treize séances de 20 à 30 minutes, dans l'ordre d'une vraie histoire.
 Les tests automatiques vérifient déjà les règles, les droits et les calculs. Ici, on vérifie ce que seul un œil humain peut juger : **est-ce clair, juste et doux ?**
 
-- **Indispensables :** séances 1 à 12. **Facultatifs :** séance F.
+- **Indispensables :** séances 1 à 13. **Facultatifs :** séance F.
 - **À part :** Stripe (séance S) et ce qui demande un vrai téléphone (séance T, étape 13).
 
 ## Avant de commencer
@@ -12,9 +12,8 @@ Les tests automatiques vérifient déjà les règles, les droits et les calculs.
 
 Dans un terminal, dans le dossier du projet :
 
-1. `pnpm services:up` : démarre la base, Redis et la boîte e-mail de test.
-2. `pnpm essai` : ouvre le site sur une **base d'essai à part**. Votre base habituelle n'est jamais ouverte.
-3. Attendre « Ready », puis ouvrir les adresses ci-dessous.
+1. `pnpm essai` : démarre la base, Redis, la boîte e-mail de test et les appels vidéo, puis ouvre le site sur une **base d'essai à part**. Votre base habituelle n'est jamais ouverte.
+2. Attendre « Ready », puis ouvrir les adresses ci-dessous.
 
 | Quoi | Adresse |
 | --- | --- |
@@ -79,9 +78,9 @@ Firefox, sans compte.
 
 | N° | Geste | Résultat attendu | OK / PROBLÈME |
 | --- | --- | --- | --- |
-| 2.1 | Réserver un appel en visio, avec `lucie@example.com` | Moins d'une minute, sans créer de compte | |
-| 2.2 | Lire l'e-mail dans Mailpit | L'heure est juste. L'objet ne parle ni de grossesse, ni de bébé, ni de doula | |
-| 2.3 | Avec le lien de l'e-mail, déplacer l'appel | La nouvelle heure s'affiche, un seul e-mail part | |
+| 2.1 | Réserver un appel en visio, avec `lucie@example.com`. S'arrêter à « Encore une étape » | L'écran dit que l'heure est gardée 15 minutes. Chez Awa, rien n'apparaît encore | |
+| 2.2 | Lire l'e-mail dans Mailpit, puis coller le code | L'appel est confirmé, et l'espace de Lucie s'ouvre. Un second e-mail donne l'heure, juste | |
+| 2.3 | Dans cet e-mail, « Ajouter à mon agenda », puis déplacer l'appel | Le titre est neutre. Après le déplacement, un seul e-mail part. Son fichier remplace l'ancien événement | |
 | 2.4 | Annuler l'appel | Aucun reproche, on peut réserver à nouveau | |
 | 2.5 | Réserver un appel par téléphone | On comprend qui appelle qui | |
 | 2.6 | « Créer mon compte », avec `emma@example.com`. Lire l'e-mail, puis coller le code | Six chiffres collés d'un coup. L'espace gratuit propose un appel | |
@@ -212,7 +211,7 @@ Administratrice dans Chrome, Zoé dans Firefox.
 
 ## Séance 12. Le coup d'œil (20 min)
 
-Une fenêtre large, puis très étroite. Ouvrir `docs/captures-12b/index.html` à côté.
+Une fenêtre large, puis très étroite. Ouvrir `docs/captures-12b/index.html` et `docs/captures-12c/index.html` à côté.
 
 | N° | Geste | Résultat attendu | OK / PROBLÈME |
 | --- | --- | --- | --- |
@@ -223,6 +222,32 @@ Une fenêtre large, puis très étroite. Ouvrir `docs/captures-12b/index.html` �
 | 12.5 | Aller partout avec `Tab` seulement | On voit toujours où l'on est | |
 
 ---
+
+## Séance 13. L'appel vidéo, avec deux navigateurs (30 min)
+
+Vous jouez les deux rôles, sur cet ordinateur. **Mettez un casque**, sinon le son revient en écho. Une seule caméra suffit : si le second navigateur ne peut pas l'ouvrir, entrez-y sans caméra.
+
+1. Lancer `pnpm essai --appel`. Le terminal écrit l'heure d'un rendez-vous entre Inès et Awa, cinq minutes plus tard. La salle est déjà ouverte.
+2. Firefox : `ines@example.com`. Chrome : `doula@example.com`, avec ses codes (voir « Deux conseils »).
+3. Placer les deux fenêtres côte à côte.
+
+| N° | Geste | Résultat attendu | OK / PROBLÈME |
+| --- | --- | --- | --- |
+| 13.1 | Inès : accueil, puis « Rejoindre le rendez-vous ». Toucher le bouton d'essai | Le navigateur demande la permission à ce moment, pas avant. On se voit, la barre du micro bouge | |
+| 13.2 | Refuser la caméra dans Firefox, puis recommencer | L'écran explique comment l'autoriser, avec des mots simples | |
+| 13.3 | Inès entre la première | Un écran calme dit qu'elle attend sa doula. Rien ne presse | |
+| 13.4 | Awa : « Ouvrir la salle », entrer avec la caméra | Inès entre toute seule. Chacune voit et entend l'autre | |
+| 13.5 | Couper le micro, la caméra, puis « Audio seul » | On comprend l'état de chaque bouton sans réfléchir | |
+| 13.6 | Inès ajoute deux questions et n'en partage qu'une | Awa ne voit que celle-là | |
+| 13.7 | S'écrire dans « Écrire » | Le message arrive tout de suite | |
+| 13.8 | Recharger la page d'Inès | Elle revient à sa place en quelques secondes | |
+| 13.9 | Dans un autre terminal : `docker compose stop livekit`. Regarder, puis `docker compose start livekit` | L'écran dit ce qui se passe. Le reste du site marche. L'appel reprend, ou « Réessayer » suffit | |
+| 13.10 | Awa : « Quitter », puis « Terminer pour toutes » | Awa arrive à la suite à donner. Inès voit que c'est fini, sans question gênante | |
+| 13.11 | Rétrécir une fenêtre à la largeur d'un téléphone pendant un appel | Tous les boutons restent là | |
+| 13.12 | Administratrice : « Réglages », activer le lien de secours, puis rouvrir la page d'appel | Le lien apparaît, avec une phrase claire. L'éteindre ensuite | |
+| 13.13 | Administratrice : essayer d'activer l'enregistrement | Le site refuse et dit pourquoi : le service n'est pas installé | |
+
+Pour recommencer : `Ctrl+C`, puis `pnpm essai --appel`. Un rendez-vous en cours est réutilisé.
 
 ## Séance F. Facultatif
 
@@ -273,7 +298,11 @@ Demande un vrai téléphone, Safari, un lecteur d'écran ou une adresse en https
 - [ ] Recevoir une notification, écran verrouillé : rien d'intime.
 - [ ] Mode avion : seulement les numéros d'urgence.
 - [ ] Imprimer un plan depuis un iPhone et un Android.
-- [ ] Ouvrir le fichier calendrier sur les deux.
+- [ ] Ouvrir le fichier calendrier sur les deux. Déplacer le rendez-vous : un seul événement reste.
+- [ ] Un appel entre un vrai iPhone et un vrai Android, en 4G. Puis passer du Wi-Fi à la 4G pendant l'appel.
+- [ ] Un appel depuis un réseau fermé : hôpital, hôtel ou entreprise.
+- [ ] Un groupe de huit personnes, chacune chez elle.
+- [ ] Recevoir un appel téléphonique pendant l'appel vidéo : le son revient ensuite.
 - [ ] VoiceOver, TalkBack et NVDA : réserver, payer, répondre au plan, écrire un message.
 - [ ] Envoyer une vidéo et une photo prises avec un téléphone.
 - [ ] Un e-mail reçu dans une vraie boîte Gmail et une vraie boîte Outlook, bouton « Se désabonner » compris.

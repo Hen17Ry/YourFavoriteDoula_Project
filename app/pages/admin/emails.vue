@@ -58,6 +58,8 @@ async function save(key: string, line: string | null) {
 async function saveDelays() {
   if (await send('/api/admin/settings', { ...delays }, 'PUT')) await finish(timing, t('account.saved'))
 }
+/** Un nombre rond d'heures se lit mieux que 120 minutes. */
+const inWords = (minutes: number) => minutes % 60 ? t('doula.hours.breakValue', { n: minutes }, minutes) : t('doula.hours.minNoticeValue', { n: minutes / 60 }, minutes / 60)
 </script>
 
 <template>
@@ -74,7 +76,7 @@ async function saveDelays() {
       <AccountRow
         name="delays"
         :label="t('admin.mails.reminders')"
-        :value="t('admin.mails.remindersValue', { first: t('doula.hours.minNoticeValue', { n: list.firstReminderHours }, list.firstReminderHours), last: t('doula.hours.breakValue', { n: list.lastReminderMinutes }, list.lastReminderMinutes), push: t('doula.hours.breakValue', { n: list.pushReminderMinutes }, list.pushReminderMinutes) })"
+        :value="t('admin.mails.remindersValue', { first: t('doula.hours.minNoticeValue', { n: list.firstReminderHours }, list.firstReminderHours), last: inWords(list.lastReminderMinutes), push: inWords(list.pushReminderMinutes) })"
         :action="t('account.edit')"
       >
         <form @submit.prevent="saveDelays">

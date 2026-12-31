@@ -31,6 +31,8 @@ const COME_BACK = 5 * 60_000
 /** Une connexion faible un instant n'est pas un problème : on attend avant d'en parler. */
 const WEAK_AFTER = 6000
 const LOST_AFTER = 4000
+/** Après un retour : quand commencer à compter ce qui arrive, et pendant combien de temps. */
+const PROOF_AFTER = 3000, PROOF_TIME = 3000
 const CHAT_KEPT = 200
 
 export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | 'doula', id: string, isGroup: boolean, onQuestions: () => void }) {
@@ -52,7 +54,7 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
   let room: Room | undefined
   let voice: LocalAudioTrack | null = null
   let wantsCamera = false, wantsMic = false, isClosing = false
-  let timer: ReturnType<typeof setTimeout> | undefined, weakTimer: ReturnType<typeof setTimeout> | undefined, lostTimer: ReturnType<typeof setTimeout> | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined, weakTimer: ReturnType<typeof setTimeout> | undefined, lostTimer: ReturnType<typeof setTimeout> | undefined, proofTimer: ReturnType<typeof setTimeout> | undefined
   let meter: { context: AudioContext, frame: number } | undefined
   let awake: { release: () => Promise<void> } | null = null
   const hands = new Set<string>()
@@ -246,6 +248,8 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
       clearTimeout(lostTimer)
       isReconnecting.value = false
       read()
+      clearTimeout(proofTimer)
+      proofTimer = setTimeout(() => void proveReturn(current), PROOF_AFTER)
     })
     current.on(RoomEvent.RecordingStatusChanged, (isOn) => {
       isRecorded.value = isOn
@@ -263,15 +267,43 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
     current.on(RoomEvent.DataReceived, (bytes, person, _kind, topic) => person && receive(bytes, person, topic))
     current.on(RoomEvent.Disconnected, (reason) => {
       if (room !== current) return
-      clearTimeout(lostTimer)
-      room = undefined
-      people.value = []
-      hands.clear()
+      drop()
       if (isClosing) return
       if (reason === DisconnectReason.DUPLICATE_IDENTITY) return finish('elsewhere')
       // Sortie, terminée, ou simple coupure : le serveur le sait. Si la place est toujours là, on y retourne
       void comeBack()
     })
+  }
+  function drop() {
+    clearTimeout(lostTimer)
+    clearTimeout(proofTimer)
+    room = undefined
+    people.value = []
+    hands.clear()
+  }
+  /** Octets reçus des autres, pour le son puis l'image. Null : personne n'envoie, ou l'image n'est pas regardée ; il n'y a rien à prouver. */
+  const countReceived = (current: Room) => Promise.all((['audio', 'video'] as const).map(async (kind) => {
+    if (kind === 'video' && (isAudioOnly.value || document.hidden)) return null
+    const tracks = [...current.remoteParticipants.values()].flatMap(person => [...person.trackPublications.values()]).flatMap(({ track, isMuted }) => track && !isMuted && String(track.kind) === kind ? [track] : [])
+    if (!tracks.length) return null
+    let total = 0
+    for (const track of tracks) (await track.getRTCStatsReport())?.forEach((row: { type: string, bytesReceived?: number }) => total += row.type === 'inbound-rtp' ? row.bytesReceived ?? 0 : 0)
+    return total
+  }))
+  /**
+   * Après une coupure, Firefox se dit parfois reconnecté alors que plus rien n'arrive : une image figée, sans fin et sans message. On compte ce
+   * qui arrive. Rien ? On sort et on revient à la même place, avec un nouveau jeton.
+   */
+  async function proveReturn(current: Room) {
+    const before = await countReceived(current)
+    await new Promise(resolve => proofTimer = setTimeout(resolve, PROOF_TIME))
+    const after = await countReceived(current)
+    const isDead = after.some((total, kind) => total !== null && before[kind] !== null && total <= before[kind]!)
+    if (room !== current || isClosing || isReconnecting.value || !isDead) return
+    drop()
+    current.removeAllListeners()
+    await current.disconnect()
+    void comeBack()
   }
   async function comeBack() {
     const until = Date.now() + COME_BACK
@@ -306,6 +338,7 @@ export function useCall({ side, id, isGroup, onQuestions }: { side: 'mother' | '
     clearTimeout(timer)
     clearTimeout(weakTimer)
     clearTimeout(lostTimer)
+    clearTimeout(proofTimer)
     stopMeter()
     stopPreview()
     voice?.stop()

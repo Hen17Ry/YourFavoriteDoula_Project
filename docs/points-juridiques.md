@@ -48,7 +48,7 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **Appel :** prénom, e-mail, façon de s'appeler, numéro si l'appel est par téléphone, fuseau horaire, date, heure et état
   (prévu, annulé, fait, absente). Aucune question de santé, aucun champ libre pour la mère. La doula de l'appel les voit. L'administrateur ne voit que le prénom, l'heure et l'état.
 - **Messages :** type et date de chaque e-mail. Le mot de la doula, écrit en annulant, est effacé de la base une fois envoyé.
-- **Avant la confirmation de l'adresse :** rien dans la base. Le prénom, l'adresse et le numéro attendent dix minutes dans Redis, puis disparaissent.
+- **Avant la confirmation de l'adresse :** rien dans la base. Le prénom, l'adresse et le numéro attendent quinze minutes au plus dans Redis, puis disparaissent.
 - **Redis :** empreinte de l'e-mail et de l'adresse IP pour les limites, 25 heures au plus ; heures déjà bloquées, sans nom ni e-mail.
 - **Journal du serveur :** réservation, déplacement et annulation, avec l'empreinte raccourcie de l'adresse IP. Ni nom, ni e-mail, ni numéro.
 - **Compte :** l'export contient les appels pris avec la même adresse. Supprimer le compte les efface ; un appel à venir est annulé
@@ -144,6 +144,18 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 - **« Pour commencer » masqué :** une date. Aucune donnée intime.
 - **Accords réécrits au « vous » :** `sante-4`, `informations-2`, `carnet-2`. Le sens n'a pas changé ; un accord donné avant n'est pas redemandé (question 35).
 
+## Données ajoutées par les appels, l'agenda et les rappels (étape 12C)
+
+- **Appel dans le site :** le son et l'image passent par notre serveur et n'y restent pas. La discussion écrite va d'un navigateur à l'autre ; elle disparaît à la fin.
+- **Présence :** heure d'arrivée et de départ de chaque personne, sous un numéro au hasard ; début et fin de l'appel. Dans l'export. Effacées avec le compte.
+- **Incidents techniques :** type et heure, 30 jours. Sans nom.
+- **Questions préparées :** chiffrées, sous l'accord « Mon carnet » (`carnet-3`). La doula ne voit que celles que la mère partage. Retirer l'accord les efface.
+- **Mot de la doula après un appel « pas adapté » :** envoyé par e-mail, puis effacé de la base. **Note de la doula :** facultative et courte. Elle est prévenue, en l'écrivant, que la mère la lira dans son export.
+- **Agenda :** le fichier et les liens Google et Outlook ne contiennent qu'un titre neutre, la date et l'heure. Toucher un de ces liens donne ces informations à Google ou Microsoft.
+- **Rappels :** la date de chaque envoi, pour ne jamais l'envoyer deux fois.
+- **Enregistrement du son (éteint) :** fichier chiffré, date et version de l'accord, début, fin, date d'effacement. Un refus n'est pas gardé en base : un drapeau sans nom reste six heures dans Redis, pour ne pas redemander.
+  Effacé par la mère, après 30 jours (**À VALIDER**), ou avec le compte. L'export donne la liste et un lien vers chaque fichier. Détail et questions : [dossier-juriste.md](dossier-juriste.md), partie 6.
+
 ## Questions à poser
 
 1. Peut-on conserver ces données après la suppression du compte, et combien de temps ?
@@ -199,5 +211,15 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 49. Un compte gratuit accepte la charte et la confidentialité en une seule case. Est-ce suffisant ? Que faire si elles changent ensuite ?
 50. Combien de temps garder un compte gratuit qui ne sert plus ?
 51. La doula note qu'un accompagnement n'est pas adapté. Faut-il le dire à la mère, au-delà de son export ?
+
+52. L'accord pour enregistrer le son d'un rendez-vous, donné dans la salle, est-il valable et vraiment libre ?
+53. Faut-il l'accord des autres personnes qu'on entend dans la pièce ?
+54. Combien de temps garder un enregistrement ? Valeur proposée : 30 jours.
+55. Que faire d'un enregistrement effacé qui reste, chiffré, dans une ancienne sauvegarde ?
+56. La doula, enregistrée elle aussi, a-t-elle des droits sur le fichier ?
+57. Un enregistrement est-il une preuve que l'entreprise pourrait devoir garder ou donner ?
+58. La note facultative de la doula après un appel « pas adapté » : est-il permis de la garder, et combien de temps ?
+59. Combien de temps garder les heures d'arrivée et de départ à un appel ?
+60. Un lien vers Google Agenda ou Outlook demande-t-il une information de plus à la mère ?
 
 Le résumé pour un premier rendez-vous est dans [dossier-juriste.md](dossier-juriste.md).

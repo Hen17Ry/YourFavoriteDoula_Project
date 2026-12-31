@@ -7,7 +7,7 @@ import { BASE, NUXT_PORT, testServerEnv } from './tests/e2e/server'
 
 /** Caméra et micro simulés par le navigateur : une mire qui tourne et un bip. Aucun vrai appareil n'est ouvert. */
 const FAKE_MEDIA = { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }
-const FAKE_FIREFOX = { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.peerconnection.ice.loopback': true, 'media.peerconnection.ice.proxy_only_if_behind_proxy': false, 'media.peerconnection.ice.obfuscate_host_addresses': false }
+const FAKE_FIREFOX = { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'media.peerconnection.ice.proxy_only_if_behind_proxy': false, 'media.peerconnection.ice.obfuscate_host_addresses': false }
 
 export default defineConfig({
   testDir: './tests/e2e',

@@ -48,8 +48,9 @@ services:
       timeout: 3s
       retries: 10
 
-  # Appels vidéo. Réseau de la machine : le son et l'image passent en UDP. Il n'écoute que sur 127.0.0.1, sans port TCP de secours :
-  # LiveKit l'ouvrirait sur toutes les adresses. Clés créées par « pnpm video:keys ». Réglages du vrai site : docs/appels-video.md.
+  # Appels vidéo. Réseau de la machine : le son et l'image passent en UDP, sur l'adresse interne de Docker (docker0), que seule cette machine
+  # atteint. Pas 127.0.0.1 : Firefox le refuse pour l'image et le son. Adresse fixe : sans elle, LiveKit demanderait la sienne à un serveur
+  # extérieur. Pas de port TCP de secours : il s'ouvrirait partout. Clés créées par « pnpm video:keys ». Vrai site : docs/appels-video.md.
   livekit: &livekit
     image: livekit/livekit-server:v1.14.1
     network_mode: host
@@ -65,10 +66,9 @@ services:
           udp_port: 7882
           tcp_port: 0
           use_external_ip: false
-          node_ip: 127.0.0.1
-          enable_loopback_candidate: true
+          node_ip: ${DOCKER_IP:-172.17.0.1}
           interfaces:
-            includes: [lo]
+            includes: [docker0]
         # Vide : pas de Redis. Il ne sert qu'à parler au service d'enregistrement
         redis:
           address: "${LIVEKIT_REDIS:-}"
@@ -102,10 +102,9 @@ services:
           udp_port: 7892
           tcp_port: 0
           use_external_ip: false
-          node_ip: 127.0.0.1
-          enable_loopback_candidate: true
+          node_ip: ${DOCKER_IP:-172.17.0.1}
           interfaces:
-            includes: [lo]
+            includes: [docker0]
         redis:
           address: "${TEST_LIVEKIT_REDIS:-}"
         room:

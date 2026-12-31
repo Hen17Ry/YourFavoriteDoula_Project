@@ -1,7 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ access: 'doula' })
 const { t } = useI18n()
-const STEPS = [['hours', '/doula/agenda/horaires'], ['call', '/doula/agenda/appels'], ['mother', '/doula/mamans'], ['messages', '/doula/messages'], ['profile', '/doula/profil']] as const
+const STEPS = [['hours', '/doula/agenda/horaires'], ['call', '/doula/agenda/appels'], ['room', '/doula/agenda'], ['mother', '/doula/mamans'], ['messages', '/doula/messages'], ['profile', '/doula/profil']] as const
 </script>
 
 <template>

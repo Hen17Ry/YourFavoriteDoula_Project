@@ -59,4 +59,9 @@ p { position: absolute; left: .625rem; bottom: .625rem; display: flex; flex-wrap
 .tile.small { border-radius: 16px; border: 3px solid #fff; background: #3a2e4a; }
 @media (max-width: 47.99rem) { .big p { top: .625rem; bottom: auto; } }
 .small p { left: .25rem; bottom: .25rem; max-width: calc(100% - .5rem); padding: .125rem .375rem; border-radius: 8px; font-size: .8125rem; }
+@media (max-width: 23.99rem) {
+  .tile:not(.big) p { left: .375rem; bottom: .375rem; max-width: calc(100% - .75rem); padding: .125rem .5rem; font-size: .8125rem; }
+  /* L'initiale le montre déjà : ces mots restent pour les lecteurs d'écran */
+  .av + p .state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 </style>

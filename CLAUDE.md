@@ -6,7 +6,7 @@ Application web qui accompagne les femmes de la fin de grossesse aux 3 mois du b
 
 Nuxt 4 (écrans et API), TypeScript strict, Tailwind CSS 4, PostgreSQL 18 avec Prisma 7, Redis 8
 (`ioredis`), Nuxt i18n, Zod, ESLint, Vitest, Playwright, pnpm. Docker Compose sert seulement à
-PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
+PostgreSQL, Redis, Mailpit et LiveKit ; Nuxt tourne directement sur la machine.
 
 ### Versions fixées, à ne pas changer sans accord
 
@@ -17,17 +17,19 @@ PostgreSQL, Redis et Mailpit ; Nuxt tourne directement sur la machine.
 - **Nuxt 4** stable, pas Nuxt 5 alpha.
 - **bullmq 6.7.14**, version exacte. Sa dépendance native `msgpackr-extract` reste bloquée dans `pnpm-workspace.yaml`.
 - **stripe 23.4.0**, version exacte, avec l'API `2026-12-16.endive` figée dans `stripe.ts`.
+- **LiveKit** : serveur 1.14.1 et enregistrement 1.16.0 (images Docker), `livekit-client` 2.26.3 et `livekit-server-sdk` 2.21.0, versions exactes.
 - **ioredis 5** : `unstorage`, utilisé par Nuxt, ne prend pas en charge la 6.
 - `pnpm-lock.yaml` reste dans Git, pour que toutes les machines aient les mêmes versions.
 
 ## Commandes
 
-- `pnpm services:up` / `pnpm services:down` : démarrer / arrêter PostgreSQL, Redis et Mailpit
+- `pnpm services:up` / `pnpm services:down` : démarrer / arrêter PostgreSQL, Redis, Mailpit et LiveKit
   (e-mails de test : http://127.0.0.1:8025)
 - `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
 - `pnpm admin:create adresse Prénom` / `pnpm admin:disable adresse` : seule façon de créer ou d'arrêter un administrateur
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
-- `pnpm essai` (`--neuf`, `--stripe`) : site et worker sur la base `…_essai`, pour les tests à la main. Jamais la base habituelle
+- `pnpm essai` (`--neuf`, `--stripe`, `--appel`) : services, site et worker sur la base `…_essai`, pour les tests à la main. Jamais la base habituelle
+- `pnpm video:keys` : clés de LiveKit dans `.env`, jamais affichées. `pnpm recording:up` : service d'enregistrement ; `pnpm recording:test` : un vrai enregistrement court, à part des autres tests
 - `pnpm worker` : e-mails, rappels, paiements à vérifier et prélèvements, processus séparé du site ; `pnpm local` : site et worker ensemble
 - `pnpm messages:rekey` : après un changement de `MESSAGE_KEY`, chiffre à nouveau les messages (`docs/securite.md`)
 - `pnpm test` : `contents`, `mailer`, `pause-payments`, `several-doulas` et `stripe` passent seuls, après les autres (`ALONE` dans `vitest.config.ts`)
@@ -54,6 +56,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `server/api/` : routes API ; `server/plugins/` : démarrage ; `server/utils/` : code partagé
   - `usePrisma()`, `useRedis()` et `getEnv()` sont les seuls accès à la base, à Redis et aux variables
   - `openModule()` : seul endroit qui ouvre un module ; `server/utils/media/` : seul endroit qui connaît un service vidéo
+  - `server/utils/rooms/` : appels vidéo. Seuls `livekit.ts` et `app/composables/useCall.ts` connaissent LiveKit (`docs/appels-video.md`)
   - `maySend()` décide de chaque envoi, `sendMail()` et `sendPush()` refusent sans son autorisation ; `logSecurity()` : seul journal de sécurité
 - `worker/` : processus des envois. Il importe `server/utils/`, donc rien de propre à Nuxt dans les fichiers qu'il utilise
 - `prisma/` : schéma, migrations et seed ; `prisma/generated/` est généré, ne pas le modifier
@@ -65,8 +68,9 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `design/` : maquettes, chargées seulement en développement sous `/dev/design`
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
-- `docs/inventaire-ecrans.md` : chaque écran, son but, son ancienne adresse. À compléter pour tout nouvel écran. `docs/maquette-espaces.html` : référence visuelle des espaces connectés. `docs/captures-12b/` : captures finales, données fictives
+- `docs/inventaire-ecrans.md` : chaque écran, son but, son ancienne adresse. À compléter pour tout nouvel écran. `docs/maquette-espaces.html` : référence visuelle des espaces connectés. `docs/captures-12b/` et `docs/captures-12c/` : captures finales, données fictives
 - `docs/tests-manuels.md` : séances de tests à la main, avec `pnpm essai`. **À compléter à chaque étape.** `asvs.md`, `verification-v1.md`, `dossier-juriste.md`, `pret-pour-deploiement.md` : relevés de l'étape 12
+- `docs/appels-video.md` : fonctionnement, ports, serveur nécessaire et pannes des appels
 - `docs/` : cahier des charges, `messages/` (messages de la semaine à écrire), `sources-lieux-ecoute.md`, `plan.md` (numéro et contenu des étapes, fait foi), `stripe.md`, `securite.md`, `design.md`, `recit-facade.md`, `textes-landing.md`, `ressources.md`,
   `points-juridiques.md`, `contenus-a-fournir.md`, `guide-administrateur.md`, `guide-doula.md`, `sources-signes-alerte.md`, `comparaison-video.md` et `modules/` (à remplir par la doula). Les PDF sont d'anciens documents : ne pas
   s'en servir.
@@ -154,7 +158,8 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - Appels seulement avec `bookCall()`, `moveCall()`, `cancelCall()`, `markCall()` et `markUnsuitable()`. Durée et rappels : « Réglages » et « E-mails et rappels ». Horaires en minutes locales, dans le fuseau de la doula.
 - La base refuse deux événements de la doula au même moment, toutes tables comprises (`refuse_agenda_overlap`).
 - `call_notices` dit quels e-mails partent et quand. Redis ne fait que réveiller le worker : ne rien y stocker qui manquerait s'il est vidé.
-- Objets d'e-mail et fichier calendrier : jamais « doula », « grossesse » ni « bébé ».
+- Objets d'e-mail et fichier calendrier : jamais « doula », « grossesse » ni « bébé ». Seule exception : le titre d'événement « Rendez-vous YourFavoriteDoula », jamais pour un rendez-vous médical.
+- « Pas adapté » : `markUnsuitable()`. La mère ne voit jamais cette étiquette, seulement le mot de sa doula. La note de la doula est dans l'export.
 - **L'appel n'existe qu'après la confirmation de l'adresse.** Avant : `holdCall()` garde l'heure 15 minutes dans Redis (`holds.ts`), sans rien écrire en base. Après : `bookHeld()` ouvre le compte et réserve. Garder une heure ne lit aucun compte : même réponse pour toutes. Lien ouvert dans un autre navigateur, ou double authentification : la mère confirme à l'écran (`waiting-call.ts`), rien n'est réservé avant.
 - La mère voit, déplace ou annule son appel dans `/espace/rendez-vous/appel`, connectée. Plus de lien à jeton.
 - `twin` (`tellApart()`) distingue deux doulas au même prénom par leur adresse : administrateur seulement, jamais une page publique.
@@ -206,14 +211,26 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 ### Séances, rendez-vous et messages
 
-- Lien visio : seulement par `readMotherAgenda()`, qui ne le donne que de 15 minutes avant jusqu'à la fin. Jamais dans une autre réponse, un e-mail, un fichier calendrier ou un journal.
+- Lien externe : un secours, éteint au départ (`backupLinkEnabledAt`). Seulement par `readRoomPage()`, quand la salle est ouverte. Jamais dans une autre réponse, un e-mail, un fichier calendrier ou un journal.
 - Séance : `moveSession()` et `cancelSession()`. Rendez-vous : `bookAppointment()`, `moveAppointment()`, `cancelAppointment()`, `markAppointment()`.
-- Rappels des séances et rendez-vous : `agenda_notices`, relus au moment d'envoyer. Appels : `call_notices`.
+- Rappels : la veille et deux heures avant par e-mail, dix minutes avant par notification seulement. Séances et rendez-vous : `agenda_notices`, relus au moment d'envoyer. Appels : `call_notices`.
 - Doula actuelle d'une mère : `findCare()`, relu à chaque requête. Messages : seulement `server/utils/messages.ts`.
 - Seul `message-crypto.ts` chiffre et ouvre un message. `openMessage` n'apparaît que dans `messages.ts` et `export.ts`. Jamais de contenu dans une erreur, un journal, un e-mail ou Redis.
 - Ne pas analyser les messages. Ne jamais afficher « vu ». « Ce n'est pas un service d'urgence » reste au-dessus de chaque champ.
 - Administrateur : `message-totals.ts`, un nombre et une durée.
 - `shared/utils/agenda.ts` et `messages.ts` arrivent dans les pages : pas de Zod.
+
+### Appels vidéo
+
+- Entrer : seulement `enterRoom()`, qui relit rôle, rendez-vous, heure et accès. Un jeton : une personne, une salle, deux minutes. La mère n'en a pas tant que sa doula n'est pas là.
+- La salle ouvre 10 minutes avant et ferme 30 minutes après (`shared/utils/rooms.ts`, sans Zod). `sweepRooms()` fait sortir qui n'a plus le droit.
+- L'administrateur n'entre jamais. Aucune fonction n'allume un micro ou une caméra à distance.
+- Après une coupure, `proveReturn()` vérifie que le son et l'image arrivent vraiment : Firefox se dit parfois reconnecté sans rien recevoir. Ne pas l'enlever.
+- Finir un appel ne conclut rien. On garde présence, début, fin et incidents ; jamais la discussion écrite.
+- Ne jamais écrire « chiffré de bout en bout » : c'est faux.
+- Caméra et micro : autorisés par les en-têtes sur la seule page d'appel (`isRoomPath()`).
+- En local, le son et l'image passent par `docker0` : Firefox refuse `127.0.0.1`. Garder `node_ip`, sinon LiveKit interroge un serveur extérieur.
+- Enregistrement : `recordings.ts` seulement. Son seul, rendez-vous individuels seulement, éteint au départ. Un refus n'est écrit nulle part. Texte d'accord changé : changer `RECORDING_VERSION`.
 
 ### Pause, message de la semaine et notifications
 
@@ -241,7 +258,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 ### À faire dans les étapes suivantes
 
 - **Argent réel :** liste « Passer en réel » de `docs/stripe.md`. Faire valider `settlePendingInstallments()` et l'accès pendant une contestation.
-- **Étape 13 :** Bunny Stream est retenu (`docs/comparaison-video.md`). Sauvegardes chiffrées, clé gardée ailleurs.
+- **Étape 13 :** ports, TURN et certificat des appels (`docs/appels-video.md`). Bunny Stream est retenu (`docs/comparaison-video.md`). Sauvegardes chiffrées, clé gardée ailleurs.
 
 ## Règles permanentes
 

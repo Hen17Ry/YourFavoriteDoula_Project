@@ -1,7 +1,7 @@
 # Dossier pour le juriste
 
 Écrit le 29 décembre 2026, à partir du code. **Tout est À VALIDER.** Ce dossier décrit ce que fait le site. Il ne donne aucun avis juridique.
-Les détails de chaque étape et les 48 questions sont dans [points-juridiques.md](points-juridiques.md).
+Les détails de chaque étape et les 60 questions sont dans [points-juridiques.md](points-juridiques.md).
 
 ## 1. Le projet en cinq lignes
 
@@ -22,6 +22,10 @@ Les durées sont des **propositions**. Aujourd'hui, seule la suppression demand�
 | Date prévue, date de naissance | Le bon message, la bonne semaine | **Oui** | Elle seule | Jusqu'au retrait de l'accord |
 | Plans, rendez-vous médicaux, notes | Son carnet | **Oui**, chiffrées | Elle ; sa doula, seulement ce qu'elle partage | Jusqu'au retrait de l'accord, puis à décider |
 | Prénom et numéro d'un proche, dans un plan | L'aider à s'organiser | Personne extérieure | Comme le plan | Comme le plan |
+| Présence à un appel : arrivée, départ | Fixer la suite, comprendre une panne | Peut révéler une grossesse | Elle, dans son export | Vie du compte ; incidents 30 jours |
+| Questions préparées pour un appel | Ne rien oublier | **Oui, souvent**, chiffrées | Elle ; sa doula, celles qu'elle partage | Jusqu'au retrait de l'accord « Mon carnet » |
+| Note de la doula après un appel « pas adapté » | Se souvenir de la suite | Peut-être | La doula ; la mère, dans son export | Comme l'appel |
+| **Son d'un rendez-vous (éteint)** | Réécouter | **Oui**, chiffré | Elle et sa doula actuelle | 30 jours |
 | Messages avec la doula | Le suivi | **Oui, souvent**, chiffrés | Elle et sa doula actuelle | 365 jours après la fin de l'accompagnement |
 | Pause | Tout arrêter après un changement | **Peut révéler une perte** | Elle ; sa doula et l'administrateur voient « en pause » | Vie du compte |
 | Progression du programme | Reprendre au bon endroit | Peut-être | Elle seule | Vie du compte |
@@ -66,12 +70,33 @@ Suivi par un test, `tests/e2e/privacy.api.spec.ts`, avec un mot témoin écrit d
 | Service d'e-mails (Brevo ou Resend) | Adresses et textes des e-mails | Selon le choix | À choisir |
 | Bunny Stream | Adresse IP, vidéo regardée | Slovénie, stockage à Francfort | Étape 13 |
 | Apple, Google, Mozilla, Microsoft | Qu'une notification part vers un appareil. Son texte est chiffré | États-Unis | Seulement si la mère l'active |
-| Service de visio de la doula | Ce que la mère y donne | Selon la doula | **Aucun service imposé aujourd'hui** |
+| Appels vidéo | Le son et l'image passent par notre propre serveur, sans y rester | Celui de l'hébergeur | Personne d'autre ne les reçoit |
+| Service de visio de la doula | Ce que la mère y donne | Selon la doula | Secours seulement, éteint au départ |
+| Google Agenda, Outlook | Titre neutre, date, heure, si la mère touche ce lien | États-Unis | Seulement à sa demande |
 | Sauvegarde hors du serveur | Tout, chiffré | À choisir | Étape 13 |
 
 Aucune publicité, aucune mesure d'audience, aucune police ni image venue d'un autre site. Un test le vérifie sur chaque page.
 
-## 6. Les questions les plus urgentes
+## 6. L'enregistrement du son : à décider avant de l'activer
+
+Il est écrit et éteint. Personne ne peut l'activer par erreur : le service n'est pas installé. **Rien ne doit être enregistré avant vos réponses.**
+
+**Ce qu'il fait :** le son d'un rendez-vous individuel, jamais un appel découverte ni un groupe. La doula demande, la mère accepte ou refuse dans la salle. L'accord est daté, porte la version du
+texte et vaut pour cet appel. Un refus n'est pas gardé. Un voyant reste visible, chacune peut arrêter. Le fichier est chiffré, la mère et sa doula actuelle l'écoutent, la mère peut l'effacer. Il
+s'efface après 30 jours. Il est cité dans l'export, avec un lien pour le télécharger, et disparaît avec le compte. Ni transcription, ni analyse.
+
+**Le texte montré à la mère** (`enregistrement-1`) est dans `i18n/pages/appel.fr.json`, partie `recording.consent`.
+
+- [ ] Cet accord donné dans la salle suffit-il pour une donnée de santé ? Est-il vraiment libre, face à sa doula ?
+- [ ] Une autre personne parle dans la pièce : partenaire, enfant, sage-femme. Faut-il son accord ?
+- [ ] La doula est enregistrée aussi. Son contrat doit-il le prévoir ?
+- [ ] 30 jours : la bonne durée ? Un enregistrement effacé reste, chiffré, dans les anciennes sauvegardes.
+- [ ] La mère efface seule. La doula doit-elle pouvoir le demander ? Et si une plainte est en cours ?
+- [ ] Un enregistrement où la mère parle d'un danger : quelle obligation ?
+- [ ] Québec, Suisse, Belgique : quelles règles différentes ?
+- [ ] La doula change : l'ancienne perd l'accès, la nouvelle ne l'a pas non plus. Est-ce juste ?
+
+## 7. Les questions les plus urgentes
 
 1. **Hébergement :** ces données imposent-elles un hébergeur certifié HDS en France ? La réponse décide du serveur.
 2. **Pays de l'entreprise :** quelles lois, quel représentant dans l'Union européenne, quelle TVA ?
@@ -84,10 +109,11 @@ Aucune publicité, aucune mesure d'audience, aucune police ni image venue d'un a
 9. **Contestation :** peut-on garder ou fermer l'accès ? Quelles preuves envoyer sans rien dire de la santé ?
 10. **Québec :** quelles obligations en plus ?
 
-## 7. Ce que nous attendons de vous
+## 8. Ce que nous attendons de vous
 
 - [ ] Réponses aux dix questions ci-dessus.
 - [ ] Durées du tableau 2.
+- [ ] Oui ou non pour l'enregistrement du son (partie 6).
 - [ ] Relecture dans l'application : confidentialité, conditions de vente, mentions légales, textes d'accord. Un compte « relecteur juridique » suffit.
 - [ ] Contrats à signer avec chaque service du tableau 5.
 - [ ] Marche à suivre en cas de fuite de données : qui prévenir, en combien de temps.

@@ -82,5 +82,7 @@ section { display: flex; flex-direction: column; gap: .5rem; min-height: 0; heig
 strong { font-size: .875rem; }
 .me strong { color: var(--gris); }
 textarea { resize: none; }
+form { display: grid; justify-items: start; gap: .5rem; }
+form .field { width: 100%; }
 .field .error:empty { display: none; }
 </style>

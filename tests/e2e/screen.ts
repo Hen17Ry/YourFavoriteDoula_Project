@@ -12,12 +12,26 @@ export async function findViolations(page: Page) {
   return violations.map(v => `${v.id} : ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)
 }
 
+/** CAPTURES=dossier : en plus, le même écran en cinq largeurs, pour docs/. Jamais pendant les tests ordinaires. */
+async function keepWidths(page: Page, name: string) {
+  const folder = process.env.CAPTURES, size = page.viewportSize()
+  if (!folder || !size) return
+  for (const [width, height] of [[320, 700], [390, 844], [768, 1024], [1024, 768], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: `${folder}/${name.split('/').slice(-2).join('-')}-${width}.png`, fullPage: true })
+  }
+  await page.setViewportSize(size)
+  await page.waitForTimeout(300)
+}
+
 /** Capture, contraste, zones tactiles et largeur, pour chaque état. */
 export async function checkScreen(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(250)
   // Une seule série de captures : celles de Chromium. Les contrôles, eux, passent dans chaque navigateur.
   if (page.context().browser()?.browserType().name() === 'chromium') await page.screenshot({ path: `${name}-${page.viewportSize()!.width}.png`, fullPage: true })
+  await keepWidths(page, name)
   const broken = await page.evaluate(() => [...document.images].filter(image => image.complete && image.currentSrc && !image.naturalWidth).map(image => image.currentSrc))
   expect(broken, `${name} : images absentes`).toEqual([])
   expect(await findViolations(page), name).toEqual([])

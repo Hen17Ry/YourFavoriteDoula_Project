@@ -182,7 +182,7 @@ onMounted(() => {
 .entete .barre .btn { min-height: 2.75rem; margin-bottom: 7px; padding: .5rem 1rem .25rem; font-size: 1.0625rem; white-space: nowrap; border-radius: 50% 50% 0 0 / .55rem .55rem 0 0; }
 .entete .barre .btn::after { inset: auto -4px -6px; height: 4px; }
 .long, .large, .connexion { display: none; }
-.ouvrir, .menu-haut button { min-width: 2.75rem; padding: .375rem .75rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.ouvrir, .menu-haut button { min-width: 2.75rem; white-space: nowrap; padding: .375rem .75rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 /* La petite fenêtre : allumée pour la section qu'on lit */
 .lucarne { flex: none; width: 11px; height: 15px; border: 2px solid var(--prune); border-radius: 50% 50% 0 0 / 4px 4px 0 0; background: linear-gradient(var(--prune), var(--prune)) 50% / 1.5px 100% no-repeat; opacity: 0; transition: opacity .25s, background-color .25s; }
 [aria-current] > .lucarne { opacity: 1; background-color: #ffd98a; }

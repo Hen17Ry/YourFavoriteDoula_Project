@@ -265,6 +265,7 @@ const writeTo = computed(() => isDoula ? view.value.kind === 'appointment' ? vie
               :call="call"
               :is-group="isGroup"
               :is-open="view.state === 'open'"
+              :opens-at="formatTime(getRoomTimes(view).opensAt, view.timezone)"
             />
           </div>
           <CallQuestions

@@ -42,6 +42,7 @@ test('un vrai appel : attente, image et son, caméra coupée, audio seul, discus
   expect(await countVideoBytes(mother.page)).toBeGreaterThan(5000)
   await checkScreen(mother.page, `${captures}/03-appel`)
   await checkScreen(host.page, `${captures}/04-appel-doula`)
+  await fitsSmallest(host.page)
 
   await button(host.page, r.live.camera).click()
   await expect(mother.page.locator('.tile.big')).toContainText(r.live.cameraOff)
@@ -92,6 +93,16 @@ test('un vrai appel : attente, image et son, caméra coupée, audio seul, discus
   await mother.close()
   await host.close()
 })
+
+/** Le plus petit téléphone : rien ne dépasse, et chaque commande reste entière. */
+async function fitsSmallest(page: Page) {
+  const size = page.viewportSize()!
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.controls button')].filter(e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > innerWidth).map(e => e.textContent))).toEqual([])
+  await page.setViewportSize(size)
+}
 
 /** La mère et sa doula sont déjà dans la salle, avec leur caméra. */
 async function startCall(browser: Browser, kind: Parameters<typeof makeMeeting>[0], viewport: { width: number, height: number } | null) {
@@ -166,6 +177,7 @@ test('en groupe : micro coupé à l\'entrée, prénoms, main levée, micro coup�
   await expect(host.page.getByRole('heading', { name: r.people.title })).toBeVisible()
   await checkScreen(host.page, `${captures}/12-groupe-doula`)
   await checkScreen(julie!.page, `${captures}/13-groupe-mere`)
+  await fitsSmallest(julie!.page)
   await host.page.getByRole('button', { name: `${r.people.mute} : Julie` }).click()
   await expect(button(julie!.page, r.live.mic)).toHaveAttribute('aria-pressed', 'false')
   // Aucun bouton pour l'allumer à sa place
@@ -312,4 +324,33 @@ test('enregistrement : demander, le voyant des deux côtés, refuser sans consé
   await checkScreen(host.page, `${captures}/17-refus`)
   expect(sent).toEqual([expect.objectContaining({ action: 'ask' }), expect.objectContaining({ action: 'refuse' })])
   await Promise.all([host.close(), mother.close()])
+})
+
+test('grand groupe : douze mères et leur doula, chacune reçoit image et son', { tag: '@lourd' }, async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium' || test.info().project.name !== 'desktop', 'Une seule fois : treize navigateurs occupent toute la machine')
+  test.setTimeout(330_000)
+  const { id, doula, mothers } = await makeMeeting('session', { mothers: 12 }), viewport = { width: 1440, height: 900 }, phone = { width: 390, height: 844 }
+  const host = await openSeat(browser, doula.client, { viewport }), seats = [host]
+  await enter(host.page, `/doula/appel/${id}`)
+  for (const [i, { client }] of mothers.entries()) {
+    const seat = await openSeat(browser, client, { viewport: i % 2 ? viewport : phone })
+    seats.push(seat)
+    await enter(seat.page, `/espace/appel/${id}`)
+    await expect(host.page.locator('.tile')).toHaveCount(i + 2, { timeout: 20_000 })
+  }
+  // La doula parle : chacune l'entend
+  await host.page.locator('.controls').getByRole('button', { name: r.live.mic, exact: true }).click()
+  for (const [i, { page }] of seats.entries()) {
+    await expect(page.locator('.tile'), `personne ${i}`).toHaveCount(13)
+    await seesVideo(page)
+    if (i) await hearsSound(page)
+    expect(await countVideoBytes(page), `personne ${i}`).toBeGreaterThan(5000)
+  }
+  // Une treizième place n'existe pas : une mère d'un autre groupe reste dehors
+  const other = await makeMeeting('session')
+  expect((await other.mothers[0]!.client.send('POST', '/api/mother/room/enter', { id })).status).toBe(404)
+  await checkScreen(host.page, `${captures}/18-grand-groupe-doula`)
+  await checkScreen(seats[1]!.page, `${captures}/19-grand-groupe-mere`)
+  expect(seats.flatMap(({ errors }) => errors)).toEqual([])
+  await Promise.all(seats.map(({ close }) => close()))
 })

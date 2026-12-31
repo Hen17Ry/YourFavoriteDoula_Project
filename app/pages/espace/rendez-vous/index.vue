@@ -15,6 +15,8 @@ const isOver = ({ endsAt }: { endsAt: string }) => Date.parse(endsAt) <= now.val
 const isOn = ({ startsAt, endsAt }: Session | Appointment) => Date.parse(startsAt) <= now.value && Date.parse(endsAt) > now.value
 const nextSession = computed(() => agenda.value.sessions.find(session => session.status === 'SCHEDULED' && !isOver(session))?.id)
 const upcoming = computed(() => agenda.value.appointments.filter(item => item.status === 'SCHEDULED' && !isOver(item)))
+/** Une salle est ouverte : la rejoindre devient la seule action pleine. */
+const isRoomOpen = computed(() => upcoming.value.some(({ joinUrl }) => joinUrl))
 const past = computed(() => agenda.value.appointments.filter(item => item.status !== 'SCHEDULED' || isOver(item)).reverse())
 const doula = computed(() => agenda.value.booking?.doula ?? agenda.value.sessions.at(-1)?.doula ?? '')
 const isPaused = computed(() => agenda.value.booking?.state === 'suspended' || agenda.value.sessions.some(({ isSuspended }) => isSuspended))
@@ -282,6 +284,7 @@ async function cancel(id: string) {
             <button
               v-else-if="agenda.booking.state === 'open' && !open"
               class="btn"
+              :class="{ line: isRoomOpen }"
               type="button"
               @click="show('book')"
             >

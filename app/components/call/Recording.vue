@@ -138,5 +138,5 @@ function hold(event: KeyboardEvent) {
 .sheet:focus { outline: none; }
 ul { display: grid; gap: .5rem; padding-left: 1.125rem; list-style: disc; }
 .choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin-top: .5rem; }
-@media (max-width: 47.99rem) { .rec { font-size: .8125rem; } }
+@media (max-width: 47.99rem) { .rec { order: 1; flex: 1 0 100%; justify-content: space-between; font-size: .8125rem; text-align: left; } }
 </style>

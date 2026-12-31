@@ -21,6 +21,7 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 | 11 | Mon carnet : plan de naissance, plan pour l'après, rendez-vous médicaux, partage avec la doula, impression | N1, N2 | Faite |
 | 12 | Vérification complète, audit de sécurité, guide de tests, état avant déploiement | | Faite |
 | **12B** | Refonte des espaces mère, doula, administrateur et relecteur ; compte gratuit ; e-mails, rappels et durée des appels modifiables ; recherche ; « Pour commencer » ([inventaire-ecrans.md](inventaire-ecrans.md)) | E4, E11 | **Faite, à valider** |
+| **12C** | Appel confirmé par e-mail avant d'exister ; appels vidéo et audio dans le site ([appels-video.md](appels-video.md)) ; agenda, rappels, mot de la doula après un appel ; enregistrement prêt, éteint | E2, E6 | **Faite, à valider** |
 | 13 | Déploiement et vrai service vidéo, Bunny Stream : version 1.0 | | À faire |
 | 14 | Version 1.1 : cercle, 3 h du matin, bien-être, cadeaux, anglais | N3 à N6 | À faire |
 
@@ -42,9 +43,12 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 - **11, à valider :** les questions des deux plans et les idées de questions par un soignant ; l'accord « Mon carnet » et la durée de conservation par un juriste.
 - **11 :** toutes les notifications disent maintenant « Vous avez un rappel dans YourFavoriteDoula », message de la semaine compris : le téléphone ne révèle pas laquelle est arrivée.
 - **13 :** Bunny Stream, retenu dans [comparaison-video.md](comparaison-video.md). L'envoi direct (« tus ») s'ajoute dans `server/utils/media/` et `useUpload()`. Mettre `FILES_DIR` dans la sauvegarde. Le fournisseur local refuse de démarrer sur un vrai site.
-- **12, à décider :** confirmer l'e-mail avant de compter un appel. C'est la seule façon de fermer deux limites connues ([securite.md](securite.md), partie 4).
+- **12C, décidé :** un appel n'existe qu'après la confirmation de l'adresse. La confirmation ouvre aussi le compte gratuit.
+- **12C, décidé :** le lien externe de la doula n'est plus qu'un secours, éteint au départ. Il reste demandé à l'installation d'une doula.
+- **12C, à valider par un juriste :** l'enregistrement du son, son texte d'accord et les 30 jours ([dossier-juriste.md](dossier-juriste.md), partie 6). Il reste éteint d'ici là.
+- **13 :** ports, TURN, certificat et adresse des appels : [appels-video.md](appels-video.md). Essayer sur un vrai iPhone, un vrai Android et un réseau fermé.
 - **12B, décidé :** le relecteur et la date s'affichent aussi sous le message de la semaine et les questions du carnet, après une vraie relecture. Sans son accord : « une personne soignante ».
 - **12B, à valider :** « vous » dans la connexion, les espaces et les e-mails ; « tu » sur les pages publiques et dans les contenus de santé.
-- **12B, à décider :** montrer à une mère que la doula a noté « pas adapté », ou la laisser le dire de vive voix, comme aujourd'hui.
+- **12C, décidé :** la mère ne voit jamais « pas adapté ». Sa doula lui écrit un mot, aidée par un modèle. L'export montre ce que la doula a noté.
 - **12, à valider par un juriste :** une pause courte ou répétée ne recule les échéances que de sa durée exacte.
 - **13 :** tout ce qui bloque est dans [pret-pour-deploiement.md](pret-pour-deploiement.md).

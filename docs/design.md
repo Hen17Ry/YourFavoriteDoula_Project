@@ -196,7 +196,8 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 
 ## Contrôle avant de valider un écran
 
-1. Captures à 320, 390, 768, 1024 et 1440 pixels, réellement regardées : `docs/captures-12b/index.html`
+1. Captures à 320, 390, 768, 1024 et 1440 pixels, réellement regardées : `docs/captures-12b/index.html`, et `docs/captures-12c/index.html` pour les appels.
+   `CAPTURES=dossier` devant un test de navigateur refait ses écrans dans les cinq largeurs
 2. Contraste mesuré avec axe
 3. Parcours complet au clavier, focus visible
 4. Version calme et version sans JavaScript
@@ -208,7 +209,19 @@ groupe, offres, questions, rue et liens. Chaque section est un endroit de l'imme
 - Le fuseau est toujours écrit avec sa ville et l'heure qu'il y est. On ne parle jamais de l'heure de la doula à la mère.
 - **Plusieurs doulas :** la mère choisit d'abord l'heure. « Avec Noor. » s'écrit avant la confirmation. « Choisir ma doula » n'apparaît qu'à partir de deux, et reste replié. Une autre doula est toujours proposée, jamais imposée : le bouton dit son prénom. Avec une seule doula, rien de tout cela ne s'affiche.
 - Le bouton répète le jour et l'heure choisis. Une heure prise entre-temps ne vide aucun champ.
-- Ouvrir le lien personnel ne change rien : déplacer et annuler demandent un second geste.
+- Ouvrir un lien d'e-mail ne change rien : déplacer et annuler demandent d'être connectée, puis un second geste.
+- « Encore une étape » : l'heure est gardée quinze minutes, et l'écran le dit. L'appel n'est confirmé qu'après le code ou le lien.
+
+## Salle d'appel
+
+Référence : écran « Appel vidéo » de `docs/maquette-espaces.html`. Composants : `app/components/call/`.
+
+- Avant d'entrer, rien n'est demandé au navigateur sans un geste. Deux boutons de même taille, côte à côte : avec caméra (plein), sans caméra (contour).
+- Fond prune, jamais noir. Six commandes au plus en bas, toutes nommées. « Quitter » est à part, en rouge foncé.
+- À deux : l'autre en grand, soi en petit. En groupe : une grille, deux par ligne sur téléphone. La doula vient en premier.
+- L'attente est un écran calme, sans compte à rebours. Une panne ou une coupure dit ce qui se passe et ce qui se fera tout seul.
+- « Cet appel n'est pas enregistré » reste écrit pendant tout l'appel. S'il l'est, le voyant et « Arrêter » prennent sa place.
+- Accepter et refuser un enregistrement ont la même taille et la même couleur.
 
 ## Espace connecté
 

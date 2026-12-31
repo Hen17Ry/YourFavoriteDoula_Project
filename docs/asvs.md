@@ -11,7 +11,8 @@ Fait le 29 décembre 2026, sur le code local. 210 exigences des niveaux 1 et 2. 
 | À vérifier sur le serveur | 18 |
 | Non applicable | 44 |
 
-Les chapitres V9 (jetons autonomes), V10 (OAuth) et V17 (WebRTC) ne sont pas dans ce compte : le site n'utilise rien de tout cela.
+Les chapitres V9 (jetons autonomes), V10 (OAuth) et V17 (WebRTC) ne sont pas dans ce compte, fait avant les appels vidéo. V9 et V17 s'appliquent depuis l'étape 12C : leur état
+est dans [securite.md](securite.md), « Appels vidéo (12C) ».
 
 ## Les écarts
 

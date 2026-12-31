@@ -62,6 +62,7 @@ async function turn(on: boolean) {
         <button
           v-if="support === 'yes'"
           class="btn"
+          :class="{ line: isOn }"
           type="button"
           :aria-disabled="pending"
           @click="turn(!isOn)"

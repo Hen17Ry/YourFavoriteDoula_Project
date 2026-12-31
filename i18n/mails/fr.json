@@ -66,7 +66,7 @@
       "HOUR_BEFORE": "On se parle bientôt : {when}.",
       "REASSIGNED": "Votre appel garde la même heure : {when}. Un seul changement : c’est maintenant {doula} qui sera avec vous.",
       "MISSED": "On ne s’est pas parlé comme prévu. Ça arrive, et ce n’est pas grave.",
-      "FOLLOW_UP": "{doula} vous a écrit un mot après votre appel :"
+      "FOLLOW_UP": "{doula} vous a écrit un mot après votre appel :"
     },
     "zone": "C’est l’heure de {city}.",
     "phone": "{doula} vous appelle au {phone}.",
@@ -82,8 +82,8 @@
     "againButton": "Choisir une autre heure",
     "missed": "Si vous voulez, vous pouvez reprendre rendez-vous, au moment qui vous va.",
     "lead": {
-      "ARTICLES": "Elle vous propose aussi quelques lectures :",
-      "DOULAS": "Elle vous propose aussi de rencontrer une autre doula de l’équipe :"
+      "ARTICLES": "Elle vous propose aussi quelques lectures :",
+      "DOULAS": "Elle vous propose aussi de rencontrer une autre doula de l’équipe :"
     },
     "leadButton": {
       "ARTICLES": "Voir les lectures",

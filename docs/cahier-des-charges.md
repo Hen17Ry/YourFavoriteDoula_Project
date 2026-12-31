@@ -58,7 +58,7 @@ L’espace le plus ouvert est francophone : un accompagnement par une doula, en 
 
 Les prénoms sont fictifs. Ces sept cas servent aussi de scénarios de test.
 
-**1. Découvrir et acheter.** Claire, enceinte de 7 mois, arrive depuis Instagram. Elle réserve un appel de 20 minutes sans créer de compte. Après l’appel, elle paie par carte et son programme s’ouvre aussitôt.
+**1. Découvrir et acheter.** Claire, enceinte de 7 mois, arrive depuis Instagram. Elle réserve un appel de 20 minutes et confirme son adresse, ce qui ouvre son espace gratuit. Après l’appel, elle paie par carte et son programme s’ouvre aussitôt.
 
 **2. Préparer l’après.** Claire remplit son plan d’après-naissance avec son compagnon : repas, visites, nuits, personnes à appeler. Elle l’imprime et l’affiche sur le frigo.
 
@@ -92,11 +92,11 @@ La version 1.0 permet de vendre et de suivre un programme complet. La version 1.
 | Réf. | Fonction | Contenu | Validé quand |
 | --- | --- | --- | --- |
 | E1 | Site public | Offres, prix, présentation, charte, articles | L’offre et le prix se trouvent en deux clics |
-| E2 | Appel découverte | Créneaux, fuseau horaire, rappels, annulation | Réservation en moins d’une minute, sans doublon |
+| E2 | Appel découverte | Créneaux, fuseau horaire, adresse confirmée, appel vidéo ou audio dans le site, rappels, annulation | Réservation en moins d’une minute, sans doublon. L’appel n’existe qu’une fois l’adresse confirmée |
 | E3 | Paiement | Carte, une ou trois fois, reçu, remboursement | Accès ouvert en moins de 2 minutes ; un échec n’ouvre rien |
 | E4 | Compte et étape | Connexion par lien reçu par e-mail, date prévue, pays | Elle corrige ou supprime ses données seule |
 | E5 | Programme | Vidéo, audio, fiche et progression pour six modules | Elle reprend où elle s’est arrêtée, sur tout appareil |
-| E6 | Séances et rendez-vous | Calendrier, lien visio, nombre de rendez-vous restants | Le solde baisse une seule fois par rendez-vous tenu |
+| E6 | Séances et rendez-vous | Calendrier, salle d’appel dans le site, ajout à son agenda, nombre de rendez-vous restants | Le solde baisse une seule fois par rendez-vous tenu. L’appel marche sur téléphone, avec un réseau faible |
 | E7 | Questions à la doula | Messages écrits, délai de réponse affiché | Chaque écran rappelle que ce n’est pas un service d’urgence |
 | E8 | Message de la semaine | Conseil lié à l’étape, par e-mail ou notification | Le bon contenu part la bonne semaine |
 | E9 | Pause du parcours | Bouton « Ma situation a changé » | Tous les envois automatiques s’arrêtent sur-le-champ |
@@ -177,7 +177,7 @@ L’application est développée sur mesure en TypeScript, avec Nuxt sur Node.js
   + Sauvegarde hors du serveur
 + Services connectés
   + Paiement · Stripe : carte et cadeaux
-  + Visio · Lien de séance de la doula
+  + Visio · LiveKit, installé chez nous. Lien de la doula en secours
   + Vidéo · Lecture protégée, audio
   + Envois · E-mail et notifications web
 + Mère → Application Nuxt sur Node.js (écrans et API)
@@ -198,6 +198,7 @@ L’application est développée sur mesure en TypeScript, avec Nuxt sur Node.js
 | Paiement | Stripe Checkout | Paiement en une ou trois fois et remboursements, sans stocker de carte. Page hébergée par Stripe. Les échéances sont lancées par l'application, pas par un abonnement. Bac à sable depuis décembre 2026, détail dans [stripe.md](stripe.md) |
 | Rendez-vous | Réservation simple, dans l’application | Données gardées chez nous, politique de sécurité (CSP) intacte, même calendrier pour les rendez-vous des clientes. Décidé en décembre 2026, à la place de Cal.com |
 | Vidéo | Mux ou Bunny Stream | Liens temporaires ; le VPS ne porte pas la charge des vidéos |
+| Appels vidéo | LiveKit, logiciel libre, installé sur notre serveur | Le son et l’image ne passent par aucune autre entreprise. Décidé en décembre 2026, détail dans [appels-video.md](appels-video.md) |
 | E-mails | Brevo ou Resend | Envois automatiques et suivi des erreurs |
 | Langues | Nuxt i18n | Français au lancement, anglais sans réécriture |
 | Tests et suivi | Playwright, Sentry | Parcours d’achat testé à chaque mise à jour, erreurs signalées |
@@ -208,7 +209,7 @@ L’application est développée sur mesure en TypeScript, avec Nuxt sur Node.js
 
 Il faut un VPS : Hostinger [ne prend pas en charge PostgreSQL et Redis](https://www.hostinger.com/support/9581774-is-redis-supported-at-hostinger/) sur ses offres web et cloud. Le serveur est à choisir [en France, en Allemagne ou en Lituanie](https://www.hostinger.com/support/?p=1555), pour garder les données dans l’Union européenne.
 
-Au lancement, tout tient sur un seul serveur, par exemple l’offre KVM 2. On n’ajoute de la puissance que lorsque l’usage le demande :
+Au lancement, tout tient sur un seul serveur, par exemple l’offre KVM 2. Avec des groupes en vidéo ou l’enregistrement, il en faut un plus grand : voir [appels-video.md](appels-video.md). On n’ajoute de la puissance que lorsque l’usage le demande :
 
 1. **Lancement :** un VPS avec l’application Nuxt, PostgreSQL et Redis.
 2. **Serveur souvent chargé :** passage à une offre VPS supérieure, sans changer le code.
@@ -227,6 +228,9 @@ Pas de microservices ni de Kubernetes : un seul projet Nuxt, découpé en module
 | `orders`, `gifts` | Paiements, remboursements, codes cadeaux | L’acheteuse, la doula |
 | `modules`, `progress` | Contenus et avancement | Les clientes de l’offre |
 | `appointments` | Rendez-vous et solde | La mère, la doula |
+| `rooms`, `room_members` | Présence, début et fin d’un appel | Personne à l’écran ; la mère, dans son export |
+| `call_questions` | Questions préparées pour un appel. Textes chiffrés | La mère ; sa doula, seulement les questions partagées |
+| `recordings` | Son d’un rendez-vous, chiffré. Éteint au départ | La mère et sa doula. Jamais l’administrateur |
 | `messages` | Questions et réponses | La mère, la doula |
 | `plans`, `medical_visits`, `notebook_shares` | Plans, rendez-vous médicaux et partages. Textes chiffrés | La mère ; sa doula actuelle, pour chaque élément partagé. Jamais l’administrateur |
 | `circles`, `tasks` | Proches invités et tâches | La mère et son cercle |

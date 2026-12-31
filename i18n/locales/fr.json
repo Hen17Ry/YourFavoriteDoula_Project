@@ -173,9 +173,9 @@
     "event": {
       "today": "{doula} vous attend à {time}",
       "now": "{doula} vous attend maintenant",
-      "session": "Séance de groupe en visio, {length}.",
-      "sessionTheme": "« {theme} », séance de groupe en visio, {length}.",
-      "appointment": "Rendez-vous en visio, {length}.",
+      "session": "Séance de groupe en vidéo, {length}.",
+      "sessionTheme": "« {theme} », séance de groupe en vidéo, {length}.",
+      "appointment": "Rendez-vous en vidéo, {length}.",
       "joinsession": "Rejoindre la séance",
       "joinappointment": "Rejoindre le rendez-vous",
       "soon": "La salle ouvre ici 10 minutes avant."
@@ -221,7 +221,7 @@
       },
       "call": {
         "title": "{doula} vous attend {when}",
-        "video": "Appel en visio, ici dans votre espace.",
+        "video": "Appel en vidéo, ici dans votre espace.",
         "phone": "Appel par téléphone : {doula} vous appelle.",
         "action": "Voir mon appel"
       },
@@ -563,7 +563,7 @@
       "title": "Comment ça se passe ?",
       "call": {
         "name": "On fait connaissance",
-        "text": "On s’appelle pendant {n} minutes, en visio ou par téléphone. Tu racontes où tu en es et tu poses tes questions. C’est gratuit, sans créer de compte."
+        "text": "On s’appelle pendant {n} minutes, en visio ou par téléphone. Tu racontes où tu en es et tu poses tes questions. C’est gratuit et sans engagement."
       },
       "join": {
         "name": "Tu t’inscris, si tu en as envie",
@@ -853,7 +853,7 @@
     "oldNone": "Pas encore de compte ? Prenez la même adresse : votre appel vous y attend.",
     "waiting": {
       "title": "Confirmez votre appel",
-      "text": "Cette demande vient d’un autre appareil, ou vous venez de vous identifier. Vérifiez ces informations : rien n’est encore réservé.",
+      "text": "Cette demande vient d’un autre appareil, ou vous venez de vous identifier. Vérifiez ces informations : rien n’est encore réservé.",
       "when": "Quand",
       "with": "Avec",
       "how": "Comment",
@@ -1203,7 +1203,7 @@
     "left": "Vous avez réservé tous vos rendez-vous. | Il vous reste 1 rendez-vous à réserver, sur {included}. | Il vous reste {n} rendez-vous à réserver, sur {included}.",
     "book": "Réserver un rendez-vous",
     "bookTitle": "Choisissez votre heure",
-    "bookText": "1 h 30 en visio, avec {doula}, jusqu’au {day}.",
+    "bookText": "1 h 30 en vidéo, avec {doula}, jusqu’au {day}.",
     "bookSubmit": "Réserver {when}",
     "bookEmpty": "Réserver",
     "booked": "C’est réservé. Un e-mail le confirme.",
@@ -1344,7 +1344,7 @@
   "recordings": {
     "title": "Enregistrements",
     "of": "Rendez-vous du {when}",
-    "minutes": "{n} minute de son | {n} minutes de son",
+    "minutes": "Moins d’une minute de son | {n} minute de son | {n} minutes de son",
     "until": "Effacé automatiquement le {when}.",
     "preparing": "En préparation. Il sera prêt dans quelques minutes.",
     "failed": "L’enregistrement n’a pas pu être gardé.",

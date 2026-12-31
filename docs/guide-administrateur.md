@@ -21,10 +21,11 @@ Tenir le site seul(e), sans développeur. Le même chemin, en court, est dans l'
 | Savoir si le site et les envois marchent | « État du service » |
 | Savoir qui a changé quoi | « Journal » |
 | Changer la durée des appels, les délais, l'adresse de contact | « Réglages » |
+| Activer les liens de secours, si les appels vidéo sont en panne | « Réglages » |
 
 Sur téléphone, ce qui n'est pas en bas de l'écran est dans « Plus ».
 
-**Vous ne verrez jamais** un message, un plan, une note, une date de grossesse ni la raison d'une pause. C'est voulu.
+**Vous ne verrez jamais** un message, un plan, une note, une date de grossesse ni la raison d'une pause. Vous ne pouvez ni entrer dans un appel, ni écouter un enregistrement. C'est voulu.
 
 **Un code vous est redemandé** pour tout changement sensible : argent, prix, adresse de contact, accès d'une personne, e-mails, mise en ligne.
 
@@ -155,8 +156,15 @@ Une maman a contesté un paiement et la banque lui a donné raison. Vous recevez
 - **Un nouveau prix** vaut pour les prochaines propositions. Une proposition déjà envoyée ou une vente déjà faite ne change jamais.
 - **Un e-mail** se change phrase par phrase, dans « E-mails et rappels ». Gardez les mots entre crochets, comme « [prénom de la doula] » : ils se remplissent à l'envoi. Un objet ne parle jamais de grossesse,
   de bébé ni de doula : quelqu'un d'autre peut le lire. « Revenir au texte de départ » annule tout.
-- **Les deux rappels** d'un rendez-vous : la veille et une heure avant, au départ. Pour les séances et les rendez-vous, un nouveau délai vaut tout de suite ; pour les appels découverte, à la prochaine réservation.
+- **Les trois rappels** d'un rendez-vous, au départ : la veille et deux heures avant par e-mail, dix minutes avant par notification, si la personne l'a activée. Pour les séances et les rendez-vous, un nouveau délai vaut tout de suite ; pour les appels découverte, à la prochaine réservation.
+- **Le mot d'une doula quand ce n'est pas adapté** part d'un modèle, que vous changez dans « E-mails et rappels ».
 - **La durée des appels** découverte vaut pour les prochaines réservations. Un appel déjà pris garde la sienne.
+
+## 11. Les appels vidéo
+
+- **Ils se font dans le site.** Il n'y a rien à régler. « État du service » dit s'ils marchent.
+- **En panne ?** « Réglages », « Lien de secours pour les appels » : chaque mère voit alors le lien de sa doula, seulement à l'heure de son rendez-vous. Éteignez-le quand tout remarche.
+- **Enregistrement des rendez-vous :** éteint. Ne l'activez pas avant l'accord de votre juriste. Le site refuse tant que le service n'est pas installé. Le détail est dans [appels-video.md](appels-video.md).
 
 ## Ce qui ne se change pas ici
 

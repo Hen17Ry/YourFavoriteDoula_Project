@@ -438,7 +438,7 @@ Code : `server/utils/calls.ts`, `holds.ts`, `confirm-address.ts`, `call-confirme
 - Voir, déplacer ou annuler demande d'être connectée. Aucun identifiant n'est reçu : le serveur trouve l'appel de la session. Les liens à jeton
   des anciens e-mails n'ouvrent plus rien.
 - Objets d'e-mail et fichier calendrier : ni grossesse, ni bébé, ni le mot « doula » dans l'objet.
-- Le lien visio de la doula est une adresse https valide. Il part par e-mail, jamais par l'API publique.
+- Le lien de secours de la doula est une adresse https valide. Il ne part ni par e-mail, ni par l'API publique.
 - Redis ne contient que l'identifiant d'un message. Une erreur d'envoi y est remplacée par un texte fixe.
 
 | Limite | Valeur |
@@ -525,13 +525,45 @@ Fiches : Authorization, File Upload, Cross Site Scripting Prevention. Code : `se
 ### Séances et rendez-vous
 Fiches : Authorization, Transaction Authorization. Code : `server/utils/agenda.ts`, `appointments.ts`, `cohort-sessions.ts`, `agenda-notices.ts`.
 
-- **Lien visio :** il n'est dans aucune réponse avant les 15 minutes qui précèdent, ni après la fin, ni pour une cliente suspendue, ni pour un autre groupe. Le bouton
-  n'est pas seulement caché : le serveur n'envoie rien.
+- **Lien externe :** un secours, éteint au départ. Allumé, il n'arrive que sur la page d'appel, de 10 minutes avant jusqu'à la fermeture. Jamais pour une cliente
+  suspendue, un autre groupe, une personne sortie par la doula ou un appel terminé. Le serveur n'envoie rien : le bouton n'est pas seulement caché.
 - Une mère ne reçoit ni le nom, ni le nombre des autres participantes.
 - `bookAppointment()` verrouille l'agenda et l'accès : solde, fin d'accès, suspension, absences et conflits sont relus sous ce verrou. Remettre un rendez-vous en « prévu » passe par les mêmes contrôles.
 - La base refuse deux événements de la même doula au même moment, quelle que soit la table.
 - Rappels : un par personne et par heure de rendez-vous, garanti par un index unique. Relus au moment d'envoyer : déplacé ou annulé, l'ancien ne part pas.
-- E-mails et fichier calendrier : ni lien visio, ni prénom, ni thème, ni « doula », « grossesse » ou « bébé ».
+- E-mails et fichier calendrier : ni lien visio, ni prénom, ni thème, ni « grossesse », ni « bébé ». Seul le nom du site, « YourFavoriteDoula », est dans le titre : c'est votre choix de l'étape 12C.
+- Un rendez-vous médical ajouté à l'agenda ne porte pas ce nom.
+
+### Salle d'appel
+Fonctionnement et ports : [appels-video.md](appels-video.md). Code : `server/utils/rooms/`. Tests : `rooms.spec.ts`, `room.api.spec.ts`, `room.spec.ts`.
+
+- **Le jeton** est créé par le serveur, après le rôle, le rendez-vous, l'heure et l'accès. Une personne, une salle, deux minutes pour entrer. La mère n'en reçoit
+  un que si sa doula est dans la salle. Il ne donne aucun droit d'administration, à personne ; seule la doula peut partager son écran.
+- **Le nom de la salle** et le numéro de chaque personne sont tirés au hasard. LiveKit reçoit un prénom, jamais un e-mail ni un numéro de compte.
+- **Un droit retiré :** le worker relit les salles toutes les dix secondes. Il fait sortir et ferme la porte. Dans les tests, toujours en moins de 25 secondes.
+- La doula coupe un micro ou fait sortir par notre serveur, qui revérifie que la salle est la sienne. Aucune route n'allume un micro ni une caméra.
+- **L'administrateur** reçoit 403 partout, y compris pour un enregistrement.
+- **Annonces de LiveKit :** signature vérifiée sur le texte exact, traitées une seule fois, en désordre sans dégât. 20 fausses par heure et par adresse IP.
+- **Caméra, micro et partage d'écran** ne sont permis par les en-têtes que sur la page d'appel. Le partage, seulement chez la doula. La CSP n'y ajoute qu'une adresse exacte.
+- **Discussion écrite :** de navigateur à navigateur, affichée comme du texte, jamais gardée.
+- **Promesse exacte :** les écrans ne disent nulle part « chiffré de bout en bout ». Le serveur relaie le son et l'image.
+- Entrées et relectures d'une salle : 1 500 par heure et par personne, car la page d'attente redemande toutes les cinq secondes.
+
+### Enregistrement du son
+Éteint. Code : `recordings.ts`, `recording-file.ts`. Tests : `recordings.spec.ts`, `pnpm recording:test`.
+
+- Trois conditions à chaque demande : réglage allumé, service prêt, rendez-vous individuel avec les deux présentes. L'accord porte sa date et la version du texte.
+- Un accord ne vaut que pour la demande en cours : deux minutes, une seule fois. Après un refus, la doula ne peut pas redemander pendant cet appel.
+- Il s'arrête si l'une sort, si l'accès se ferme, si le rendez-vous est annulé ou si le réglage s'éteint. Un enregistrement inconnu de la base est arrêté.
+- Fichier en AES-256-GCM, par morceaux, avec une clé par fichier, elle-même chiffrée par `MESSAGE_KEY`. Un morceau changé, déplacé ou manquant ne s'ouvre pas.
+- **En clair quelques instants :** le service écrit d'abord un MP3 dans `RECORDING_DIR`, lisible par le seul compte du site. Il est effacé une fois chiffré ; un reste de six heures aussi.
+
+### Agenda et rappels
+Code : `shared/utils/calendar.ts`, `server/utils/calendar-mail.ts`, `agenda-notices.ts`, `call-notices.ts`.
+
+- Fichier et liens Google ou Outlook : titre neutre, date, heure, lien vers le site sans jeton. Ouvrir un lien d'e-mail ne change rien.
+- Le même événement garde son numéro : déplacé, il se met à jour ; annulé, il s'annule.
+- Trois rappels au plus, relus au moment d'envoyer. Une réservation tardive ne reçoit que ceux qui servent encore.
 
 ### Messages
 Fiches : Cryptographic Storage, Key Management, Logging, Cross Site Scripting Prevention. Code : `server/utils/message-crypto.ts`, `messages.ts`, `care.ts`.
@@ -808,9 +840,21 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 
 | Exigences | Sujet | État |
 | --- | --- | --- |
-| V2.2.3 | Cohérence des dates et du fuseau horaire | Testé : changements d'heure de 2027 à Paris, Toronto et Zurich, `tests/db/appointments.spec.ts` |
+| V2.2.3 | Cohérence des dates et du fuseau horaire, fichier calendrier compris | Testé : changements d'heure de 2027 à Paris, Toronto et Zurich, `tests/db/appointments.spec.ts` |
 | V2.3.2, V2.3.4 | Solde respecté, créneau pris une seule fois | Testé : deux demandes en même temps pour le dernier rendez-vous |
 | V8.2.1, V8.2.2 | Seules la mère et sa doula actuelle voient et changent | Testé : `tests/e2e/follow.api.spec.ts` |
+
+### Appels vidéo (12C)
+
+WebRTC (V17) s'applique depuis cette étape. LiveKit est un logiciel extérieur : nous testons nos réglages et nos droits, pas son code.
+
+| Exigences | Sujet | État |
+| --- | --- | --- |
+| V17.1.1, V17.1.2 | TURN : adresses internes refusées, réserves limitées | **À faire** à l'étape 13, avec le vrai serveur |
+| V17.2.1 à V17.2.8 | Clés et chiffrement du média, paquets malformés | Laissés à LiveKit et aux navigateurs. **Non testé par nous** |
+| V17.3.1, V17.3.2 | Serveur d'entrée : trop de demandes, messages malformés | Limite testée côté site. Côté LiveKit : **non testé** |
+| V9.1.1, V9.2.1 | Jetons signés, à durée courte | Testé : signature, durée, droits, salle et personne |
+| V8.2.1, V8.2.2, V8.3.2 | Entrer, et perdre ce droit pendant l'appel | Testé avec de vrais navigateurs |
 
 ### Messages (8)
 
@@ -858,8 +902,7 @@ Sélection des niveaux 1 et 2 utiles au projet. Le texte exact est dans l'ASVS.
 | V14.2.4 | Durées de conservation | À faire |
 | V16.1.1, V16.2.1 à V16.2.4, V16.4.1 à V16.4.3 | Inventaire, format et protection des journaux | À faire |
 
-Sans objet aujourd'hui : mots de passe (V6.2), OAuth (V10), jetons autonomes (V9), WebRTC (V17),
-GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
+Sans objet aujourd'hui : mots de passe (V6.2), OAuth (V10), GraphQL (V4.3). Jetons autonomes (V9), WebSocket (V4.4) et WebRTC (V17) ne servent qu'aux appels vidéo.
 
 ## 4. Limites connues
 
@@ -939,7 +982,7 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 
 - **Une ancienne doula** garde ce qu'elle a lu, copié ou photographié. Son brouillon reste sur son appareil 7 jours, ou jusqu'à sa déconnexion. Une page déjà ouverte se ferme au plus tard
   20 secondes après.
-- **Le lien visio est le même à chaque rendez-vous.** Une mère qui le note peut revenir plus tard. Activer la salle d'attente du service visio, et changer de lien après un départ.
+- **Le lien de secours est le même à chaque rendez-vous.** Une mère qui le note peut revenir plus tard. Activer la salle d'attente de ce service, et changer de lien après un départ.
 - Le bouton « Corriger » disparaît quand la doula a lu : une mère attentive peut le deviner. L'écran ne dit jamais « vu ».
 - « Demander de l'aide » dépend d'un administrateur joignable. Ce n'est pas un service d'urgence, et l'écran le dit à la doula.
 - La doula peut écrire ce qu'elle veut à une mère, y compris un lien dangereux si son compte est volé. Il s'affiche en entier, rien de plus.
@@ -960,9 +1003,18 @@ GraphQL (V4.3) et WebSocket (V4.4). À revoir si l'un d'eux est ajouté.
 - **Textes des e-mails modifiables (12B) :** un administrateur ne peut y mettre ni lien, ni adresse, ni balise, et doit garder les mots entre accolades. Connexion, sécurité,
   pause et urgences ne se changent que dans le code. Un numéro de téléphone écrit en chiffres passe encore. Chaque changement demande une preuve récente et laisse une trace, sans le texte.
 - **Compte gratuit (12B) :** quelqu'un peut faire partir un e-mail d'inscription vers l'adresse d'une autre personne, avec le prénom de son choix. Mêmes délais que la connexion.
-- « Pas adapté », noté par une doula, n'est pas dit à la mère à l'écran. La date figure dans son export.
+- « Pas adapté », noté par une doula, n'est pas dit à la mère à l'écran. La date et la note facultative figurent dans son export.
 
-### Ce qui reste devinable après l'étape 12
+- **Appels vidéo (12C) :** rien n'empêche une personne d'enregistrer son écran ou de filmer. Le site ne promet pas le contraire.
+- Qui contrôle notre serveur pourrait écouter un appel. Il n'est pas chiffré de bout en bout.
+- Une personne dont l'accès vient d'être retiré peut rester jusqu'à 25 secondes. Worker arrêté, elle reste jusqu'à la fin.
+- LiveKit donne aux participantes d'un groupe leur prénom et rien d'autre. Mais les navigateurs peuvent voir l'adresse IP de **notre** serveur, jamais celle d'une autre mère.
+- Avec le lien de secours, tout se passe chez un autre service : nos règles n'y valent plus.
+- **Un enregistrement téléchargé** n'est plus protégé. Effacé dans le site, il reste, chiffré, dans les anciennes sauvegardes.
+- Si une cliente change de doula, l'événement ajouté à l'agenda de l'ancienne y reste : elle l'efface elle-même.
+- **Pas encore essayé :** un vrai téléphone, un réseau fermé, TURN, un groupe sur un vrai réseau. WebKit sous Linux n'a pas WebRTC : l'image et le son n'y sont pas testés.
+
+### Ce qui reste devinable
 
 - **Connexion :** réponse, durée et écran identiques, compte connu ou non.
 - **Réservation :** même réponse et même durée. Mesure du 29 décembre 2026 : avant, une seule demande chronométrée suffisait à deviner juste dans 92 % des
@@ -1163,5 +1215,18 @@ Les 25 et 26 décembre 2026, sur la version de production construite en local. L
 | Contester un paiement déjà remboursé en entier | Signalé, aucun argent rendu deux fois | Aucune. Testé |
 | Retirer l'accord du carnet pendant une écriture, dans un autre onglet | Rien ne reste écrit | Aucune. Testé |
 
-Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, vrai fournisseur
+| **Étape 12C : appels, agenda, rappels** | | |
+| Demander un appel avec l'adresse d'une autre, en espérant qu'elle ouvre le lien | **Trouvé (moyen) :** le lien réservait avec le numéro de l'attaquant | Ouvert ailleurs, le lien ne réserve rien : la mère relit et confirme. Testé |
+| Entrer dans la salle d'une autre mère, d'une autre doula, comme administrateur, trop tôt, trop tard, sans la doula | 404, 403 ou 409, jamais un jeton | Aucune. Testé |
+| Garder un jeton et s'en servir plus tard, ou pour une autre salle | Refusé par LiveKit | Aucune. Testé |
+| Se servir d'un jeton de mère ou de doula pour administrer LiveKit | Refusé | Aucune. Testé |
+| Fausse annonce de LiveKit, annonce rejouée, en retard ou modifiée | 401, ou sans effet | Aucune. Testé |
+| Revenir après avoir été sortie par la doula | Refusé, en rechargeant aussi | Aucune. Testé |
+| Contourner cette sortie par le lien de secours | **Trouvé en relisant (faible) :** le lien restait affiché | Il disparaît. Testé |
+| Activer les rappels d'un téléphone comme administrateur ou relecteur | **Trouvé (faible) :** réponse trop vague, 404 au lieu d'un refus | 403. Testé |
+| Accepter un enregistrement à la place de la mère, après deux minutes, ou deux fois | Refusé, un seul fichier | Aucune. Testé |
+| Écouter l'enregistrement d'une autre, comme ancienne doula, comme administrateur | 404 ou 403 | Aucune. Testé |
+| Modifier, raccourcir ou échanger un fichier chiffré | Il ne s'ouvre pas | Aucune. Testé |
+
+Non essayé : attaque depuis plusieurs machines, Safari sur un vrai iPhone, réseau fermé et TURN, vrai fournisseur
 d'e-mails, Caddy sur le vrai serveur, outil d'analyse automatique (ZAP, Burp).

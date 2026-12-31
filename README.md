@@ -66,7 +66,7 @@ Pour passer d'un compte à l'autre, utilisez une fenêtre privée par compte.
 
 1. Dans `/admin`, ouvrez **Doulas**, puis **Inviter**. Écrivez un prénom et une adresse inventée, comme `lou@example.com`.
 2. Ouvrez l'e-mail dans Mailpit, dans une fenêtre privée. Le lien marche une fois, pendant 48 heures.
-3. Activez l'application de codes, puis choisissez fuseau, jours et lien visio. Lou apparaît aussitôt sur `/reserver`.
+3. Activez l'application de codes, puis choisissez fuseau, jours et lien visio de secours. Lou apparaît aussitôt sur `/reserver`.
 
 ### Créer un administrateur
 
@@ -111,7 +111,7 @@ Les textes, la vidéo et le son sont des exemples marqués « À VALIDER ». Ils
 `pnpm db:seed`, puis `pnpm local`. Deux navigateurs différents : un pour la mère, un pour la doula. Les adresses sont dans « Se connecter en local ».
 
 1. **Séance.** Mère d'un groupe : **Rendez-vous** montre ses six séances. Doula du groupe : **Plus**, **Clientes**, le groupe, puis **Changer la date**. L'e-mail arrive dans Mailpit et la
-   nouvelle date chez la mère. Pour voir **Rejoindre la visio**, choisissez la date du jour et une heure dans moins de 15 minutes.
+   nouvelle date chez la mère. Pour voir **Rejoindre l'appel**, choisissez la date du jour et une heure dans moins de 10 minutes, ou lancez `pnpm essai --appel`.
 2. **Rendez-vous.** Mère suivie seule : **Rendez-vous**, **Réserver un rendez-vous**, puis **Déplacer** ou **Annuler**. Doula : **Rendez-vous** le montre aussitôt.
 3. **Conversation.** Mère : **Messages**, écrivez, puis **Corriger**. Doula : **Messages**, ouvrez la conversation, répondez. La page de la mère se met à jour en 20 secondes.
 

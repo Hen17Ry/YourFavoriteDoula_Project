@@ -809,7 +809,7 @@
       "noUpcoming": "Aucun appel prévu.",
       "noPast": "Rien ici pour le moment.",
       "see": "Voir",
-      "video": "En visio",
+      "video": "En vidéo",
       "phone": "Par téléphone",
       "join": "Ouvrir la salle",
       "email": "E-mail",
@@ -1206,6 +1206,11 @@
         "title": "Après un appel, dites la suite",
         "text": "Dites d’abord si l’appel a eu lieu. Puis proposez une formule, ou dites que ce n’est pas adapté.",
         "link": "Voir mes appels"
+      },
+      "room": {
+        "title": "Vos appels se font ici",
+        "text": "La salle ouvre 10 minutes avant. La mère entre seulement quand vous êtes là. Quitter l’appel ne conclut rien : vous notez la suite après.",
+        "link": "Voir mon agenda"
       },
       "mother": {
         "title": "Préparez chaque rendez-vous depuis sa fiche",

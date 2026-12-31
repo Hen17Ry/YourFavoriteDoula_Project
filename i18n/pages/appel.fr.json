@@ -57,7 +57,8 @@
       "busy": "Une autre application utilise la caméra ou le micro",
       "busyText": "Fermez-la, puis réessayez.",
       "again": "Réessayer",
-      "anyway": "Vous pouvez entrer quand même : vous entendrez, et vous pourrez écrire."
+      "anyway": "Vous pouvez entrer quand même : vous entendrez, et vous pourrez écrire.",
+      "anywayLater": "Vous pourrez entrer quand même, à {time} : vous entendrez, et vous pourrez écrire."
     },
     "enter": {
       "camera": "Entrer avec la caméra",
@@ -78,6 +79,8 @@
       "startsAt": "Début prévu à {time}",
       "notRecorded": "Cet appel n’est pas enregistré",
       "stage": "Appel en cours",
+      "group": "Séance de groupe",
+      "everyone": "Les participantes",
       "alone": {
         "mother": "{name} s’est absentée un instant. La salle reste ouverte.",
         "doula": "Personne n’est encore arrivé. Chacune entre dès qu’elle ouvre la page."
@@ -115,8 +118,10 @@
       "title": "Que voulez-vous faire ?",
       "pause": "Sortir un moment",
       "pauseText": "La salle reste ouverte. Vous pouvez revenir.",
-      "end": "Terminer pour toutes",
-      "endText": "L’appel s’arrête pour tout le monde. Rien n’est conclu à votre place.",
+      "end": "Terminer l’appel",
+      "endText": "Il s’arrête pour vous deux. Vous notez la suite juste après.",
+      "endAll": "Terminer pour toutes",
+      "endAllText": "La séance s’arrête pour tout le monde. Vous notez la suite juste après.",
       "stay": "Rester dans l’appel"
     },
     "chat": {
@@ -215,7 +220,7 @@
         "failed": "Ça n’a pas marché. Réessayez."
       },
       "consent": {
-        "title": "Enregistrer le son de cet appel ?",
+        "title": "Enregistrer le son de cet appel ?",
         "who": "{name} vous le demande. Vous choisissez librement.",
         "points": [
           "Seulement le son de cet appel, jamais l’image.",
@@ -223,7 +228,7 @@
           "Il s’efface seul après {days} jour. Vous pouvez l’effacer avant. | Il s’efface seul après {days} jours. Vous pouvez l’effacer avant.",
           "Vous pouvez arrêter à tout moment, avec le bouton en haut de l’écran."
         ],
-        "no": "Si vous dites non, rien ne change : l’appel continue.",
+        "no": "Si vous dites non, rien ne change : l’appel continue.",
         "accept": "Accepter",
         "refuse": "Non merci",
         "expired": "La demande n’est plus valable. L’appel continue, sans enregistrement.",

@@ -2,7 +2,7 @@
 import type { Call } from '~/composables/useCall'
 
 /** Avant d'entrer : son image, son micro, le son. L'autorisation n'est demandée qu'après un geste d'elle. */
-const { call, isGroup, isOpen } = defineProps<{ call: Call, isGroup: boolean, isOpen: boolean }>()
+const { call, isGroup, isOpen, opensAt } = defineProps<{ call: Call, isGroup: boolean, isOpen: boolean, opensAt: string }>()
 const { t } = useI18n()
 const access = call.access
 const hasProblem = computed(() => access.value === 'refused' || access.value === 'missing' || access.value === 'busy')
@@ -48,10 +48,10 @@ const status = computed(() => access.value === 'asking' ? t('room.check.asking')
     >
       <h3>{{ t(`room.check.${access}`) }}</h3>
       <p>{{ t(`room.check.${access}Text`) }}</p>
-      <p>{{ t('room.check.anyway') }}</p>
+      <p>{{ isOpen ? t('room.check.anyway') : t('room.check.anywayLater', { time: opensAt }) }}</p>
     </div>
     <div
-      v-if="access === 'ready' || call.mics.value.length"
+      v-if="access === 'ready' || (call.mics.value.length && access !== 'refused')"
       class="tools"
     >
       <div class="field">

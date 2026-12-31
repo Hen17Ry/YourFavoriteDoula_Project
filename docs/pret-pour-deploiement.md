@@ -29,6 +29,7 @@ Version de production lancée ici avec une configuration de serveur : base neuve
 | Signes d'alerte, numéros et lieux d'écoute relus | Soignant |
 | Au moins une vraie doula, avec profil, horaires et lien visio | Vous et la doula |
 | Serveur, nom de domaine, Caddy et vrai certificat | Étape 13 |
+| Appels vidéo : adresse, ports, TURN et certificat ([appels-video.md](appels-video.md)) ; `/twirp` fermé au public | Étape 13 |
 | Service d'e-mails, avec SPF, DKIM, et suivi des clics **désactivé** | Vous choisissez, étape 13 règle |
 | Sauvegarde quotidienne, chiffrée, copiée ailleurs, et restaurée une fois en vrai | Étape 13 |
 | Clés neuves, gardées hors du serveur (voir plus bas) | Vous et l'étape 13 |
@@ -64,6 +65,7 @@ Une sauvegarde sans `MESSAGE_KEY` ne permet plus **jamais** de lire les messages
 | `MESSAGE_KEY` | Messages et carnets perdus pour toujours | Avec une copie de la base, tout se lit. La changer : `pnpm messages:rekey` |
 | `TOTP_KEY` | Chaque personne doit réactiver ses codes | Avec une copie de la base, les codes se calculent |
 | `AUTH_KEY` | Codes en cours et limites remis à zéro | Les empreintes peuvent être devinées |
+| `LIVEKIT_API_SECRET` | Les appels en cours se ferment. En créer une autre : `pnpm video:keys` | Entrer dans une salle, si l'on connaît son nom, tiré au hasard. À changer tout de suite |
 | `PUSH_KEY` | Chaque appareil doit réactiver ses notifications | Envoi de fausses notifications |
 | Clé des sauvegardes | Les sauvegardes ne servent plus à rien | Les sauvegardes se lisent |
 
@@ -76,7 +78,7 @@ Une sauvegarde sans `MESSAGE_KEY` ne permet plus **jamais** de lire les messages
 ## Services extérieurs
 
 Le site ne parle qu'à quatre sortes de services : l'envoi d'e-mails, Stripe, les notifications d'Apple, Google, Mozilla et Microsoft, et bientôt Bunny
-Stream. Le navigateur d'une visiteuse n'en contacte aucun, sauf la page de paiement de Stripe.
+Stream. Le navigateur d'une visiteuse n'en contacte aucun, sauf la page de paiement de Stripe. Les appels vidéo passent par notre propre serveur.
 
 ## Le jour de la mise en ligne
 

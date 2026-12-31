@@ -13,7 +13,7 @@ const people = call.people
 const me = computed(() => people.value.find(({ isMe }) => isMe))
 const others = computed(() => people.value.filter(({ isMe }) => !isMe))
 const sharing = computed(() => people.value.find(({ screen, isMe }) => screen && !isMe))
-const title = computed(() => t(`room.with.${view.kind}`, { name: side === 'mother' ? view.doula : view.kind === 'session' ? t('room.live.me').toLowerCase() : view.guests[0] ?? '' }))
+const title = computed(() => side === 'doula' && isGroup.value ? t('room.live.group') : t(`room.with.${view.kind}`, { name: side === 'mother' ? view.doula : view.guests[0] ?? '' }))
 const elapsed = computed(() => {
   const start = Date.parse(view.startsAt)
   return now < start ? t('room.live.startsAt', { time: formatTime(start, view.timezone) }) : t('room.live.elapsed', { n: Math.floor((now - start) / 60_000), length: formatLength((Date.parse(view.endsAt) - start) / 60_000) })
@@ -150,7 +150,10 @@ async function askQuit() {
         <div
           v-if="isGroup"
           class="grid"
-          :class="{ strip: sharing }"
+          :class="{ strip: sharing, few: people.length < 5 }"
+          tabindex="0"
+          role="group"
+          :aria-label="t('room.live.everyone')"
           :style="{ '--n': people.length }"
         >
           <CallTile
@@ -352,10 +355,10 @@ async function askQuit() {
           type="button"
           @click="emit('ended')"
         >
-          {{ t('room.quit.end') }}
+          {{ t(isGroup ? 'room.quit.endAll' : 'room.quit.end') }}
         </button>
         <p class="s">
-          {{ t('room.quit.endText') }}
+          {{ t(isGroup ? 'room.quit.endAllText' : 'room.quit.endText') }}
         </p>
         <button
           class="btn line"
@@ -411,7 +414,7 @@ aside:focus { outline: none; }
 .controls button, .round { position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-width: 5.75rem; min-height: 3.75rem; padding: .5rem .75rem; border: 0; border-radius: 14px; background: #46395a; color: #fff; font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; }
 .controls button:hover { background: #55466c; }
 .controls [aria-pressed='false']:not(.turn), .controls .turn[aria-pressed='true'] { background: #fff; color: #3a2e4a; }
-.controls .quit { background: #c23a5c; }
+.controls .quit { margin-left: 1rem; background: #c23a5c; }
 .controls .quit:hover { background: #a82f4e; }
 .controls em { position: absolute; top: .375rem; right: 1.25rem; min-width: 1.25rem; height: 1.25rem; padding: 0 .375rem; border-radius: 10px; background: #f4b4c3; color: #3a2e4a; font-size: .8125rem; font-style: normal; font-weight: 600; line-height: 1.25rem; text-align: center; }
 .veil { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: rgb(31 24 42 / .6); }
@@ -420,20 +423,33 @@ aside:focus { outline: none; }
 
 @media (max-width: 63.99rem) {
   .call { padding: .875rem; padding-bottom: max(.875rem, env(safe-area-inset-bottom)); }
-  header { padding-bottom: .75rem; }
+  header { flex-wrap: wrap; padding-bottom: .75rem; }
+  header > div:first-child { flex: 1 1 0; min-width: 0; }
   .side { display: inline-flex !important; flex: none; min-width: 4.5rem; min-height: 2.75rem; }
-  .scene { grid-template-columns: minmax(0, 1fr); }
+  .scene { position: relative; grid-template-columns: minmax(0, 1fr); }
   .mine { right: .75rem; bottom: .75rem; width: 7.5rem; height: 9.375rem; }
   aside { display: none; }
-  .open aside { position: fixed; z-index: 10; inset: auto 0 0; display: grid; height: min(80dvh, 38rem); padding-bottom: max(1rem, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
+  /* Le panneau s'arrête au-dessus des commandes : micro et « Quitter » restent sous le pouce */
+  .open aside { position: absolute; z-index: 10; inset: auto 0 0; display: grid; height: min(100%, 30rem); }
   .shut { display: grid !important; flex: none !important; place-items: center; width: 2.75rem; }
   .controls { gap: .375rem; padding-top: .75rem; }
   .controls button { flex: 1 1 auto; min-width: 2.75rem; padding: .375rem .125rem; font-size: .8125rem; white-space: nowrap; }
+  .controls .quit { margin-left: 0; }
   .controls em { right: .25rem; }
+}
+@media (max-width: 63.99rem) and (orientation: portrait) {
+  .few:not(.strip) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .few:not(.strip) > :last-child:nth-child(odd):not(:first-child) { grid-column: 1 / -1; }
 }
 @media (max-width: 47.99rem) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(7.5rem, 1fr); }
   .controls .icon { width: 1.375rem; height: 1.375rem; }
+}
+@media (max-width: 23.99rem) {
+  .call { padding-inline: .625rem; }
+  header h1 { font-size: 1.125rem; }
+  .controls { gap: .25rem; }
+  .controls button { flex: 1 1 0; padding-inline: 0; font-size: .75rem; line-height: 1.15; white-space: normal; }
 }
 /* Téléphone couché : tout l'espace à l'image. */
 @media (max-height: 30rem) and (orientation: landscape) {

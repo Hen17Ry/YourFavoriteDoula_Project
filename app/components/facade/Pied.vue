@@ -66,10 +66,9 @@ const { contact, hasArticles, hasDoulas } = useSite()
         <NuxtLink to="/conditions-de-vente">{{ t('landing.pied.terms') }}</NuxtLink>
         <NuxtLink to="/charte">{{ t('landing.pied.charter') }}</NuxtLink>
       </nav>
-      <div>
+      <div v-if="contact">
         <h3>{{ t('landing.pied.contact') }}</h3>
         <a
-          v-if="contact"
           class="courriel"
           :href="`mailto:${contact}`"
         >{{ contact }}</a>
