@@ -1,3 +1,5 @@
+import { countEvent } from './event-counts'
+
 export type SecurityEvent
   = | 'signup_requested' | 'account_created' | 'login_requested' | 'login_email_failed' | 'login_succeeded' | 'login_failed' | 'login_blocked'
     | 'two_factor_succeeded' | 'two_factor_failed' | 'two_factor_blocked' | 'two_factor_enabled' | 'two_factor_reset'
@@ -24,5 +26,6 @@ interface Details {
 
 /** Une ligne JSON par événement. Le type n'accepte ni e-mail, ni code, ni jeton. */
 export function logSecurity(event: SecurityEvent, details: Details = {}): void {
+  countEvent(event)
   console.info(JSON.stringify({ time: new Date().toISOString(), level: 'security', event, ...details }))
 }

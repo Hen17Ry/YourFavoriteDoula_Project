@@ -1,0 +1,8 @@
+{{ define "yfd.texte" }}{{ range .Alerts.Firing }}{{ .Annotations.resume }}
+Quoi faire : {{ .Annotations.faire }}
+
+{{ end }}{{ if .Alerts.Resolved }}Terminé :
+{{ range .Alerts.Resolved }}  - {{ .Annotations.resume }}
+{{ end }}{{ end }}
+Ce message vient du suivi technique de YourFavoriteDoula. Il ne contient aucune donnée personnelle.
+{{ end }}

@@ -15,5 +15,6 @@ export default defineEventHandler(async (event) => {
   const { id, width } = readQuery(event, schema)
   const file = await orUnavailable(() => findPreview(usePrisma(), actor, id, Number(width ?? 960)))
   if (!file) throw createError({ statusCode: 404, statusMessage: 'Not Found' })
+  if ('address' in file) return sendRedirect(event, file.address, 302)
   return sendFile(event, file, 'fiche.pdf')
 })

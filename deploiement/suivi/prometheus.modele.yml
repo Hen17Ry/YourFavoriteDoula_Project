@@ -1,0 +1,39 @@
+# Modèle : « yfd » remplace les mots entre arobases et range le résultat à côté des données.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+storage:
+  tsdb:
+    # Peu de temps : cela suffit pour comprendre une panne
+    retention:
+      time: 15d
+      size: 1GB
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ["alertmanager:9093"] }]
+rule_files: ["/config/alertes.yml"]
+scrape_configs:
+  - job_name: worker
+    static_configs: [{ targets: ["worker:9464"] }]
+  - job_name: postgres
+    static_configs: [{ targets: ["mesure-postgres:9187"] }]
+  - job_name: redis
+    static_configs: [{ targets: ["mesure-redis:9121"] }]
+  - job_name: serveur
+    static_configs: [{ targets: ["@PASSERELLE@:9100"] }]
+  - job_name: caddy
+    static_configs: [{ targets: ["@PASSERELLE@:2020"] }]
+  - job_name: appels
+    static_configs: [{ targets: ["@PASSERELLE@:@PORT_LIVEKIT_MESURES@"] }]
+  - job_name: suivi
+    static_configs: [{ targets: ["localhost:9090", "alertmanager:9093"] }]
+  # Le site vu comme par une visiteuse, certificat compris
+  - job_name: pages
+    metrics_path: /probe
+    params: { module: ["@MODULE@"] }
+    static_configs:
+      - targets: ["https://@DOMAINE@/api/health"]
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "mesure-pages:9115" }

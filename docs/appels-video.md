@@ -46,9 +46,9 @@ par Internet. L'essai à deux navigateurs est dans [tests-manuels.md](tests-manu
 `docker0`, parce que Firefox refuse `127.0.0.1` pour le son et l'image. Si `ip -4 addr show docker0` ne donne pas `172.17.0.1`, écrire la bonne adresse dans
 `DOCKER_IP`. Un téléphone ne peut pas entrer dans une salle locale : c'est voulu, et cela attend l'étape 13.
 
-## Sur le vrai serveur (étape 13)
+## Sur le vrai serveur
 
-Rien de cette partie n'a été essayé : il faut un vrai serveur et un nom de domaine.
+Réglé dans `deploiement/compose.yml`, et essayé sur une machine locale. Le passage par Internet reste à essayer. Le choix du port 443 est expliqué dans [serveur.md](serveur.md).
 
 | Port | Usage | Depuis Internet |
 | --- | --- | --- |
@@ -61,14 +61,11 @@ Rien de cette partie n'a été essayé : il faut un vrai serveur et un nom de do
 | `/twirp` | Administration de LiveKit | **Jamais.** Le site y parle en interne |
 | 7883, 7980, 6381 | Enregistrement et son Redis | **Jamais.** Le port 7883 écoute sur toutes les adresses : le fermer dans le pare-feu |
 
-À régler ce jour-là :
+`yfd installer` et `yfd deployer` règlent tout cela : adresse publique du serveur, clés neuves, notre propre STUN, TURN et son certificat, que Caddy obtient et renouvelle. LiveKit ne lit un certificat
+qu'à son démarrage : une tâche de nuit le redémarre quand il a changé, jamais pendant un appel.
 
-- `LIVEKIT_PUBLIC_URL=wss://appels.domaine`. Le site refuse de démarrer avec une adresse `ws:`.
-- `LIVEKIT_URL` reste une adresse interne. Des clés neuves : `pnpm video:keys`.
-- Dans la configuration de LiveKit : `use_external_ip: true` ou `node_ip` avec l'adresse publique, `tcp_port: 7881`, et l'adresse des annonces vers le site.
-- Notre propre STUN, pour ne pas demander l'adresse d'une mère à un serveur de Google.
-- TURN : `turn.enabled`, un domaine et un certificat (`LIVEKIT_TURN_CERT`, `LIVEKIT_TURN_KEY`). Essayer avec un réseau où l'UDP est coupé.
-- **Firefox derrière un proxy d'entreprise** ne passe que par TURN chiffré. Sans lui, ces mères n'entrent pas.
+- **À essayer sur le vrai serveur :** un appel avec l'UDP coupé, et un appel depuis un réseau d'entreprise.
+- **Firefox derrière un proxy d'entreprise** ne passe que par TURN chiffré.
 
 ### Quel serveur ?
 

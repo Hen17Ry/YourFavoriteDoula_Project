@@ -1,0 +1,23 @@
+# Rien n'entre dans l'image sauf ce qui est écrit ici : ni .env, ni sauvegardes, ni fichiers envoyés, ni Git.
+*
+!app
+!server
+!shared
+!worker
+!scripts
+!i18n
+!public
+!prisma
+!deploiement
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!nuxt.config.ts
+!prisma.config.ts
+!tsconfig.json
+!eslint.config.mjs
+!.nuxtrc
+prisma/generated
+**/.env*
+**/*.age
+**/secrets

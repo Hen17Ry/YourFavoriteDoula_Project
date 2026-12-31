@@ -2,7 +2,7 @@ import type { Prisma, PrismaClient } from '../../prisma/generated/client'
 import { isRefused, isSurelyNotSent } from './call-notices'
 import { findCare } from './care'
 import { randomToken, sha256 } from './crypto'
-import { isLocalSite } from './env'
+import { showsDrafts } from './env'
 import type { SealedMail } from './mail'
 import { maySend, seal } from './may-send'
 import type { Permit } from './may-send'
@@ -39,7 +39,7 @@ export async function findDueWeekly(db: PrismaClient, now: Date): Promise<string
  * au milieu ou un Redis vidé n'en font jamais partir deux. Dans le doute, il ne repart pas.
  */
 export async function deliverWeekly(db: PrismaClient, userId: string, send: WeeklySenders, siteUrl: string, now = new Date()): Promise<'sent' | 'skipped'> {
-  const showDrafts = isLocalSite(siteUrl)
+  const showDrafts = showsDrafts(siteUrl)
   const plan = await checkWeekly(db, userId, now, { showDrafts })
   if ('refusal' in plan) return 'skipped'
   const { message, weekOf, email, firstName } = plan
@@ -122,6 +122,6 @@ export async function readWeekly(db: PrismaClient, userId: string, siteUrl: stri
     select: { weeklyMessage: { select: { translations: { where: { locale: 'FR' } } } } },
   })
   const content = last?.weeklyMessage?.translations[0]
-  if (!content || !(isWeeklyReady(content, now) || isLocalSite(siteUrl))) return null
+  if (!content || !(isWeeklyReady(content, now) || showsDrafts(siteUrl))) return null
   return { state: 'message' as const, title: content.title, body: content.body, action: content.action, link: content.link, review: isWeeklyReady(content, now) ? { name: content.reviewerName!, at: content.reviewedAt! } : null }
 }

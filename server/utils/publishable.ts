@@ -1,5 +1,6 @@
 import { listTasks } from './contents/tasks'
 import type { CodeIssue } from './contents/tasks'
+import { getEnv, isTrialSite } from './env'
 import { usePrisma } from './prisma'
 
 declare global {
@@ -15,6 +16,8 @@ let known = { value: false, until: 0 }
  * la dernière réponse connue, et se relit derrière. Au démarrage ou en cas de doute : non.
  */
 export function isPublishable(now = Date.now()): boolean {
+  // Le site d'essai en ligne ne sort jamais du « noindex », même si tout y est relu
+  if (isTrialSite(getEnv().APP_URL)) return false
   if (known.until <= now) {
     known = { ...known, until: now + FRESH }
     listTasks(usePrisma(), getCodeIssues())

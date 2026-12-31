@@ -1,0 +1,13 @@
+{
+  "name": "yfd-migration",
+  "private": true,
+  "type": "module",
+  "description": "La commande de Prisma, seule, pour appliquer les migrations sur le serveur. Même version que le site.",
+  "dependencies": {
+    "prisma": "7.10.1"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.24.7"
+  }
+}

@@ -4,10 +4,11 @@ import { readPublication } from '../server/utils/contents/tasks'
 import type { Who } from '../server/utils/contents/tasks'
 import { closePrisma, usePrisma } from '../server/utils/prisma'
 import { getCodeIssues } from './publication'
+import { getCodeIssues as getBuiltIssues } from '../server/utils/publishable'
 
-/** « pnpm check:publication » : la page « Avant de publier » de l'administration, dans le terminal. Échoue tant qu'il reste quelque chose. */
+/** Sur le serveur, les textes provisoires laissés dans le code ont été relevés pendant la construction. « pnpm check:publication » : la page « Avant de publier » de l'administration, dans le terminal. Échoue tant qu'il reste quelque chose. */
 async function main(): Promise<void> {
-  const { tasks, progress, isReady } = await readPublication(usePrisma(), getCodeIssues())
+  const { tasks, progress, isReady } = await readPublication(usePrisma(), typeof __CODE_ISSUES__ === 'undefined' ? getCodeIssues() : getBuiltIssues())
   console.log(`Modules en ligne : ${progress.modules.done} sur ${progress.modules.total}. Messages de la semaine en ligne : ${progress.weekly.done} sur ${progress.weekly.total}.`)
   for (const who of Object.keys(texts.tasks.who) as Who[]) {
     const list = tasks.filter(task => task.who === who)

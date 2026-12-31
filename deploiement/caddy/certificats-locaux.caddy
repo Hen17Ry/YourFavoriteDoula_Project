@@ -1,0 +1,4 @@
+# Répétition sur une machine locale : des certificats que seule cette répétition connaît.
+(certificat) {
+	tls internal
+}

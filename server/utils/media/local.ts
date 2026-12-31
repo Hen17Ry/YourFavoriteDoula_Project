@@ -40,7 +40,11 @@ const sizeOf = (path: string) => stat(path).then(file => file.isFile() ? file.si
 
 export function createLocalMedia({ APP_URL, AUTH_KEY }: { APP_URL: string, AUTH_KEY: string }, only?: string): LocalMedia {
   assertLocalMediaAllowed(APP_URL)
-  const folders = only ? [only] : [resolve('media-local'), getFilesFolder()]
+  return createOwnFiles(AUTH_KEY, only ? [only] : [resolve('media-local'), getFilesFolder()])
+}
+
+/** Des fichiers de notre disque, donnés avec une adresse signée. Avec Bunny : les audios et les fiches seulement. */
+export function createOwnFiles(AUTH_KEY: string, folders: string[]): LocalMedia {
   const key = Buffer.from(hkdfSync('sha256', Buffer.from(AUTH_KEY, 'base64'), '', 'media-address', 32))
   // La personne entre dans la signature, jamais dans l'adresse
   const sign = (payload: string, userId: string) => createHmac('sha256', key).update(`${payload}\0${userId}`).digest()

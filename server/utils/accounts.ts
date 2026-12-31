@@ -7,6 +7,7 @@ import { stopInstallments } from './refunds'
 import { lockSale, recordSale } from './sale-journal'
 import { alertAdmins } from './sale-notices'
 import { forgetWaiting } from './waiting-call'
+import { noteErasure } from './erasures'
 import { closeAllSessions } from './sessions'
 import { hasRooms, useRooms } from './rooms'
 import { eraseRecordingFiles } from './rooms/recordings'
@@ -16,7 +17,7 @@ import { eraseRecordingFiles } from './rooms/recordings'
  * restait des échéances. Règle « À VALIDER par un juriste » : question 5 de docs/points-juridiques.md.
  */
 async function settlePendingInstallments(tx: Prisma.TransactionClient, { userId, email, now }: { userId: string, email: string, now: Date }): Promise<void> {
-  const mine = { OR: [{ userId }, { proposal: { call: { OR: [{ userId }, { email }] } } }] } satisfies Prisma.OrderWhereInput
+  const mine = { OR: [{ userId }, { proposal: { call: { OR: [{ userId }, { email, userId: null }] } } }] } satisfies Prisma.OrderWhereInput
   // Toujours dans le même ordre : deux opérations ne s'attendent pas l'une l'autre
   for (const { id: orderId, proposalId } of await tx.order.findMany({ where: mine, orderBy: { id: 'asc' }, select: { id: true, proposalId: true } })) {
     await lockSale(tx, { proposalId, orderId })
@@ -34,7 +35,7 @@ async function settlePendingInstallments(tx: Prisma.TransactionClient, { userId,
     await tx.saleNotice.updateMany({ where: { OR: [{ orderId }, { proposalId }], sentAt: null, cancelledAt: null }, data: { cancelledAt: now } })
   }
   // Une proposition sans aucune commande n'a pas de valeur comptable
-  await tx.proposal.deleteMany({ where: { orders: { none: {} }, call: { OR: [{ userId }, { email }] } } })
+  await tx.proposal.deleteMany({ where: { orders: { none: {} }, call: { OR: [{ userId }, { email, userId: null }] } } })
 }
 
 /**
@@ -51,7 +52,7 @@ export async function deleteAccount(db: PrismaClient, redis: Redis, userId: stri
     await settlePendingInstallments(tx, { userId, email, now: new Date() })
 
     const freed = await tx.discoveryCall.findMany({
-      where: { OR: [{ email }, { userId }], status: 'BOOKED', startsAt: { gt: new Date() } },
+      where: { OR: [{ email, userId: null }, { userId }], status: 'BOOKED', startsAt: { gt: new Date() } },
       select: { startsAt: true, doula: { select: { id: true, email: true, firstName: true, timezone: true } } },
     })
     const booked = await tx.appointment.findMany({
@@ -59,9 +60,10 @@ export async function deleteAccount(db: PrismaClient, redis: Redis, userId: stri
       select: { startsAt: true, enrollment: { select: { doula: { select: { id: true, email: true, firstName: true, timezone: true } } } } },
     })
     // Un appel pris sans compte n'est relié à la personne que par son e-mail.
-    await tx.discoveryCall.deleteMany({ where: { email } })
+    await tx.discoveryCall.deleteMany({ where: { email, userId: null } })
     // Le reste suit par les règles de suppression du schéma.
     await tx.user.delete({ where: { id: userId } })
+    await noteErasure(tx, userId)
     return { email, freed: [...freed.map(call => ({ ...call, isCall: true })), ...booked.map(({ startsAt, enrollment: { doula } }) => ({ startsAt, doula, isCall: false }))] }
   })
   // Un appel en cours s'arrête avec le compte. Service vidéo en panne : il n'y a plus d'appel

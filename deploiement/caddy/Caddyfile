@@ -1,0 +1,76 @@
+# Caddy écoute seul sur Internet, avec LiveKit. Il obtient et renouvelle les certificats, et ne croit aucun en-tête reçu.
+{
+	admin off
+	email {$ACME_EMAIL}
+	default_bind {$ADRESSES}
+	skip_install_trust
+	servers {
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+	metrics
+	log {
+		level WARN
+	}
+}
+
+import /etc/caddy/certificats-{$CERTIFICATS}.caddy
+import /etc/caddy/phase-{$PHASE}.caddy
+import /etc/caddy/porte-{$PORTE}.caddy
+
+# Une ligne par visite, sans adresse complète, sans la partie après « ? » (elle peut contenir un lien de connexion), sans en-têtes.
+(journal) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask 16 32
+				request>client_ip ip_mask 16 32
+				request>uri regexp \?.* ?…
+				request>headers delete
+				resp_headers delete
+				request>tls delete
+				user_id delete
+			}
+		}
+	}
+}
+
+{$DOMAINE} {
+	import certificat
+	import journal
+	import porte
+	# Pendant une mise à jour, une demande attend quelques secondes au lieu d'échouer
+	reverse_proxy 127.0.0.1:{$PORT_SITE} {
+		lb_try_duration 15s
+		lb_try_interval 250ms
+	}
+}
+
+# Appels vidéo : seule la connexion à une salle passe. L'administration de LiveKit (/twirp) répond 404.
+{$DOMAINE_APPELS} {
+	import certificat
+	@salle path /rtc /rtc/*
+	handle @salle {
+		reverse_proxy 127.0.0.1:{$PORT_LIVEKIT}
+	}
+	handle {
+		respond 404
+	}
+}
+
+# Rien à voir ici : Caddy obtient seulement le certificat dont TURN a besoin.
+{$DOMAINE_TURN} {
+	import certificat
+	respond 404
+}
+
+# Mesures, pour Prometheus seulement : cette adresse n'existe que dans la machine.
+http://{$PASSERELLE}:2020 {
+	bind {$PASSERELLE}
+	metrics
+}

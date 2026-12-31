@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { PrismaClient } from '../../../prisma/generated/client'
 import type { Block } from '../../../shared/utils/blocks'
 import type { Body, ContentKind, ImageValue, LegalKey } from '../../../shared/utils/content-fields'
-import { getEnv, isLocalSite } from '../env'
+import { getEnv, showsDrafts } from '../env'
 import { BOOKABLE } from '../doulas'
 import { PROPOSED_DAYS } from '../settings'
 import { getFilesFolder } from '../files/folder'
@@ -35,7 +35,7 @@ const toImage = (value: ImageValue, assets: Map<string, string>): PublicImage | 
 }
 
 async function load(db: PrismaClient, now = new Date()): Promise<Library> {
-  const showDrafts = isLocalSite(getEnv().APP_URL)
+  const showDrafts = showsDrafts(getEnv().APP_URL)
   const rows = await db.content.findMany({
     where: { kind: { notIn: ['MODULE', 'WEEKLY', 'FIXED'] }, OR: [{ publishedId: { not: null } }, ...showDrafts ? [{ kind: { in: ['SITE' as const, 'LEGAL' as const] } }] : []] },
     orderBy: [{ firstOnlineAt: 'desc' }, { id: 'asc' }],

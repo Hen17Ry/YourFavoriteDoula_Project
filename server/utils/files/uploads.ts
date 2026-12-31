@@ -7,7 +7,7 @@ import { PART_SIZE } from '../../../shared/utils/content-fields'
 import type { FileKind } from '../../../shared/utils/content-fields'
 import type { Writer } from '../contents/drafts'
 import { canRead, canWrite } from '../contents/drafts'
-import { useLocalMedia, useMedia } from '../media'
+import { useBunny, useLocalMedia, useMedia } from '../media'
 import type { UploadTarget } from '../media/provider'
 import { readable, readReviewer } from '../contents/review'
 import { checkType, dropVideoPlace, isSafePdf, rebuildImage } from './check'
@@ -67,8 +67,17 @@ export async function writePart(db: PrismaClient, actor: Writer, id: string, off
 }
 
 export type Finished = { status: 'ready', file: { id: string, kind: FileKind, label: string, size: number, width: number | null, height: number | null } } | { status: 'unknown' | 'partial' | 'type' | 'image' | 'pdf' }
-/** Regarde le vrai contenu, puis donne au fichier son nom définitif. Refusé : il est effacé du disque aussitôt. */
+const finishing = new Map<string, Promise<Finished>>()
+/** Deux demandes pour le même envoi n'en font qu'une : sinon la même vidéo partirait deux fois chez Bunny. */
 export async function finishUpload(db: PrismaClient, actor: Writer, id: string): Promise<Finished> {
+  if (!await findFile(db, actor, id)) return { status: 'unknown' }
+  const work = finishing.get(id) ?? finish(db, actor, id).finally(() => finishing.delete(id))
+  finishing.set(id, work)
+  return work
+}
+
+/** Regarde le vrai contenu, puis donne au fichier son nom définitif. Refusé : il est effacé du disque aussitôt. */
+async function finish(db: PrismaClient, actor: Writer, id: string): Promise<Finished> {
   const file = await findFile(db, actor, id)
   if (!file) return { status: 'unknown' }
   const { assetId, kind, label, size } = file
@@ -84,7 +93,7 @@ export async function finishUpload(db: PrismaClient, actor: Writer, id: string):
   }
   const type = await checkType(path, kind)
   if (!type) return refuse('type')
-  let place: { width: number, height: number } | null = null
+  let place: { width: number, height: number } | null = null, stored = assetId
   if (kind === 'IMAGE') {
     place = await rebuildImage(path, width => imagePath(assetId, width))
     if (!place) return refuse('image')
@@ -94,9 +103,18 @@ export async function finishUpload(db: PrismaClient, actor: Writer, id: string):
   else {
     if (type === 'pdf' && !isSafePdf(await readFile(path))) return refuse('pdf')
     if (type === 'mp4' || type === 'm4a') await dropVideoPlace(path)
-    await rename(path, join(getFilesFolder(), `${assetId}.${type}`))
+    const videos = kind === 'VIDEO' ? useBunny() : null
+    if (videos) {
+      // En panne : l'envoi reste entier chez nous, et « Réessayer » repart d'ici
+      stored = await videos.store(path, (await stat(path)).size).catch(async (error: unknown) => {
+        await rm(path, { force: true })
+        throw error
+      })
+      await rm(path, { force: true })
+    }
+    else await rename(path, join(getFilesFolder(), `${assetId}.${type}`))
   }
-  await db.contentFile.update({ where: { id }, data: { state: 'READY', type, ...place ?? {} } })
+  await db.contentFile.update({ where: { id }, data: { state: 'READY', type, assetId: stored, ...place ?? {} } })
   await rm(partPath(assetId), { force: true })
   return { status: 'ready', file: { id, kind, label, size, width: place?.width ?? null, height: place?.height ?? null } }
 }
@@ -112,7 +130,7 @@ export async function eraseAbandoned(db: PrismaClient, now = new Date()): Promis
 }
 
 /** Un fichier déjà vérifié, pour l'éditeur ou la relecture. Un relecteur ne voit que ceux des textes qu'il peut lire. */
-export async function findPreview(db: PrismaClient, actor: Writer, id: string, width: number): Promise<{ path: string, size: number, type: string } | null> {
+export async function findPreview(db: PrismaClient, actor: Writer, id: string, width: number): Promise<{ path: string, size: number, type: string } | { address: string } | null> {
   const isReviewer = actor.role === 'REVIEWER'
   const file = isReviewer ? await db.contentFile.findUnique({ where: { id } }) : await findFile(db, actor, id, canRead)
   if (file?.state !== 'READY') return null
@@ -121,6 +139,10 @@ export async function findPreview(db: PrismaClient, actor: Writer, id: string, w
     const content = await db.content.findFirst({ where: { id: file.contentId, ...readable((await readReviewer(db, actor.userId)).domains) }, select: { submitted: body, published: body } })
     // Un fichier ajouté au brouillon après l'envoi n'a pas été donné à relire
     if (!JSON.stringify([content?.submitted?.body, content?.published?.body]).includes(id)) return null
+  }
+  if (file.kind === 'VIDEO' && useBunny()) {
+    const address = (await useBunny()!.getSources({ assetId: file.assetId }))?.sources.at(-1)?.src
+    return address ? { address } : null
   }
   if (file.kind !== 'IMAGE') return await useLocalMedia()?.find(file.kind.toLowerCase() as 'video', file.assetId) ?? null
   const path = imagePath(file.assetId, width), size = (await stat(path).catch(() => null))?.size

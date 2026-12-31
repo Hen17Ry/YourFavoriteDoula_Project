@@ -1,0 +1,415 @@
+# L'installation du serveur. Ne pas la lancer à la main : la commande « yfd » remplit les variables et vérifie tout.
+#
+# Ports : Docker n'en publie aucun sur Internet, il passerait sinon par-dessus le pare-feu. Seuls Caddy et LiveKit parlent au public,
+# directement sur le réseau de la machine, où le pare-feu s'applique. Le reste n'écoute que sur 127.0.0.1, ou nulle part.
+name: ${YFD_PROJET:?Utilisez la commande yfd}
+
+x-commun: &commun
+  restart: unless-stopped
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: local
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  # ------------------------------------------------------------------ Porte d'entrée
+  caddy:
+    <<: *commun
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    network_mode: host
+    user: "${YFD_UID}:${YFD_GID}"
+    cap_add: ["NET_BIND_SERVICE"]
+    env_file: [{ path: "${YFD_ETAT}/secrets/caddy.env", format: raw }]
+    environment:
+      XDG_DATA_HOME: /data
+      XDG_CONFIG_HOME: /config
+      PHASE: ${PHASE}
+      PORTE: ${PORTE}
+      DOMAINE: ${DOMAINE}
+      DOMAINE_APPELS: ${DOMAINE_APPELS}
+      DOMAINE_TURN: ${DOMAINE_TURN}
+      CERTIFICATS: ${CERTIFICATS}
+      ACME_EMAIL: ${ACME_EMAIL}
+      ADRESSES: ${ADRESSES}
+      PORT_SITE: ${PORT_SITE}
+      PORT_LIVEKIT: ${PORT_LIVEKIT}
+      PASSERELLE: ${PASSERELLE}
+      GOMEMLIMIT: 200MiB
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      # Les certificats. LiveKit y lit celui de TURN
+      - ${YFD_ETAT}/caddy:/data
+    tmpfs: ["/config:uid=${YFD_UID},mode=0700"]
+    mem_limit: 256m
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://$$PASSERELLE:2020/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ------------------------------------------------------------------ Site
+  site: &site
+    <<: *commun
+    image: ${IMAGES}/site:${VERSION}
+    user: "${YFD_UID}:${YFD_GID}"
+    env_file: [{ path: "${YFD_ETAT}/secrets/site.env", format: raw }]
+    environment: &site-env
+      APP_URL: https://${DOMAINE}
+      SITE_STAGE: ${SITE_STAGE}
+      # Caddy, vu depuis ce conteneur
+      TRUSTED_PROXIES: ${PASSERELLE}
+      FILES_DIR: /fichiers
+      LIVEKIT_URL: http://${PASSERELLE}:${PORT_LIVEKIT}
+      LIVEKIT_PUBLIC_URL: wss://${DOMAINE_APPELS}
+      STATUS_DIR: /etat
+      GLITCHTIP_HOST: glitchtip:8000
+      ALERTS_URL: http://alertmanager:9093
+      NODE_OPTIONS: --max-old-space-size=512
+    volumes:
+      - ${YFD_ETAT}/fichiers:/fichiers
+      - ${YFD_ETAT}/etat:/etat:ro
+    tmpfs: ["/tmp"]
+    networks: [base, dehors]
+    ports: ["127.0.0.1:${PORT_SITE}:3000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    mem_limit: 900m
+    pids_limit: 300
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *site
+    command: ["node", "server/outils/worker.mjs"]
+    environment:
+      <<: *site-env
+      METRICS_PORT: "9464"
+    ports: []
+    mem_limit: 640m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9464/sante').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Une commande de passage : migration, premier administrateur, contenus. « yfd » la lance, puis elle disparaît.
+  commande:
+    <<: *site
+    profiles: ["commande"]
+    restart: "no"
+    ports: []
+    healthcheck: { disable: true }
+  migration:
+    <<: *commun
+    profiles: ["commande"]
+    restart: "no"
+    image: ${IMAGES}/outils:${VERSION}
+    command: ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
+    env_file: [{ path: "${YFD_ETAT}/secrets/migration.env", format: raw }]
+    environment: { HOME: /tmp, CHECKPOINT_DISABLE: "1" }
+    tmpfs: ["/tmp"]
+    networks: [base]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 512m
+
+  # ------------------------------------------------------------------ Données : aucun port, aucun accès à Internet
+  postgres:
+    <<: *commun
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    user: postgres
+    env_file: [{ path: "${YFD_ETAT}/secrets/postgres.env", format: raw }]
+    command:
+      - postgres
+      - -cshared_buffers=256MB
+      - -ceffective_cache_size=1GB
+      - -cwork_mem=8MB
+      - -cmaintenance_work_mem=128MB
+      - -cmax_connections=80
+      # Demandé par GlitchTip, dont les tables sont découpées par jour
+      - -cmax_locks_per_transaction=512
+      - -cpassword_encryption=scram-sha-256
+      # Une requête peut contenir une donnée personnelle : ni les requêtes lentes, ni celles en erreur ne sont écrites
+      - -clog_min_error_statement=panic
+      - -clog_parameter_max_length=0
+      - -clog_parameter_max_length_on_error=0
+      - -clog_error_verbosity=terse
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    tmpfs: ["/var/run/postgresql:uid=70,gid=70", "/tmp"]
+    networks: [base]
+    shm_size: 256m
+    mem_limit: 1200m
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U postgres -d site"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  redis:
+    <<: *commun
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    user: redis
+    env_file: [{ path: "${YFD_ETAT}/secrets/redis.env", format: raw }]
+    # Le mot de passe arrive par l'entrée de la commande : il ne se voit donc pas dans la liste des processus.
+    # noeviction : mémoire pleine, Redis refuse d'écrire au lieu d'effacer des sessions ou des limites.
+    entrypoint: ["sh", "-c", "printf 'requirepass %s\\n' \"$$REDIS_PASSWORD\" | exec redis-server - --dir /data --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction"]
+    volumes: ["redis:/data"]
+    networks: [base]
+    mem_limit: 400m
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ------------------------------------------------------------------ Appels vidéo : docs/appels-video.md
+  livekit:
+    <<: *commun
+    image: livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c
+    network_mode: host
+    user: "${YFD_UID}:${YFD_GID}"
+    env_file: [{ path: "${YFD_ETAT}/secrets/livekit.env", format: raw }]
+    environment:
+      LIVEKIT_CONFIG: |
+        port: ${PORT_LIVEKIT}
+        # Jamais une adresse publique : Caddy laisse passer /rtc, et rien d'autre
+        bind_addresses: ["127.0.0.1", "${PASSERELLE}"]
+        prometheus: { port: ${PORT_LIVEKIT_MESURES} }
+        rtc:
+          udp_port: ${PORT_APPELS_UDP}
+          tcp_port: ${PORT_APPELS_TCP}
+          # Écrite à la main : sinon LiveKit demanderait son adresse à un serveur de Google
+          use_external_ip: false
+          node_ip: ${IP_PUBLIQUE}
+          interfaces: { includes: ["${INTERFACE}"] }
+          # Notre propre serveur STUN, pour ne donner l'adresse d'une mère à personne d'autre
+          stun_servers: ["${DOMAINE_TURN}:${PORT_TURN_UDP}"]
+        turn:
+          enabled: ${TURN}
+          domain: ${DOMAINE_TURN}
+          udp_port: ${PORT_TURN_UDP}
+          tls_port: ${PORT_TURN_TLS}
+          cert_file: /certificats/${DOSSIER_CERTIFICATS}/${DOMAINE_TURN}/${DOMAINE_TURN}.crt
+          key_file: /certificats/${DOSSIER_CERTIFICATS}/${DOMAINE_TURN}/${DOMAINE_TURN}.key
+        room:
+          auto_create: false
+          enable_remote_unmute: false
+        token_revocation:
+          enabled: true
+          ttl: 30m
+        webhook:
+          api_key: ${LIVEKIT_NOM_CLE}
+          urls: ["http://127.0.0.1:${PORT_SITE}/api/rooms/event"]
+        logging:
+          level: warn
+    volumes: ["${YFD_ETAT}/caddy/caddy/certificates:/certificats:ro"]
+    mem_limit: 1g
+    pids_limit: 300
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:${PORT_LIVEKIT}/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ------------------------------------------------------------------ Sauvegarde de chaque nuit : docs/sauvegardes.md
+  sauvegarde:
+    <<: *commun
+    image: ${IMAGES}/outils:${VERSION}
+    user: "${YFD_UID}:${YFD_GID}"
+    env_file: [{ path: "${YFD_ETAT}/secrets/sauvegarde.env", format: raw }]
+    environment:
+      HOME: /tmp
+      PHASE: ${PHASE}
+      HEURE: ${HEURE_SAUVEGARDE}
+      GARDE_JOURS: ${GARDE_JOURS}
+      TZ: Europe/Paris
+    volumes:
+      - ${YFD_ETAT}/fichiers:/fichiers:ro
+      - ${YFD_ETAT}/sauvegardes:/sauvegardes
+      - ${YFD_ETAT}/etat:/etat
+    # La base en clair ne touche jamais le disque : elle passe par la mémoire
+    tmpfs: ["/tmp:mode=1777,size=512m"]
+    networks: [base, dehors]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "bash", "/outils/sauvegarde/sante.sh"]
+      interval: 60s
+      # Sans cela, chaque mise à jour attendrait une minute de plus
+      start_period: 30s
+      start_interval: 3s
+      timeout: 10s
+      retries: 3
+
+  # ------------------------------------------------------------------ Suivi technique : docs/suivi.md
+  prometheus:
+    <<: *commun
+    image: prom/prometheus:v3.13.7@sha256:51c6c8c4b7866c76507995b1a16559e32ea8e96a75f77aba60d681ff40a973b9
+    user: "${YFD_UID}:${YFD_GID}"
+    command: ["--config.file=/config/prometheus.yml", "--storage.tsdb.path=/prometheus"]
+    volumes:
+      - ${YFD_ETAT}/suivi/prometheus.yml:/config/prometheus.yml:ro
+      - ./suivi/alertes.yml:/config/alertes.yml:ro
+      - ${YFD_ETAT}/mesures:/prometheus
+    networks: [base, dehors]
+    ports: ["127.0.0.1:${PORT_PROMETHEUS}:9090"]
+    environment: { GOMEMLIMIT: 350MiB }
+    mem_limit: 448m
+    healthcheck: &sante-9090
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  alertmanager:
+    <<: *commun
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    user: "${YFD_UID}:${YFD_GID}"
+    command: ["--config.file=/config/alertmanager.yml", "--storage.path=/alertmanager", "--cluster.listen-address="]
+    volumes:
+      - ${YFD_ETAT}/secrets/alertmanager.yml:/config/alertmanager.yml:ro
+      - ./suivi/alerte.tmpl:/config/alerte.tmpl:ro
+      # Sur le disque : sinon, chaque mise à jour renverrait les alertes déjà reçues
+      - ${YFD_ETAT}/alertes:/alertmanager
+    networks: [base, dehors]
+    mem_limit: 96m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+  grafana:
+    <<: *commun
+    image: grafana/grafana:13.3.1@sha256:0615ec4fbd4072004b7d86b46ded63013a74b7d6eb1119273dd89e8fa25c13cf
+    env_file: [{ path: "${YFD_ETAT}/secrets/grafana.env", format: raw }]
+    environment:
+      GF_SERVER_ROOT_URL: http://localhost:3001
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_UNIFIED_ALERTING_ENABLED: "false"
+      GF_LOG_LEVEL: warn
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/vue.json
+      GOMEMLIMIT: 350MiB
+    volumes:
+      - ./suivi/grafana:/etc/grafana/provisioning:ro
+      - grafana:/var/lib/grafana
+    tmpfs: ["/tmp", "/var/log/grafana:uid=472"]
+    networks: [base, dehors]
+    ports: ["127.0.0.1:${PORT_GRAFANA}:3000"]
+    mem_limit: 448m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || curl -fsS -o /dev/null http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+  glitchtip:
+    <<: *commun
+    image: glitchtip/glitchtip:7.0.3@sha256:c25e1eb4cfdab78e58a9a32e6a91e2ba883151c3424ae82673b275318436150a
+    env_file: [{ path: "${YFD_ETAT}/secrets/glitchtip.env", format: raw }]
+    environment:
+      SERVER_ROLE: all_in_one
+      PORT: "8000"
+      GLITCHTIP_DOMAIN: http://localhost:8000
+      ALLOWED_HOSTS: localhost,127.0.0.1,glitchtip
+      VALKEY_URL: ""
+      ENABLE_USER_REGISTRATION: "False"
+      ENABLE_ORGANIZATION_CREATION: "False"
+      GLITCHTIP_RETENTION_DAYS: "30"
+      GLITCHTIP_ENABLE_LOGS: "False"
+      GLITCHTIP_ENABLE_UPTIME: "False"
+      # Les alertes partent d'Alertmanager : aucun e-mail d'ici
+      EMAIL_URL: consolemail://
+      DEFAULT_FROM_EMAIL: suivi@localhost
+    tmpfs: ["/tmp"]
+    networks: [base, dehors]
+    ports: ["127.0.0.1:${PORT_GLITCHTIP}:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/_health/', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+  mesure-serveur:
+    <<: *commun
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/hote
+      - --web.listen-address=${PASSERELLE}:9100
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.filesystem
+      - --collector.diskstats
+      - --collector.loadavg
+      - --collector.netdev
+      - --collector.timex
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|snap|var/lib/docker)($|/)
+    volumes: ["/:/hote:ro,rslave"]
+    mem_limit: 64m
+  mesure-postgres:
+    <<: *commun
+    image: prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
+    env_file: [{ path: "${YFD_ETAT}/secrets/mesure-postgres.env", format: raw }]
+    command: ["--no-collector.stat_statements", "--no-collector.stat_user_tables", "--no-collector.statio_user_tables"]
+    networks: [base]
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 64m
+  mesure-redis:
+    <<: *commun
+    image: oliver006/redis_exporter:v1.101.1@sha256:fc7bcb37a53b0e2d29f5714d7fb7bc34a6fc43384e47dd2a9e3d85a14777806c
+    env_file: [{ path: "${YFD_ETAT}/secrets/mesure-redis.env", format: raw }]
+    networks: [base]
+    mem_limit: 32m
+  mesure-pages:
+    <<: *commun
+    image: prom/blackbox-exporter:v0.30.0@sha256:a4b19cef2800d1ab47dd77f7feb9cd9295d45419b0354339f45c912358b5286e
+    command: ["--config.file=/config/pages.yml"]
+    volumes: ["./suivi/pages.yml:/config/pages.yml:ro"]
+    networks: [base, dehors]
+    mem_limit: 48m
+
+networks:
+  # Sans aucune sortie : la base et Redis ne joignent rien d'autre
+  base:
+    internal: true
+  dehors:
+    driver_opts:
+      com.docker.network.bridge.name: ${PONT}
+    ipam:
+      config: [{ subnet: "${RESEAU}", gateway: "${PASSERELLE}" }]
+
+volumes:
+  postgres:
+  redis:
+  grafana:

@@ -3,8 +3,8 @@ import type { MediaSource } from '../../../shared/utils/program'
 /**
  * Tout ce que l'application demande à un service de vidéos. Le reste du code ne connaît que ce fichier.
  *
- * Avec Bunny Stream (étape 13), comparé à Mux dans docs/comparaison-video.md : `getSources` signe des adresses MP4 de
- * la zone de diffusion, avec `token_path` limité à la vidéo. La CSP demande alors un seul domaine exact dans « media-src ».
+ * Avec Bunny Stream (docs/comparaison-video.md), `getSources` signe des adresses MP4 de la zone de diffusion, limitées à une vidéo.
+ * La CSP y ajoute un seul domaine exact, dans « media-src ».
  */
 export type MediaKind = 'video' | 'audio' | 'sheet'
 
@@ -23,8 +23,8 @@ export interface MediaAccess {
 }
 
 /**
- * Où l'administration envoie un fichier. `parts` : par morceaux, à notre serveur. `tus` : tout droit chez le fournisseur, avec
- * une autorisation signée qui expire (Bunny Stream, étape 13). L'écran sait faire les deux : seul ce choix change.
+ * Où l'administration envoie un fichier. `parts` : par morceaux, à notre serveur, qui regarde ce qu'il contient avant de le confier
+ * à Bunny. `tus` : tout droit chez un fournisseur. Personne ne l'utilise : ce contrôle n'aurait plus lieu.
  */
 export type UploadTarget = { protocol: 'parts' } | { protocol: 'tus', url: string, headers: Record<string, string> }
 

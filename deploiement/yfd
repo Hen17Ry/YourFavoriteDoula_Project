@@ -1,0 +1,529 @@
+#!/usr/bin/env bash
+# YourFavoriteDoula sur le serveur. « yfd aide » donne la liste des commandes. Guide pas à pas : docs/mise-en-ligne.md.
+set -euo pipefail
+umask 077
+
+ICI="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+RACINE="${YFD_RACINE:-/srv/yfd}"
+dire() { printf '%s\n' "$@"; }
+rater() { printf '\nÉCHEC : %s\n' "$*" >&2; exit 1; }
+hasard() { openssl rand -base64 32; }
+motdepasse() { openssl rand -hex 24; }
+
+# ------------------------------------------------------------------------------------------------ Réglages
+charger() {
+  PHASE="$(cat "$RACINE/phase" 2>/dev/null)" || rater "rien n'est installé ici. Commencez par : yfd installer essai"
+  YFD_ETAT="$RACINE/$PHASE"
+  [ -f "$YFD_ETAT/configuration.env" ] || rater "$YFD_ETAT/configuration.env manque"
+  set -a
+  # shellcheck disable=SC1091
+  . "$YFD_ETAT/configuration.env"
+  set +a
+  VERSION="${1:-$(cat "$YFD_ETAT/version" 2>/dev/null || true)}"
+  YFD_PROJET="${YFD_PROJET:-yfd-$PHASE}"
+  YFD_UID="$(stat -c %u "$YFD_ETAT")" YFD_GID="$(stat -c %g "$YFD_ETAT")"
+  SITE_STAGE=''; [ "$PHASE" = essai ] && SITE_STAGE=essai
+  # Le site d'essai reste toujours derrière son mot de passe
+  PORTE=fermee; [ "$PHASE" = public ] && [ -f "$YFD_ETAT/etat/ouvert" ] && PORTE=ouverte
+  DOSSIER_CERTIFICATS='acme-v02.api.letsencrypt.org-directory'; [ "$CERTIFICATS" = locaux ] && DOSSIER_CERTIFICATS=local
+  LIVEKIT_NOM_CLE="$(sed -n 's/^LIVEKIT_API_KEY=//p' "$YFD_ETAT/secrets/site.env" 2>/dev/null || true)"
+  export PHASE PORTE YFD_ETAT VERSION YFD_PROJET YFD_UID YFD_GID SITE_STAGE DOSSIER_CERTIFICATS LIVEKIT_NOM_CLE
+}
+dossier() { if [ -n "$1" ] && [ -d "$YFD_ETAT/versions/$1" ]; then echo "$YFD_ETAT/versions/$1"; else echo "$ICI"; fi; }
+composer() {
+  local lieu; lieu="$(dossier "$VERSION")"
+  local fichiers=(-f "$lieu/compose.yml")
+  [ -z "${COMPOSE_EN_PLUS:-}" ] || fichiers+=(-f "$COMPOSE_EN_PLUS")
+  docker compose --progress quiet --project-directory "$lieu" "${fichiers[@]}" "$@"
+}
+en_base() { composer exec -T postgres psql -qAtX -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres "$@"; }
+
+installer() {
+  local phase="${1:-}" adresse="${2:-}"
+  [[ "$phase" =~ ^(essai|public)$ ]] || rater 'usage : yfd installer essai|public'
+  mkdir -p "$RACINE/$phase"
+  local etat="$RACINE/$phase"
+  mkdir -p "$etat"/{secrets,versions,fichiers,sauvegardes,etat,suivi,mesures,alertes,caddy/caddy/certificates}
+  chmod 711 "$etat"
+  if [ ! -f "$etat/configuration.env" ]; then
+    [ -n "$adresse" ] || read -rp 'Adresse IPv4 publique du serveur : ' adresse
+    [[ "$adresse" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || rater 'cette adresse IPv4 ne va pas'
+    sed -e "s|@PHASE@|$phase|; s|@IP@|$adresse|; s|@INTERFACE@|$(ip -4 route show default | awk '{ print $5; exit }')|" -e "s|@PREFIXE@|$([ "$phase" = essai ] && echo essai. || true)|g; s|@TIRET@|$([ "$phase" = essai ] && echo '-essai' || true)|g" "$ICI/configuration.modele.env" > "$etat/configuration.env"
+  fi
+  echo "$phase" > "$RACINE/phase"
+  secrets "$etat"
+  dire "Prêt : $etat"
+  dire 'Il reste à donner les clés que vous seul·e avez. « yfd manque » en donne la liste.'
+}
+
+# Crée ce qui manque, ne remplace jamais ce qui existe, n'affiche rien.
+secrets() {
+  local d="$1/secrets"; mkdir -p "$d"; chmod 700 "$d"
+  if [ ! -f "$d/site.env" ]; then
+    local mp ms mv mm mg mr cle secret
+    mp="$(motdepasse)" ms="$(motdepasse)" mv="$(motdepasse)" mm="$(motdepasse)" mg="$(motdepasse)" mr="$(motdepasse)"
+    cle="API$(openssl rand -hex 8)" secret="$(openssl rand -hex 32)"
+    cat > "$d/postgres.env" <<S
+POSTGRES_PASSWORD=$(motdepasse)
+MDP_PROPRIETAIRE=$mp
+MDP_SITE=$ms
+MDP_SAUVEGARDE=$mv
+MDP_MESURES=$mm
+MDP_GLITCHTIP=$mg
+S
+    echo "REDIS_PASSWORD=$mr" > "$d/redis.env"
+    echo "DATABASE_URL=postgresql://proprietaire:$mp@postgres:5432/site" > "$d/migration.env"
+    printf 'PGHOST=postgres\nPGUSER=sauvegarde\nPGPASSWORD=%s\nCLE_PUBLIQUE=\nS3_ENDPOINT=\nS3_REGION=\nS3_BUCKET=\nS3_ACCESS_KEY=\nS3_SECRET_KEY=\n' "$mv" > "$d/sauvegarde.env"
+    printf 'DATA_SOURCE_URI=postgres:5432/site?sslmode=disable\nDATA_SOURCE_USER=mesures\nDATA_SOURCE_PASS=%s\n' "$mm" > "$d/mesure-postgres.env"
+    printf 'REDIS_ADDR=redis://redis:6379\nREDIS_PASSWORD=%s\n' "$mr" > "$d/mesure-redis.env"
+    printf 'DATABASE_URL=postgresql://glitchtip:%s@postgres:5432/glitchtip\nSECRET_KEY=%s\n' "$mg" "$(openssl rand -hex 32)" > "$d/glitchtip.env"
+    printf 'GF_SECURITY_ADMIN_USER=admin\nGF_SECURITY_ADMIN_PASSWORD=%s\n' "$(motdepasse)" > "$d/grafana.env"
+    echo "LIVEKIT_KEYS=$cle: $secret" > "$d/livekit.env"
+    printf 'ACCES_NOM=essai\nACCES_EMPREINTE=\n' > "$d/caddy.env"
+    cat > "$d/site.env" <<S
+DATABASE_URL=postgresql://site:$ms@postgres:5432/site
+REDIS_URL=redis://:$mr@redis:6379
+AUTH_KEY=$(hasard)
+TOTP_KEY=$(hasard)
+MESSAGE_KEY=$(hasard)
+MESSAGE_KEY_OLD=
+PUSH_KEY=$(hasard)
+LIVEKIT_API_KEY=$cle
+LIVEKIT_API_SECRET=$secret
+MAIL_URL=smtp://127.0.0.1:1025
+MAIL_FROM=YourFavoriteDoula <bonjour@envoi.yourfavouritedoula.com>
+MAIL_PROVIDER=resend
+MAIL_DAILY_LIMIT=100
+MAIL_MONTHLY_LIMIT=3000
+RESEND_API_KEY=
+RESEND_WEBHOOK_SECRET=
+PAYMENT_PROVIDER=none
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+REAL_PAYMENTS=
+MEDIA_PROVIDER=none
+BUNNY_LIBRARY=
+BUNNY_API_KEY=
+BUNNY_HOST=
+BUNNY_TOKEN_KEY=
+GLITCHTIP_KEY=
+S
+    dire 'Mots de passe et clés créés. Rien ne s'\''affiche : ils sont dans le dossier « secrets », lisible par vous seul·e.'
+  fi
+}
+
+# Où se range chaque clé que la personne donne elle-même.
+fichier_de() {
+  case "$1" in
+    RESEND_API_KEY|RESEND_WEBHOOK_SECRET|STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|BUNNY_API_KEY|BUNNY_TOKEN_KEY|BUNNY_LIBRARY|BUNNY_HOST|PAYMENT_PROVIDER|MEDIA_PROVIDER|REAL_PAYMENTS|MAIL_DAILY_LIMIT|MAIL_MONTHLY_LIMIT|MESSAGE_KEY_OLD) echo site.env;;
+    CLE_PUBLIQUE|S3_ENDPOINT|S3_REGION|S3_BUCKET|S3_ACCESS_KEY|S3_SECRET_KEY) echo sauvegarde.env;;
+    *) return 1;;
+  esac
+}
+forme_de() {
+  case "$1" in
+    RESEND_API_KEY) echo '^re_[A-Za-z0-9_]{10,}$';;
+    RESEND_WEBHOOK_SECRET) echo '^whsec_[A-Za-z0-9+/=]{16,}$';;
+    STRIPE_SECRET_KEY) if [ "$PHASE" = essai ]; then echo '^(sk|rk)_test_[A-Za-z0-9]{10,}$'; else echo '^(sk|rk)_live_[A-Za-z0-9]{10,}$'; fi;;
+    STRIPE_WEBHOOK_SECRET) echo '^whsec_[A-Za-z0-9]{10,}$';;
+    CLE_PUBLIQUE) echo '^age1[a-z0-9]{50,}$';;
+    PAYMENT_PROVIDER) echo '^(none|stripe)$';;
+    MEDIA_PROVIDER) echo '^(none|bunny)$';;
+    BUNNY_LIBRARY) echo '^[0-9]{1,12}$';;
+    BUNNY_HOST) echo '^[a-z0-9-]+\.b-cdn\.net$';;
+    BUNNY_API_KEY|BUNNY_TOKEN_KEY) echo '^[A-Za-z0-9_-]{20,}$';;
+    S3_ENDPOINT) echo '^https://[a-z0-9.-]+$';;
+    REAL_PAYMENTS) echo '^(oui|non)$';;
+    MAIL_DAILY_LIMIT|MAIL_MONTHLY_LIMIT) echo '^[0-9]+$';;
+    *) echo '^[^[:space:]]+$';;
+  esac
+}
+# Remplace une ligne sans qu'aucune valeur ne passe par la liste des processus.
+ecrire() { # fichier nom valeur
+  local f="$YFD_ETAT/secrets/$1" n="$2" v="$3" l
+  while IFS= read -r l || [ -n "$l" ]; do if [[ "$l" == "$n="* ]]; then printf '%s=%s\n' "$n" "$v"; else printf '%s\n' "$l"; fi; done < "$f" > "$f.neuf"
+  grep -q "^$n=" "$f.neuf" || printf '%s=%s\n' "$n" "$v" >> "$f.neuf"
+  mv "$f.neuf" "$f"
+}
+cle() {
+  charger
+  local nom="${1:-}" f valeur
+  f="$(fichier_de "$nom")" || rater "nom inconnu : $nom. « yfd manque » donne la liste."
+  read -rsp "Collez la valeur de $nom, puis Entrée (rien ne s'affiche) : " valeur; dire ''
+  [[ "$valeur" =~ $(forme_de "$nom") ]] || rater "cette valeur n'a pas la forme attendue pour $nom. Rien n'a changé."
+  ecrire "$f" "$nom" "$valeur"
+  dire "$nom est enregistrée. Elle servira au prochain « yfd redemarrer »."
+}
+porte() {
+  charger
+  local un deux empreinte
+  read -rsp 'Mot de passe du site privé (12 caractères au moins) : ' un; dire ''
+  read -rsp 'Le même, encore une fois : ' deux; dire ''
+  [ "$un" = "$deux" ] || rater 'les deux ne sont pas pareils'
+  [ "${#un}" -ge 12 ] || rater 'il est trop court'
+  empreinte="$(printf '%s\n' "$un" | docker run --rm -i --network none "$(image_caddy)" caddy hash-password)"
+  ecrire caddy.env ACCES_EMPREINTE "$empreinte"
+  dire 'Enregistré. Le nom à taper est « essai ». Seule une empreinte est gardée ici.'
+}
+image_caddy() { sed -n 's/^ *image: \(caddy:.*\)/\1/p' "$ICI/compose.yml"; }
+valeur_de() { sed -n "s/^$2=//p" "$YFD_ETAT/secrets/$1"; }
+manque() {
+  charger
+  local reste=0 n
+  signaler() { reste=1; dire "  $1 : $2"; }
+  dire 'Avant de démarrer :'
+  for n in RESEND_API_KEY RESEND_WEBHOOK_SECRET; do [ "$(valeur_de site.env MAIL_PROVIDER)" != resend ] || [ -n "$(valeur_de site.env "$n")" ] || signaler "$n" "yfd cle $n"; done
+  [ -n "$(valeur_de sauvegarde.env CLE_PUBLIQUE)" ] || signaler 'CLE_PUBLIQUE (sauvegardes)' 'yfd cle CLE_PUBLIQUE'
+  [ -n "$(valeur_de caddy.env ACCES_EMPREINTE)" ] || signaler 'mot de passe du site privé' 'yfd porte'
+  [ -n "${ALERTES_A:-}" ] || signaler 'ALERTES_A et ACME_EMAIL' "nano $YFD_ETAT/configuration.env"
+  [ "$reste" -eq 1 ] || dire '  rien, tout est là.'
+  dire 'Facultatif :'
+  [ "$(valeur_de site.env PAYMENT_PROVIDER)" = stripe ] || dire '  paiements : STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, puis PAYMENT_PROVIDER (stripe)'
+  [ "$(valeur_de site.env MEDIA_PROVIDER)" = bunny ] || dire '  vidéos : BUNNY_LIBRARY, BUNNY_API_KEY, BUNNY_HOST, BUNNY_TOKEN_KEY, puis MEDIA_PROVIDER (bunny)'
+  [ -n "$(valeur_de sauvegarde.env S3_BUCKET)" ] || dire '  copie des sauvegardes ailleurs : S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY'
+  return "$reste"
+}
+# Pour KeePassXC : tout ce qu'il faut garder ailleurs, sur la sortie. Refuse d'écrire sur un écran.
+cles() {
+  charger
+  [ ! -t 1 ] || rater 'cette commande ne s'\''affiche pas. Depuis votre ordinateur, suivez « Garder les clés » dans docs/mise-en-ligne.md.'
+  dire "# YourFavoriteDoula, clés de la phase $PHASE, $(date +%F). À garder dans KeePassXC, jamais à côté des sauvegardes."
+  grep -E '^(AUTH_KEY|TOTP_KEY|MESSAGE_KEY|MESSAGE_KEY_OLD|PUSH_KEY|LIVEKIT_API_KEY|LIVEKIT_API_SECRET)=' "$YFD_ETAT/secrets/site.env"
+  grep -E '^GF_SECURITY_ADMIN_PASSWORD=' "$YFD_ETAT/secrets/grafana.env"
+  if [ -f "$YFD_ETAT/secrets/glitchtip-admin.env" ]; then cat "$YFD_ETAT/secrets/glitchtip-admin.env"; fi
+}
+
+# ------------------------------------------------------------------------------------------------ Mise à jour et retour
+# Le suivi ne lit pas les variables : ses fichiers sont écrits ici, à partir des modèles de la version.
+rendre() {
+  local lieu; lieu="$(dossier "$VERSION")"
+  sed -e "s|@DOMAINE@|$DOMAINE|g; s|@DOMAINE_APPELS@|$DOMAINE_APPELS|g; s|@PASSERELLE@|$PASSERELLE|g; s|@PORT_LIVEKIT_MESURES@|$PORT_LIVEKIT_MESURES|g; s|@SERVEUR_CERTIFICAT@|${CONTACT_LOCAL:-$DOMAINE}|g; s|@MODULE@|${MODULE_PAGES:-page}|g" "$lieu/suivi/prometheus.modele.yml" > "$YFD_ETAT/suivi/prometheus.yml"
+  local cle; cle="$(valeur_de site.env RESEND_API_KEY)"
+  local l
+  while IFS= read -r l; do
+    # Sans chiffrement (répétition locale), aucune clé n'est envoyée
+    if [ "${ALERTES_TLS:-true}" != true ] && [[ "$l" == *smtp_auth_* ]]; then continue; fi
+    l="${l//@ALERTES_A@/${ALERTES_A:-}}"; l="${l//@ALERTES_DE@/${ALERTES_DE:-}}"; l="${l//@ALERTES_SMTP@/${ALERTES_SMTP:-smtp.resend.com:465}}"; l="${l//@ALERTES_TLS@/${ALERTES_TLS:-true}}"; l="${l//@CLE@/$cle}"; l="${l//@PHASE@/$PHASE}"
+    printf '%s\n' "$l"
+  done < "$lieu/suivi/alertmanager.modele.yml" > "$YFD_ETAT/secrets/alertmanager.yml"
+}
+# Attend que tout réponde vraiment, vu comme un visiteur : par Caddy, avec le bon certificat.
+verifier() {
+  local options=(-fsS -m 5 -o /dev/null)
+  [ "$CERTIFICATS" != locaux ] || options+=(--cacert "$YFD_ETAT/caddy/caddy/pki/authorities/local/root.crt")
+  [ -z "${CONTACT_LOCAL:-}" ] || options+=(--resolve "$DOMAINE:443:$CONTACT_LOCAL")
+  for _ in $(seq 1 30); do
+    if curl "${options[@]}" "https://$DOMAINE/api/health" 2>/dev/null; then
+      [ "$(composer exec -T site printenv YFD_VERSION)" = "$VERSION" ] && [ "$(composer exec -T worker printenv YFD_VERSION)" = "$VERSION" ] && return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+demarrer() {
+  rendre
+  # Le réseau doit exister avant Caddy et LiveKit, qui écoutent sur son adresse
+  composer create site >/dev/null 2>&1
+  # Caddy d'abord : TURN a besoin du certificat qu'il va chercher
+  composer up -d --no-deps caddy >/dev/null 2>&1 || true
+  if [ "$TURN" = true ]; then
+    for _ in $(seq 1 45); do [ -s "$YFD_ETAT/caddy/caddy/certificates/$DOSSIER_CERTIFICATS/$DOMAINE_TURN/$DOMAINE_TURN.crt" ] && break; sleep 2; done
+    [ -s "$YFD_ETAT/caddy/caddy/certificates/$DOSSIER_CERTIFICATS/$DOMAINE_TURN/$DOMAINE_TURN.crt" ] || { dire "Pas encore de certificat pour $DOMAINE_TURN : le secours TURN reste éteint. Vérifiez la ligne DNS, puis « yfd redemarrer »."; TURN=false; export TURN; }
+  fi
+  composer up -d --wait --wait-timeout ${ATTENTE:-180} --remove-orphans site worker caddy livekit sauvegarde || return 1
+  # Le suivi ensuite : en panne, il ne doit pas empêcher le site d'ouvrir
+  composer up -d --wait --wait-timeout 180 || dire 'ATTENTION : le site marche, mais une partie du suivi technique ne répond pas. « yfd etat » dit laquelle.'
+}
+en_attente() {
+  { en_base -d site -c "SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL" 2>/dev/null || true; } | docker run --rm -i --network none --entrypoint bash "$IMAGES/outils:$VERSION" /deploiement/migration/sens.sh
+}
+copier_base() { # de, vers : avec ses propriétaires et ses droits, dans le même PostgreSQL
+  composer exec -T postgres sh -c 'set -e; export PGHOST=127.0.0.1 PGUSER=postgres; dropdb --if-exists --force "$2"; createdb -O proprietaire "$2"; psql -q -d postgres -c "REVOKE CONNECT, TEMPORARY ON DATABASE \"$2\" FROM PUBLIC; GRANT CONNECT ON DATABASE \"$2\" TO site, sauvegarde, mesures"; pg_dump -Fc "$1" | pg_restore --exit-on-error -d "$2"' sh "$1" "$2"
+}
+# Seulement après une mise à jour ratée : le site était fermé, cette base ne contient rien de plus que l'autre
+oublier_ecartee() { en_base -d postgres -c 'DROP DATABASE IF EXISTS site_ecartee' >/dev/null 2>&1; }
+remettre_base() { # la copie prise avant la mise à jour reprend sa place ; l'autre est gardée à côté
+  en_base -d postgres -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('site', 'site_avant') AND pid <> pg_backend_pid()" >/dev/null
+  en_base -d postgres -c 'DROP DATABASE IF EXISTS site_ecartee' -c 'ALTER DATABASE site RENAME TO site_ecartee' -c 'ALTER DATABASE site_avant RENAME TO site'
+}
+
+controle_publication() { composer run --rm --no-deps -T commande node server/outils/check-publication.mjs; }
+# Phase 2, porte ouverte : une version que le contrôle de publication refuse ne remplace pas celle qui est en ligne.
+publiable() {
+  [ "$PORTE" = ouverte ] || return 0
+  controle_publication > "$YFD_ETAT/etat/publication.txt" 2>&1 && return 0
+  dire 'Le contrôle de publication refuse cette version :' "$(cat "$YFD_ETAT/etat/publication.txt")"
+  return 1
+}
+ouvrir() {
+  charger
+  [ "$PHASE" = public ] || rater 'le site d'\''essai reste toujours derrière son mot de passe'
+  [ -n "$VERSION" ] || rater 'aucune version en ligne'
+  [ "$PORTE" = fermee ] || rater 'le site est déjà ouvert'
+  controle_publication || rater 'le site reste fermé. Réglez les points ci-dessus, dans l'\''administration pour la plupart.'
+  touch "$YFD_ETAT/etat/ouvert"; charger; rendre
+  composer up -d --no-deps --force-recreate --wait caddy
+  verifier || rater 'le site ne répond pas : « yfd journaux caddy »'
+  dire "Le site est ouvert à tout le monde : https://$DOMAINE" 'Pour le refermer : yfd fermer'
+}
+fermer() {
+  charger
+  rm -f "$YFD_ETAT/etat/ouvert"; charger; rendre
+  composer up -d --no-deps --force-recreate --wait caddy
+  dire 'Le site est fermé : il demande le mot de passe de « yfd porte ». Les paiements déjà faits et les e-mails continuent.'
+}
+deployer() {
+  local neuve="${1:-}" accord="${2:-}"
+  [[ "$neuve" =~ ^[A-Za-z0-9._-]{3,64}$ ]] || rater 'usage : yfd deployer <version>'
+  charger
+  exec 8>"$RACINE/.verrou"; flock -n 8 || rater 'une autre opération est en cours'
+  local ancienne="$VERSION" premiere='' attente dures='' avant_base=''
+  manque >/dev/null || { manque || true; rater 'des clés manquent'; }
+  [ -n "$ancienne" ] || premiere=oui
+
+  dire "1. Images de la version $neuve"
+  if [ "${IMAGES_LOCALES:-}" != oui ]; then docker pull -q "$IMAGES/site:$neuve" >/dev/null; docker pull -q "$IMAGES/outils:$neuve" >/dev/null; fi
+  if [ ! -d "$YFD_ETAT/versions/$neuve" ]; then
+    mkdir -p "$YFD_ETAT/versions/$neuve.tmp"
+    docker run --rm --network none --entrypoint tar "$IMAGES/outils:$neuve" -C /deploiement -c . | tar -x -C "$YFD_ETAT/versions/$neuve.tmp"
+    # Lisibles par les conteneurs : aucun secret dans ce dossier
+    chmod -R a+rX "$YFD_ETAT/versions/$neuve.tmp"
+    mv "$YFD_ETAT/versions/$neuve.tmp" "$YFD_ETAT/versions/$neuve"
+  fi
+  chmod 711 "$YFD_ETAT/versions"
+  VERSION="$neuve"
+  rendre
+
+  dire '2. Base et file d'\''attente'
+  composer up -d --wait postgres redis
+  attente="$(en_attente)"
+  dures="$(sed -n 's/^sans-retour //p' <<<"$attente")"
+  if [ -n "$premiere" ]; then dures=''; fi
+  if [ -n "$dures" ] && [ "$accord" != --sans-retour ]; then
+    dire '' "Cette version change la base d'une façon que l'ancienne ne comprendrait plus :" "$(sed 's/^/  - /' <<<"$dures")" \
+      '' 'Rien n'\''a changé pour l'\''instant. Si vous continuez :' '  - le site sera fermé quelques minutes, pour ne rien perdre ;' '  - si la mise à jour échoue, la base d'\''avant sera remise en place toute seule ;' \
+      '  - une fois le site rouvert, revenir en arrière ferait perdre ce qui a été écrit depuis.' '' "Pour continuer : yfd deployer $neuve --sans-retour"
+    exit 3
+  fi
+
+  if [ -z "$premiere" ]; then
+    dire '3. Sauvegarde, restaurée et vérifiée'
+    if [ -n "$dures" ]; then VERSION="$ancienne" composer stop site worker >/dev/null 2>&1; dire '   Site fermé pendant la mise à jour.'; fi
+    composer run --rm --no-deps -T sauvegarde bash /outils/sauvegarde/sauvegarder.sh deploiement || { rouvrir "$ancienne"; rater 'la sauvegarde ne passe pas. Rien n'\''a été mis à jour.'; }
+    if [ -n "$attente" ]; then copier_base site site_avant; date +%s > "$YFD_ETAT/etat/copie-avant"; avant_base=oui; fi
+  fi
+
+  dire "4. Migrations : $(grep -c . <<<"$attente" || true)"
+  if [ -n "$attente" ] && ! composer run --rm --no-deps -T migration; then
+    if [ -n "$avant_base" ]; then VERSION="$ancienne" composer stop site worker >/dev/null 2>&1 || true; remettre_base; oublier_ecartee; fi
+    [ -n "$premiere" ] || rouvrir "$ancienne"
+    rater "la migration a échoué. $([ -n "$premiere" ] || echo "La base d'avant est revenue, et la version $ancienne tourne.")"
+  fi
+
+  dire '5. Démarrage'
+  if publiable && demarrer && verifier; then
+    if [ "$ancienne" != "$neuve" ]; then echo "$ancienne" > "$YFD_ETAT/version-precedente"; fi
+    echo "$neuve" > "$YFD_ETAT/version"
+    printf '%s\n' "$dures" > "$YFD_ETAT/sans-retour"
+    printf '%s %s\n' "$(date -u +%FT%TZ)" "$neuve" >> "$YFD_ETAT/historique"
+    menage
+    dire "6. La version $neuve est en ligne et répond : https://$DOMAINE"
+    return
+  fi
+  composer ps --all --format '{{.Service}} : {{.Status}}' | grep -vi 'healthy)' | sed 's/^/   /' || true
+  [ -z "$premiere" ] || rater 'le premier démarrage ne répond pas. « yfd journaux site » et « yfd journaux caddy » disent pourquoi.'
+  dire "La nouvelle version ne peut pas être mise en ligne. Retour à $ancienne."
+  composer stop site worker >/dev/null 2>&1 || true
+  if [ -n "$dures" ]; then remettre_base; oublier_ecartee; fi
+  rouvrir "$ancienne"
+  rater "la version $neuve n'est pas en ligne. La version $ancienne est de nouveau en ligne$([ -n "$dures" ] && echo ', avec sa base'). Rien n'est perdu."
+}
+rouvrir() {
+  VERSION="$1"
+  demarrer >/dev/null 2>&1 && verifier || rater "la version $1 ne répond pas non plus. Regardez « yfd journaux site », puis docs/incident.md."
+}
+revenir() {
+  charger
+  exec 8>"$RACINE/.verrou"; flock -n 8 || rater 'une autre opération est en cours'
+  local avant; avant="$(cat "$YFD_ETAT/version-precedente" 2>/dev/null)" || rater 'aucune version précédente'
+  local actuelle="$VERSION"
+  if grep -q . "$YFD_ETAT/sans-retour" 2>/dev/null && [ "${1:-}" != --avec-base ]; then
+    dire "La version $actuelle a changé la base d'une façon que $avant ne comprend pas." '' 'Revenir remet aussi la base d'\''avant la mise à jour. Tout ce qui a été écrit depuis disparaît du site :' 'inscriptions, rendez-vous, messages, paiements notés. Une copie reste dans la base « site_ecartee ».' '' 'Pour le faire quand même : yfd revenir --avec-base'
+    exit 3
+  fi
+  dire "Retour de $actuelle à $avant."
+  composer run --rm --no-deps -T sauvegarde bash /outils/sauvegarde/sauvegarder.sh deploiement
+  if [ "${1:-}" = --avec-base ]; then
+    [ "$(en_base -d postgres -c "SELECT 1 FROM pg_database WHERE datname = 'site_avant'")" = 1 ] || rater 'la copie de la base n'\''existe plus. Utilisez une sauvegarde : yfd restaurer'
+    composer stop site worker >/dev/null 2>&1
+    remettre_base
+    # Avant de rouvrir : personne ne doit revoir un compte supprimé, même une minute
+    echo "$avant" > "$YFD_ETAT/version"; bash "$ICI/yfd" rejouer-suppressions
+  fi
+  rouvrir "$avant"
+  echo "$avant" > "$YFD_ETAT/version"; echo "$actuelle" > "$YFD_ETAT/version-precedente"; : > "$YFD_ETAT/sans-retour"
+  printf '%s %s (retour)\n' "$(date -u +%FT%TZ)" "$avant" >> "$YFD_ETAT/historique"
+  dire "La version $avant est en ligne."
+}
+# Garde les trois dernières versions. N'efface que nos propres images et dossiers de version.
+menage() {
+  local v
+  { cat "$YFD_ETAT/version" "$YFD_ETAT/version-precedente" 2>/dev/null; awk '{ print $2 }' "$YFD_ETAT/historique" | tail -3; } | sort -u > "$YFD_ETAT/.garder"
+  for v in "$YFD_ETAT"/versions/*/; do
+    v="$(basename "$v")"
+    grep -qxF "$v" "$YFD_ETAT/.garder" && continue
+    rm -rf "$YFD_ETAT/versions/${v:?}"
+    if [ "${IMAGES_LOCALES:-}" != oui ]; then docker image rm "$IMAGES/site:$v" "$IMAGES/outils:$v" >/dev/null 2>&1 || true; fi
+  done
+}
+
+# ------------------------------------------------------------------------------------------------ Sauvegardes
+restaurer() {
+  charger
+  local fichier="${1:-}" retour secret
+  [[ "$fichier" =~ ^yfd-(essai|public)-[0-9]{8}-[0-9]{6}-[a-z]+\.tar\.age$ ]] || { find "$YFD_ETAT/sauvegardes" -name '*.age' -printf '%f\n' | sort; rater 'usage : yfd restaurer <un nom de la liste ci-dessus>'; }
+  [ -f "$YFD_ETAT/sauvegardes/$fichier" ] || rater "$fichier n'est pas dans $YFD_ETAT/sauvegardes"
+  [[ "$fichier" == "yfd-$PHASE-"* ]] || rater 'cette sauvegarde vient de l'\''autre phase. Les données d'\''essai n'\''entrent jamais sur le site public.'
+  if [ "${2:-}" != --oui ]; then
+    dire "Le site va revenir à l'état de $fichier. La base et les fichiers d'aujourd'hui sont gardés à côté." 'Les comptes supprimés depuis le resteront.'
+    read -rp 'Tapez « restaurer » pour continuer : ' secret; [ "$secret" = restaurer ] || rater 'rien n'\''a changé'
+  fi
+  # Ne s'affiche pas, et ne touche pas le disque du serveur
+  if [ -t 0 ]; then read -rsp 'Collez la clé privée des sauvegardes (elle est dans KeePassXC, rien ne s'\''affiche) : ' secret; dire ''; else read -r secret; fi
+  exec 8>"$RACINE/.verrou"; flock -n 8 || rater 'une autre opération est en cours'
+  retour="$(mktemp -d "$YFD_ETAT/retour.XXXXXX")"
+  # shellcheck disable=SC2064
+  trap "rm -rf '$retour'" EXIT
+  dire '1. Ouverture et contrôle du fichier'
+  printf '%s\n' "$secret" | docker run --rm -i --network none --read-only --tmpfs /tmp --cap-drop ALL --user "$YFD_UID:$YFD_GID" -v "$YFD_ETAT/sauvegardes:/sauvegardes:ro" -v "$retour:/retour" "$IMAGES/outils:$VERSION" bash /outils/sauvegarde/ouvrir.sh "$fichier" || rater 'ce fichier ne s'\''ouvre pas avec cette clé. Rien n'\''a changé.'
+  secret=''
+  dire '2. Base remise dans une base neuve'
+  composer up -d --wait postgres redis >/dev/null
+  composer exec -T postgres sh -c 'set -e; export PGHOST=127.0.0.1 PGUSER=postgres; dropdb --if-exists --force site_avant; createdb -O proprietaire site_avant; psql -q -d postgres -c "REVOKE CONNECT, TEMPORARY ON DATABASE site_avant FROM PUBLIC; GRANT CONNECT ON DATABASE site_avant TO site, sauvegarde, mesures"; pg_restore --exit-on-error -d site_avant' < "$retour/base.dump"
+  dire '3. Le site s'\''arrête, la base et les fichiers changent de place'
+  composer stop site worker sauvegarde >/dev/null 2>&1 || true
+  # Les numéros des comptes supprimés jusqu'à maintenant, avant de changer de base
+  composer run --rm --no-deps -T sauvegarde bash /outils/sauvegarde/suppressions.sh || dire '   La base actuelle ne répond pas : la dernière liste connue servira.'
+  sort -u -k1,1 "$YFD_ETAT/sauvegardes/suppressions.txt" "$retour/suppressions.txt" -o "$YFD_ETAT/sauvegardes/suppressions.txt"
+  remettre_base
+  mv "$YFD_ETAT/fichiers" "$YFD_ETAT/fichiers-ecartes-$(date +%s)"; mv "$retour/fichiers" "$YFD_ETAT/fichiers"
+  dire '4. Migrations arrivées depuis'
+  composer run --rm --no-deps -T migration
+  dire '5. Les comptes supprimés depuis cette sauvegarde le sont de nouveau'
+  bash "$ICI/yfd" rejouer-suppressions
+  demarrer && verifier || rater 'le site ne répond pas : « yfd journaux site »'
+  dire "Le site est revenu à l'état de $fichier." "Quand tout est vérifié, effacez l'ancien état : yfd oublier-ancien-etat"
+}
+rejouer_suppressions() {
+  charger
+  cut -d' ' -f1 "$YFD_ETAT/sauvegardes/suppressions.txt" | composer run --rm --no-deps -T commande node server/outils/replay-erasures.mjs
+}
+# L'ancien état contient les données d'avant, comptes supprimés compris : il ne doit pas rester.
+oublier_ancien_etat() {
+  charger
+  local reponse
+  read -rp "Effacer pour toujours l'ancienne base et les anciens fichiers mis de côté ? Tapez « effacer » : " reponse; [ "$reponse" = effacer ] || rater 'rien n'\''a changé'
+  en_base -d postgres -c 'DROP DATABASE IF EXISTS site_ecartee' -c 'DROP DATABASE IF EXISTS site_avant'
+  find "$YFD_ETAT" -maxdepth 1 -name 'fichiers-ecartes-*' -exec rm -rf {} +
+  dire 'Effacé.'
+}
+
+# ------------------------------------------------------------------------------------------------ Tous les jours
+# Crée l'espace des erreurs dans GlitchTip, et donne au site le droit d'y écrire.
+glitchtip() {
+  charger
+  local f="$YFD_ETAT/secrets/glitchtip-admin.env" cle
+  [ -f "$f" ] || printf 'GLITCHTIP_ADRESSE=suivi@yfd.local\nGLITCHTIP_MOT_DE_PASSE=%s\n' "$(motdepasse)" > "$f"
+  cle="$( { cat "$f"; } | composer exec -T glitchtip python -c "$(cat "$(dossier "$VERSION")/suivi/glitchtip.py")" | sed -n 's/^CLE=//p')"
+  [[ "$cle" =~ ^[0-9a-f]{32}/[0-9]+$ ]] || rater 'GlitchTip n'\''a pas répondu comme prévu : « yfd journaux glitchtip »'
+  ecrire site.env GLITCHTIP_KEY "$cle"
+  dire 'GlitchTip est prêt. Son mot de passe est dans « yfd cles ». Faites « yfd redemarrer » pour y envoyer les erreurs.'
+}
+# LiveKit lit son certificat au démarrage. Lancé chaque nuit : ne redémarre que si le certificat a changé, et sans appel en cours.
+certificats() {
+  charger
+  [ "$TURN" = true ] || return 0
+  local f="$YFD_ETAT/caddy/caddy/certificates/$DOSSIER_CERTIFICATS/$DOMAINE_TURN/$DOMAINE_TURN.crt" vu
+  vu="$(sha256sum "$f" | cut -d' ' -f1)"
+  [ "$vu" != "$(cat "$YFD_ETAT/etat/certificat-turn" 2>/dev/null || true)" ] || return 0
+  [ "$(en_base -d site -c 'SELECT count(*) FROM rooms WHERE opened_at IS NOT NULL AND ended_at IS NULL')" = 0 ] || { dire 'Un appel est en cours : demain.'; return 0; }
+  composer restart livekit
+  echo "$vu" > "$YFD_ETAT/etat/certificat-turn"
+}
+# La copie prise avant une mise à jour contient encore des comptes supprimés depuis : une semaine suffit pour changer d'avis.
+copie_ancienne() {
+  local prise; prise="$(cat "$YFD_ETAT/etat/copie-avant" 2>/dev/null || echo 0)"
+  if [ "$prise" -gt 0 ] && [ $(( $(date +%s) - prise )) -gt $(( 7 * 86400 )) ]; then
+    en_base -d postgres -c 'DROP DATABASE IF EXISTS site_avant' -c 'DROP DATABASE IF EXISTS site_ecartee' >/dev/null
+    rm -f "$YFD_ETAT/etat/copie-avant"
+  fi
+}
+etat() {
+  charger
+  dire "Phase : $PHASE, porte $PORTE. Version : ${VERSION:-aucune}. Site : https://$DOMAINE" ''
+  composer ps --all --format 'table {{.Service}}\t{{.Status}}'
+  dire ''; [ ! -f "$YFD_ETAT/etat/sauvegarde.json" ] || dire "Dernière sauvegarde : $(cat "$YFD_ETAT/etat/sauvegarde.json")"
+  df -h "$YFD_ETAT" | awk 'NR == 2 { print "Disque : " $5 " utilisés, " $4 " libres" }'
+  free -m | awk 'NR == 2 { print "Mémoire : " $3 " Mo utilisés sur " $2 " Mo, " $7 " Mo disponibles" }'
+}
+
+aide() {
+  cat <<'A'
+Installer
+  yfd installer essai|public     dossiers, réglages, mots de passe (rien ne s'affiche)
+  yfd manque                     ce que vous devez encore donner
+  yfd cle NOM                    donner une clé, sans l'afficher
+  yfd porte                      mot de passe du site privé
+  yfd glitchtip                  préparer le suivi des erreurs
+  yfd admin adresse Prénom       créer un administrateur
+  yfd contenus                   contenus de départ, non publiés
+Mettre à jour
+  yfd deployer VERSION           sauvegarde, migration, démarrage, contrôle, retour si échec
+  yfd revenir                    version précédente
+  yfd publication                ce qui empêche la publication
+  yfd ouvrir | fermer            phase 2 : ouvrir le site à tous, si le contrôle passe
+Chaque jour
+  yfd etat                       ce qui tourne, dernière sauvegarde, disque, mémoire
+  yfd journaux SERVICE           les 200 dernières lignes
+  yfd redemarrer | arreter       tout, ou un seul service
+Sauvegardes
+  yfd sauvegarder                une sauvegarde maintenant, restaurée et vérifiée
+  yfd sauvegardes                la liste
+  yfd restaurer FICHIER          revenir à une sauvegarde
+  yfd oublier-ancien-etat        effacer l'état mis de côté par une restauration
+  yfd cles                       clés à garder dans KeePassXC (jamais à l'écran)
+A
+}
+
+commande="${1:-aide}"; shift || true
+case "$commande" in
+  installer) installer "$@";;
+  manque) manque || true;;
+  cle) cle "$@";;
+  porte) porte;;
+  cles) cles;;
+  glitchtip) glitchtip;;
+  deployer) deployer "$@";;
+  revenir) revenir "$@";;
+  restaurer) restaurer "$@";;
+  rejouer-suppressions) rejouer_suppressions;;
+  oublier-ancien-etat) oublier_ancien_etat;;
+  nuit) certificats; copie_ancienne;;
+  etat) etat;;
+  sauvegarder) charger; composer run --rm --no-deps -T sauvegarde bash /outils/sauvegarde/sauvegarder.sh main;;
+  sauvegardes) charger; ls -lh "$YFD_ETAT/sauvegardes";;
+  journaux) charger; composer logs --tail 200 "$@";;
+  redemarrer) charger; if [ $# -gt 0 ]; then rendre; composer up -d --force-recreate --no-deps --wait "$@"; else demarrer && verifier || rater 'le site ne répond pas : « yfd journaux site »'; dire 'Tout répond.'; fi;;
+  arreter) charger; composer stop "$@";;
+  admin) charger; composer run --rm --no-deps -T commande node server/outils/create-admin.mjs "$@";;
+  admin-arreter) charger; composer run --rm --no-deps -T commande node server/outils/disable-admin.mjs "$@";;
+  telephone-perdu) charger; composer run --rm --no-deps -T commande node server/outils/reset-two-factor.mjs "$@";;
+  contenus) charger; composer run --rm --no-deps -T commande node server/outils/prepare-contents.mjs;;
+  publication) charger; controle_publication;;
+  ouvrir) ouvrir;;
+  fermer) fermer;;
+  mail-essai) charger; composer run --rm --no-deps -T commande node server/outils/mail-test.mjs "$@";;
+  changer-cle-messages) charger; composer run --rm --no-deps -T commande node server/outils/rekey-messages.mjs;;
+  composer) charger; composer "$@";;
+  aide|*) aide;;
+esac

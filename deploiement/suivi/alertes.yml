@@ -1,0 +1,82 @@
+# Peu d'alertes, et chacune dit quoi faire. « resume » : ce qui se passe. « faire » : le premier geste.
+groups:
+  - name: urgent
+    rules:
+      - alert: SiteArrete
+        expr: probe_success{job="pages"} == 0
+        for: 3m
+        labels: { gravite: urgent }
+        annotations:
+          resume: Le site ne répond plus depuis trois minutes.
+          faire: "Sur le serveur : « yfd etat », puis « yfd redemarrer ». Si cela ne suffit pas : « yfd journaux site ». Une mise à jour vient d'être faite ? « yfd revenir »."
+      - alert: WorkerArrete
+        expr: up{job="worker"} == 0
+        for: 5m
+        labels: { gravite: urgent }
+        annotations:
+          resume: Les envois automatiques sont arrêtés. Aucun rappel ne part et aucun paiement n'est suivi.
+          faire: "« yfd redemarrer worker », puis « yfd journaux worker ». Rien n'est perdu : ce qui attend partira au redémarrage."
+      - alert: RappelsBloques
+        expr: yfd_late_notices > 0
+        for: 15m
+        labels: { gravite: urgent }
+        annotations:
+          resume: "{{ $value | printf \"%.0f\" }} e-mails ou rappels attendent depuis plus de dix minutes."
+          faire: "Ouvrez « E-mails et rappels » dans l'administration : la limite du jour est peut-être atteinte. Sinon regardez https://status.resend.com, puis « yfd journaux worker »."
+      - alert: PaiementsBloques
+        expr: yfd_payment_events_late > 0
+        for: 15m
+        labels: { gravite: urgent }
+        annotations:
+          resume: "{{ $value | printf \"%.0f\" }} événements de Stripe attendent d'être traités."
+          faire: "« yfd journaux worker ». Regardez aussi https://status.stripe.com. Ne remboursez et n'encaissez rien à la main avant d'avoir compris."
+      - alert: SauvegardeEnEchec
+        expr: yfd_backup_ok == 0 or time() - yfd_backup_last_good_timestamp_seconds > 26 * 3600 or yfd_backup_copy_ok == 0
+        for: 10m
+        labels: { gravite: urgent }
+        annotations:
+          resume: La dernière sauvegarde a échoué, ou date de plus de 26 heures.
+          faire: "« yfd sauvegarder » : le message dit à quelle étape elle s'arrête. Ne mettez pas le site à jour avant qu'une sauvegarde passe."
+      - alert: DisquePresquePlein
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+        for: 10m
+        labels: { gravite: urgent }
+        annotations:
+          resume: "Il reste {{ $value | humanizePercentage }} du disque."
+          faire: "« yfd etat », puis « docker system df ». Effacez d'abord d'anciennes sauvegardes déjà copiées ailleurs : docs/suivi.md. Ne videz jamais un volume Docker."
+  - name: a-regarder
+    rules:
+      - alert: ErreursEnHausse
+        expr: increase(yfd_events_total{event=~"server_error|uncaught_error"}[15m]) > 10
+        for: 5m
+        labels: { gravite: aujourdhui }
+        annotations:
+          resume: "{{ $value | printf \"%.0f\" }} erreurs du site en un quart d'heure."
+          faire: "Ouvrez GlitchTip (docs/suivi.md) : la première ligne dit où. Une mise à jour vient d'être faite ? « yfd revenir »."
+      - alert: ConnexionsAnormales
+        expr: sum(increase(yfd_events_total{event=~"login_failed|two_factor_failed|login_blocked|limit_reached"}[15m])) > 50
+        labels: { gravite: aujourdhui }
+        annotations:
+          resume: "{{ $value | printf \"%.0f\" }} connexions refusées en un quart d'heure."
+          faire: "Le site bloque déjà ces essais. S'ils durent : docs/incident.md, « Trop de tentatives de connexion »."
+      - alert: ServiceArrete
+        expr: up{job!~"worker|pages"} == 0 or redis_up == 0 or pg_up == 0
+        for: 10m
+        labels: { gravite: aujourdhui }
+        annotations:
+          resume: "Un service technique ne répond plus : {{ $labels.job }}."
+          faire: "« yfd etat » montre lequel. Puis « yfd redemarrer » avec son nom."
+      - alert: MemoirePleine
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 15m
+        labels: { gravite: aujourdhui }
+        annotations:
+          resume: "Il reste {{ $value | humanizePercentage }} de la mémoire."
+          faire: "« docker stats --no-stream » montre qui la prend. Le plus simple : « yfd arreter glitchtip » en attendant."
+      - alert: CertificatBientotExpire
+        expr: probe_ssl_earliest_cert_expiry{job="pages"} - time() < 10 * 86400
+        for: 1h
+        labels: { gravite: aujourdhui }
+        annotations:
+          resume: "Le certificat du site expire dans {{ $value | humanizeDuration }}. Caddy aurait dû le renouveler."
+          faire: "« yfd journaux caddy ». Le plus souvent, une ligne DNS a changé, ou le port 80 est fermé."

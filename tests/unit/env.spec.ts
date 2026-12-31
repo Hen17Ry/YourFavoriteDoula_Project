@@ -25,6 +25,26 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...valid, APP_URL: 'http://localhost:3000', TRUSTED_PROXIES: '' }).TRUSTED_PROXIES).toEqual([])
   })
 
+  it('le site d\'essai en ligne accepte le bac à sable, jamais de l\'argent réel ; son adresse et son réglage vont ensemble', () => {
+    const at = (kind: string) => ['rk', kind, 'fausse000000'].join('_')
+    const trial = { ...valid, APP_URL: 'https://essai.exemple.fr', SITE_STAGE: 'essai', PAYMENT_PROVIDER: 'stripe', STRIPE_SECRET_KEY: at('test'), STRIPE_WEBHOOK_SECRET: ['whsec', 'fausse000000'].join('_') }
+    expect(parseEnv(trial)).toMatchObject({ PAYMENT_PROVIDER: 'stripe', isLocal: false })
+    expect(() => parseEnv({ ...trial, SITE_STAGE: '' })).toThrow('SITE_STAGE')
+    expect(() => parseEnv({ ...trial, APP_URL: 'https://exemple.fr' })).toThrow('SITE_STAGE')
+    expect(() => parseEnv({ ...trial, APP_URL: 'https://exemple.fr', SITE_STAGE: '' })).toThrow('PAYMENT_PROVIDER')
+    expect(() => parseEnv({ ...trial, STRIPE_SECRET_KEY: at('live'), REAL_PAYMENTS: 'oui' })).toThrow('REAL_PAYMENTS')
+    expect(() => parseEnv({ ...trial, PAYMENT_PROVIDER: 'simulated' })).toThrow('PAYMENT_PROVIDER')
+  })
+
+  it('Bunny et Resend ne démarrent qu\'avec toutes leurs clés', () => {
+    const bunny = { BUNNY_LIBRARY: '12345', BUNNY_API_KEY: 'a'.repeat(30), BUNNY_HOST: 'vz-essai.b-cdn.net', BUNNY_TOKEN_KEY: 'b'.repeat(30) }
+    expect(parseEnv({ ...valid, ...bunny, MEDIA_PROVIDER: 'bunny' }).MEDIA_PROVIDER).toBe('bunny')
+    expect(parseEnv({ ...valid, MEDIA_PROVIDER: '' }).MEDIA_PROVIDER).toBe('none')
+    for (const name of Object.keys(bunny)) expect(() => parseEnv({ ...valid, ...bunny, MEDIA_PROVIDER: 'bunny', [name]: '' }), name).toThrow(name)
+    expect(() => parseEnv({ ...valid, ...bunny, MEDIA_PROVIDER: 'bunny', BUNNY_HOST: 'exemple.fr' })).toThrow('BUNNY_HOST')
+    expect(() => parseEnv({ ...valid, MAIL_PROVIDER: 'resend', RESEND_API_KEY: ['re', 'fausse000000'].join('_') })).toThrow('RESEND_WEBHOOK_SECRET')
+  })
+
   it('le paiement simulé n\'existe que sur cette machine, même demandé exprès', () => {
     for (const url of ['http://localhost:3000', 'https://localhost:3443', 'http://127.0.0.1:3000']) expect(parseEnv({ ...valid, APP_URL: url }).PAYMENT_PROVIDER, url).toBe('simulated')
     for (const url of ['https://exemple.fr', 'https://localhost.exemple.fr', 'https://127.0.0.1.exemple.fr']) {
@@ -54,9 +74,9 @@ describe('parseEnv', () => {
   })
 
   it('Resend : jamais choisi tout seul, et jamais sans sa clé', () => {
-    const RESEND_API_KEY = ['re', 'fausse000000'].join('_')
+    const RESEND_API_KEY = ['re', 'fausse000000'].join('_'), RESEND_WEBHOOK_SECRET = ['whsec', 'fausse0000000000'].join('_')
     expect(parseEnv({ ...valid, RESEND_API_KEY }).MAIL_PROVIDER).toBe('smtp')
-    expect(parseEnv({ ...valid, RESEND_API_KEY, MAIL_PROVIDER: 'resend', MAIL_DAILY_LIMIT: '0' })).toMatchObject({ MAIL_PROVIDER: 'resend', MAIL_DAILY_LIMIT: 0 })
+    expect(parseEnv({ ...valid, RESEND_API_KEY, RESEND_WEBHOOK_SECRET, MAIL_PROVIDER: 'resend', MAIL_DAILY_LIMIT: '0' })).toMatchObject({ MAIL_PROVIDER: 'resend', MAIL_DAILY_LIMIT: 0 })
     expect(() => parseEnv({ ...valid, MAIL_PROVIDER: 'resend' })).toThrow('RESEND_API_KEY')
   })
 

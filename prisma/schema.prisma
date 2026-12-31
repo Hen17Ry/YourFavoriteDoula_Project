@@ -1960,3 +1960,21 @@ model Recording {
   @@index([expiresAt])
   @@map("recordings")
 }
+
+/// Comptes supprimés : un numéro tiré au hasard et une date, sans aucun lien. Une ancienne sauvegarde restaurée ferait sinon revenir ces personnes.
+model AccountErasure {
+  userId   String   @id @map("user_id") @db.Uuid
+  erasedAt DateTime @default(now()) @map("erased_at") @db.Timestamptz(3)
+
+  @@map("account_erasures")
+}
+
+/// Fréquentation des pages publiques : un nombre par jour. Aucune visite n'est notée une par une.
+model UsageDay {
+  day   DateTime @db.Date
+  page  String
+  views Int      @default(0)
+
+  @@id([day, page])
+  @@map("usage_days")
+}

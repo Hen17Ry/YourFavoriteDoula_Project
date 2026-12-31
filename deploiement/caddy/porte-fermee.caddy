@@ -1,0 +1,8 @@
+# Porte fermée : un premier mot de passe avant tout le reste. Toujours pendant la phase 1, et pendant la phase 2 jusqu'à « yfd ouvrir ».
+# Trois adresses passent sans lui, parce que personne ne peut l'y taper : elles ne croient que des messages signés, ou ne disent que « ok ».
+(porte) {
+	@prive not path /api/payments/notification /api/mails/event /api/health
+	basic_auth @prive bcrypt "Site prive" {
+		{$ACCES_NOM} {$ACCES_EMPREINTE}
+	}
+}

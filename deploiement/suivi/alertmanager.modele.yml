@@ -1,0 +1,32 @@
+global:
+  smtp_smarthost: "@ALERTES_SMTP@"
+  smtp_from: "@ALERTES_DE@"
+  smtp_auth_username: resend
+  smtp_auth_password: "@CLE@"
+  smtp_require_tls: @ALERTES_TLS@
+templates: ["/config/alerte.tmpl"]
+route:
+  receiver: moi
+  # Une panne qui en entraîne d'autres ne fait qu'un e-mail
+  group_by: [gravite]
+  group_wait: 1m
+  group_interval: 15m
+  repeat_interval: 12h
+  routes:
+    - matchers: [gravite="urgent"]
+      receiver: moi
+      group_wait: 30s
+      repeat_interval: 3h
+inhibit_rules:
+  # Site arrêté : le reste n'apprend rien de plus
+  - source_matchers: [alertname="SiteArrete"]
+    target_matchers: [gravite="aujourdhui"]
+receivers:
+  - name: moi
+    email_configs:
+      - to: "@ALERTES_A@"
+        send_resolved: true
+        headers:
+          subject: '{{ if eq .Status "resolved" }}C''est rentré dans l''ordre{{ else }}{{ (index .Alerts.Firing 0).Annotations.resume }}{{ end }} (@PHASE@)'
+        text: '{{ template "yfd.texte" . }}'
+        html: ''

@@ -1,0 +1,19 @@
+# Répétition sur une machine locale : les e-mails tombent dans une boîte d'essai. Jamais sur le serveur.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    restart: unless-stopped
+    # Le site refuse d'écrire en clair à une messagerie : la répétition a donc un certificat, fait par repet-init.sh
+    environment: { MP_MAX_MESSAGES: 500, MP_DISABLE_VERSION_CHECK: "true", MP_SMTP_TLS_CERT: /tls/mailpit.crt, MP_SMTP_TLS_KEY: /tls/mailpit.key }
+    volumes: ["${YFD_ETAT}/repetition:/tls:ro"]
+    networks: [base, dehors]
+    ports: ["127.0.0.1:${PORT_BOITE:-18025}:8025"]
+  # Aucun DNS ne connaît les adresses de la répétition
+  mesure-pages:
+    extra_hosts: ["${DOMAINE}:${PASSERELLE}"]
+  site:
+    environment: { NODE_EXTRA_CA_CERTS: /tls/mailpit.crt }
+    volumes: ["${YFD_ETAT}/repetition/mailpit.crt:/tls/mailpit.crt:ro"]
+  worker:
+    environment: { NODE_EXTRA_CA_CERTS: /tls/mailpit.crt }
+    volumes: ["${YFD_ETAT}/repetition/mailpit.crt:/tls/mailpit.crt:ro"]

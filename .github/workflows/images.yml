@@ -1,0 +1,108 @@
+# Vérifie le code, construit les deux images et les range, privées, sur GitHub. Ne déploie rien : c'est « yfd deployer » qui le fait, à la main.
+# Chaque action est figée par son empreinte : un nom de version peut être déplacé par quelqu'un d'autre, une empreinte non.
+name: Images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Rien par défaut ; chaque travail demande le strict nécessaire
+permissions: {}
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGES: ghcr.io/hen17ry/yourfavoritedoula_project
+
+jobs:
+  verifier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        # Une base vide qui disparaît avec ce travail : ce mot de passe n'ouvre rien d'autre
+        env: { POSTGRES_USER: essai, POSTGRES_PASSWORD: essai, POSTGRES_DB: yfd_test }
+        ports: ["127.0.0.1:5433:5432"]
+        options: --health-cmd "pg_isready -U essai" --health-interval 5s --health-retries 10
+      redis:
+        image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+        ports: ["127.0.0.1:6380:6379"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24.18.1, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit:deps
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Tests
+        env:
+          DATABASE_URL: postgresql://essai:essai@127.0.0.1:5433/yfd
+          TEST_DATABASE_URL: postgresql://essai:essai@127.0.0.1:5433/yfd_test
+          TEST_REDIS_URL: redis://127.0.0.1:6380/1
+          REDIS_URL: redis://127.0.0.1:6380
+          APP_URL: http://localhost:3000
+          MAIL_URL: smtp://127.0.0.1:1025
+          MAIL_FROM: Essai <essai@example.com>
+        run: |
+          for name in AUTH_KEY TOTP_KEY MESSAGE_KEY PUSH_KEY; do export "$name=$(openssl rand -base64 32)"; done
+          pnpm test
+
+  construire:
+    needs: verifier
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+      # Preuve signée de l'origine de chaque image
+      id-token: write
+      attestations: write
+    strategy:
+      matrix: { cible: [site, outils] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Construire, sans publier
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploiement/image/Dockerfile
+          target: ${{ matrix.cible }}
+          load: true
+          tags: ${{ env.IMAGES }}/${{ matrix.cible }}:${{ github.sha }}
+          build-args: VERSION=${{ github.sha }}
+          cache-from: type=gha,scope=images
+          cache-to: type=gha,scope=images,mode=max
+      - name: Chercher les failles connues
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGES }}/${{ matrix.cible }}:${{ github.sha }}
+          # Une faille grave qui a déjà son correctif arrête tout
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          scanners: vuln,secret
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Ranger l'image vérifiée
+        id: ranger
+        run: |
+          docker push "$IMAGES/${{ matrix.cible }}:$GITHUB_SHA"
+          echo "digest=$(docker inspect --format '{{ index .RepoDigests 0 }}' "$IMAGES/${{ matrix.cible }}:$GITHUB_SHA" | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4.2.1
+        with:
+          subject-name: ${{ env.IMAGES }}/${{ matrix.cible }}
+          subject-digest: ${{ steps.ranger.outputs.digest }}

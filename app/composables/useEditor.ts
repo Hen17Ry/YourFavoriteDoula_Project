@@ -175,7 +175,7 @@ export function useUpload(contentId: string, kind: FileKind, name: string) {
       }
       if (!id) {
         const started = await insist(() => $fetch('/api/files/start', { method: 'POST', body: { contentId, kind, size: file.size, label: file.name.slice(0, 200) }, retry: 0 }))
-        // Étape 13 : un envoi « tus », direct vers le service de vidéos, s'ajoute ici. Le reste de l'éditeur ne change pas.
+        // Un envoi « tus », direct vers un autre service, n'est pas utilisé : notre serveur regarde d'abord le fichier
         if (started.target.protocol !== 'parts') return fail('closed')
         id = started.id
       }

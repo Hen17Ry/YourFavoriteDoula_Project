@@ -4,6 +4,10 @@ import { z } from 'zod'
 const LOCAL_HOSTS = ['127.0.0.1', 'localhost']
 /** Ce site tourne sur cette machine : seul endroit où le paiement simulé peut exister. */
 export const isLocalSite = (appUrl: string) => LOCAL_HOSTS.includes(new URL(appUrl).hostname)
+/** Le site d'essai en ligne, privé : essai.… Brouillons visibles et bac à sable de Stripe, jamais proposé aux moteurs. Caddy en garde la porte. */
+export const isTrialSite = (appUrl: string) => new URL(appUrl).hostname.startsWith('essai.')
+/** Là où l'on essaie : un brouillon s'y lit avant sa relecture. Jamais sur le site public. */
+export const showsDrafts = (appUrl: string) => isLocalSite(appUrl) || isTrialSite(appUrl)
 /** Clé de 32 octets, écrite en base64. */
 const key = z.base64().refine(value => Buffer.from(value, 'base64').length === 32)
 
@@ -18,6 +22,8 @@ const envSchema = z.object({
   APP_URL: z.url({ protocol: /^https?$/ })
     .refine(value => new URL(value).protocol === 'https:' || LOCAL_HOSTS.includes(new URL(value).hostname))
     .transform(value => new URL(value).origin),
+  /** « essai » sur le site privé, dont l'adresse commence par « essai. » ; vide partout ailleurs. Les deux vont ensemble. */
+  SITE_STAGE: optional(z.enum(['essai'])),
   MAIL_URL: z.url({ protocol: /^smtps?$/ }),
   MAIL_FROM: z.string().min(3),
   /** « smtp » : MAIL_URL, donc Mailpit sur cette machine. « resend » : les vrais envois, avec les deux clés plus bas. */
@@ -42,8 +48,13 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_\w{10,}$/)),
   /** « oui » : de vrais paiements. À écrire seulement quand la liste « Passer en réel » de docs/stripe.md est terminée. */
   REAL_PAYMENTS: optional(z.enum(['oui', 'non'])).transform(value => value === 'oui'),
-  /** Étape 13 : le vrai service de vidéos s'ajoute ici. Vide : les fichiers de cette machine, aucun ailleurs. */
-  MEDIA_PROVIDER: z.enum(['local', 'none']).optional(),
+  /** « bunny » : les vidéos chez Bunny Stream, les audios et les fiches chez nous. Vide : les fichiers de cette machine, textes seulement ailleurs. */
+  MEDIA_PROVIDER: optional(z.enum(['local', 'bunny', 'none'])),
+  /** Bibliothèque de Bunny Stream : son numéro, sa clé, sa zone de diffusion (vz-….b-cdn.net) et la clé qui signe les adresses. */
+  BUNNY_LIBRARY: optional(z.string().regex(/^\d{1,12}$/)),
+  BUNNY_API_KEY: optional(z.string().regex(/^[\w-]{20,}$/)),
+  BUNNY_HOST: optional(z.string().regex(/^[a-z0-9-]+\.b-cdn\.net$/)),
+  BUNNY_TOKEN_KEY: optional(z.string().regex(/^[\w-]{20,}$/)),
   /** Service vidéo des appels, vu par ce serveur. Son administration n'est jamais exposée : docs/appels-video.md. */
   LIVEKIT_URL: optional(z.url({ protocol: /^https?$/ })).transform(value => value ?? 'http://127.0.0.1:7880'),
   /** La même chose, vue par un navigateur. Seul le chemin /rtc doit être joignable. */
@@ -56,12 +67,19 @@ const envSchema = z.object({
   RECORDING_HEALTH_URL: optional(z.url({ protocol: /^http$/ })),
   /** Fichiers envoyés depuis l'administration, et copie des numéros d'urgence. Hors du dossier public, compris dans la sauvegarde. */
   FILES_DIR: z.string().min(1).default('fichiers').refine(value => !/(?:^|\/)(?:public|\.output)(?:\/|$)/.test(value)),
+  /** Suivi technique, posé par l'installation du serveur (docs/suivi.md). Vides sur une machine de développement. */
+  GLITCHTIP_KEY: optional(z.string().regex(/^[0-9a-f]{32}\/\d{1,6}$/)),
+  GLITCHTIP_HOST: optional(z.string().regex(/^[a-z0-9.-]+:\d{2,5}$/)),
+  ALERTS_URL: optional(z.url({ protocol: /^http$/ })).transform(value => value?.replace(/\/$/, '')),
+  STATUS_DIR: optional(z.string().min(1)),
+  METRICS_PORT: optional(z.coerce.number().int().min(1024).max(65535)),
   TRUSTED_PROXIES: z.string().default('')
     .transform(value => value.split(',').map(ip => ip.trim()).filter(Boolean))
     .refine(ips => ips.every(ip => isIP(ip) > 0)),
 }).refine(env => env.AUTH_KEY !== env.TOTP_KEY, { path: ['TOTP_KEY'] })
   .refine(env => ![env.AUTH_KEY, env.TOTP_KEY].includes(env.MESSAGE_KEY), { path: ['MESSAGE_KEY'] })
   .refine(env => !env.PUSH_KEY || ![env.AUTH_KEY, env.TOTP_KEY, env.MESSAGE_KEY].includes(env.PUSH_KEY), { path: ['PUSH_KEY'] })
+  .refine(env => !env.GLITCHTIP_KEY || env.GLITCHTIP_HOST, { path: ['GLITCHTIP_HOST'] })
   .refine(env => env.MESSAGE_KEY_OLD !== env.MESSAGE_KEY, { path: ['MESSAGE_KEY_OLD'] })
   // Derrière un proxy non déclaré, toutes les visiteuses auraient la même adresse : une seule personne bloquerait la connexion de toutes
   .refine(env => env.TRUSTED_PROXIES.length > 0 || isLocalSite(env.APP_URL), { path: ['TRUSTED_PROXIES'] })
@@ -71,15 +89,24 @@ const envSchema = z.object({
   .refine(env => isLiveKey(env.STRIPE_SECRET_KEY) === env.REAL_PAYMENTS, { path: ['REAL_PAYMENTS'] })
   .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.STRIPE_SECRET_KEY, { path: ['STRIPE_SECRET_KEY'] })
   .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.STRIPE_WEBHOOK_SECRET, { path: ['STRIPE_WEBHOOK_SECRET'] })
-  // Le bac à sable accepte des cartes de test connues de tous : sur un vrai site, il donnerait lui aussi des accès sans argent
-  .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.REAL_PAYMENTS || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
+  // Le bac à sable accepte des cartes de test connues de tous : sur le site public, il donnerait lui aussi des accès sans argent
+  .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.REAL_PAYMENTS || showsDrafts(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
+  .refine(env => (env.SITE_STAGE === 'essai') === isTrialSite(env.APP_URL), { path: ['SITE_STAGE'] })
+  // Le site privé ne prend jamais d'argent réel
+  .refine(env => !env.REAL_PAYMENTS || !isTrialSite(env.APP_URL), { path: ['REAL_PAYMENTS'] })
   .refine(env => env.MAIL_PROVIDER !== 'resend' || env.RESEND_API_KEY, { path: ['RESEND_API_KEY'] })
+  // Sans elle, les refus et les plaintes seraient tous rejetés, et personne ne le saurait
+  .refine(env => env.MAIL_PROVIDER !== 'resend' || env.RESEND_WEBHOOK_SECRET || isLocalSite(env.APP_URL), { path: ['RESEND_WEBHOOK_SECRET'] })
   .refine(env => Boolean(env.LIVEKIT_API_KEY) === Boolean(env.LIVEKIT_API_SECRET), { path: ['LIVEKIT_API_SECRET'] })
   .refine(env => Boolean(env.RECORDING_DIR) === Boolean(env.RECORDING_HEALTH_URL), { path: ['RECORDING_HEALTH_URL'] })
   // Hors de cette machine, un appel passe toujours par une connexion chiffrée
   .refine(env => !env.LIVEKIT_API_KEY || isLocalSite(env.APP_URL) || env.LIVEKIT_PUBLIC_URL.startsWith('wss:'), { path: ['LIVEKIT_PUBLIC_URL'] })
   // Les médias locaux non plus : ils ne sont ni protégés ni diffusés comme il faut
   .refine(env => env.MEDIA_PROVIDER !== 'local' || isLocalSite(env.APP_URL), { path: ['MEDIA_PROVIDER'] })
+  .superRefine((env, context) => {
+    if (env.MEDIA_PROVIDER !== 'bunny') return
+    for (const name of ['BUNNY_LIBRARY', 'BUNNY_API_KEY', 'BUNNY_HOST', 'BUNNY_TOKEN_KEY'] as const) if (!env[name]) context.addIssue({ code: 'custom', path: [name] })
+  })
   .transform(env => ({ ...env, isLocal: isLocalSite(env.APP_URL), PAYMENT_PROVIDER: env.PAYMENT_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'simulated' as const : 'none' as const), MEDIA_PROVIDER: env.MEDIA_PROVIDER ?? (isLocalSite(env.APP_URL) ? 'local' as const : 'none' as const) }))
 
 export type Env = z.infer<typeof envSchema>

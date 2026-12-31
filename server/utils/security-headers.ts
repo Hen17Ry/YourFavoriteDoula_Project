@@ -3,10 +3,11 @@ import { isDoulaRoomPath, isRoomPath } from '../../shared/utils/rooms'
 /**
  * En-têtes de sécurité, décrits dans docs/securite.md.
  * `room` : l'adresse du service vidéo, sur la seule page d'appel. Une adresse exacte, en « ws » et en « http » : il commence par les deux.
+ * `video` : la zone de diffusion de Bunny, sur les seules pages qui lisent une vidéo.
  * Avec un nonce : politique d'une page HTML. Sans nonce : aucun script autorisé.
  */
-export function buildCsp(options: { nonce?: string, dev?: boolean, room?: string } = {}): string {
-  const { nonce, dev = false, room } = options
+export function buildCsp(options: { nonce?: string, dev?: boolean, room?: string, video?: string } = {}): string {
+  const { nonce, dev = false, room, video } = options
   const allowed = nonce ? `'nonce-${nonce}'` : ''
 
   const directives: Record<string, string> = {
@@ -18,7 +19,7 @@ export function buildCsp(options: { nonce?: string, dev?: boolean, room?: string
     'frame-ancestors': '\'none\'',
     'img-src': '\'self\' data:',
     'manifest-src': '\'self\'',
-    'media-src': '\'self\'',
+    'media-src': ['\'self\'', ...video ? [`https://${video}`] : []].join(' '),
     'object-src': '\'none\'',
     // Sans « strict-dynamic », qui laisserait un script autorisé en insérer d'autres en ligne.
     // En échange, ne jamais servir un fichier envoyé par une utilisatrice depuis ce domaine.
@@ -52,6 +53,9 @@ export function getPermissions(path: string): string {
   const open = ['camera', 'microphone', ...isDoulaRoomPath(path) ? ['display-capture'] : []]
   return open.reduce((value, name) => value.replace(`${name}=()`, `${name}=(self)`), base)
 }
+
+/** Pages qui lisent une vidéo : le programme, et l'équipe quand elle prépare ou relit. */
+export const isVideoPath = (path: string) => /^\/(?:espace|doula|admin|relecture)(?:[/?]|$)/.test(path)
 
 /** Ajoute le nonce aux balises script et style produites par Nuxt. */
 export function addNonce(html: string, nonce: string): string {
