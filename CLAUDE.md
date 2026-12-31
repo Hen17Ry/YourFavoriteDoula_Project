@@ -25,6 +25,7 @@ PostgreSQL, Redis, Mailpit et LiveKit ; Nuxt tourne directement sur la machine.
 
 - `pnpm services:up` / `pnpm services:down` : démarrer / arrêter PostgreSQL, Redis, Mailpit et LiveKit
   (e-mails de test : http://127.0.0.1:8025)
+- `pnpm mail:essai adresse` : un seul vrai e-mail par Resend, lancé par l'administrateur, jamais par un test (`docs/emails.md`)
 - `pnpm mfa:reset adresse` : téléphone perdu, réinitialise la double authentification
 - `pnpm admin:create adresse Prénom` / `pnpm admin:disable adresse` : seule façon de créer ou d'arrêter un administrateur
 - `pnpm dev` : développement ; `pnpm build` puis `pnpm start` : version de production
@@ -172,6 +173,8 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `readSituation()` choisit l'accueil d'une mère : `free`, `call`, `called`, `proposal`, `care`, `ended`. Un compte gratuit n'ouvre rien de payant.
 - « Pour commencer » (`readGuide()`) se coche par ce qui existe en base, jamais à la main.
 - Textes des e-mails : `mail-texts.ts`. Connexion, sécurité, pause et urgences ne se changent que dans le code (`LOCKED`).
+- Envoi : `sendMail()` choisit Mailpit ou Resend (`MAIL_PROVIDER`). Seul `mail-provider.ts` connaît Resend, qui garde chaque e-mail aux États-Unis : jamais un message, un mot de doula, une étape, une note ni un numéro dans un e-mail. Codes prioritaires et limite : `countMail()`.
+- Le mot d'une doula se lit dans l'espace (`readWord()`), 30 jours.
 - « État du service » n'affiche que ce qui est vraiment mesuré.
 - Recherche d'administrateur : en POST. Un filtre va dans l'adresse avec `useFilter()`, jamais un nom ni un e-mail.
 
@@ -212,7 +215,8 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 
 ### Séances, rendez-vous et messages
 
-- Lien externe : un secours, éteint au départ (`backupLinkEnabledAt`). Seulement par `readRoomPage()`, quand la salle est ouverte. Jamais dans une autre réponse, un e-mail, un fichier calendrier ou un journal.
+- Un lien d'e-mail ne ramène qu'aux pages de `RETURN_PAGES` et aux actions de `RETURN_ACTIONS` (`shared/utils/paths.ts`). Nouvelle page privée : l'y ajouter.
+- Lien externe : un secours, facultatif, éteint au départ (`backupLinkEnabledAt`). Seulement par `readRoomPage()`, quand la salle est ouverte. Jamais dans une autre réponse, un e-mail, un fichier calendrier ou un journal.
 - Séance : `moveSession()` et `cancelSession()`. Rendez-vous : `bookAppointment()`, `moveAppointment()`, `cancelAppointment()`, `markAppointment()`.
 - Rappels : la veille et deux heures avant par e-mail, dix minutes avant par notification seulement. Séances et rendez-vous : `agenda_notices`, relus au moment d'envoyer. Appels : `call_notices`.
 - Doula actuelle d'une mère : `findCare()`, relu à chaque requête. Messages : seulement `server/utils/messages.ts`.

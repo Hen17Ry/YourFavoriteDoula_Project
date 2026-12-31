@@ -68,6 +68,7 @@ Source : `tests/rights.ts`. `tests/unit/rights.spec.ts` vérifie que ce tableau 
 | Se connecter, lire les prix et l'adresse de contact, savoir si le site marche | oui | oui | oui | oui | oui |
 | Ouvrir, payer ou redemander une proposition avec son lien personnel | oui | oui | oui | oui | oui |
 | Annoncer un paiement, avec la signature du prestataire | oui | oui | oui | oui | oui |
+| Annoncer une adresse qui refuse un e-mail, avec la signature du service d'envoi | oui | oui | oui | oui | oui |
 | Annoncer une arrivée ou un départ dans une salle, avec la signature du service vidéo | oui | oui | oui | oui | oui |
 | Arrêter le message de la semaine, avec le lien de l'e-mail | oui | oui | oui | oui | oui |
 | Page de paiement « TEST », sur cette machine seulement | oui | oui | oui | oui | oui |
@@ -188,6 +189,7 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Une relecture terminée, à l'équipe (`account:REVIEW_DONE`) | part | non |
 | Relecture de plus d'un an, aux relecteurs et aux administrateurs (`account:REVIEW_OLD`) | part | non |
 | Nouvelle personne invitée à relire, aux administrateurs (`account:REVIEWER_ADDED`) | part | non |
+| Limite d'envoi bientôt atteinte, aux administrateurs (`account:MAIL_LIMIT`) | part | non |
 | Proposition (`sale:PROPOSAL`) | ne part pas | oui |
 | Paiement confirmé, espace ouvert (`sale:WELCOME`) | part | oui |
 | Reçu (`sale:RECEIPT`) | part | oui |

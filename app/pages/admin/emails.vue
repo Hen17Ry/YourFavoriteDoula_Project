@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatMoment } from '#shared/utils/zones'
 import text from '~~/i18n/pages/editeur.fr.json'
 
 /** Les textes des e-mails et les délais des rappels. Un texte changé part aux prochains envois, jamais à un e-mail déjà parti. */
@@ -9,7 +10,7 @@ const list = useKept(data, error)
 type Line = typeof list.value.texts[number]
 const GROUPS = ['call', 'callDoula', 'agenda', 'sale', 'waiting', 'doulaChanged', 'workGiven', 'workTaken', 'invitation', 'reviewerInvitation', 'accessEnded', 'weekly'] as const
 /** Une partie à la fois : les délais, puis un sujet. Chaque moment se déplie. */
-const PARTS = ['delays', ...GROUPS] as const
+const PARTS = ['delays', 'sending', ...GROUPS] as const
 const group = useFilter('sujet', PARTS, 'delays')
 /** Le moment où l'e-mail part est écrit en majuscules dans la clé : « call.subject.BOOKED ». */
 const momentOf = (key: string) => key.split('.').find(part => /^[A-Z_]+$/.test(part)) ?? (key.startsWith('waiting.help') ? 'HELP' : '')
@@ -28,7 +29,7 @@ const slotsOf = (line: string) => [...new Set(toWords(line).match(/\[[^\]]+\]/g)
 
 const open = ref<string | null>(null)
 provide(openRowKey, open)
-const status = useStatusOf(open), timing = useStatusOf(open)
+const status = useStatusOf(open), timing = useStatusOf(open), sent = useStatusOf(open)
 const frame = useTemplateRef('frame')
 const { pending, problem, minutes, send } = useAuthRequest(() => frame.value!.confirmIdentity())
 const draft = ref(''), refused = ref('')
@@ -60,6 +61,13 @@ async function save(key: string, line: string | null) {
 async function saveDelays() {
   if (await send('/api/admin/settings', { ...delays }, 'PUT')) await finish(timing, t('account.saved'))
 }
+const reply = ref('')
+watch(open, () => reply.value = list.value.sending.replyEmail ?? '')
+async function saveReply() {
+  const email = reply.value.trim()
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return void (refused.value = 'reply')
+  if (await send('/api/admin/settings', { replyEmail: email || null }, 'PUT')) await finish(sent, t('account.saved'))
+}
 /** Un nombre rond d'heures se lit mieux que 120 minutes. */
 const inWords = (minutes: number) => minutes % 60 ? t('doula.hours.breakValue', { n: minutes }, minutes) : t('doula.hours.minNoticeValue', { n: minutes / 60 }, minutes / 60)
 </script>
@@ -73,7 +81,7 @@ const inWords = (minutes: number) => minutes % 60 ? t('doula.hours.breakValue', 
     <div class="split">
       <UiSide
         :label="t('admin.mails.subjects')"
-        :items="PARTS.map(item => ({ to: { query: { sujet: item === 'delays' ? undefined : item } }, label: t(item === 'delays' ? 'admin.mails.delays' : `admin.mails.groups.${item}`), current: group === item }))"
+        :items="PARTS.map(item => ({ to: { query: { sujet: item === 'delays' ? undefined : item } }, label: t(item === 'delays' || item === 'sending' ? `admin.mails.${item}` : `admin.mails.groups.${item}`), current: group === item }))"
         @go="open = null"
       />
       <div class="moments">
@@ -146,6 +154,84 @@ const inWords = (minutes: number) => minutes % 60 ? t('doula.hours.breakValue', 
             </form>
           </AccountRow>
         </AccountPanel>
+        <template v-else-if="group === 'sending'">
+          <AccountPanel
+            :title="t('admin.mails.sending')"
+            :status="sent"
+          >
+            <AccountRow
+              name="reply"
+              :label="t('admin.mails.reply')"
+              :value="list.sending.replyEmail ?? (list.sending.contactEmail ? t('admin.mails.replyContact', { email: list.sending.contactEmail }) : t('admin.mails.replyNone'))"
+              :action="t('account.edit')"
+            >
+              <form
+                novalidate
+                @submit.prevent="saveReply"
+              >
+                <div class="field">
+                  <label for="reply">{{ t('admin.mails.replyLabel') }}</label>
+                  <input
+                    id="reply"
+                    v-model="reply"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="off"
+                    :aria-invalid="refused === 'reply' ? 'true' : undefined"
+                    aria-describedby="reply-help reply-error"
+                    @input="refused = ''"
+                  >
+                  <p id="reply-help">
+                    {{ t('admin.mails.replyHelp') }}
+                  </p>
+                  <p
+                    id="reply-error"
+                    class="problem"
+                    role="alert"
+                  >
+                    {{ refused === 'reply' ? t('auth.email.invalid') : '' }}
+                  </p>
+                </div>
+                <AdminNotice
+                  :problem="problem"
+                  :minutes="minutes"
+                />
+                <AccountActions
+                  :label="t('account.save')"
+                  :pending="pending"
+                  @cancel="open = null"
+                />
+              </form>
+            </AccountRow>
+          </AccountPanel>
+          <h2 class="next">
+            {{ t('admin.mails.usage') }}
+          </h2>
+          <p>{{ list.sending.usage ? t('admin.mails.usageValue', { today: list.sending.usage.today, daily: list.sending.usage.daily || '∞', month: list.sending.usage.month, monthly: list.sending.usage.monthly || '∞' }) : t('admin.mails.usageNone') }}</p>
+          <p
+            v-if="list.sending.usage?.isNear"
+            class="notice"
+          >
+            {{ t(list.sending.usage.isHeld ? 'admin.mails.held' : 'admin.mails.near') }}
+          </p>
+          <h2 class="next">
+            {{ t('admin.mails.refusals') }}
+          </h2>
+          <p>{{ t(list.sending.refusals.people.length || list.sending.refusals.unknown ? 'admin.mails.refusalsText' : 'admin.mails.refusalsNone') }}</p>
+          <div class="rows">
+            <UiRow
+              v-for="person in list.sending.refusals.people"
+              :key="person.id"
+              :title="t('admin.mails.refusal', { name: person.firstName, when: formatMoment(Date.parse(person.at), list.sending.zone) })"
+              :text="t(`admin.mails.kinds.${person.kind === 'BOUNCED' && !person.isPermanent ? 'LATER' : person.kind}`)"
+              icon="warning"
+              tint="beurre"
+            />
+          </div>
+          <p v-if="list.sending.refusals.unknown">
+            {{ t('admin.mails.refusalsUnknown', { n: list.sending.refusals.unknown }, list.sending.refusals.unknown) }}
+          </p>
+        </template>
         <template v-else>
           <h2>{{ t(`admin.mails.groups.${group}`) }}</h2>
           <details
@@ -245,6 +331,7 @@ const inWords = (minutes: number) => minutes % 60 ? t('doula.hours.breakValue', 
 <style scoped>
 .moments { min-width: 0; }
 h2 { margin-bottom: .75rem; }
+.next { margin-top: 2rem; }
 details { border-top: 1px solid var(--trait); }
 summary { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; font-weight: 600; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }

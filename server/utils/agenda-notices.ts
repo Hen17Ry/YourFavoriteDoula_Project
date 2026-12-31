@@ -121,7 +121,7 @@ export async function deliverAgendaNotice(db: PrismaClient, id: string, send: (m
   }
   const { id: eventId, startsAt, endsAt, moves } = row.appointment ?? row.session!, { firstName: doula } = row.appointment?.enrollment.doula ?? row.session!.cohort.doula
   try {
-    await send(seal(buildAgendaMail({ kind: row.kind, to: row.user.email, zone: row.user.timezone, event: { id: eventId, startsAt: row.forStart, endsAt: new Date(row.forStart.getTime() + endsAt.getTime() - startsAt.getTime()), moves }, doula, isGroup: row.session !== null, isDoula: row.user.role === 'DOULA', siteUrl }, now), permit, siteUrl))
+    await send(seal(buildAgendaMail({ kind: row.kind, to: row.user.email, zone: row.user.timezone, event: { id: eventId, startsAt: row.forStart, endsAt: new Date(row.forStart.getTime() + endsAt.getTime() - startsAt.getTime()), moves }, doula, isGroup: row.session !== null, isDoula: row.user.role === 'DOULA', siteUrl }, now), permit, siteUrl, `agenda-${id}`))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

@@ -102,6 +102,24 @@ async function confirm(accept: boolean) {
     >
       {{ t(state === 'prise' ? 'call.lost' : 'call.already') }}
     </p>
+    <section
+      v-if="step === 'view' && !waiting && answer.word"
+      class="word"
+      aria-labelledby="mot"
+    >
+      <h2 id="mot">
+        {{ t('call.word.title', { doula: answer.word.doula }) }}
+      </h2>
+      <p>{{ answer.word.note }}</p>
+      <NuxtLink
+        v-if="answer.word.lead"
+        class="lien"
+        :to="answer.word.lead === 'ARTICLES' ? '/articles' : '/doulas'"
+      >{{ t(`call.word.${answer.word.lead}`) }}</NuxtLink>
+      <p class="quiet">
+        {{ t('call.word.until') }}
+      </p>
+    </section>
     <form
       v-if="waiting"
       class="stack"
@@ -298,6 +316,9 @@ async function confirm(accept: boolean) {
 </template>
 
 <style scoped>
+.word { margin-bottom: 1.5rem; padding-left: 1rem; border-left: 3px solid var(--rose-vif, var(--trait)); }
+.word p { margin-top: .375rem; white-space: pre-line; }
+.word .quiet { color: var(--gris); font-size: .9375rem; }
 .stack { display: grid; gap: 1.25rem; max-width: 44rem; }
 .status { font-weight: 600; }
 .status:not(:empty) { margin-bottom: 1.25rem; }

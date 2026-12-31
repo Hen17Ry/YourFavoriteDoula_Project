@@ -95,6 +95,7 @@ model User {
   profile             DoulaProfile?
   ownContents         Content[]
   accountNotices      AccountNotice[]         @relation("NoticeReader")
+  mailRefusals        MailRefusal[]
   aboutNotices        AccountNotice[]         @relation("NoticeDoula")
   sentProposals       Proposal[]
   callOrders          Order[]                 @relation("OrderCallDoula")
@@ -144,6 +145,8 @@ enum AccountNoticeKind {
   REVIEW_OLD
   /// Administrateurs : une personne de plus peut approuver des textes.
   REVIEWER_ADDED
+  /// À un administrateur : la limite d'envoi du jour ou du mois approche.
+  MAIL_LIMIT
 
   @@map("account_notice_kind")
 }
@@ -224,9 +227,43 @@ model Setting {
   messageRetentionEnabledAt  DateTime? @map("message_retention_enabled_at") @db.Timestamptz(3)
   /// Vide : aucune adresse sur le site, et la publication est refusée.
   contactEmail               String?   @map("contact_email")
+  /// Où arrivent les réponses aux e-mails du site. Vide : l'adresse de contact.
+  replyEmail                 String?   @map("reply_email")
   updatedAt                  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@map("settings")
+}
+
+enum MailRefusalKind {
+  BOUNCED
+  COMPLAINED
+  FAILED
+
+  @@map("mail_refusal_kind")
+}
+
+/// Une adresse n'a pas pris un e-mail. L'adresse elle-même n'est pas recopiée : le compte suffit. Règles : server/utils/mail-events.ts.
+model MailRefusal {
+  /// Numéro de l'événement chez le service d'envoi : répété, il ne compte qu'une fois.
+  eventId     String          @id @map("event_id")
+  user        User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String?         @map("user_id") @db.Uuid
+  kind        MailRefusalKind
+  isPermanent Boolean         @map("is_permanent")
+  at          DateTime        @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([at])
+  @@map("mail_refusals")
+}
+
+/// E-mails partis chaque jour, en temps universel : la limite du service d'envoi se compte ainsi.
+model MailDay {
+  day       DateTime  @id @db.Date
+  sent      Int       @default(0)
+  alertedAt DateTime? @map("alerted_at") @db.Timestamptz(3)
+
+  @@map("mail_days")
 }
 
 /// Double authentification active. Une ligne n'existe qu'après un premier code juste.

@@ -14,6 +14,9 @@ import { refreshMailTexts } from '../server/utils/mail-texts'
 
 export interface MailerOptions { db: PrismaClient, redisUrl: string, siteUrl: string, send: (mail: SealedMail) => Promise<void>, push?: WeeklySenders['push'], everyMs?: number, before?: () => Promise<void>, payment?: (id: string) => Promise<unknown> }
 
+/** La moitié de ce que le service d'envoi accepte : l'autre reste aux codes de connexion, envoyés par le site. */
+const LIMITER = { max: 5, duration: 1000 }
+
 /**
  * Envoie les messages des appels, des séances, des rendez-vous, des ventes et de la semaine. PostgreSQL dit quoi envoyer et quand ; Redis ne fait que réveiller au bon
  * moment. Si Redis est vidé ou si ce processus s'arrête, la relecture de la base recrée tout.
@@ -91,7 +94,7 @@ export async function startMailer({ db, redisUrl, siteUrl, send, push = async ()
       // Redis garde le message d'une erreur, et celui de Prisma peut contenir une adresse
       throw new Error('Nouvel essai plus tard')
     }
-  }, { connection: connections[1], concurrency: 4 })
+  }, { connection: connections[1], concurrency: 4, limiter: LIMITER })
   // Déjà notées par deliverNotice() ou par les événements de Redis
   worker.on('error', () => {})
   queue.on('error', () => {})

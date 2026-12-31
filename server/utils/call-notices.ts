@@ -153,7 +153,7 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: S
   }
 
   try {
-    await send(seal(buildCallMail({ ...notice, lead: notice.lead as Lead | null, call, reader: reader ?? call.doula, siteUrl }), permit, siteUrl))
+    await send(seal(buildCallMail({ ...notice, hasNote: Boolean(notice.note), call, reader: reader ?? call.doula, siteUrl }), permit, siteUrl, `call-${id}`))
   }
   catch (error) {
     const code = (error as { code?: unknown } | null)?.code
@@ -166,6 +166,18 @@ export async function deliverNotice(db: PrismaClient, id: string, send: (mail: S
     // eslint-disable-next-line preserve-caught-error
     throw new Error('Envoi impossible')
   }
-  await db.callNotice.updateMany({ where: { id }, data: { sentAt: new Date(), note: null, lead: null } })
+  await db.callNotice.updateMany({ where: { id }, data: { sentAt: new Date() } })
   return 'sent'
 }
+
+/** Le mot d'une doula, après un appel ou avec une annulation, reste lisible ce temps-là dans l'espace de la mère. Ensuite, il s'efface. */
+const WORD_LIFE = 30 * DAY
+export async function readWord(db: PrismaClient, userId: string, now = new Date()) {
+  const { email } = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
+  const row = await db.callNotice.findFirst({
+    where: { party: 'GUEST', note: { not: null }, kind: { in: ['FOLLOW_UP', 'CANCELLED'] }, sentAt: { gt: new Date(now.getTime() - WORD_LIFE) }, call: { is: { OR: [{ userId }, { email }] } } },
+    orderBy: { sentAt: 'desc' }, select: { note: true, lead: true, call: { select: { doula: { select: { firstName: true } } } } },
+  })
+  return row && { note: row.note!, lead: row.lead as Lead | null, doula: row.call.doula.firstName }
+}
+export const purgeWords = (db: PrismaClient, now = new Date()) => db.callNotice.updateMany({ where: { note: { not: null }, sentAt: { lt: new Date(now.getTime() - WORD_LIFE) } }, data: { note: null, lead: null } })

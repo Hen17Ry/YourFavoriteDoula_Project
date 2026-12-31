@@ -36,6 +36,12 @@ async function mother(dates: { dueDate?: string, birthDate?: string } | null = {
   return { user, mails, run }
 }
 
+/** Le dernier message envoyé, tel que son accueil le montre. */
+async function sentTitle(userId: string) {
+  const { weeklyMessage } = await db.weeklyMessageDelivery.findFirstOrThrow({ where: { userId }, orderBy: { createdAt: 'desc' }, select: { weeklyMessage: { select: { translations: true } } } })
+  return JSON.stringify(weeklyMessage)
+}
+
 describe('le message de la semaine', () => {
   it('un seul par semaine, lié à son étape, même avec plusieurs processus', async () => {
     const { user, mails, run } = await mother()
@@ -43,10 +49,13 @@ describe('le message de la semaine', () => {
     const results = await Promise.all(Array.from({ length: 5 }, () => run(tuesday)))
     expect(results.filter(result => result === 'sent')).toHaveLength(1)
     expect(mails).toHaveLength(1)
-    expect(mails[0]!.text).toContain('Idée PREGNANCY 30')
+    // L'étape se lit dans son espace, jamais dans l'e-mail
+    expect(JSON.stringify(mails)).not.toMatch(/Idée|PREGNANCY/)
+    expect(await sentTitle(user.id)).toContain('Idée PREGNANCY 30')
     expect(await findDueWeekly(db, after(5 * MINUTE))).not.toContain(user.id)
     expect(await run(after(7 * DAY))).toBe('sent')
-    expect(mails[1]!.text).toContain('Idée PREGNANCY 31')
+    expect(mails).toHaveLength(2)
+    expect(await sentTitle(user.id)).toContain('Idée PREGNANCY 31')
   })
 
   it('objet et aperçu neutres, désinscription standard, lien « Ma situation a changé »', async () => {
@@ -80,16 +89,16 @@ describe('le message de la semaine', () => {
   it('date prévue passée : une seule invitation, sans félicitation, puis plus rien', async () => {
     const { mails, run, user } = await mother({ dueDate: day(-3) })
     expect(await run(tuesday)).toBe('sent')
-    expect(mails[0]!.text).toContain('La date que vous aviez indiquée est passée.')
-    expect(mails[0]!.text).not.toMatch(/félicit|bébé|naissance|né\b/i)
+    expect(mails[0]!.text).toContain('Les messages de la semaine s’arrêtent ici.')
+    expect(mails[0]!.text).not.toMatch(/félicit|bébé|naissance|né\b|date/i)
     for (const week of [1, 2, 3, 10]) expect(await run(after(week * 7 * DAY))).toBe('skipped')
     expect(await db.weeklyMessageDelivery.count({ where: { userId: user.id } })).toBe(1)
   })
 
   it('après la naissance : jusqu\'aux trois mois, et rien au-delà', async () => {
-    const { mails, run } = await mother({ dueDate: day(-20), birthDate: day(-14) })
+    const { user, run } = await mother({ dueDate: day(-20), birthDate: day(-14) })
     await run(tuesday)
-    expect(mails[0]!.text).toContain('Idée POSTPARTUM 2')
+    expect(await sentTitle(user.id)).toContain('Idée POSTPARTUM 2')
     const old = await mother({ birthDate: day(-92) })
     expect(await old.run(tuesday)).toBe('skipped')
   })

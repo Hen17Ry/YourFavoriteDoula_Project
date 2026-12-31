@@ -32,7 +32,7 @@ export const SENDS: Record<SendType, SendRule> = {
   'call:DAY_BEFORE': stop, 'call:HOUR_BEFORE': stop, 'call:SOON': stop, 'call:MISSED': stop, 'call:FOLLOW_UP': stop,
   'account:DOULA_CHANGED': stop, 'account:MESSAGE_WAITING': { pause: 'contact', automatic: true },
   'account:WORK_GIVEN': keep, 'account:WORK_TAKEN': keep, 'account:SALE_ATTENTION': keep, 'account:SALE_DISPUTED': keep, 'account:HELP_ASKED': keep, 'account:CLIENT_PAUSED': keep,
-  'account:REVIEW_ASKED': keep, 'account:REVIEW_DONE': keep, 'account:REVIEW_OLD': keep, 'account:REVIEWER_ADDED': keep,
+  'account:REVIEW_ASKED': keep, 'account:REVIEW_DONE': keep, 'account:REVIEW_OLD': keep, 'account:REVIEWER_ADDED': keep, 'account:MAIL_LIMIT': keep,
   'sale:PROPOSAL': stop, 'sale:WELCOME': fact, 'sale:RECEIPT': fact, 'sale:REFUNDED': fact, 'sale:PROBLEM': fact,
   'sale:INSTALLMENT_SOON': stop, 'sale:INSTALLMENT_FAILED': stop, 'sale:INSTALLMENT_CONFIRM': stop, 'sale:REMINDER_ONE': stop, 'sale:REMINDER_TWO': stop, 'sale:SUSPENDED': stop,
   'appointment:BOOKED': fact, 'appointment:MOVED': fact, 'appointment:CANCELLED': fact, 'appointment:DAY_BEFORE': stop, 'appointment:HOUR_BEFORE': stop, 'appointment:SOON': stop, 'appointment:MISSED': stop, 'appointment:HANDED_OVER': keep,
@@ -87,5 +87,5 @@ export async function maySend(db: PrismaClient, type: SendType, { userId, email,
 }
 
 /** Attache l'autorisation à l'e-mail, et le lien « Ma situation a changé » quand il le faut. */
-export const seal = (mail: Mail, permit: Permit, siteUrl: string): SealedMail =>
-  ({ ...permit.footer ? addFooter(mail, { text: mails.pause.footer, link: `${siteUrl}/espace/pause`, label: mails.pause.link }) : mail, permit })
+export const seal = (mail: Mail, permit: Permit, siteUrl: string, key?: string): SealedMail =>
+  ({ ...permit.footer ? addFooter(mail, { text: mails.pause.footer, link: `${siteUrl}/espace/pause`, label: mails.pause.link }) : mail, permit, key })

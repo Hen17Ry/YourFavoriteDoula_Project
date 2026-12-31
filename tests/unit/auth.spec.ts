@@ -96,7 +96,7 @@ describe('e-mail de connexion', () => {
     expect(mail.subject).not.toMatch(/\d/)
   })
 
-  it('n\'exécute pas un prénom piégé et ne charge aucune image', () => {
-    expect(mail.html).not.toContain('<img')
+  it('n\'exécute pas un prénom piégé et ne charge aucune image d\'ailleurs', () => {
+    expect([...mail.html.matchAll(/<img[^>]*src=(\S+)/g)].map(([, source]) => source)).toEqual(['"cid:logo"'])
   })
 })

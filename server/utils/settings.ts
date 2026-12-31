@@ -5,7 +5,7 @@ import { countOldMessages } from './message-retention'
 import { getChanges, recordEvent } from './journal'
 
 type Db = PrismaClient | Prisma.TransactionClient
-const DEFAULTS = { minNoticeHours: 1, openDays: 90, callMinutes: CALL_MINUTES, firstReminderHours: 24, lastReminderMinutes: 120, pushReminderMinutes: 10, recordingDays: 30, backupLinkEnabledAt: null, recordingEnabledAt: null, callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: null, contactEmail: null, replyHours: 24, absenceLimit: 2, messageRetentionDays: null, messageRetentionReviewedBy: null, messageRetentionReviewedOn: null, messageRetentionEnabledAt: null }
+const DEFAULTS = { minNoticeHours: 1, openDays: 90, callMinutes: CALL_MINUTES, firstReminderHours: 24, lastReminderMinutes: 120, pushReminderMinutes: 10, recordingDays: 30, backupLinkEnabledAt: null, recordingEnabledAt: null, callRetentionDays: null, retentionReviewedBy: null, retentionReviewedOn: null, retentionEnabledAt: null, contactEmail: null, replyEmail: null as string | null, replyHours: 24, absenceLimit: 2, messageRetentionDays: null, messageRetentionReviewedBy: null, messageRetentionReviewedOn: null, messageRetentionEnabledAt: null }
 const toDay = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null
 const fromDay = (day: string | null) => day ? new Date(`${day}T00:00:00Z`) : null
 
@@ -14,9 +14,9 @@ export const PROPOSED_DAYS = { calls: 365, messages: null } as const
 
 export async function readSettings(db: Db) {
   const row = await db.setting.findUnique({ where: { id: 1 } }) ?? DEFAULTS
-  const { minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, pushReminderMinutes, recordingDays, backupLinkEnabledAt, recordingEnabledAt, callRetentionDays, retentionReviewedBy, retentionEnabledAt, contactEmail, replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionEnabledAt } = row
+  const { minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, pushReminderMinutes, recordingDays, backupLinkEnabledAt, recordingEnabledAt, callRetentionDays, retentionReviewedBy, retentionEnabledAt, contactEmail, replyEmail, replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionEnabledAt } = row
   return {
-    minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, pushReminderMinutes, recordingDays, backupLinkEnabledAt, recordingEnabledAt, callRetentionDays, retentionReviewedBy, retentionReviewedOn: toDay(row.retentionReviewedOn), retentionEnabledAt, contactEmail,
+    minNoticeHours, openDays, callMinutes, firstReminderHours, lastReminderMinutes, pushReminderMinutes, recordingDays, backupLinkEnabledAt, recordingEnabledAt, callRetentionDays, retentionReviewedBy, retentionReviewedOn: toDay(row.retentionReviewedOn), retentionEnabledAt, contactEmail, replyEmail,
     replyHours, absenceLimit, messageRetentionDays, messageRetentionReviewedBy, messageRetentionReviewedOn: toDay(row.messageRetentionReviewedOn), messageRetentionEnabledAt,
   }
 }
@@ -57,6 +57,7 @@ export async function saveCompanySettings(db: PrismaClient, actorId: string, pat
     const changes = getChanges(numbers(before), numbers(after))
     const fields = [
       ...before.contactEmail !== after.contactEmail ? ['contact' as const] : [],
+      ...before.replyEmail !== after.replyEmail ? ['reply' as const] : [],
       ...before.retentionReviewedBy !== after.retentionReviewedBy || before.retentionReviewedOn !== after.retentionReviewedOn ? ['retentionReview' as const] : [],
       ...before.messageRetentionReviewedBy !== after.messageRetentionReviewedBy || before.messageRetentionReviewedOn !== after.messageRetentionReviewedOn ? ['messageReview' as const] : [],
     ]
@@ -103,6 +104,16 @@ export function switchRetention(db: PrismaClient, actorId: string, expected: num
   })
 }
 
+let reply: { email: string | null, until: number } = { email: null, until: 0 }
+/** Où répondent les personnes : l'adresse choisie, sinon celle de contact. Relue toutes les dix secondes ; base en panne : la dernière connue. */
+export async function readReplyEmail(db: PrismaClient, now = Date.now()): Promise<string | null> {
+  if (reply.until > now) return reply.email
+  reply = { ...reply, until: now + 10_000 }
+  const row = await db.setting.findUnique({ where: { id: 1 }, select: { replyEmail: true, contactEmail: true } }).catch(() => undefined)
+  if (row !== undefined) reply.email = row?.replyEmail ?? row?.contactEmail ?? null
+  return reply.email
+}
+
 /** Prix d'une offre ouverte, en centimes. */
 export interface SitePrice { amount: number, currency: string }
 export interface Site { callMinutes: number, contactEmail: string | null, retentionDays: number | null, prices: { group: SitePrice | null, solo: SitePrice | null } }
@@ -142,4 +153,5 @@ export async function readSite(db: PrismaClient, now = Date.now()): Promise<Site
 /** Après un enregistrement : ce serveur montre tout de suite la nouvelle valeur. */
 export const forgetSite = () => {
   cached = undefined
+  reply.until = 0
 }

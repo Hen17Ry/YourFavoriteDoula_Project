@@ -167,6 +167,10 @@ test('l\'administration : chercher sans rien laisser dans l\'adresse, changer un
   await expect(page.locator('.moments')).toContainText(question)
   expect(await db.mailText.count({ where: { key: { startsWith: 'accessEnded' } } })).toBe(0)
 
+  await page.goto('/admin/emails?sujet=sending', { waitUntil: 'networkidle' })
+  await expect(page.getByText(t.mails.usageNone)).toBeVisible()
+  await check(page, '21b-email-envois')
+
   // Rien n'est annoncé qui ne soit pas mesuré
   await page.goto('/admin/service', { waitUntil: 'networkidle' })
   await expect(page.getByText(t.service.later, { exact: true }).first()).toBeVisible()

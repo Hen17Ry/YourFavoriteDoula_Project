@@ -28,7 +28,6 @@ export function buildSaleMail({ kind, siteUrl, token, reader, proposal, order, p
     name: proposal?.callDoula.firstName ?? '',
     until: proposal ? `${formatMoment(proposal.expiresAt.getTime(), zone)}, heure de ${getZoneCity(zone)}` : '',
     doula: order?.doula ?? '',
-    offer: order?.offer ?? '',
     amount: order ? formatMoney(amountCents ?? payment?.amountCents ?? 0, order.currency) : '',
     day: payment ? formatDay(payment.dueAt.getTime(), zone) : '',
   }

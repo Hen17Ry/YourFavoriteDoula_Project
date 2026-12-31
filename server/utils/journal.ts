@@ -26,7 +26,7 @@ export interface EventDetails {
   /** Ce qui a changé : ancienne et nouvelle valeur, pour un prix, un nombre ou un état. */
   changes?: Record<string, [Value, Value]>
   /** Un champ modifié dont la valeur n'est pas recopiée ici. */
-  fields?: ('contact' | 'name' | 'link' | 'sessions' | 'retentionReview' | 'messageReview')[]
+  fields?: ('contact' | 'reply' | 'name' | 'link' | 'sessions' | 'retentionReview' | 'messageReview')[]
 }
 
 /** À appeler dans la transaction de l'action : l'une n'existe pas sans l'autre. `actorId` vide : commande sur le serveur. */

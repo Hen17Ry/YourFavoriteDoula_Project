@@ -20,6 +20,14 @@ const envSchema = z.object({
     .transform(value => new URL(value).origin),
   MAIL_URL: z.url({ protocol: /^smtps?$/ }),
   MAIL_FROM: z.string().min(3),
+  /** « smtp » : MAIL_URL, donc Mailpit sur cette machine. « resend » : les vrais envois, avec les deux clés plus bas. */
+  MAIL_PROVIDER: optional(z.enum(['smtp', 'resend'])).transform(value => value ?? 'smtp' as const),
+  RESEND_API_KEY: optional(z.string().regex(/^re_\w{10,}$/)),
+  RESEND_WEBHOOK_SECRET: optional(z.string().regex(/^whsec_[\w+/=]{16,}$/)),
+  RESEND_FROM: optional(z.string().min(3)).transform(value => value ?? 'YourFavoriteDoula <bonjour@envoi.yourfavouritedoula.com>'),
+  /** Limites du contrat chez le service d'envoi, pour prévenir avant de les atteindre. 0 : aucune. */
+  MAIL_DAILY_LIMIT: optional(z.coerce.number().int().min(0)).transform(value => value ?? 100),
+  MAIL_MONTHLY_LIMIT: optional(z.coerce.number().int().min(0)).transform(value => value ?? 3000),
   AUTH_KEY: key,
   TOTP_KEY: key,
   /** Chiffre les messages. Pour la changer : l'ancienne va dans MESSAGE_KEY_OLD, puis « pnpm messages:rekey ». */
@@ -65,6 +73,7 @@ const envSchema = z.object({
   .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.STRIPE_WEBHOOK_SECRET, { path: ['STRIPE_WEBHOOK_SECRET'] })
   // Le bac à sable accepte des cartes de test connues de tous : sur un vrai site, il donnerait lui aussi des accès sans argent
   .refine(env => env.PAYMENT_PROVIDER !== 'stripe' || env.REAL_PAYMENTS || isLocalSite(env.APP_URL), { path: ['PAYMENT_PROVIDER'] })
+  .refine(env => env.MAIL_PROVIDER !== 'resend' || env.RESEND_API_KEY, { path: ['RESEND_API_KEY'] })
   .refine(env => Boolean(env.LIVEKIT_API_KEY) === Boolean(env.LIVEKIT_API_SECRET), { path: ['LIVEKIT_API_SECRET'] })
   .refine(env => Boolean(env.RECORDING_DIR) === Boolean(env.RECORDING_HEALTH_URL), { path: ['RECORDING_HEALTH_URL'] })
   // Hors de cette machine, un appel passe toujours par une connexion chiffrée

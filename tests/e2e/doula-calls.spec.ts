@@ -110,7 +110,9 @@ test('la doula voit un conflit, annule un appel et note le précédent', async (
   await button(c.cancelSubmit).click()
   await expect(page.getByRole('status').filter({ hasText: c.cancelled })).toBeVisible()
   const mail = await waitMail(email, 'Appel annulé')
-  expect(mail.text).toContain('Je suis désolée, choisis une autre heure.')
+  // Son mot se lit dans l'espace, pas dans l'e-mail
+  expect(mail.text).toContain('un mot, dans votre espace')
+  expect(mail.text).not.toContain('désolée')
   await dropMails(email)
 
   await page.locator('.entry').filter({ hasText: 'Inès' }).getByRole('button').click()

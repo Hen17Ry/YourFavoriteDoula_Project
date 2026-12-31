@@ -18,6 +18,7 @@ export const RIGHTS: Line[] = [
   { what: 'Se connecter, lire les prix et l\'adresse de contact, savoir si le site marche', who: ALL, routes: ['POST /api/auth/start', 'POST /api/auth/signup', 'POST /api/auth/code', 'POST /api/auth/link', 'GET /api/session', 'GET /api/site', 'GET /api/health'] },
   { what: 'Ouvrir, payer ou redemander une proposition avec son lien personnel', who: ALL, routes: ['POST /api/sales/open', 'POST /api/sales/start', 'POST /api/sales/renew'] },
   { what: 'Annoncer un paiement, avec la signature du prestataire', who: ALL, routes: ['POST /api/payments/notification'] },
+  { what: 'Annoncer une adresse qui refuse un e-mail, avec la signature du service d\'envoi', who: ALL, routes: ['POST /api/mails/event'] },
   { what: 'Annoncer une arrivée ou un départ dans une salle, avec la signature du service vidéo', who: ALL, routes: ['POST /api/rooms/event'] },
   { what: 'Arrêter le message de la semaine, avec le lien de l\'e-mail', who: ALL, routes: ['POST /api/messages/unsubscribe'] },
   { what: 'Page de paiement « TEST », sur cette machine seulement', who: ALL, routes: ['POST /api/test-payment/open', 'POST /api/test-payment/act'] },

@@ -73,7 +73,7 @@ export async function deliverWeekly(db: PrismaClient, userId: string, send: Week
     return 'skipped'
   }
   try {
-    await send.mail(seal(buildWeeklyMail({ to: email, firstName, content: message?.content ?? null, token, siteUrl }), permit, siteUrl))
+    await send.mail(seal(buildWeeklyMail({ to: email, firstName, hasMessage: Boolean(message), token, siteUrl }), permit, siteUrl))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

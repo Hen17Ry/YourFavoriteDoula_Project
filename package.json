@@ -30,6 +30,7 @@
     "calls:simulate": "tsx scripts/simulate-call-purge.ts",
     "admin:create": "tsx scripts/create-admin.ts",
     "admin:disable": "tsx scripts/disable-admin.ts",
+    "mail:essai": "tsx scripts/mail-test.ts",
     "mfa:reset": "tsx scripts/reset-two-factor.ts",
     "messages:rekey": "tsx scripts/rekey-messages.ts"
   },

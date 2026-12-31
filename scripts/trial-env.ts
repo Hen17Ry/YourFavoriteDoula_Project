@@ -8,6 +8,8 @@ export function getTrialEnv(env: Env, keepsStripe = false) {
   redis.pathname = '/2'
   return {
     ...env, DATABASE_URL: base.href, REDIS_URL: redis.href, FILES_DIR: 'fichiers-essai',
+    // Des adresses inventées : rien ne doit partir pour de vrai
+    MAIL_PROVIDER: 'smtp', RESEND_API_KEY: '',
     ...(keepsStripe ? {} : { PAYMENT_PROVIDER: 'simulated', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', REAL_PAYMENTS: '' }),
   }
 }

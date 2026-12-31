@@ -1,6 +1,8 @@
 import 'dotenv/config'
+import { purgeWords } from '../server/utils/call-notices'
 import { purgeCalls } from '../server/utils/call-retention'
 import { getEnv } from '../server/utils/env'
+import { purgeMailEvents } from '../server/utils/mail-events'
 import { sendMail } from '../server/utils/mail'
 import { checkMessageKeys, MessageKeyError } from '../server/utils/message-crypto'
 import { remindOldReviews } from '../server/utils/contents/reminders'
@@ -66,6 +68,8 @@ async function purge(): Promise<void> {
     await remindOldReviews(db)
     await eraseAbandoned(db)
     await purgeRoomEvents(db)
+    await purgeWords(db)
+    await purgeMailEvents(db)
   }
   catch (error) {
     console.error(describeUncaught('worker', error))

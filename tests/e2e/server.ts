@@ -14,6 +14,9 @@ export const TEST_ROOMS = { LIVEKIT_URL: 'http://127.0.0.1:7890', LIVEKIT_PUBLIC
 
 export const TEST_FILES = join(tmpdir(), 'yourfavoritedoula-e2e')
 
+/** Sans secret : elle ne signe que les événements écrits par les tests. */
+export const TEST_MAIL_SECRET = `whsec_${Buffer.alloc(24, 5).toString('base64')}`
+
 /** Serveur de test : jamais la base ni le Redis du développement. */
 export function testServerEnv(port: number, appUrl = `http://127.0.0.1:${port}`): Record<string, string> {
   return {
@@ -32,6 +35,8 @@ export function testServerEnv(port: number, appUrl = `http://127.0.0.1:${port}`)
     ...TEST_ROOMS,
     // Le vrai service d'enregistrement, seulement pour « pnpm recording:test »
     RECORDING_DIR: process.env.TEST_RECORDING_DIR ?? '', RECORDING_HEALTH_URL: process.env.TEST_RECORDING_DIR ? 'http://127.0.0.1:7893' : '',
+    // Jamais un vrai e-mail non plus. La signature des événements est fausse, et la même que dans mails.api.spec.ts
+    MAIL_PROVIDER: 'smtp', RESEND_API_KEY: '', RESEND_WEBHOOK_SECRET: TEST_MAIL_SECRET,
     // Jamais Stripe ni ses clés, même si le .env de cette machine les contient : ces tests passent sans Internet
     PAYMENT_PROVIDER: '', STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', REAL_PAYMENTS: '',
   }

@@ -114,6 +114,8 @@ Les textes des deux accords et celui de la suppression, dans `i18n/locales/fr.js
 ## Données ajoutées par la pause et le message de la semaine (étape 9)
 
 - **Pause :** une date de début, une date de reprise, et si la mère accepte d'être contactée. Jamais de raison. Le seul fait d'être en pause peut laisser deviner une perte.
+- **Mot de la doula après un appel ou une annulation :** lisible 30 jours dans l'espace de la mère, puis effacé. Il n'est plus écrit dans l'e-mail. Il est dans l'export.
+- **Adresses qui refusent un e-mail :** le compte, la date et la sorte de refus, sans recopier l'adresse. Effacés après 30 jours, au premier e-mail reçu, au changement d'adresse et avec le compte. Hors de l'export : c'est un constat technique.
 - **Message de la semaine :** canal, jour, moment, et la liste des messages reçus, donc l'étape de la grossesse. Effacés à la reprise et à la suppression du compte.
 - **Notifications :** une adresse donnée par Apple, Google, Mozilla ou Microsoft, liée à l'appareil. Ces entreprises savent qu'une notification part, pas ce qu'elle dit.
 - **Accord sur les dates :** le texte dit maintenant qu'un message part chaque semaine (version `sante-2`), et propose de ne rien recevoir au même endroit (version `sante-3`, étape 10). Un accord donné avant n'est pas redemandé.

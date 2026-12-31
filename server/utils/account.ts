@@ -78,6 +78,8 @@ export async function changeEmail(db: PrismaClient, userId: string, email: strin
       // Les prochains messages partent vers la nouvelle adresse.
       await moveCallsToEmail(tx, userId, previous, email)
       await tx.user.update({ where: { id: userId }, data: { email } })
+      // Les refus parlaient de l'ancienne adresse
+      await tx.mailRefusal.deleteMany({ where: { userId } })
     })
     return true
   }

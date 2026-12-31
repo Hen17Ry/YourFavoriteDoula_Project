@@ -66,7 +66,7 @@ describe('fichier calendrier', () => {
 
 describe('e-mails', () => {
   const call = { id: 'x', firstName: 'Nina', email: 'nina@example.com', channel: 'VIDEO', phone: null, timezone: 'America/Toronto', doulaId: 'd', userId: null, startsAt: new Date('2027-03-15T14:00:00Z'), endsAt: new Date('2027-03-15T14:20:00Z'), status: 'BOOKED', moves: 0, notSuitableAt: null, notSuitableNote: null, createdAt: new Date(), updatedAt: new Date(), doula: { email: 'doula@example.com', firstName: 'Awa', timezone: 'Europe/Paris' } } satisfies CallMail['call']
-  const base = { note: null, lead: null, forStart: call.startsAt, reader: call.doula, siteUrl: 'https://site.example' }
+  const base = { hasNote: false, forStart: call.startsAt, reader: call.doula, siteUrl: 'https://site.example' }
   const kinds = ['BOOKED', 'MOVED', 'CANCELLED', 'DAY_BEFORE', 'HOUR_BEFORE', 'REASSIGNED', 'HANDED_OVER'] as const
 
   it('chacune lit l\'heure de son fuseau', () => {
@@ -75,8 +75,8 @@ describe('e-mails', () => {
     expect(guest.text).toContain('Toronto')
     const doula = buildCallMail({ ...base, call, kind: 'BOOKED', party: 'DOULA' })
     expect(doula.subject).toBe('Nouvel appel : lundi 15 mars à 15 h')
-    expect(doula.text).toContain('Chez elle, ce sera lundi 15 mars à 10 h')
-    expect(doula.text).not.toMatch(/nina@example.com/)
+    expect(doula.text).toContain('Pour la personne qui a réservé, ce sera lundi 15 mars à 10 h')
+    expect(doula.text).not.toMatch(/nina/i)
   })
 
   it('l\'objet et le calendrier ne parlent ni de grossesse, ni de bébé, ni de doula', () => {
@@ -95,9 +95,9 @@ describe('e-mails', () => {
     }
   })
 
-  it('l\'annulation porte le mot de la doula, échappé', () => {
-    const mail = buildCallMail({ ...base, call, kind: 'CANCELLED', party: 'GUEST', note: 'Je suis "malade" & désolée' })
-    expect(mail.html).toContain('&#34;malade&#34; &#38;')
+  it('l\'annulation dit qu\'un mot attend, et retire l\'événement', () => {
+    const mail = buildCallMail({ ...base, call, kind: 'CANCELLED', party: 'GUEST', hasNote: true })
+    expect(mail.text).toContain('Awa vous a laissé un mot, dans votre espace.')
     expect(mail.calendar).toMatchObject({ method: 'CANCEL', event: { id: 'x' } })
   })
 
@@ -107,10 +107,9 @@ describe('e-mails', () => {
     expect(calendar).toBeUndefined()
   })
 
-  it('le mot après l\'appel : celui de la doula, une autre piste, et jamais l\'étiquette', () => {
-    const mail = buildCallMail({ ...base, call: { ...call, notSuitableNote: 'NOTE-INTERNE' }, kind: 'FOLLOW_UP', party: 'GUEST', note: 'Merci pour ce moment.', lead: 'ARTICLES' })
-    expect(mail.text).toContain('Merci pour ce moment.')
-    expect(mail.text).toContain('https://site.example/articles')
+  it('le mot après l\'appel : il se lit dans l\'espace, sans jamais l\'étiquette', () => {
+    const mail = buildCallMail({ ...base, call: { ...call, notSuitableNote: 'NOTE-INTERNE' }, kind: 'FOLLOW_UP', party: 'GUEST', hasNote: true })
+    expect(mail.text).toContain('https://site.example/espace/rendez-vous/appel')
     for (const kind of ['FOLLOW_UP', 'MISSED'] as const) {
       const { text, subject } = buildCallMail({ ...base, call: { ...call, notSuitableNote: 'NOTE-INTERNE' }, kind, party: 'GUEST' })
       expect(text + subject).not.toMatch(/adapté|NOTE-INTERNE|absen|manqué|oubli/i)

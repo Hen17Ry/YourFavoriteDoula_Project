@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
-import { deliverNotice, findDueNotices, planNotices } from '../../server/utils/call-notices'
+import { deliverNotice, findDueNotices, planNotices, purgeWords, readWord } from '../../server/utils/call-notices'
 import { countOldCalls, purgeCalls } from '../../server/utils/call-retention'
 import { randomToken, sha256 } from '../../server/utils/crypto'
 import { findProposalByToken, readProposal, sendProposal } from '../../server/utils/proposals'
@@ -74,9 +74,10 @@ describe('messages', () => {
     const mails = await runAt(id, later)
     expect(subjects(mails)).toEqual(['Appel annulé', 'Appel annulé'])
     // Le mot est pour la mère. Les deux calendriers retirent le même événement
-    expect(mails.map(({ to, text }) => [to, text.includes('Je suis malade.')]).sort()).toEqual([[doula.email, false], [email, true]].sort())
+    expect(mails.map(({ to, text }) => [to, text.includes('un mot, dans votre espace')]).sort()).toEqual([[doula.email, false], [email, true]].sort())
+    expect(JSON.stringify(mails)).not.toContain('malade')
     for (const { calendar } of mails) expect(calendar).toMatchObject({ method: 'CANCEL', event: { id, moves: 1 } })
-    expect(await db.callNotice.count({ where: { callId: id, note: { not: null } } })).toBe(0)
+    expect(await readWord(db, call.userId!)).toMatchObject({ note: 'Je suis malade.', lead: null })
     for (const ms of [DAY, HOUR, 0]) expect(await runAt(id, before(call, ms))).toEqual([])
   })
 
@@ -228,12 +229,17 @@ describe('juste avant, et juste après', () => {
     expect(await runAt(id, later(9 * MINUTE))).toEqual([])
     const mails = await runAt(id, later(10 * MINUTE))
     expect(mails.map(({ to }) => to)).toEqual([email])
-    expect(mails[0]!.text).toContain('Merci pour ce moment.')
-    expect(mails[0]!.text).toContain(`${SITE}/doulas`)
-    expect(mails[0]!.text).not.toMatch(/adapté|domicile/)
-    // Le mot ne reste pas dans la base après l'envoi. La note, elle, est dans la copie de ses données
+    expect(mails[0]!.text).toContain(`${SITE}/espace/rendez-vous/appel`)
+    expect(mails[0]!.text).not.toMatch(/adapté|domicile|Merci pour ce moment/)
+    // Le mot se lit dans son espace, par elle seule, pendant 30 jours. Il est dans la copie de ses données, avec la note
+    expect(await readWord(db, call.userId!)).toMatchObject({ note: 'Merci pour ce moment.', lead: 'DOULAS' })
+    expect(await readWord(db, (await createUser()).id)).toBeNull()
+    const copy = JSON.stringify(await buildExport(db, call.userId!, []))
+    for (const part of ['Demande un suivi à domicile.', 'Merci pour ce moment.']) expect(copy).toContain(part)
+    await db.callNotice.updateMany({ where: { callId: id, note: { not: null } }, data: { sentAt: new Date(Date.now() - 31 * DAY) } })
+    expect(await readWord(db, call.userId!)).toBeNull()
+    await purgeWords(db)
     expect(await db.callNotice.count({ where: { callId: id, note: { not: null } } })).toBe(0)
-    expect(JSON.stringify(await buildExport(db, call.userId!, []))).toContain('Demande un suivi à domicile.')
 
     const undone = await booked(), end = new Date(undone.call.endsAt.getTime() + MINUTE)
     await markCall(db, undone.doula.id, undone.id, 'COMPLETED', end)

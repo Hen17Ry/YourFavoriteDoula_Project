@@ -60,6 +60,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     orderBy: { startsAt: 'asc' },
     select: {
       firstName: true, email: true, phone: true, channel: true, timezone: true, createdAt: true, startsAt: true, endsAt: true, status: true, notSuitableAt: true, notSuitableNote: true,
+      notices: { where: { party: 'GUEST', note: { not: null } }, select: { note: true } },
       proposals: { orderBy: { createdAt: 'asc' }, select: { createdAt: true, expiresAt: true, status: true, priceCents: true, currency: true, installmentCount: true, offer: { select: { slug: true } } } },
     },
   })
@@ -110,7 +111,7 @@ export async function buildExport(db: PrismaClient, userId: string, sessions: Op
     messageDeLaSemaine: user.messagePreference && { choix: user.messagePreference.choice, jour: user.messagePreference.weekday, moment: user.messagePreference.moment, dernierEnvoi: user.messagePreference.lastSentAt },
     appareilsAvecNotifications: user.pushSubscriptions.map(p => ({ depuis: p.createdAt })),
     messagesHebdomadaires: user.weeklyDeliveries.map(d => ({ periode: d.weeklyMessage?.stage ?? null, semaine: d.weeklyMessage?.week ?? null, canal: d.channel, statut: d.status, envoyeLe: d.sentAt })),
-    appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, telephone: c.phone, moyen: c.channel, fuseauHoraire: c.timezone, reserveLe: c.createdAt, debut: c.startsAt, fin: c.endsAt, statut: c.status, formuleNonProposeeLe: c.notSuitableAt, noteDeLaDoula: c.notSuitableNote,
+    appelsDecouverte: calls.map(c => ({ prenom: c.firstName, email: c.email, telephone: c.phone, moyen: c.channel, fuseauHoraire: c.timezone, reserveLe: c.createdAt, debut: c.startsAt, fin: c.endsAt, statut: c.status, formuleNonProposeeLe: c.notSuitableAt, noteDeLaDoula: c.notSuitableNote, motsDeLaDoula: c.notices.map(({ note }) => note),
       propositions: c.proposals.map(p => ({ offre: p.offer.slug, envoyeeLe: p.createdAt, valableJusquAu: p.expiresAt, statut: p.status, prix: p.priceCents, devise: p.currency, nombreDePaiements: p.installmentCount })),
     })),
   }

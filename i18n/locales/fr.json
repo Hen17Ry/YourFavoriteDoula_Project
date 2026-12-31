@@ -815,6 +815,12 @@
     }
   },
   "call": {
+    "word": {
+      "title": "Un mot de {doula}",
+      "ARTICLES": "Lire les articles qu’elle vous propose",
+      "DOULAS": "Rencontrer une autre doula de l’équipe",
+      "until": "Ce mot reste ici pendant 30 jours."
+    },
     "title": "Votre appel",
     "when": "{when}, heure de {city}.",
     "video": "{n} minutes, en vidéo avec {doula}. Vous entrez dans l’appel depuis votre espace, 10 minutes avant l’heure.",

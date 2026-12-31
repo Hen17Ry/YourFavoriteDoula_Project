@@ -18,6 +18,7 @@ const schema = z.union([
   z.strictObject({ firstReminderHours: z.number().int().min(3).max(72), lastReminderMinutes: z.number().int().min(15).max(120), pushReminderMinutes: z.number().int().min(5).max(30) }).refine(({ lastReminderMinutes, pushReminderMinutes }) => pushReminderMinutes < lastReminderMinutes),
   z.strictObject({ moduleLeadDays: z.number().int().min(LEAD_DAYS.min).max(LEAD_DAYS.max) }),
   z.strictObject({ contactEmail: emailSchema.nullable() }),
+  z.strictObject({ replyEmail: emailSchema.nullable() }),
   z.strictObject({ replyHours: z.number().int().min(1).max(240) }),
   z.strictObject({ backupLink: z.boolean() }),
   z.strictObject({ recording: z.boolean() }),

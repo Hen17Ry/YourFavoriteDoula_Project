@@ -66,30 +66,24 @@
       "HOUR_BEFORE": "On se parle bientôt : {when}.",
       "REASSIGNED": "Votre appel garde la même heure : {when}. Un seul changement : c’est maintenant {doula} qui sera avec vous.",
       "MISSED": "On ne s’est pas parlé comme prévu. Ça arrive, et ce n’est pas grave.",
-      "FOLLOW_UP": "{doula} vous a écrit un mot après votre appel :"
+      "FOLLOW_UP": "{doula} vous a écrit un mot après votre appel."
     },
     "zone": "C’est l’heure de {city}.",
-    "phone": "{doula} vous appelle au {phone}.",
+    "phone": "{doula} vous appelle au numéro que vous avez donné.",
     "video": "L’appel s’ouvre dans votre espace, 10 minutes avant. Il n’y a rien à installer.",
     "manage": "Un empêchement ? Vous changez d’heure ou vous annulez dans votre espace. Rien ne bouge avant votre confirmation.",
-    "note": "Un mot de {doula} :",
+    "note": "{doula} vous a laissé un mot, dans votre espace.",
     "removeEvent": "Vous pouvez choisir une autre heure quand vous voulez :",
-    "with": "Vous parlerez avec {doula}, votre doula pour cet appel.",
+    "with": "Vous parlerez avec {doula}.",
     "joinButton": "Rejoindre l’appel",
     "seeButton": "Voir mon rendez-vous",
     "moveButton": "Déplacer",
     "cancelButton": "Annuler",
     "againButton": "Choisir une autre heure",
     "missed": "Si vous voulez, vous pouvez reprendre rendez-vous, au moment qui vous va.",
-    "lead": {
-      "ARTICLES": "Elle vous propose aussi quelques lectures :",
-      "DOULAS": "Elle vous propose aussi de rencontrer une autre doula de l’équipe :"
-    },
-    "leadButton": {
-      "ARTICLES": "Voir les lectures",
-      "DOULAS": "Voir l’équipe"
-    },
-    "followUp": "Merci pour ce moment ensemble. J’ai repensé à notre échange, et je crois qu’un autre accompagnement vous aiderait mieux que le nôtre. Votre demande était juste, et vous avez bien fait d’en parler. Je vous souhaite le meilleur pour la suite."
+    "followUp": "Merci pour ce moment ensemble. J’ai repensé à notre échange, et je crois qu’un autre accompagnement vous aiderait mieux que le nôtre. Votre demande était juste, et vous avez bien fait d’en parler. Je vous souhaite le meilleur pour la suite.",
+    "word": "Il est dans votre espace, pendant 30 jours.",
+    "wordButton": "Lire son mot"
   },
   "callDoula": {
     "subject": {
@@ -101,16 +95,16 @@
       "HANDED_OVER": "Cet appel n’est plus dans votre agenda : {when}"
     },
     "text": {
-      "BOOKED": "{name} a réservé un appel : {when}, heure de {city}.",
-      "MOVED": "{name} a déplacé son appel. C’est maintenant : {when}, heure de {city}.",
-      "CANCELLED": "L’appel avec {name}, prévu {when}, heure de {city}, est annulé. L’heure est de nouveau libre.",
-      "DAY_BEFORE": "Vous avez un appel avec {name} : {when}, heure de {city}.",
-      "HOUR_BEFORE": "Vous avez bientôt un appel avec {name} : {when}, heure de {city}.",
-      "HANDED_OVER": "L’appel avec {name}, prévu {when}, heure de {city}, est maintenant avec une autre doula. Vous n’avez rien à faire."
+      "BOOKED": "Un appel est réservé : {when}, heure de {city}.",
+      "MOVED": "Un appel a changé d’heure. C’est maintenant : {when}, heure de {city}.",
+      "CANCELLED": "L’appel prévu {when}, heure de {city}, est annulé. L’heure est de nouveau libre.",
+      "DAY_BEFORE": "Vous avez un appel : {when}, heure de {city}.",
+      "HOUR_BEFORE": "Vous avez bientôt un appel : {when}, heure de {city}.",
+      "HANDED_OVER": "L’appel prévu {when}, heure de {city}, est maintenant avec une autre doula. Vous n’avez rien à faire."
     },
     "video": "C’est un appel de {n} minutes, en vidéo. Il s’ouvre dans votre espace, 10 minutes avant.",
-    "phone": "C’est un appel de {n} minutes, par téléphone. Son numéro est dans votre espace.",
-    "theirs": "Chez elle, ce sera {when}, heure de {city}.",
+    "phone": "C’est un appel de {n} minutes, par téléphone. Le numéro est dans votre espace.",
+    "theirs": "Pour la personne qui a réservé, ce sera {when}, heure de {city}.",
     "button": "Voir mes appels",
     "manageButton": "Voir ou annuler cet appel"
   },
@@ -146,8 +140,8 @@
   },
   "workGiven": {
     "subject": "Du nouveau dans votre espace",
-    "text": "Un groupe ou une maman vient de vous être confié. Les dates à venir sont dans votre espace.",
-    "button": "Voir mes mamans"
+    "text": "Un groupe ou une personne vient de vous être confié. Les dates à venir sont dans votre espace.",
+    "button": "Ouvrir mon espace"
   },
   "accessEnded": {
     "subject": "Votre accès est fermé",
@@ -157,8 +151,8 @@
   },
   "sale": {
     "space": "Voir mes achats",
-    "receipt": "Reçu {number} : {offer}, {amount}, payé le {paid}.",
-    "receiptPart": "Reçu {number} : {offer}, paiement {n} sur {count}, {amount}, le {paid}.",
+    "receipt": "Reçu {number} : {amount}, payé le {paid}. Le détail est dans votre espace.",
+    "receiptPart": "Reçu {number} : paiement {n} sur {count}, {amount}, le {paid}. Le détail est dans votre espace.",
     "PROPOSAL": {
       "subject": "Votre proposition est prête",
       "text": "Merci pour votre appel. Voici la proposition de {name}. Tout est écrit sur la page : ce qui est compris, les dates et le prix.",
@@ -222,12 +216,12 @@
   },
   "workTaken": {
     "subject": "Un changement dans votre espace",
-    "text": "Un groupe ou une maman vient d’être confié à une autre doula. Vous n’y avez plus accès. Les personnes concernées sont prévenues.",
-    "button": "Voir mes mamans"
+    "text": "Un groupe ou une personne vient d’être confié à une autre doula. Vous n’y avez plus accès. Les personnes concernées sont prévenues.",
+    "button": "Ouvrir mon espace"
   },
   "saleDisputed": {
     "subject": "Un paiement est contesté",
-    "text": "Une maman conteste un paiement auprès de sa banque. Son accès reste ouvert, et aucun autre prélèvement ne part.",
+    "text": "Un paiement est contesté auprès d’une banque. L’accès de la personne reste ouvert, et aucun autre prélèvement ne part.",
     "until": "Répondez avant le {until}. Sans réponse, l’argent est perdu.",
     "noDate": "La date limite est dans l’espace du prestataire de paiement. Sans réponse, l’argent est perdu.",
     "button": "Voir la vente",
@@ -312,7 +306,7 @@
     },
     "REVIEW_OLD": {
       "subject": "Des textes à relire à nouveau",
-      "text": "La relecture d’un ou plusieurs textes de santé a plus d’un an. Ils restent en ligne, et il est temps de vérifier qu’ils sont toujours justes.",
+      "text": "La relecture d’un ou plusieurs textes a plus d’un an. Ils restent en ligne, et il est temps de vérifier qu’ils sont toujours justes.",
       "button": "Voir les textes"
     },
     "REVIEWER_ADDED": {
@@ -323,7 +317,7 @@
   },
   "reviewerInvitation": {
     "subject": "Votre invitation à relire des textes",
-    "text": "Vous êtes invitée ou invité à relire des textes de YourFavoriteDoula avant leur publication. Vous verrez seulement les textes de votre domaine, jamais une maman.",
+    "text": "Vous êtes invitée ou invité à relire des textes de YourFavoriteDoula avant leur publication. Vous verrez seulement les textes de votre domaine, jamais une personne suivie.",
     "button": "Créer mon accès",
     "steps": "Vous protégerez votre accès avec une application de codes. Comptez environ cinq minutes.",
     "expires": "Le lien marche une seule fois, pendant 48 heures.",
@@ -333,23 +327,24 @@
   "clientPaused": {
     "subject": "Un changement dans votre espace",
     "text": [
-      "Une personne que vous accompagnez a mis son parcours en pause. Elle n’a pas à dire pourquoi, et nous ne le savons pas non plus.",
-      "Son nom et son souhait d’être contactée, ou non, sont dans votre espace, avec quelques conseils."
+      "Il y a du nouveau pour une personne que vous accompagnez.",
+      "Lisez-le dans votre espace avant de lui écrire. Vous y trouverez aussi quelques conseils."
     ],
-    "button": "Voir mes mamans"
+    "button": "Ouvrir mon espace"
   },
   "weekly": {
     "subject": "Votre message de la semaine",
     "preview": "Quelques lignes pour vous.",
-    "button": "Ouvrir",
+    "button": "Lire mon message",
     "passed": [
-      "La date que vous aviez indiquée est passée. Les messages de la semaine s’arrêtent donc ici.",
+      "Les messages de la semaine s’arrêtent ici.",
       "Si vous le souhaitez, vous pouvez mettre à jour votre situation. Rien ne vous y oblige."
     ],
     "passedButton": "Ouvrir mon compte",
     "passedEnd": "Nous ne vous écrirons pas une autre fois à ce sujet.",
     "stop": "Vous ne voulez plus de ces messages ?",
-    "stopLink": "Les arrêter"
+    "stopLink": "Les arrêter",
+    "text": "Votre message de la semaine est arrivé. Il vous attend dans votre espace."
   },
   "signup": {
     "fresh": {
@@ -378,5 +373,18 @@
     "outlook": "Outlook",
     "moved": "L’invitation jointe met votre agenda à jour. Si vous aviez ajouté le rendez-vous à la main, changez l’heure à la main aussi.",
     "removed": "L’invitation jointe le retire de votre agenda. Si vous l’aviez ajouté à la main, retirez-le à la main aussi."
+  },
+  "mailLimit": {
+    "subject": "La limite d’envoi approche",
+    "text": "Le site a envoyé presque tous les e-mails permis pour aujourd’hui ou pour ce mois. Un rappel ou un reçu peut attendre avant de partir.",
+    "codes": "Les codes de connexion partent toujours en premier. Si cela arrive souvent, choisissez un contrat plus grand chez le service d’envoi.",
+    "button": "Voir les envois"
+  },
+  "test": {
+    "subject": "Essai d’envoi",
+    "text": "Cet e-mail vient de la commande d’essai. S’il est arrivé dans votre boîte principale, l’envoi fonctionne.",
+    "note": "Regardez aussi : le logo, le bouton, ces lignes en mode sombre, et l’adresse quand vous répondez.",
+    "button": "Ouvrir le site",
+    "end": "Vous n’avez rien d’autre à faire."
   }
 }

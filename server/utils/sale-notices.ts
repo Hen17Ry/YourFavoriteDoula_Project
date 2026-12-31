@@ -65,7 +65,7 @@ export async function deliverSaleNotice(db: PrismaClient, id: string, send: (mai
     await send(seal(buildSaleMail({
       kind, siteUrl, token, reader, proposal, amountCents, payment,
       order: order && { id: order.id, currency: order.currency, installmentCount: order.installmentCount, offer: order.offer.translations[0]?.name ?? '', doula: order.enrollment?.doula.firstName ?? null },
-    }), permit, siteUrl))
+    }), permit, siteUrl, `sale-${id}`))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

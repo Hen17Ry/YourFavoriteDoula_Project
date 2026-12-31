@@ -1,6 +1,5 @@
 import type { CallNoticeKind, CallParty, DiscoveryCall } from '../../prisma/generated/client'
 import { mails } from './mail-texts'
-import type { Lead } from '../../shared/utils/calls'
 import { describeEvent, listCalendarBlocks } from './calendar-mail'
 import { formatMoment, formatTime, getZoneCity } from '../../shared/utils/zones'
 import type { Mail } from './mail'
@@ -12,8 +11,8 @@ interface Doula { email: string, firstName: string, timezone: string }
 export interface CallMail {
   kind: CallNoticeKind
   party: CallParty
-  note: string | null
-  lead: Lead | null
+  /** La doula a écrit un mot. Il se lit dans l'espace, jamais dans l'e-mail. */
+  hasNote: boolean
   /** Heure annoncée : celle de l'appel, ou l'ancienne pour une doula qui ne l'a plus. */
   forStart: Date
   call: DiscoveryCall & { doula: Doula }
@@ -31,29 +30,25 @@ const moment = (date: Date, zone: string) => ({ when: formatMoment(date.getTime(
 
 const getMinutes = ({ startsAt, endsAt }: DiscoveryCall) => String(Math.round((endsAt.getTime() - startsAt.getTime()) / 60_000))
 
-function buildGuestMail({ kind, note, lead, call, siteUrl }: CallMail): Mail {
+function buildGuestMail({ kind, hasNote, call, siteUrl }: CallMail): Mail {
   const t = mails.call
   if (kind === 'HANDED_OVER' || kind === 'EXISTING' || kind === 'SOON') throw new Error('Pas un e-mail pour elle')
   const at = { ...moment(call.startsAt, call.timezone), doula: call.doula.firstName, n: getMinutes(call) }, isVideo = call.channel === 'VIDEO'
   const page = `${siteUrl}/espace/rendez-vous/appel`, room = `${siteUrl}/espace/appel/${call.id}`, again: MailBlock = { link: `${siteUrl}/reserver`, button: t.againButton }
   const blocks: MailBlock[] = [hello(call.firstName), fill(t.text[kind], at)]
   if (kind === 'MISSED') return buildMail(call.email, t.subject[kind], [...blocks, t.missed, again])
-  // Le mot de la doula, et rien d'autre : l'étiquette « pas adapté » n'est écrite nulle part
-  if (kind === 'FOLLOW_UP') {
-    if (note) blocks.push({ note })
-    if (lead) blocks.push(t.lead[lead], { link: `${siteUrl}${lead === 'ARTICLES' ? '/articles' : '/doulas'}`, button: t.leadButton[lead] })
-    return buildMail(call.email, t.subject[kind], blocks)
-  }
+  // Le mot de la doula se lit dans son espace : le service d'envoi garde une copie de chaque e-mail
+  if (kind === 'FOLLOW_UP') return buildMail(call.email, t.subject[kind], [...blocks, t.word, { link: page, button: t.wordButton }])
   const event = describeEvent(call, isVideo ? room : undefined)
   if (kind === 'CANCELLED') {
-    if (note) blocks.push(fill(t.note, at), { note })
+    if (hasNote) blocks.push(fill(t.note, at), { links: [{ link: page, label: t.wordButton }] })
     blocks.push(mails.calendar.removed, t.removeEvent, again)
     return { ...buildMail(call.email, fill(t.subject[kind], at), blocks), calendar: { method: 'CANCEL', event } }
   }
   const isReminder = kind === 'DAY_BEFORE' || kind === 'HOUR_BEFORE'
   blocks.push(fill(t.zone, at))
   if (kind !== 'REASSIGNED') blocks.push(fill(t.with, at))
-  blocks.push(isVideo ? t.video : fill(t.phone, { ...at, phone: call.phone! }))
+  blocks.push(isVideo ? t.video : fill(t.phone, at))
   blocks.push(isReminder && isVideo ? { link: room, button: t.joinButton } : { link: page, button: t.seeButton })
   // Les ouvrir ne change rien, et demande d'être connectée
   blocks.push(t.manage, { links: [{ link: `${page}?action=deplacer`, label: t.moveButton }, { link: `${page}?action=annuler`, label: t.cancelButton }] })
@@ -67,7 +62,7 @@ function buildDoulaMail({ kind, call, reader, forStart, siteUrl }: CallMail): Ma
   const at = { ...moment(forStart, reader.timezone), n: getMinutes(call) }, isVideo = call.channel === 'VIDEO'
   const isGone = kind === 'CANCELLED' || kind === 'HANDED_OVER', isReminder = kind === 'DAY_BEFORE' || kind === 'HOUR_BEFORE'
   const page = `${siteUrl}/doula/agenda/appels`, room = `${siteUrl}/doula/appel/${call.id}`
-  const blocks: MailBlock[] = [hello(reader.firstName), fill(t.text[kind as keyof typeof t.text], { ...at, name: call.firstName })]
+  const blocks: MailBlock[] = [hello(reader.firstName), fill(t.text[kind as keyof typeof t.text], at)]
   if (!isGone) blocks.push(isVideo ? t.video : t.phone)
   if (!isGone && call.timezone !== reader.timezone) blocks.push(fill(t.theirs, moment(forStart, call.timezone)))
   blocks.push(isReminder && isVideo ? { link: room, button: mails.call.joinButton } : { link: isGone ? page : `${page}?appel=${call.id}`, button: t.button })

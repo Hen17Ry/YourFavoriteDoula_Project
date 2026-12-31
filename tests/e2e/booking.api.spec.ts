@@ -151,7 +151,7 @@ test('heure perdue avant la confirmation : le compte s\'ouvre, l\'écran suivant
   await forgetHolds(email)
   const winner = await bookCall(slot!, doula.id)
   expect((await client.code(mail.code)).data).toEqual({ next: '/espace/rendez-vous/appel?etat=prise' })
-  expect((await client.send('GET', '/api/mother/call')).data).toEqual({ call: null, waiting: null })
+  expect((await client.send('GET', '/api/mother/call')).data).toEqual({ call: null, waiting: null, word: null })
   // Déjà confirmée : la seconde fois est directe
   expect((await client.send('POST', '/api/calls/book', { startsAt: next, doulaId, phone: null, timezone: 'Europe/Paris' })).data).toEqual({ status: 'booked', until: null })
   await drop(email, winner.email, doula.email)

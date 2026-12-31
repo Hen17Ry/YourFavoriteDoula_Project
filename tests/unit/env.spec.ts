@@ -16,7 +16,7 @@ const valid = {
 
 describe('parseEnv', () => {
   it('accepte une configuration complète', () => {
-    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: ['127.0.0.1'], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none', REAL_PAYMENTS: false, isLocal: false, LIVEKIT_URL: 'http://127.0.0.1:7880', LIVEKIT_PUBLIC_URL: 'ws://127.0.0.1:7880' })
+    expect(parseEnv(valid)).toEqual({ ...valid, TRUSTED_PROXIES: ['127.0.0.1'], FILES_DIR: 'fichiers', PAYMENT_PROVIDER: 'none', MEDIA_PROVIDER: 'none', REAL_PAYMENTS: false, isLocal: false, MAIL_PROVIDER: 'smtp', RESEND_FROM: 'YourFavoriteDoula <bonjour@envoi.yourfavouritedoula.com>', MAIL_DAILY_LIMIT: 100, MAIL_MONTHLY_LIMIT: 3000, LIVEKIT_URL: 'http://127.0.0.1:7880', LIVEKIT_PUBLIC_URL: 'ws://127.0.0.1:7880' })
     expect(parseEnv({ ...valid, TRUSTED_PROXIES: '127.0.0.1, ::1' }).TRUSTED_PROXIES).toEqual(['127.0.0.1', '::1'])
   })
 
@@ -51,6 +51,13 @@ describe('parseEnv', () => {
     catch (error) {
       expect(String(error)).not.toContain('fausse')
     }
+  })
+
+  it('Resend : jamais choisi tout seul, et jamais sans sa clé', () => {
+    const RESEND_API_KEY = ['re', 'fausse000000'].join('_')
+    expect(parseEnv({ ...valid, RESEND_API_KEY }).MAIL_PROVIDER).toBe('smtp')
+    expect(parseEnv({ ...valid, RESEND_API_KEY, MAIL_PROVIDER: 'resend', MAIL_DAILY_LIMIT: '0' })).toMatchObject({ MAIL_PROVIDER: 'resend', MAIL_DAILY_LIMIT: 0 })
+    expect(() => parseEnv({ ...valid, MAIL_PROVIDER: 'resend' })).toThrow('RESEND_API_KEY')
   })
 
   it('appels vidéo : les deux clés ensemble, et une connexion chiffrée hors de cette machine', () => {
