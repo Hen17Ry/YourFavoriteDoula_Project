@@ -327,7 +327,7 @@
       "recordingOff": "Pas activé. Aucun bouton n’apparaît dans les appels.",
       "recordingText": "Le son des rendez-vous individuels seulement. Jamais les appels découverte ni les groupes. La doula demande, la mère accepte ou refuse dans la salle, et chacune peut arrêter.",
       "recordingAccess": "Vous ne pouvez ni écouter ni télécharger un enregistrement.",
-      "recordingLegal": "À VALIDER par un juriste avant d’activer : le texte de l’accord et la durée de conservation.",
+      "recordingLegal": "À faire relire par un juriste avant d’activer : le texte de l’accord et la durée de conservation.",
       "recordingMissing": "Le service d’enregistrement n’est pas installé, ou ne répond pas. Il ne peut pas être activé.",
       "recordingDays": "Effacer après",
       "recordingDaysValue": "{n} jour | {n} jours",

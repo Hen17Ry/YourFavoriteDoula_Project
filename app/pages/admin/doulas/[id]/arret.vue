@@ -142,6 +142,7 @@ async function submit() {
 </template>
 
 <style scoped>
+.end .btn { overflow-wrap: anywhere; }
 form { display: grid; gap: 1.5rem; }
 .item { display: grid; gap: .75rem; padding: 1rem 0; }
 .item + .item { border-top: 1px solid var(--trait); }

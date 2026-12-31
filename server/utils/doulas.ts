@@ -13,7 +13,7 @@ type Db = PrismaClient | Prisma.TransactionClient
 export const INVITATION_TTL = 48 * 60 * 60_000
 
 /**
- * Reçoit des appels : compte actif, installation terminée, lien visio. La même règle partout, écrite une seule fois.
+ * Reçoit des appels : compte actif, installation terminée. Son lien externe n'est qu'un secours : il ne compte pas. La même règle partout, écrite une seule fois.
  * L'installation demande une session complète : sa double authentification a donc déjà été activée.
  */
 export const BOOKABLE = { role: 'DOULA', staffStatus: 'ACTIVE', calendar: { is: { readyAt: { not: null } } } } satisfies Prisma.UserWhereInput

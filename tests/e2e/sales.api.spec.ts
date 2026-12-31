@@ -118,8 +118,11 @@ test('compte de doula volé : ni prix, ni remboursement, ni inconnue, ni attribu
   const [other, invented] = [await send({ callId: theirs.id, ...choice }), await send({ callId: randomUUID(), ...choice })]
   expect([other.status, other.data]).toEqual([404, invented.data])
   for (const extra of [{ priceCents: 1 }, { email: 'piege@example.com' }, { doulaId: b.user.id }, { returnUrl: 'https://piege.fr' }]) expect((await send({ callId: mine.id, ...choice, ...extra })).status, JSON.stringify(extra)).toBe(400)
-  // Sans lien visio, elle ne reçoit pas : elle ne peut pas non plus suivre une mère seule
+  // Installation pas finie : elle ne reçoit pas, et ne peut pas non plus suivre une mère seule
+  const setReady = (readyAt: Date | null) => db.doulaCalendar.update({ where: { doulaId: a.user.id }, data: { readyAt } })
+  await setReady(null)
   expect((await send({ callId: mine.id, offerId: solo.id, cohortId: null, installments: 1 })).data.data).toEqual({ code: 'doula' })
+  await setReady(new Date())
   for (const [path, body] of [
     ['sales/refund', { id, amountCents: 1, expected: 1, reason: 'OTHER', code: '123456' }], ['sales/cancel', { id }], ['sales/resend', { id }], ['sales/resolve', { id }], ['sales/export', { from: '2026-01-01', to: '2026-12-31' }],
     ['clients/reassign', { id: randomUUID(), doulaId: a.user.id }], ['settings/retention', { on: false }],

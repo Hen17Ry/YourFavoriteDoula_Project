@@ -62,6 +62,13 @@ test('appels et groupes : changer de doula, éviter un conflit, annuler', async 
   await page.getByLabel(t.doula, { exact: true }).selectOption(awa)
   await expect(page.locator('.entry')).toHaveCount(1)
   await expect(page.getByText('33612345678')).toHaveCount(0)
+  // D'autres tests créent des doulas en même temps : de la vraie réponse, on garde seulement Noor, que le serveur dit prise
+  await page.route('**/api/admin/calls/options?*', async (route) => {
+    const response = await route.fetch(), { options } = await response.json() as { options: { id: string, fit: string }[] }
+    const mine = options.filter(({ id }) => id === other.id)
+    expect(mine).toMatchObject([{ fit: 'busy' }])
+    await route.fulfill({ response, json: { options: mine } })
+  }, { times: 1 })
   await row(page, names[0]!).getByRole('button').click()
   // Noor est prise à cette heure, et personne d'autre ne reçoit : la page le dit au lieu d'offrir une liste vide
   await expect(page.getByText(t.nobodyFree)).toBeVisible()

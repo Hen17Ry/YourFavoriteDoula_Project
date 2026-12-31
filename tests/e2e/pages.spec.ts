@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { readdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { CONSENT_VERSIONS } from '../../shared/utils/consents'
-import { createMessage, createOpenCohort, createPlan, createVisit, db, giveProgram } from '../db/factories'
-import { loginDoula, loginMother, loginReviewer } from './client'
+import { createMessage, createOpenCohort, createPlan, createUser, createVisit, db, giveProgram } from '../db/factories'
+import { finishSetup, loginDoula, loginMother, loginReviewer } from './client'
 import { enterAs, writeArticle, writeProfile } from './contents'
 import { findViolations } from './screen'
 import { BASE } from './server'
@@ -48,9 +48,9 @@ async function visit(page: Page, paths: readonly string[], ids: Record<string, s
     for (const violation of await findViolations(page)) problems.push(`${pattern} : ${violation}`)
     for (const [width, label] of [[320, '320 px'], [640, 'zoom 200 %']] as const) {
       await page.setViewportSize({ width, height: 640 })
-      const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth
-        ? [...document.querySelectorAll<HTMLElement>('main *, header *, footer *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1).slice(-1).map(e => e.outerHTML.slice(0, 120)).join() || 'page'
-        : '')
+      const wide = await page.evaluate(width => document.documentElement.scrollWidth > width
+        ? [...document.querySelectorAll<HTMLElement>('main *, header *, footer *')].filter(e => e.getBoundingClientRect().right > width + 1).slice(-1).map(e => e.outerHTML.slice(0, 120)).join() || 'page'
+        : '', width)
       if (wide) problems.push(`${pattern}, ${label} : dépasse, ${wide}`)
     }
     const { text, hrefs } = await page.evaluate(() => ({ text: `${document.title}\n${document.body.innerText}`, hrefs: [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')!) }))
@@ -92,7 +92,10 @@ test('espace de la mère, puis de sa doula', async ({ page, browser, proxy }) =>
 
 test('administration, puis relecture', async ({ page, browser, proxy }) => {
   const admin = (await loginDoula('ADMIN')).client, article = await writeArticle(admin, `${LONG} et un titre long`), doula = await loginDoula(), reader = await loginReviewer()
-  await db.user.update({ where: { id: doula.user.id }, data: { firstName: LONG } })
+  // Deux doulas au même prénom, très long : leur adresse s'ajoute, et la ligne tient quand même
+  const twin = await createUser('DOULA')
+  await finishSetup(twin.id)
+  await db.user.updateMany({ where: { id: { in: [doula.user.id, twin.id] } }, data: { firstName: LONG } })
   expect((await admin.send('POST', '/api/contents/submit', { id: article })).status).toBe(200)
   const call = await db.discoveryCall.create({ data: { doulaId: doula.user.id, firstName: LONG, email: `${randomUUID()}@example.com`, timezone: 'Europe/Paris', status: 'COMPLETED', startsAt: new Date(Date.now() - 86_400_000), endsAt: new Date(Date.now() - 85_200_000) } })
   const offer = await db.offer.create({ data: { slug: randomUUID(), type: 'INDIVIDUAL', priceCents: 49000, translations: { create: { locale: 'FR', name: LONG, description: WORDS } } } })

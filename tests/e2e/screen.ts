@@ -43,8 +43,11 @@ export async function checkScreen(page: Page, name: string) {
     // Un bouton rond se touche par toute son étiquette
     .filter(e => !e.matches('label > input[type=radio]') && e.checkVisibility() && e.getBoundingClientRect().height < 44).map(e => e.outerHTML.slice(0, 120)))
   expect(small, name).toEqual([])
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0)
+  expect(await getOverflow(page), name).toBeLessThanOrEqual(0)
 }
+
+/** Pixels en trop, à droite. Mesurés sur la largeur demandée : sur un écran tactile simulé, `innerWidth` s'élargit avec ce qui dépasse, et cache le défaut. */
+export const getOverflow = async (page: Page) => await page.evaluate(() => document.documentElement.scrollWidth) - page.viewportSize()!.width
 
 /** Suit une entrée du menu, comme une personne : sur téléphone, il faut d'abord ouvrir « Plus » si elle n'est pas en bas de l'écran. */
 export async function openFromMenu(page: Page, path: string) {

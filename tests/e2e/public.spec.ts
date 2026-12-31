@@ -1,4 +1,4 @@
-import { findViolations } from './screen'
+import { findViolations, getOverflow } from './screen'
 import { expect, test } from './test'
 import fr from '../texts'
 import { PUBLIC_PAGES } from '../../shared/utils/public-pages'
@@ -23,7 +23,7 @@ for (const path of PUBLIC_PAGES) {
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', `${site}/partage.jpg`)
     expect((await page.locator('meta[name=description]').getAttribute('content'))!.length).toBeGreaterThan(50)
 
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    expect(await getOverflow(page)).toBeLessThanOrEqual(0)
     // Une marque de développement ne sort jamais en production
     await expect(page.locator('main')).not.toContainText(path === '/' || path === '/reserver' ? /À (VALIDER|COMPLÉTER)/ : /lorem/i)
     expect(await findViolations(page)).toEqual([])

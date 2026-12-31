@@ -48,7 +48,7 @@ async function verifierAcces(page: Page) {
   expect(violations.map(v => `${v.id} : ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([])
 }
 
-const largeurEnTrop = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+const largeurEnTrop = (page: Page) => page.evaluate(largeur => document.documentElement.scrollWidth - largeur, page.viewportSize()!.width)
 
 /** Relève à chaque image les textes visibles qui se touchent. */
 function surveillerTextes(page: Page) {

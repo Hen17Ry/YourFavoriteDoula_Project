@@ -128,10 +128,10 @@ async function submit() {
 </template>
 
 <style scoped>
-section { display: grid; gap: .875rem; align-content: start; }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: .875rem; align-content: start; }
 .text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; white-space: pre-line; overflow-wrap: anywhere; }
 .bubble .s { margin-top: .375rem; }
-form { display: grid; gap: .25rem; }
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; }
 form > .s { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: end; }
 textarea { display: block; field-sizing: content; max-height: 12rem; padding-block: .6875rem; resize: none; }

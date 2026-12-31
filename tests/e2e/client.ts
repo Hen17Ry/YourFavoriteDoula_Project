@@ -120,7 +120,7 @@ export async function loginMother(client = new Client()) {
   return { client, user }
 }
 
-/** Installation terminée, mais sans lien visio : elle ne reçoit pas les réservations des autres tests. */
+/** Installation terminée, mais aucun horaire : aucune heure à réserver chez elle. L'administrateur, lui, peut lui confier un appel. */
 export const finishSetup = (doulaId: string) => db.doulaCalendar.create({ data: { doulaId, readyAt: new Date() } })
 
 /** Doula ou administrateur connecté, double authentification active. */

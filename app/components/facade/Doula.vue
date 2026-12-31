@@ -141,6 +141,7 @@ const reponse = computed(() => landing.value?.answerDelay ? t('landing.doula.ans
 </template>
 
 <style scoped>
+.intro, .texte :is(h2, h3, p) { min-width: 0; overflow-wrap: anywhere; }
 /* La lumière de sa porte entrouverte traverse le haut de la section. */
 .doula { position: relative; z-index: 3; background: linear-gradient(168deg, var(--rose-clair) 0 11rem, transparent 11.1rem), var(--rose-peche); }
 .portrait { position: relative; }

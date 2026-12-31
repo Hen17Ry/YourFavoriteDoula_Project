@@ -6,7 +6,7 @@ import room from '../../i18n/pages/appel.fr.json' with { type: 'json' }
 import { db } from '../db/factories'
 import { grantNotebook } from '../db/rooms'
 import { countVideoBytes, enter, hearsSound, makeMeeting, openSeat, seesVideo } from './room'
-import { checkScreen } from './screen'
+import { checkScreen, getOverflow } from './screen'
 import { expect, test } from './test'
 
 const r = room.room, captures = 'design/captures/appels'
@@ -99,8 +99,8 @@ async function fitsSmallest(page: Page) {
   const size = page.viewportSize()!
   await page.setViewportSize({ width: 320, height: 640 })
   await page.waitForTimeout(300)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.controls button')].filter(e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > innerWidth).map(e => e.textContent))).toEqual([])
+  expect(await getOverflow(page)).toBeLessThanOrEqual(0)
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.controls button')].filter(e => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > 320).map(e => e.textContent))).toEqual([])
   await page.setViewportSize(size)
 }
 

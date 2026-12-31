@@ -13,6 +13,8 @@
 .facade :where(.espace) h2 { font-size: 1.25rem; line-height: 1.3; letter-spacing: -.01em; }
 .facade :where(.espace) h3 { font-size: 1rem; line-height: 1.4; font-weight: 600; }
 .facade :where(.espace) p { max-width: 42em; }
+/* Un prénom ou un mot très long se coupe au lieu d'élargir la page. Pas les boutons : un voisin les réduirait lettre par lettre. */
+.espace :is(h1, h2, h3, p, dd, li, .back, .check span) { overflow-wrap: anywhere; }
 .espace .s { font-size: .875rem; color: var(--gris); }
 .espace .out-line { outline: none; }
 .facade :where(.espace) :is(a, button, input, select, textarea, summary):focus-visible { outline-offset: 2px; }
@@ -72,6 +74,7 @@
   .espace .row.act { flex-wrap: wrap; }
   .espace .row.act > .body { flex-basis: calc(100% - 5rem); }
   .espace .row.act > .btn, .espace .row.act > .actions { margin-left: 3.75rem; }
+  .espace .row.act > .btn { max-width: calc(100% - 3.75rem); overflow-wrap: anywhere; }
 }
 
 /* Un texte pas encore relu : visible seulement sur cette machine. */

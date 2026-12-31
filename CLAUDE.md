@@ -65,6 +65,7 @@ Ne jamais lancer `nuxt build` ou `nuxt prepare` sans `BUILD_DIR` pendant que `pn
 - `tests/unit/`, `tests/nuxt/` : Vitest ; `tests/db/` : Vitest sur une vraie base, dont le nom finit
   par `_test` ; `tests/e2e/` : Playwright, en https derrière Caddy (`https://localhost:3443`)
   - Un test de navigateur importe `test` de `tests/e2e/test.ts` : chacun y a sa propre adresse IP, vue par Caddy
+  - Débordement : `getOverflow()` (`screen.ts`), jamais `innerWidth`, qui s'élargit avec le contenu sur un écran tactile simulé
 - `design/` : maquettes, chargées seulement en développement sous `/dev/design`
   - `blender/` : modèles, lumière et images ; `outils/` : logo, images fixes et vidéos ;
     `references/logo/` : logo d'origine
