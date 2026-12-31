@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   return orUnavailable(async () => {
     await enforceLimit(event, 'checkByIp')
     const found = await consumeLink(useRedis(), token, getLoginBrowser(event))
-    const next = found && await openConfirmed(event, found.userId, 'link', found.isSameBrowser)
+    const next = found && await openConfirmed(event, found.userId, 'link', found.isSameBrowser, found.returnTo)
     if (next) return { next }
 
     logSecurity('login_failed', { ip: getIpMark(event), method: 'link', reason: 'expired' })

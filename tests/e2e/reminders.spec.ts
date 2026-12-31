@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import fr from '../texts'
 import { createCallDoula, createOffer, db } from '../db/factories'
-import { BASE, loginDoula, loginMother } from './client'
+import { BASE, dropMails, forgetPace, loginDoula, loginMother, readMail } from './client'
 import { checkScreen } from './screen'
 import { expect, test } from './test'
 
@@ -39,6 +39,31 @@ test('un lien d\'e-mail ouvre le bon formulaire et ne change rien ; sans connexi
   await page.getByRole('button', { name: new RegExp(`^${fr.agenda.calendar}`) }).click()
   await expect(page.getByRole('link', { name: fr.agenda.add.outlook })).toBeVisible()
   await check(page, '01-agenda')
+})
+
+test('sans connexion, l\'action demandée par l\'e-mail revient après le code, et après le lien', async ({ page }) => {
+  const { user } = await loginMother(), { id } = await solo(user.id), path = `/espace/rendez-vous?annuler=${id}`
+  for (const way of ['code', 'link'] as const) {
+    await page.context().clearCookies()
+    await forgetPace(user.email)
+    await page.goto(path, { waitUntil: 'networkidle' })
+    await page.getByLabel(fr.auth.email.label).fill(user.email)
+    await button(page, fr.auth.email.submit).click()
+    await expect(page.getByRole('heading', { level: 1, name: fr.auth.code.title })).toBeVisible()
+    const mail = (await readMail(user.email))!
+    if (way === 'code') {
+      await page.getByLabel(fr.auth.code.label).fill(mail.code)
+      await page.keyboard.press('Enter')
+    }
+    else {
+      await page.goto(mail.link, { waitUntil: 'networkidle' })
+      await button(page, fr.auth.link.submit).click()
+    }
+    await expect(page).toHaveURL(path)
+    await expect(page.getByText(fr.agenda.cancelText)).toBeVisible()
+    await dropMails(user.email)
+  }
+  expect((await db.appointment.findUniqueOrThrow({ where: { id } })).status).toBe('SCHEDULED')
 })
 
 test('la doula : le lien ouvre la bonne ligne, et elle ajoute l\'heure à son agenda', async ({ page }) => {

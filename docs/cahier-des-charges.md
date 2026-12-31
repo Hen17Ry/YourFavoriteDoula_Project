@@ -243,7 +243,7 @@ Pas de microservices ni de Kubernetes : un seul projet Nuxt, découpé en module
 
 - Un compte a un seul rôle : mère, doula ou administrateur. Une personne qui fait les deux utilise deux comptes.
 - L’administrateur ne lit ni messages, ni plans, ni notes, ni dates de grossesse. Il ne peut pas se connecter à la place de quelqu’un.
-- Une doula est invitée, active ou désactivée. Elle n’est réservable qu’après sa double authentification, ses horaires et son lien visio.
+- Une doula est invitée, active ou désactivée. Elle n’est réservable qu’après sa double authentification et ses horaires. Son lien visio de secours est facultatif.
 - Désactiver une doula coupe son accès tout de suite et garde l’historique. Ses appels, groupes et clientes sont confiés à une autre.
 - Une nouvelle doula ne lit jamais les anciens messages sans l’accord de la mère.
 - Il reste toujours au moins un administrateur actif. Le premier est créé par une commande sur le serveur.

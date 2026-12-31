@@ -206,6 +206,7 @@ comparé par `tests/unit/may-send.spec.ts`. Une doula ou l'administrateur, eux, 
 | Rappel de rendez-vous, deux heures avant (`appointment:HOUR_BEFORE`) | ne part pas | oui |
 | Rappel de rendez-vous, dix minutes avant, sur le téléphone seulement (`appointment:SOON`) | ne part pas | oui |
 | Après une absence à un rendez-vous, sans reproche (`appointment:MISSED`) | ne part pas | oui |
+| Rendez-vous retiré, à l'ancienne doula (`appointment:HANDED_OVER`) | part | non |
 | Séance de groupe ajoutée (`session:BOOKED`) | ne part pas | oui |
 | Séance de groupe déplacée (`session:MOVED`) | ne part pas | oui |
 | Séance de groupe annulée (`session:CANCELLED`) | ne part pas | oui |
@@ -464,7 +465,7 @@ Fiches : Authorization, Multifactor Authentication, Logging. Code : `server/api/
 - **Invitation :** jeton de 32 octets après `#`, 48 heures, un seul usage, empreinte seule en base. Un nouveau lien annule l'ancien. Ouvrir la page
   ne consomme rien. La session ouverte s'arrête à la double authentification.
 - **Adresse déjà connue :** refusée. L'administrateur l'apprend ; il est déjà vérifié, et limité à 20 invitations par heure.
-- **Réservable :** état actif, installation terminée et lien visio. Une seule règle, `BOOKABLE`, relue sous verrou au moment de réserver.
+- **Réservable :** état actif et installation terminée. Une seule règle, `BOOKABLE`, relue sous verrou au moment de réserver.
 - **Téléphone perdu d'une doula :** vérification de moins de 10 minutes **et** nouveau code de l'administrateur. Sessions coupées, doula prévenue.
   Pour un administrateur : `pnpm mfa:reset`, sur le serveur seulement.
 - **Arrêter un accès :** vérification récente. Tout se fait dans une transaction : si une doula choisie n'est plus libre, rien ne change. L'état est

@@ -1,5 +1,6 @@
+import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { getReturnPath, getNextPath } from '../../shared/utils/paths'
+import { getReturnPath, getNextPath, keepReturn, RETURN_PAGES } from '../../shared/utils/paths'
 import { getApiAccess } from '../../server/utils/access'
 import { getClientIp, getIpGroup } from '../../server/utils/client-ip'
 import { isOriginAllowed } from '../../server/utils/origin'
@@ -48,16 +49,35 @@ describe('isOriginAllowed', () => {
 
 describe('getReturnPath', () => {
   it('accepte une page de son espace', () => {
-    expect(getReturnPath('/espace/plans', 'MOTHER')).toBe('/espace/plans')
+    expect(getReturnPath('/espace/carnet/naissance', 'MOTHER')).toBe('/espace/carnet/naissance')
     expect(getReturnPath('/admin/doulas', 'ADMIN')).toBe('/admin/doulas')
     expect(getReturnPath('/doula/agenda', 'ADMIN')).toBe('/admin')
     expect(getReturnPath('/admin/doulas', 'DOULA')).toBe('/doula')
     expect(getNextPath('verify', 'DOULA', '/doula/agenda')).toBe('/connexion/verification?retour=%2Fdoula%2Fagenda')
   })
 
+  it('garde l\'action demandée par un e-mail, et elle seule', () => {
+    const id = '019470a0-0000-7000-8000-000000000001'
+    for (const path of ['/espace/rendez-vous/appel?action=deplacer', '/espace/rendez-vous/appel?action=annuler', `/espace/rendez-vous?deplacer=${id}`, `/espace/rendez-vous?annuler=${id}`]) {
+      expect(getReturnPath(path, 'MOTHER')).toBe(path)
+      expect(getReturnPath(path, 'DOULA')).toBe('/doula')
+      expect(keepReturn({ path: path.split('?')[0]!, fullPath: path })).toBe(path)
+    }
+    expect(getReturnPath(`/doula/agenda/appels?appel=${id}`, 'DOULA')).toBe(`/doula/agenda/appels?appel=${id}`)
+    expect(getNextPath('verify', 'DOULA', `/doula/agenda?annuler=${id}`)).toBe(`/connexion/verification?retour=${encodeURIComponent(`/doula/agenda?annuler=${id}`)}`)
+    // Une question inconnue se perd ; la page reste
+    expect(keepReturn({ path: '/espace/achats', fullPath: '/espace/achats?x=//autre.fr' })).toBe('/espace/achats')
+  })
+
+  it('connaît chaque page privée, et aucune autre', () => {
+    const pages = (folder: string) => readdirSync(`app/pages/${folder}`, { recursive: true, encoding: 'utf8' }).filter(name => name.endsWith('.vue'))
+      .map(name => `/${name}`.replace('.vue', '').replace(/\/index$/, '').replaceAll(/\[\w+\]/g, ':id')).sort()
+    for (const [role, folder] of [['MOTHER', 'espace'], ['DOULA', 'doula'], ['ADMIN', 'admin'], ['REVIEWER', 'relecture']] as const) expect([...RETURN_PAGES[role]].sort(), role).toEqual(pages(folder))
+  })
+
   it.each([
     'https://autre.fr', '//autre.fr', '/\\autre.fr', '\\\\autre.fr', '/espace//autre.fr', '/espace/../doula', '/espace/%2e%2e/doula',
-    '/espace?x=//autre.fr', '/espace#x', 'javascript:alert(1)', '/espace\n//autre.fr', '/espacer', '/doula', ' /espace', '', undefined, ['/espace'], { a: 1 },
+    '/espace?x=//autre.fr', '/espace/plans', '/espace/rendez-vous/appel?action=supprimer', '/espace/rendez-vous?annuler=1', '/espace/rendez-vous?annuler=019470a0-0000-7000-8000-000000000001&x=1', '/espace/rendez-vous/appel?action=annuler#x', '/espace#x', 'javascript:alert(1)', '/espace\n//autre.fr', '/espacer', '/doula', ' /espace', '', undefined, ['/espace'], { a: 1 },
     `/espace/${'a'.repeat(300)}`,
   ])('ramène %s à l\'accueil', (value) => {
     expect(getReturnPath(value, 'MOTHER')).toBe('/espace')

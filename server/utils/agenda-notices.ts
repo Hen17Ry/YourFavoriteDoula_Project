@@ -26,9 +26,14 @@ type Change = Subject & { kind: 'BOOKED' | 'MOVED' | 'CANCELLED', userIds: strin
 
 /** Écrit dans la même transaction que le changement. Les messages d'avant ne partent plus : ils annoncent une heure passée. */
 export async function planAgendaNotices(tx: Prisma.TransactionClient, { kind, userIds, forStart, ...subject }: Change, now: Date): Promise<void> {
-  await tx.agendaNotice.updateMany({ where: { ...subject, sentAt: null, cancelledAt: null }, data: { cancelledAt: now } })
+  await tx.agendaNotice.updateMany({ where: { ...subject, kind: { not: 'HANDED_OVER' }, sentAt: null, cancelledAt: null }, data: { cancelledAt: now } })
   const expiresAt = kind === 'CANCELLED' ? new Date(now.getTime() + DAY) : new Date(Math.min(forStart.getTime(), now.getTime() + DAY))
   await tx.agendaNotice.createMany({ data: [...new Set(userIds)].map(userId => ({ ...subject, kind, userId, forStart, expiresAt })) })
+}
+
+/** L'ancienne doula : l'invitation d'annulation retire le rendez-vous de son agenda. `startsAt` : l'heure qu'elle y a. */
+export async function planHandedOver(tx: Prisma.TransactionClient, { id, doulaId, startsAt }: { id: string, doulaId: string, startsAt: Date }, now: Date): Promise<void> {
+  await tx.agendaNotice.createMany({ data: [{ appointmentId: id, kind: 'HANDED_OVER', userId: doulaId, forStart: startsAt, createdAt: now, expiresAt: new Date(now.getTime() + DAY) }] })
 }
 
 /** Une absence notée : un mot sans reproche à la mère. Il part dix minutes après, si la doula n'a pas corrigé. */
@@ -88,6 +93,8 @@ type Row = Prisma.AgendaNoticeGetPayload<typeof READ>
 /** Ce message est-il encore vrai, et pour cette personne ? Tout est relu au moment d'envoyer. */
 async function isStillTrue(db: PrismaClient, { kind, userId, user, appointment, session, sessionId, forStart }: Row, now: Date): Promise<boolean> {
   const subject = appointment ?? session!
+  // Même si son accès vient d'être arrêté. Sauf si le rendez-vous est revenu chez elle, à la même heure
+  if (kind === 'HANDED_OVER') return !(appointment!.enrollment.doulaId === userId && subject.status === 'SCHEDULED' && subject.startsAt.getTime() === forStart.getTime())
   if (user.staffStatus === 'DISABLED' || subject.startsAt.getTime() !== forStart.getTime()) return false
   if (subject.status !== (kind === 'CANCELLED' ? 'CANCELLED' : kind === 'MISSED' ? 'NO_SHOW' : 'SCHEDULED')) return false
   if (user.role === 'DOULA') return (appointment?.enrollment.doulaId ?? session!.cohort.doulaId) === userId
@@ -102,7 +109,7 @@ export async function deliverAgendaNotice(db: PrismaClient, id: string, send: (m
   if (!count) return 'skipped'
   const row = await db.agendaNotice.findUniqueOrThrow({ where: { id }, ...READ })
   const isTrue = !row.cancelledAt && await isStillTrue(db, row, now)
-  const type = row.appointment ? `appointment:${row.kind}` as const : row.kind === 'MISSED' ? null : `session:${row.kind}` as const, isPush = row.kind === 'SOON'
+  const type = row.appointment ? `appointment:${row.kind}` as const : row.kind === 'MISSED' || row.kind === 'HANDED_OVER' ? null : `session:${row.kind}` as const, isPush = row.kind === 'SOON'
   const permit = isTrue && type ? await maySend(db, type, { userId: row.userId, email: row.user.email, ...isPush ? { push: true } : {} }, now) : null
   if (!permit || (isPush && !await push(row.userId, permit))) {
     await db.agendaNotice.update({ where: { id }, data: { cancelledAt: row.cancelledAt ?? now } })
@@ -112,9 +119,9 @@ export async function deliverAgendaNotice(db: PrismaClient, id: string, send: (m
     await db.agendaNotice.updateMany({ where: { id }, data: { sentAt: new Date() } })
     return 'sent'
   }
-  const { id: eventId, endsAt, moves } = row.appointment ?? row.session!, { firstName: doula } = row.appointment?.enrollment.doula ?? row.session!.cohort.doula
+  const { id: eventId, startsAt, endsAt, moves } = row.appointment ?? row.session!, { firstName: doula } = row.appointment?.enrollment.doula ?? row.session!.cohort.doula
   try {
-    await send(seal(buildAgendaMail({ kind: row.kind, to: row.user.email, zone: row.user.timezone, event: { id: eventId, startsAt: row.forStart, endsAt, moves }, doula, isGroup: row.session !== null, isDoula: row.user.role === 'DOULA', siteUrl }, now), permit, siteUrl))
+    await send(seal(buildAgendaMail({ kind: row.kind, to: row.user.email, zone: row.user.timezone, event: { id: eventId, startsAt: row.forStart, endsAt: new Date(row.forStart.getTime() + endsAt.getTime() - startsAt.getTime()), moves }, doula, isGroup: row.session !== null, isDoula: row.user.role === 'DOULA', siteUrl }, now), permit, siteUrl))
   }
   catch (error) {
     const again = isSurelyNotSent(error) && !isRefused(error)

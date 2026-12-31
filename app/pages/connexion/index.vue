@@ -13,7 +13,7 @@ async function submit() {
   if (pending.value) return
   const value = field.value!.read()
   error.value = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? '' : t('auth.email.invalid')
-  if (!error.value && await send('/api/auth/start', { email: value })) {
+  if (!error.value && await send('/api/auth/start', { email: value, returnTo: query.retour?.toString() })) {
     email.value = value
     signup.value = null
     return navigateTo({ path: '/connexion/code', query })

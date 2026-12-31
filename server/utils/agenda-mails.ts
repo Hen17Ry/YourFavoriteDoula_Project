@@ -22,7 +22,7 @@ export function buildAgendaMail({ kind, to, zone, event, doula, isGroup, isDoula
   if (kind === 'MISSED') return buildMail(to, t.subject.MISSED, [...blocks, t.again, { link: agenda, button: t.againButton }])
   blocks.push(fill(t.zone, at))
   const calendar = describeEvent(event, room)
-  if (kind === 'CANCELLED') return { ...buildMail(to, fill(t.subject[kind], at), [...blocks, mails.calendar.removed, { link: agenda, button: t.button }]), calendar: { method: 'CANCEL', event: calendar } }
+  if (kind === 'CANCELLED' || kind === 'HANDED_OVER') return { ...buildMail(to, fill(t.subject[kind], at), [...blocks, mails.calendar.removed, { link: agenda, button: t.button }]), calendar: { method: 'CANCEL', event: calendar } }
   if (kind === 'BOOKED' || kind === 'MOVED') {
     blocks.push(fill(isDoula ? t.length : t.with, at), t.join, { link: agenda, button: t.button }, ...listCalendarBlocks(kind, calendar))
     return { ...buildMail(to, fill(t.subject[kind], at), blocks), calendar: { method: 'REQUEST', event: calendar } }

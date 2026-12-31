@@ -22,8 +22,8 @@ export function usePlayer(media: Readonly<Ref<HTMLMediaElement | null>>, options
   const quality = ref<Quality>('auto')
   const position = ref(options.start), duration = ref(options.seconds ?? 0)
   const isPlaying = ref(false), isBusy = ref(false), isReady = ref(false)
-  /** offline : connexion coupée. closed : l'accès a changé. failed : autre panne. */
-  const problem = ref<'offline' | 'closed' | 'failed' | null>(null)
+  /** offline : connexion coupée. closed : l'accès a changé. again : le navigateur attend un second appui. failed : autre panne. */
+  const problem = ref<'offline' | 'closed' | 'failed' | 'again' | null>(null)
   let until = 0, ceiling = Infinity, isLight = true, current: MediaSource | null = null
   let wanted = false, lastSave = 0, tries = 0, stalls = 0, timer: ReturnType<typeof setTimeout> | undefined
 
@@ -67,6 +67,8 @@ export function usePlayer(media: Readonly<Ref<HTMLMediaElement | null>>, options
   async function play() {
     wanted = true
     problem.value = null
+    // Safari n'accepte une lecture que peu après l'appui. L'adresse peut arriver bien plus tard : l'appui compte dès maintenant
+    if (!current) media.value?.load()
     // Fini la dernière fois : on repart du début
     if (duration.value && position.value >= duration.value - 2) seek(0)
     isBusy.value = true
@@ -75,8 +77,10 @@ export function usePlayer(media: Readonly<Ref<HTMLMediaElement | null>>, options
       return
     }
     await media.value!.play().catch((error: Error) => {
-      // Une autre demande a remplacé celle-ci, ou le téléphone attend un second appui : le bouton reste là
-      if (error.name === 'NotAllowedError') wanted = false
+      // Une autre demande a remplacé celle-ci : rien à dire. Le téléphone attend un second appui : la page le demande
+      if (error.name !== 'NotAllowedError') return
+      wanted = false
+      problem.value = 'again'
     })
     isBusy.value = false
   }

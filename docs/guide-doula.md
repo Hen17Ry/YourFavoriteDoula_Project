@@ -6,7 +6,7 @@ Pour bien commencer, puis pour chaque jour. La version courte est dans l'applica
 
 1. Ouvrez l'e-mail d'invitation. Le lien marche 48 heures, une seule fois.
 2. Installez une application de codes, sur téléphone ou ordinateur, et gardez les dix codes de secours en lieu sûr.
-3. Réglez trois choses : votre fuseau, vos jours et vos heures, et un lien visio de secours, chez un autre service.
+3. Réglez votre fuseau, vos jours et vos heures. Un lien visio de secours, chez un autre service, est facultatif.
 
 Ensuite, « Pour commencer » vous montre ce qui reste. Une case se coche seule, quand c'est vraiment fait.
 

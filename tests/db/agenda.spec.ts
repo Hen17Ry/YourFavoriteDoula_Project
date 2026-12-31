@@ -229,6 +229,25 @@ describe('le calendrier suit', () => {
     expect(mail!.text).toMatch(/dimanche 28 mars à 10[ \u00A0\u202F]h/)
     expect(await runAt(after(-DAY, start), [doula])).toHaveLength(1)
   })
+
+  it('l\'ancienne doula reçoit l\'annulation dans son agenda, une fois, sans rien sur la mère', async () => {
+    const { mother, doula: before, enrollment, put } = await solo(), next = await createCallDoula(), admin = await createUser('ADMIN')
+    const kept = await put(new Date('2027-02-08T09:00:00Z'))
+    expect(await reassignClient(db, redis, admin.id, enrollment.id, next.id, [{ id: kept.id, to: 'keep' }], now)).toBe('done')
+    const [mail, ...others] = await mailsAt(after(MINUTE, now), [before])
+    expect(others).toEqual([])
+    expect(mail!.calendar).toMatchObject({ method: 'CANCEL', event: { id: kept.id, startsAt: kept.startsAt, endsAt: kept.endsAt, moves: kept.moves + 1 } })
+    expect(mail!.subject).not.toMatch(/doula|grossesse|b[ée]b[ée]/i)
+    expect(mail!.text).not.toContain((await db.user.findUniqueOrThrow({ where: { id: mother.id } })).firstName)
+    expect(await mailsAt(after(2 * MINUTE, now), [before])).toEqual([])
+
+    // Revenu chez elle avant le départ de l'e-mail : rien à retirer
+    expect(await reassignClient(db, redis, admin.id, enrollment.id, before, [{ id: kept.id, to: 'keep' }], now)).toBe('done')
+    expect(await reassignClient(db, redis, admin.id, enrollment.id, next.id, [{ id: kept.id, to: 'keep' }], now)).toBe('done')
+    expect(await reassignClient(db, redis, admin.id, enrollment.id, before, [{ id: kept.id, to: 'keep' }], now)).toBe('done')
+    expect(await mailsAt(after(3 * MINUTE, now), [before])).toEqual([])
+    expect((await mailsAt(after(3 * MINUTE, now), [next.id])).map(({ calendar }) => calendar?.method)).toContain('CANCEL')
+  })
 })
 
 describe('confier une cliente', () => {

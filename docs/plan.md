@@ -44,7 +44,7 @@ fonction (E1 à E11, N1 à N6). Une étape commence seulement avec un accord, et
 - **11 :** toutes les notifications disent maintenant « Vous avez un rappel dans YourFavoriteDoula », message de la semaine compris : le téléphone ne révèle pas laquelle est arrivée.
 - **13 :** Bunny Stream, retenu dans [comparaison-video.md](comparaison-video.md). L'envoi direct (« tus ») s'ajoute dans `server/utils/media/` et `useUpload()`. Mettre `FILES_DIR` dans la sauvegarde. Le fournisseur local refuse de démarrer sur un vrai site.
 - **12C, décidé :** un appel n'existe qu'après la confirmation de l'adresse. La confirmation ouvre aussi le compte gratuit.
-- **12C, décidé :** le lien externe de la doula n'est plus qu'un secours, éteint au départ. Il reste demandé à l'installation d'une doula.
+- **12C, décidé :** le lien externe de la doula n'est plus qu'un secours, éteint au départ. Il est facultatif, à l'installation comme dans les réglages de la doula.
 - **12C, à valider par un juriste :** l'enregistrement du son, son texte d'accord et les 30 jours ([dossier-juriste.md](dossier-juriste.md), partie 6). Il reste éteint d'ici là.
 - **13 :** ports, TURN, certificat et adresse des appels : [appels-video.md](appels-video.md). Essayer sur un vrai iPhone, un vrai Android et un réseau fermé.
 - **12B, décidé :** le relecteur et la date s'affichent aussi sous le message de la semaine et les questions du carnet, après une vraie relecture. Sans son accord : « une personne soignante ».

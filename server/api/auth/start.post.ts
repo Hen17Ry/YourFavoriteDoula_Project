@@ -4,7 +4,7 @@ import type { H3Event } from 'h3'
 import { z } from 'zod'
 import { canEnter, enforceLimit, ensureLoginBrowser, getIpMark, orUnavailable } from '../../utils/auth'
 import { getEnv } from '../../utils/env'
-import { emailSchema, readInput } from '../../utils/input'
+import { emailSchema, readInput, returnSchema } from '../../utils/input'
 import { buildLoginMail } from '../../utils/mail-templates'
 import type { NewLogin } from '../../utils/login-requests'
 import { attachLoginUser, cancelLogin, startLogin } from '../../utils/login-requests'
@@ -13,13 +13,13 @@ import { usePrisma } from '../../utils/prisma'
 import { useRedis } from '../../utils/redis'
 import { logSecurity } from '../../utils/security-log'
 
-const schema = z.strictObject({ email: emailSchema })
+const schema = z.strictObject({ email: emailSchema, returnTo: returnSchema })
 
 /**
  * Après la réponse : ni son contenu, ni sa durée ne disent si le compte existe. L'attente change à chaque
  * fois : sans elle, une seconde requête, envoyée pendant le départ de l'e-mail, était un peu plus lente.
  */
-async function deliver(event: H3Event, email: string, login: NewLogin): Promise<void> {
+async function deliver(event: H3Event, email: string, login: NewLogin, returnTo?: string): Promise<void> {
   const ip = getIpMark(event)
   let userId: string | undefined
   try {
@@ -27,7 +27,7 @@ async function deliver(event: H3Event, email: string, login: NewLogin): Promise<
     const user = await usePrisma().user.findUnique({ where: { email }, select: { id: true, firstName: true, staffStatus: true } })
     if (!user || !canEnter(user)) return logSecurity('login_requested', { ip, reason: user ? 'inactive' : 'unknown' })
     userId = user.id
-    if (!await attachLoginUser(useRedis(), login.id, user.id)) return
+    if (!await attachLoginUser(useRedis(), login.id, user.id, returnTo)) return
     // Après « # » : le navigateur n'envoie jamais cette partie à un serveur.
     const link = `${getEnv().APP_URL}/connexion/lien#${login.token}`
     await sendNow('login', user.id, buildLoginMail({ to: email, firstName: user.firstName, link, code: login.code }))
@@ -41,11 +41,11 @@ async function deliver(event: H3Event, email: string, login: NewLogin): Promise<
 }
 
 export default defineEventHandler(async (event) => {
-  const { email } = await readInput(event, schema)
+  const { email, returnTo } = await readInput(event, schema)
   await orUnavailable(async () => {
     await enforceLimit(event, 'startByIp')
     const login = await startLogin(useRedis(), email, ensureLoginBrowser(event))
-    if (login) event.waitUntil(deliver(event, email, login))
+    if (login) event.waitUntil(deliver(event, email, login, returnTo))
   })
   return { ok: true }
 })

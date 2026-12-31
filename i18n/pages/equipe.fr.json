@@ -736,6 +736,7 @@
       },
       "moments": {
         "always": "Dans tous ces e-mails",
+        "only": "Cet e-mail",
         "BOOKED": "Réservation",
         "MOVED": "Changement d’heure",
         "CANCELLED": "Annulation",

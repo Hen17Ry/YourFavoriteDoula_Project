@@ -49,7 +49,7 @@ async function resend() {
     if (!result) return
     held.value = { ...held.value, until: result.until }
   }
-  else if (!await (signup.value ? send('/api/auth/signup', { ...signup.value }) : send('/api/auth/start', { email: email.value }))) return
+  else if (!await (signup.value ? send('/api/auth/signup', { ...signup.value }) : send('/api/auth/start', { email: email.value, returnTo: query.retour?.toString() }))) return
   wait.value = 30
   resent.value = true
 }

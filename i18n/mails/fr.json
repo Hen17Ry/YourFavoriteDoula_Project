@@ -244,6 +244,7 @@
       "BOOKED": "C’est réservé : {when}",
       "MOVED": "Nouvelle heure : {when}",
       "CANCELLED": "Annulé : {when}",
+      "HANDED_OVER": "Ce rendez-vous n’est plus dans votre agenda : {when}",
       "DAY_BEFORE": "Rappel : {when}",
       "HOUR_BEFORE": "Rappel : à {time}",
       "MISSED": "On reprend quand vous voulez"
@@ -252,6 +253,7 @@
       "BOOKED": "Un rendez-vous est réservé : {when}.",
       "MOVED": "Le rendez-vous a changé d’heure. C’est maintenant : {when}.",
       "CANCELLED": "Le rendez-vous prévu {when} est annulé.",
+      "HANDED_OVER": "Le rendez-vous prévu {when} est maintenant avec une autre doula. Vous n’avez rien à faire.",
       "DAY_BEFORE": "Un rendez-vous vous attend : {when}.",
       "HOUR_BEFORE": "Un rendez-vous vous attend bientôt : {when}.",
       "MISSED": "On ne s’est pas vues comme prévu. Ça arrive, et ce n’est pas grave."

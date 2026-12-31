@@ -27,7 +27,7 @@ Version de production lancée ici avec une configuration de serveur : base neuve
 | Pays et enregistrement de l'entreprise, mentions légales | Vous |
 | Politique de confidentialité et textes d'accord validés | Juriste |
 | Signes d'alerte, numéros et lieux d'écoute relus | Soignant |
-| Au moins une vraie doula, avec profil, horaires et lien visio | Vous et la doula |
+| Au moins une vraie doula, avec profil et horaires | Vous et la doula |
 | Serveur, nom de domaine, Caddy et vrai certificat | Étape 13 |
 | Appels vidéo : adresse, ports, TURN et certificat ([appels-video.md](appels-video.md)) ; `/twirp` fermé au public | Étape 13 |
 | Service d'e-mails, avec SPF, DKIM, et suivi des clics **désactivé** | Vous choisissez, étape 13 règle |

@@ -1,7 +1,7 @@
 import type { Redis } from 'ioredis'
 import type { AppointmentStatus, Prisma, PrismaClient } from '../../prisma/generated/client'
 import { APPOINTMENT_MINUTES, canChange } from '../../shared/utils/agenda'
-import { planAgendaNotices, planMissedAppointment } from './agenda-notices'
+import { planAgendaNotices, planHandedOver, planMissedAppointment } from './agenda-notices'
 import { lockAgendas, takenOnOverlap } from './calls'
 import { currentEnrollment, isBookable } from './doulas'
 import { readHeld } from './holds'
@@ -163,6 +163,7 @@ export async function handOverAppointments(tx: Prisma.TransactionClient, enrollm
   // Les annulations et les heures gardées d'abord : un rendez-vous déplacé voit ensuite l'agenda tel qu'il sera
   for (const { row, to } of plan.sort((a, b) => Number(a.to instanceof Date) - Number(b.to instanceof Date))) {
     const { id, startsAt } = row, users = [row.enrollment.userId]
+    if (row.doulaId !== doulaId) await planHandedOver(tx, { id, doulaId: row.doulaId, startsAt }, now)
     if (to instanceof Date) {
       if (!(await getAppointmentSlots(tx, given!.redis, { doulaId, endsAt: row.enrollment.endsAt }, now, id)).includes(to.getTime())) return 'taken'
       await tx.appointment.update({ where: { id }, data: { ...toTimes(to, now), doulaId, moves: { increment: 1 } } })
@@ -171,7 +172,8 @@ export async function handOverAppointments(tx: Prisma.TransactionClient, enrollm
     }
     const isFree = to === 'keep' && await findBusyRange(tx, doulaId, [row]) === -1
     if (to === 'keep' && !isFree && given) return 'taken'
-    if (isFree) await tx.appointment.update({ where: { id }, data: { doulaId } })
+    // Le numéro avance aussi : le calendrier de l'ancienne doula accepte alors l'annulation
+    if (isFree) await tx.appointment.update({ where: { id }, data: { doulaId, moves: { increment: 1 } } })
     else {
       await tx.appointment.update({ where: { id }, data: { status: 'CANCELLED', moves: { increment: 1 } } })
       await planAgendaNotices(tx, { kind: 'CANCELLED', userIds: users, appointmentId: id, forStart: startsAt }, now)

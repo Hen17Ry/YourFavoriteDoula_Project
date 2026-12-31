@@ -1221,6 +1221,8 @@ enum AgendaNoticeKind {
   HOUR_BEFORE
   SOON
   MISSED
+  /// À l'ancienne doula : le rendez-vous sort de son agenda.
+  HANDED_OVER
 
   @@map("agenda_notice_kind")
 }

@@ -15,7 +15,7 @@ describe('chaque envoi passe par maySend()', () => {
       ...Object.keys(CallNoticeKind).map(kind => `call:${kind}`), ...Object.keys(AccountNoticeKind).map(kind => `account:${kind}`), ...Object.keys(SaleNoticeKind).map(kind => `sale:${kind}`),
       ...Object.keys(AgendaNoticeKind).flatMap(kind => [`appointment:${kind}`, `session:${kind}`])
         // Personne ne note les absences d'une séance de groupe : aucun mot ne part
-        .filter(type => type !== 'session:MISSED'),
+        .filter(type => !['session:MISSED', 'session:HANDED_OVER'].includes(type)),
     ]
     expect(Object.keys(SENDS).filter(type => type.includes(':')).sort()).toEqual(kinds.sort())
     expect(Object.keys(SENDS).sort()).toEqual(Object.keys(WORDS).sort())

@@ -1,5 +1,5 @@
 import { isRoomPath } from '#shared/utils/rooms'
-import { getHomePath, getNextPath } from '#shared/utils/paths'
+import { getHomePath, getNextPath, keepReturn } from '#shared/utils/paths'
 
 declare module '#app' {
   interface PageMeta {
@@ -38,8 +38,8 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
 
   const { stage, role, paused } = await getStatus()
   usePaused().value = paused
-  if (!stage || !role) return navigateTo({ path: '/connexion', query: { retour: to.path } })
-  if (stage !== 'full') return access === stage ? undefined : navigateTo(getNextPath(stage, role, to.path))
+  if (!stage || !role) return navigateTo({ path: '/connexion', query: { retour: keepReturn(to) } })
+  if (stage !== 'full') return access === stage ? undefined : navigateTo(getNextPath(stage, role, keepReturn(to)))
   if (access === 'setup' || access === 'verify') return navigateTo(getHomePath(role))
   // Le même refus que pour une page qui n'existe pas.
   if (access !== role.toLowerCase()) throw createError({ status: 404, statusText: 'Not Found', fatal: true })

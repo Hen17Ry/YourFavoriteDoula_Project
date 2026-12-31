@@ -241,6 +241,22 @@ test('au clavier, du premier au dernier geste', async ({ page, browserName }) =>
   await expect(page.getByText(p.markedDone)).toBeVisible()
 })
 
+test('l\'adresse de la vidéo arrive bien après l\'appui : la lecture démarre quand même', async ({ page }) => {
+  const { client, user } = await loginMother()
+  await giveProgram(user.id)
+  // Serveur chargé ou réseau lent. Safari n'accepte une lecture que peu après l'appui
+  await page.route('**/api/program/media*', async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 6000))
+    await route.continue()
+  })
+  await page.context().addCookies([{ name: '__Host-session', value: client.session!, url: BASE, secure: true, httpOnly: true, sameSite: 'Lax' }])
+  await page.goto(pathOf('preparer-l-apres'), { waitUntil: 'load' })
+  await page.waitForFunction(() => '__vue_app__' in document.querySelector('#__nuxt')!)
+  await page.locator('.player.video').getByRole('button', { name: player.play }).focus()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => getTime(page, 'video'), { timeout: 20_000 }).toBeGreaterThan(0.5)
+})
+
 test('un autre appareil reprend au même endroit, et le plus récent l\'emporte', async ({ page, browser }) => {
   const { client, user } = await loginMother()
   await giveProgram(user.id)

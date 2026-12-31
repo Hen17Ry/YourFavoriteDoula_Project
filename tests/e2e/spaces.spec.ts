@@ -161,7 +161,7 @@ test('l\'administration : chercher sans rien laisser dans l\'adresse, changer un
   await field.fill('Une question ? Écrivez-nous, nous vous répondrons.')
   await button(page, fr.account.save).click()
   await expect(page.locator('.moments')).toContainText('nous vous répondrons')
-  await expect(page.locator('.moments').getByText(t.mails.changed)).toHaveCount(1)
+  await expect(page.locator('.moments').getByText(t.mails.changed).filter({ visible: true })).toHaveCount(1)
   await page.locator('.moments').getByRole('button', { name: new RegExp(`^${fr.account.edit}`) }).last().click()
   await button(page, t.mails.restore).click()
   await expect(page.locator('.moments')).toContainText(question)
